@@ -39,6 +39,16 @@ const REFERENCED = {
   blockingApps: [{ appId: '1e1f5c59-aed9-46fa-bebe-0bb2e60a2dc4', deleted: false }],
 };
 
+// add_fields refusing a field, returned as DATA (not isError) — verbatim from
+// smallholder-seasonal/20261118-1344, 2026-11-23 (ace#3451). No success/code/ok.
+const ADD_FIELDS_REFUSED = {
+  error:
+    'No fields were added to "Farm plan" — 1 of 1 field(s) could not be assembled:\n- "63751633-...": the insertion anchor must name an existing sibling in the insertion parent.\nFix the listed field(s) and re-issue the call.',
+  saved: false,
+  work_id: '2369bb99-...',
+  revision: null,
+};
+
 describe('classifySaveResult', () => {
   it('a real save', () => {
     expect(classifySaveResult(SAVED)).toEqual({ kind: 'saved', appId: SAVED.app_id, savedRevision: 1 });
@@ -62,6 +72,10 @@ describe('refusalOf', () => {
   it('names refusals Nova returns as data', () => {
     expect(refusalOf(STALE)).toMatch(/saved app changed/);
     expect(refusalOf(REFERENCED)).toMatch(/^referenced:/);
+  });
+
+  it('names an add_fields refusal shaped {error, saved:false, revision:null} (ace#3451)', () => {
+    expect(refusalOf(ADD_FIELDS_REFUSED)).toMatch(/No fields were added/);
   });
 
   it('passes a staged receipt and a save', () => {
@@ -185,5 +199,12 @@ describe('NovaWork', () => {
     await expect(w.stage('remove_lookup_table', { tableId: 't', expectedTableRevision: '1' })).rejects.toThrow(
       /referenced/,
     );
+  });
+
+  it('an add_fields refusal returned as data throws from stage() instead of passing as staged (ace#3451)', async () => {
+    const call = async (name: string) => (name === 'begin_work' ? { work_id: 'W' } : ADD_FIELDS_REFUSED);
+    const w = await NovaWork.begin({ appId: 'A' }, { call });
+    await expect(w.stage('add_fields', { formUuid: 'F', fields: [] })).rejects.toThrow(/add_fields refused: No fields were added/);
+    expect(w.revision).toBeNull();
   });
 });
