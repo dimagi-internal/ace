@@ -35,6 +35,7 @@ import {
   INSTALLED_STATIC_RECIPES_DIR,
   STATIC_RECIPES_DIR_ENV,
   loadSelectorTypes,
+  launchDirStatus,
 } from './recipe-resolver.js';
 import { lintRecipeText } from './recipe-lint.js';
 import { validateRecipeFreshness } from '../../lib/recipe-provenance.js';
@@ -108,6 +109,13 @@ export type MobileDiagnostics = (
    * from the MASKED slot list — never a secret value. Null with no PAT.
    */
   test_worker_slots?: SlotDataReport | null;
+  /**
+   * The plugin version directory this subprocess runs from, and whether a
+   * plugin update has since deleted it (ace#3476). `pruned: true` means
+   * recipes and selector maps come from the copy read at startup and a
+   * Claude Code restart is needed to run the current version.
+   */
+  install?: ReturnType<typeof launchDirStatus>;
 };
 
 /** What `mobile_checkout_test_workers` / `mobile_release_test_workers` report. */
@@ -2213,10 +2221,10 @@ export class MobileClient {
     const slotsP = this.workers ? this.workers.slotDataReport() : Promise.resolve(null);
     if (this.useLease) {
       const [d, test_worker_slots] = await Promise.all([this.requireLease().diagnose(), slotsP]);
-      return { backend: 'lease', ...d, test_workers, test_worker_slots };
+      return { backend: 'lease', ...d, test_workers, test_worker_slots, install: launchDirStatus() };
     }
     const [d, test_worker_slots] = await Promise.all([this.avd.diagnose(), slotsP]);
-    return { ...d, test_workers, test_worker_slots };
+    return { ...d, test_workers, test_worker_slots, install: launchDirStatus() };
   }
 
   /**
