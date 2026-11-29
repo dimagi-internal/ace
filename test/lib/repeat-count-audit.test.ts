@@ -154,3 +154,41 @@ describe('negative controls — live counts pass', () => {
     }
   });
 });
+
+// ace#3401 — the case-choice-attendance roster (kaduna-graduation/20261110-2209,
+// Mentor Deliver modules-5/forms-0.xml, lines 155-156 verbatim): the count is
+// count-selected() over an `@ids` attribute snapshotted from casedb, so nothing
+// the worker answers is read.
+const ROSTER_IDS_SETVALUE = `<setvalue event="xforms-ready" ref="/data/roster/@ids" value="join(' ', instance('casedb')/casedb/case[@case_type = 'participant'][@status = 'open'][participant_status = 'enrolled'][not(savings_group_id != '')][not(can_attend_groups = 'no')]/@case_id)"/>`;
+const ROSTER_COUNT_SETVALUE =
+  '<setvalue event="xforms-ready" ref="/data/roster/@count" value="count-selected(/data/roster/@ids)"/>';
+
+function rosterForm(idsSetvalue: string = ROSTER_IDS_SETVALUE): string {
+  return `<h:html xmlns:jr="http://openrosa.org/javarosa"><h:head><model>
+<instance><data><pick_n/><roster ids="" count=""><item jr:template=""><attended/></item></roster></data></instance>
+<bind nodeset="/data/roster/item/attended" type="xsd:string"/>
+${idsSetvalue}
+${ROSTER_COUNT_SETVALUE}
+</model></h:head><h:body>
+<input ref="/data/pick_n"><label>Unrelated</label></input>
+<group ref="/data/roster"><repeat nodeset="/data/roster/item" jr:count="/data/roster/@count" jr:noAddRemove="true()">
+<select1 ref="/data/roster/item/attended"><label>Attended?</label></select1>
+</repeat></group>
+</h:body></h:html>`;
+}
+
+describe('the case-choice roster (ace#3401) — @attr steps', () => {
+  it('a count over a casedb-snapshotted @ids attribute passes', () => {
+    const result = auditRepeatCounts(rosterForm());
+    expect(result.countBound).toBe(1);
+    expect(result.violations).toEqual([]);
+  });
+
+  it('an @ids attribute snapshotted from a worker answer is still a BLOCKER', () => {
+    const fromWorker =
+      '<setvalue event="xforms-ready" ref="/data/roster/@ids" value="string(/data/pick_n)"/>';
+    const result = auditRepeatCounts(rosterForm(fromWorker));
+    expect(result.violations).toHaveLength(1);
+    expect(result.violations[0].workerSources).toEqual(['/data/roster/@ids']);
+  });
+});

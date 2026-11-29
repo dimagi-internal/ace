@@ -50,8 +50,10 @@
 //      it; a `jr-insert` writer snapshots when a parent row is created, which
 //      can legitimately happen after earlier answers, so it is not judged);
 //   4. some writer's value reads a WORKER-ANSWERED node — a body control, an
-//      ancestor group of one, or (transitively) a calculated node that depends
-//      on one. At `xforms-ready` all of those are still empty.
+//      ancestor group of one, or (transitively) a calculated or setvalue-written
+//      node — an `@attr` included — that depends on one. At `xforms-ready` all
+//      of those are still empty. (An `@ids` snapshotted from casedb is not
+//      worker-answered: the case-choice roster passes, ace#3401.)
 //
 // A snapshot of a case property, a session value or a constant is the
 // legitimate use of `count_bound` and passes: nothing in it is worker-answered.
@@ -72,9 +74,10 @@ const ATTR_RE = (name: string) => new RegExp(`(?:^|\\s)${name}="([^"]*)"`);
 /**
  * Absolute instance paths in an XPath expression. The lookbehind skips a
  * `/data/…` that continues a non-primary instance (`instance('x')/data/…`) or
- * a longer path step.
+ * a longer path step. A trailing `/@attr` step is kept: `/data/roster/@ids`
+ * reads one attribute, not the group `/data/roster` and its children (ace#3401).
  */
-const ABS_PATH_RE = /(?<![\w)\]/.-])\/data(?:\/[A-Za-z_][\w.-]*)*/g;
+const ABS_PATH_RE = /(?<![\w)\]/.-])\/data(?:\/[A-Za-z_][\w.-]*)*(?:\/@[A-Za-z_][\w.-]*)?/g;
 
 /** One count-bound repeat whose count can never see the worker's answer. */
 export interface DeadRepeatCount {
@@ -112,7 +115,10 @@ function reads(path: string, node: string): boolean {
 
 /**
  * Nodes whose value comes from the worker: every body control, closed over
- * `calculate` binds that reference one.
+ * `calculate` binds and `<setvalue>` writers that reference one. The setvalue
+ * half judges an intermediate like the case-choice roster's `/data/roster/@ids`
+ * (ace#3401): snapshotted from casedb it is not worker-sourced, snapshotted
+ * from an answer it is.
  */
 export function workerAnsweredNodes(formXml: string): Set<string> {
   const answered = new Set<string>();
@@ -123,6 +129,11 @@ export function workerAnsweredNodes(formXml: string): Set<string> {
     const nodeset = attr(node, 'nodeset');
     const calculate = attr(node, 'calculate');
     if (nodeset && calculate) calcs.push({ nodeset, refs: absPaths(calculate) });
+  }
+  for (const node of formXml.match(SETVALUE_NODE_RE) ?? []) {
+    const ref = attr(node, 'ref');
+    const value = attr(node, 'value');
+    if (ref && value) calcs.push({ nodeset: ref, refs: absPaths(value) });
   }
 
   let grew = true;
