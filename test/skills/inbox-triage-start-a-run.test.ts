@@ -35,6 +35,14 @@ describe('inbox-triage: Start a run action (ace#2961)', () => {
     expect(entry()).toMatch(/canopy agent dispatch --slug ace .*--prompt-file/);
   });
 
+  it('hands the run session to the sender: this turn never reads its result', () => {
+    // canopy refuses a dispatch that declares neither --managed nor --handoff
+    // (child-session ownership, 2026-11-29). The run replies on the thread
+    // itself, so nobody in this turn drives it: a handoff, with a reason.
+    expect(entry()).toMatch(/canopy agent dispatch --slug ace .*--handoff --handoff-reason "[^"]+"/);
+    expect(entry()).not.toMatch(/canopy agent dispatch[^`]*--managed/);
+  });
+
   it('the brief carries the run command, thread id, verbatim asks and reply contract', () => {
     const e = entry();
     expect(e).toContain('/ace:run <ws>/<opp>');

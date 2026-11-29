@@ -250,7 +250,10 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
      - **Start a run** *(act tier only)* — e.g. "please build v0.1" of an opp. Never run `/ace:run`
        inline inside the turn (it outlives the turn by hours); hand it to a dedicated session:
        write a brief file, then
-       `canopy agent dispatch --slug ace --title "<opp>: /ace:run for <sender>" --prompt-file <brief>`.
+       `canopy agent dispatch --slug ace --title "<opp>: /ace:run for <sender>" --prompt-file <brief> --handoff --handoff-reason "/ace:run for <opp>, asked by <sender>: it outlives this turn and replies on their thread, so the run session is theirs to watch and steer"`.
+       **`--handoff`, never `--managed`:** this turn does not read the run's result, so the session
+       is the sender's (`--handoff-to` defaults to the person this turn runs for, the sender; canopy
+       refuses a dispatch that declares neither mode). It lands in their attention list.
        The brief carries: the command `/ace:run <ws>/<opp>`; the routing thread id; the sender's
        asks **verbatim** (quoted, not paraphrased) plus the source doc(s) they named; this turn's
        mode (`canopy agent mode --slug ace --caller <path>`); and the instruction *"reply on thread
