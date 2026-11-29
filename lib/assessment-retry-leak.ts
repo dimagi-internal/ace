@@ -315,6 +315,40 @@ function controlFor(doc: Document, nodeset: string): Element | null {
   return null;
 }
 
+const LABELLED_TAGS = new Set(['group', 'repeat', 'trigger', 'input', 'select1', 'select', 'upload']);
+
+/**
+ * A fail branch that is a relevance-gated `<group ref=…>` (a field-list of
+ * `trigger` children, kaduna-graduation/20261110-2209 — ace#3402). A group is
+ * not a control, so `controlFor` misses it; what the worker reads is the
+ * group's own label plus every descendant control's label.
+ *
+ * `text: null` when any label inside the group is present but unresolvable —
+ * a partially readable group is blind, not clean.
+ */
+function groupFailText(
+  doc: Document,
+  nodeset: string,
+  itext: Map<string, string[]>,
+): { found: boolean; text: string | null } {
+  const group = Array.from(doc.getElementsByTagName('group')).find((g) => g.getAttribute('ref') === nodeset);
+  if (!group) return { found: false, text: null };
+  const parts: string[] = [];
+  const walk = (el: Element): boolean => {
+    if (directChildren(el, 'label').length) {
+      const t = labelTextOf(el, itext);
+      if (t === null) return false;
+      if (t) parts.push(t);
+    }
+    for (const child of Array.from(el.childNodes ?? [])) {
+      const c = child as Element;
+      if (c.nodeType === 1 && LABELLED_TAGS.has(c.nodeName) && !walk(c)) return false;
+    }
+    return true;
+  };
+  return { found: true, text: walk(group) ? parts.join(' ') : null };
+}
+
 /** Option VALUE → its label prose, resolved through itext. */
 function optionProse(doc: Document, itext: Map<string, string[]>): Map<string, string[]> {
   const out = new Map<string, string[]>();
@@ -428,14 +462,18 @@ export function checkAssessmentRetryLeak(xml: string): RetryLeakReport {
   const items = new Set(answerKey.keys());
   for (const { nodeset, relevant } of failNodesets) {
     const control = controlFor(doc, nodeset);
-    const text = control ? labelTextOf(control, itext) : null;
+    // No control bound: the fail branch may be a group of controls (ace#3402).
+    const group = control ? { found: false, text: null } : groupFailText(doc, nodeset, itext);
+    const text = control ? labelTextOf(control, itext) : group.text;
     if (text === null || text === '') {
       // A silent `continue` here is precisely what made this check read as
       // clean on every released CCZ. Blind is a reported state, not a skip.
       blind.push(
         control
           ? `${nodeset}: label text is unresolvable (itext ref points at no <text> id)`
-          : `${nodeset}: no body control is bound to this fail-branch nodeset`,
+          : group.found
+            ? `${nodeset}: a label inside this fail-branch group is unresolvable, or the group has no label text`
+            : `${nodeset}: no body control is bound to this fail-branch nodeset`,
       );
       continue;
     }
