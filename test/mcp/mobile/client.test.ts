@@ -1238,6 +1238,8 @@ describe('MobileClient.diagnose (dual-mode, #961)', () => {
       adb_server_port: 5039,
       test_workers: { capability: 'test-worker', mode: null, held: [], warning: null },
       test_worker_slots: null,
+      // The version directory this subprocess runs from, intact (ace#3476).
+      install: expect.objectContaining({ pruned: false, remedy: null }),
     });
   });
 

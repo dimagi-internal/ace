@@ -49,6 +49,103 @@ export const STATIC_RECIPES_DIR_ENV = 'ACE_MOBILE_STATIC_RECIPES_DIR';
 const SELECTORS_DIR = new URL('./selectors/', import.meta.url).pathname;
 
 /**
+ * A directory of YAML files, read from disk while it exists and from the copy
+ * taken at startup once it is gone (ace#3476).
+ *
+ * This module lives in the plugin's version directory
+ * (`~/.claude/plugins/cache/ace/ace/<version>/`), and a plugin update run from
+ * ANOTHER session prunes old version directories while this subprocess is still
+ * running from one. Before this, every `mobile_run_recipe` then failed with
+ * `selector map not found` (and the palette silently resolved to zero files)
+ * until Claude Code was restarted, while `mobile_diagnose` looked healthy.
+ *
+ * Disk wins while the directory exists, so a hot-patched recipe or map still
+ * takes effect per call (CLAUDE.md § MCP changes). The startup copy is used
+ * ONLY when the whole directory has disappeared: a single file deleted from a
+ * directory that still exists is a deliberate removal and still reads as
+ * missing. Serving the startup copy is the version this subprocess was
+ * launched as, which is what it would have served had the directory survived.
+ */
+export class YamlDirWithFallback {
+  private readonly snapshot: Map<string, string>;
+  private warned = false;
+
+  constructor(readonly dir: string) {
+    this.snapshot = new Map();
+    try {
+      for (const f of fs.readdirSync(dir)) {
+        if (f.endsWith('.yaml')) this.snapshot.set(f, fs.readFileSync(path.join(dir, f), 'utf8'));
+      }
+    } catch {
+      /* no directory at startup → nothing to fall back to */
+    }
+  }
+
+  /** True when the directory is gone and the startup copy is being served. */
+  pruned(): boolean {
+    return !fs.existsSync(this.dir) && this.snapshot.size > 0;
+  }
+
+  private noteFallback(): void {
+    if (this.warned) return;
+    this.warned = true;
+    logInfo(
+      `recipe-resolver: ${this.dir} no longer exists (a plugin update pruned this ` +
+        `subprocess's version directory) — serving the ${this.snapshot.size} file(s) read ` +
+        `at startup. Restart Claude Code to run the current version (ace#3476).`,
+    );
+  }
+
+  /** `.yaml` file names, from disk or the startup copy. */
+  list(): string[] {
+    if (fs.existsSync(this.dir)) return fs.readdirSync(this.dir).filter((f) => f.endsWith('.yaml'));
+    if (this.snapshot.size === 0) return [];
+    this.noteFallback();
+    return [...this.snapshot.keys()];
+  }
+
+  /** A file's body, or undefined when it is in neither. */
+  read(name: string): string | undefined {
+    const p = path.join(this.dir, name);
+    if (fs.existsSync(this.dir)) return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : undefined;
+    const body = this.snapshot.get(name);
+    if (body !== undefined) this.noteFallback();
+    return body;
+  }
+}
+
+const SELECTORS = new YamlDirWithFallback(SELECTORS_DIR);
+const INSTALLED_PALETTE = new YamlDirWithFallback(INSTALLED_STATIC_RECIPES_DIR);
+
+/**
+ * The version directory this subprocess was launched from, and whether a
+ * plugin update has since deleted it. `mobile_diagnose` reports it, so a
+ * session whose recipes are being served from its startup copy says so
+ * instead of looking healthy (ace#3476).
+ */
+export function launchDirStatus(): { launch_dir: string; pruned: boolean; remedy: string | null } {
+  const launch_dir = path.resolve(SELECTORS_DIR, '..', '..', '..');
+  const pruned = SELECTORS.pruned() || INSTALLED_PALETTE.pruned();
+  return {
+    launch_dir,
+    pruned,
+    remedy: pruned
+      ? 'A plugin update deleted this directory; recipes and selector maps are served from ' +
+        'the copy read at startup. Restart Claude Code to run the current version.'
+      : null,
+  };
+}
+
+/** Read `connect-<apkVersion>.yaml`, throwing the long-standing message when absent. */
+function readSelectorMap(apkVersion: string): { path: string; body: string } {
+  const name = `connect-${apkVersion}.yaml`;
+  const selectorPath = path.join(SELECTORS_DIR, name);
+  const body = SELECTORS.read(name);
+  if (body === undefined) throw new Error(`selector map not found: ${selectorPath}`);
+  return { path: selectorPath, body };
+}
+
+/**
  * Resolve the static palette dir in force, honouring
  * `ACE_MOBILE_STATIC_RECIPES_DIR`.
  *
@@ -150,11 +247,7 @@ export function getActiveSelectorMapMetadata(apkVersion: string): {
   sha: string;
   apkVersion: string;
 } {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const body = fs.readFileSync(selectorPath, 'utf8');
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
   return {
     path: selectorPath,
     sha: computeSelectorMapSha(body),
@@ -177,8 +270,8 @@ export function getActiveSelectorMapMetadata(apkVersion: string): {
  */
 export function newestSelectorMapVersion(): string | undefined {
   try {
-    const versions = fs
-      .readdirSync(SELECTORS_DIR)
+    const versions = SELECTORS
+      .list()
       .map((f) => /^connect-(.+)\.yaml$/.exec(f)?.[1])
       .filter((v): v is string => Boolean(v))
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
@@ -236,11 +329,8 @@ export function resolveActiveSelectorMapId(): string | undefined {
 export function loadSelectorTypes(
   apkVersion: string,
 ): Record<string, 'id' | 'text' | 'point'> {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const map = parseYaml(fs.readFileSync(selectorPath, 'utf8')) as SelectorMap;
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
+  const map = parseYaml(body) as SelectorMap;
   if (!map || !map.selectors) {
     throw new Error(`selector map at ${selectorPath} has no \`selectors\` block`);
   }
@@ -303,11 +393,8 @@ export function resolveSelectorsInYaml(
   yaml: string,
   apkVersion: string,
 ): SelectorResolution {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const map = parseYaml(fs.readFileSync(selectorPath, 'utf8')) as SelectorMap;
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
+  const map = parseYaml(body) as SelectorMap;
   if (!map.selectors) {
     throw new Error(`selector map at ${selectorPath} has no \`selectors\` block`);
   }
@@ -464,12 +551,17 @@ export async function prepareRecipeForMaestro(
   // Resolve every static palette file. Catch + log on individual
   // failures so a malformed entry in the palette doesn't break runs
   // for recipes that don't even use the broken file.
-  const paletteFiles = fs.existsSync(paletteDir)
-    ? fs.readdirSync(paletteDir).filter((f) => f.endsWith('.yaml'))
-    : [];
+  // The install palette falls back to its startup copy if a plugin update
+  // pruned this version directory (ace#3476); an override dir is read as is.
+  const palette =
+    path.resolve(paletteDir) === path.resolve(INSTALLED_STATIC_RECIPES_DIR)
+      ? INSTALLED_PALETTE
+      : new YamlDirWithFallback(paletteDir);
+  const paletteFiles = palette.list();
   for (const f of paletteFiles) {
     try {
-      const body = fs.readFileSync(path.join(paletteDir, f), 'utf8');
+      const body = palette.read(f);
+      if (body === undefined) throw new Error('not readable');
       const resolved = resolveSelectorsInYaml(body, apkVersion);
       fs.writeFileSync(path.join(tempDir, f), resolved.yaml, 'utf8');
       if (resolved.unresolved.length > 0) {
