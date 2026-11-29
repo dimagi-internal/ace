@@ -549,3 +549,99 @@ describe('gating scope and per-item matching (#2208)', () => {
     expect(r.info).toEqual([]);
   });
 });
+
+/**
+ * dimagi-internal/ace#3402 — a fail branch that is a relevance-gated field-list
+ * `<group ref=…>` of `trigger` children (kaduna-graduation/20261110-2209, Mentor
+ * Learn `modules-10/forms-0.xml`). The group is not a control, so the helper
+ * reported "no body control is bound" and BLIND halted a clean assessment. The
+ * fail text lives in the group's label and its child triggers' itext labels.
+ */
+describe('fail branch as a group of trigger children (#3402)', () => {
+  const grouped = (q1Text: string, extra = '') => `<?xml version="1.0"?>
+<h:html xmlns:h="http://www.w3.org/1999/xhtml" xmlns="http://www.w3.org/2002/xforms" xmlns:jr="http://openrosa.org/javarosa">
+  <h:head>
+    <model>
+      <instance><data>
+        <assessment xmlns="http://commcareconnect.com/data/v1/learn" id="quiz"><user_score/></assessment>
+        <q1/><user_score/><result_pass/>
+        <result_fail><fail_score/><fail_q1/></result_fail>
+        <fail_reread><reread_note/></fail_reread>
+      </data></instance>
+      <itext>
+        <translation lang="en" default="">
+          <text id="q1-label"><value>Where should the net be hung?</value></text>
+          <text id="q1-a-label"><value>Over the doorway</value></text>
+          <text id="q1-c-label"><value>Over the sleeping area</value></text>
+          <text id="result_pass-label"><value>Passed. Well done.</value></text>
+          <text id="result_fail-label"><value>Not passed yet.</value></text>
+          <text id="result_fail-fail_score-label"><value>Your score was below 100.</value></text>
+          <text id="result_fail-fail_q1-label"><value>${q1Text}</value></text>
+          <text id="fail_reread-label"><value>Please review.</value></text>
+          <text id="fail_reread-reread_note-label"><value>Open the training menu and start again.${extra}</value></text>
+        </translation>
+      </itext>
+      <bind nodeset="/data/user_score" calculate="if(/data/q1 = 'c', 100, 0)"/>
+      <bind nodeset="/data/result_pass" relevant="/data/user_score &gt;= 100"/>
+      <bind nodeset="/data/result_fail" relevant="not(/data/user_score &gt;= 100)"/>
+      <bind nodeset="/data/fail_reread" relevant="not(/data/user_score &gt;= 100)"/>
+    </model>
+  </h:head>
+  <h:body>
+    <select1 ref="/data/q1">
+      <label ref="jr:itext('q1-label')"/>
+      <item><label ref="jr:itext('q1-a-label')"/><value>a</value></item>
+      <item><label ref="jr:itext('q1-c-label')"/><value>c</value></item>
+    </select1>
+    <trigger ref="/data/result_pass" appearance="minimal"><label ref="jr:itext('result_pass-label')"/></trigger>
+    <group appearance="field-list" ref="/data/result_fail">
+      <label ref="jr:itext('result_fail-label')"/>
+      <trigger appearance="minimal" ref="/data/result_fail/fail_score">
+        <label ref="jr:itext('result_fail-fail_score-label')"/>
+      </trigger>
+      <trigger appearance="minimal" ref="/data/result_fail/fail_q1">
+        <label ref="jr:itext('result_fail-fail_q1-label')"/>
+      </trigger>
+    </group>
+    <group appearance="field-list" ref="/data/fail_reread">
+      <label ref="jr:itext('fail_reread-label')"/>
+      <trigger appearance="minimal" ref="/data/fail_reread/reread_note">
+        <label ref="jr:itext('fail_reread-reread_note-label')"/>
+      </trigger>
+    </group>
+  </h:body>
+</h:html>`;
+
+  it('resolves a group fail branch through its descendants: a clean pointer label is NOT blind', () => {
+    const r = checkAssessmentRetryLeak(grouped('Question 1: reread Module 1.'));
+    assertChecked(r);
+    expect(r.gating).toBe('assessment');
+    expect(r.blind).toEqual([]);
+    expect(r.findings).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  it('NEGATIVE CONTROL: a genuine leak in a child trigger of the group is still a BLOCKER', () => {
+    const r = checkAssessmentRetryLeak(grouped('Question 1: the answer was Over the sleeping area.'));
+    assertChecked(r);
+    expect(r.ok).toBe(false);
+    expect(r.findings).toHaveLength(1);
+    expect(r.findings[0].label).toBe('/data/result_fail');
+    expect(r.findings[0].leaked).toBe('Over the sleeping area');
+    expect(r.findings[0].severity).toBe('blocker');
+  });
+
+  it('catches a leak in a second group fail branch too (fail_reread shape)', () => {
+    const r = checkAssessmentRetryLeak(grouped('Question 1: reread Module 1.', ' Hint: over the sleeping area.'));
+    assertChecked(r);
+    expect(r.findings.map((f) => f.label)).toEqual(['/data/fail_reread']);
+  });
+
+  it('stays BLIND when a descendant label of the group is unresolvable', () => {
+    const orphan = grouped('x').replace(`<text id="result_fail-fail_q1-label"><value>x</value></text>`, '');
+    const r = checkAssessmentRetryLeak(orphan);
+    assertChecked(r);
+    expect(r.ok).toBe(false);
+    expect(r.blind.join(' ')).toMatch(/result_fail/);
+  });
+});
