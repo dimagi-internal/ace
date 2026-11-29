@@ -81,7 +81,8 @@ export function classifySaveResult(raw: unknown): SaveOutcome {
 
 /**
  * Some Nova refusals also arrive as data rather than `isError` —
- * `remove_lookup_table` answers `{code:'referenced', error, blockingApps}`.
+ * `remove_lookup_table` answers `{code:'referenced', error, blockingApps}`,
+ * `add_fields` answers `{error, saved:false, revision:null}`.
  * Returns the refusal message, or null when the result looks like success.
  */
 export function refusalOf(raw: unknown): string | null {
@@ -90,6 +91,10 @@ export function refusalOf(raw: unknown): string | null {
     return typeof r.message === 'string' ? r.message : 'refused';
   }
   if (typeof r.code === 'string' && typeof r.error === 'string') return `${r.code}: ${r.error}`;
+  // `add_fields` refusing every field answers `{error, saved:false, revision:null}`
+  // with no success/code/ok (ace#3451). Key on the string `error`, not on a null
+  // revision: a normal staged receipt is also `saved:false`.
+  if (r.saved === false && typeof r.error === 'string') return r.error;
   if (r.ok === false) return typeof r.message === 'string' ? r.message : 'refused';
   return null;
 }
