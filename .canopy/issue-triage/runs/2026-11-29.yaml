@@ -1,0 +1,459 @@
+run_date: '2026-11-29'
+repo: dimagi-internal/ace
+scope_contract: triage-plus-quick-wins
+code_ref: dbbdcb9
+open_total: 78
+triaged: 32
+carried_forward: 0
+truncated: true
+clusters:
+- name: connect-session-reauth
+  members:
+  - 3312
+  - 3405
+  one_fix: login-redirect detection + invalidate-and-retry wrapper on PlaywrightBackend
+    reads
+- name: drive-restrictions
+  members:
+  - 3415
+  - 3424
+  - 3413
+  - 3414
+  one_fix: one Drive-permissions read (capabilities / owner / shared-drive restrictions)
+    on the failing files; then Docs-API fallback for export (#3414)
+- name: deck-frames
+  members:
+  - 3385
+  - 3351
+  - 3237
+  one_fix: same module lib/training-deck-frames.ts, three distinct root causes
+tier_counts:
+  blocks-e2e: 9
+  harness: 21
+  polish: 2
+prs:
+- number: 3469
+  disposition: unblock
+  checks:
+    clean-install: pass
+    static-checks: pass
+  blocker: version-file conflicts with main
+  mechanical: true
+  refs_issues: []
+  action: merged main, bumped to 0.13.2275, armed auto-merge (merge queue)
+  outcome: merged
+verdicts:
+- number: 3401
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: high
+  effort: S
+  cluster: null
+  evidence_paths:
+  - lib/repeat-count-audit.ts
+  - test/lib/repeat-count-audit.test.ts
+  duplicate_of: null
+  source: fresh
+  action: fix PR dispatched
+  outcome: 'merged PR #3481'
+- number: 3402
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: high
+  effort: S
+  cluster: null
+  evidence_paths:
+  - lib/assessment-retry-leak.ts
+  - test/lib/assessment-retry-leak.test.ts
+  duplicate_of: null
+  source: fresh
+  action: fix PR dispatched
+  outcome: 'merged PR #3484'
+- number: 3312
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: high
+  effort: M
+  cluster: connect-session-reauth
+  evidence_paths:
+  - mcp/connect/backends/playwright.ts
+  - mcp/connect/auth/playwright-session.ts
+  - mcp/connect/backends/commcare.ts
+  - lib/connect-flw-invites.ts
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3405
+  disposition: close
+  blocking: blocks-e2e
+  confidence: medium
+  effort: n/a
+  cluster: connect-session-reauth
+  evidence_paths:
+  - mcp/connect/backends/playwright.ts
+  - lib/connect-flw-invites.ts
+  duplicate_of: 3312
+  source: fresh
+  action: 'closed not planned (dup #3312)'
+  outcome: closed
+- number: 3339
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: high
+  effort: M
+  cluster: null
+  evidence_paths:
+  - lib/scoring-arithmetic.ts
+  - lib/passing-score-readback.ts
+  - skills/app-release-qa/SKILL.md
+  - skills/connect-opp-setup/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3386
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/app-screenshot-capture/SKILL.md
+  - skills/app-test-cases/SKILL.md
+  - mcp/connect/backends/commcare.ts
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3285
+  disposition: implement
+  blocking: blocks-e2e
+  confidence: high
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/partnership-video-build/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3404
+  disposition: blocked
+  blocking: blocks-e2e
+  confidence: high
+  effort: L
+  cluster: null
+  evidence_paths:
+  - mcp/mobile/client.ts
+  - lib/ccz-min-version.ts
+  duplicate_of: null
+  source: fresh
+  action: validation ticket + label
+  outcome: null
+- number: 3415
+  disposition: blocked
+  blocking: blocks-e2e
+  confidence: medium
+  effort: n/a
+  cluster: drive-restrictions
+  evidence_paths:
+  - mcp/google-drive-server.ts
+  - skills/pdd-to-work-order/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: validation ticket + label
+  outcome: null
+- number: 3414
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: drive-restrictions
+  evidence_paths:
+  - mcp/decisions-server.ts
+  - mcp/google-drive-server.ts
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3424
+  disposition: blocked
+  blocking: harness
+  confidence: medium
+  effort: n/a
+  cluster: drive-restrictions
+  evidence_paths:
+  - skills/demo-data-setup/SKILL.md
+  - mcp/google-drive-server.ts
+  duplicate_of: null
+  source: fresh
+  action: validation ticket + label
+  outcome: null
+- number: 3413
+  disposition: blocked
+  blocking: harness
+  confidence: medium
+  effort: n/a
+  cluster: drive-restrictions
+  evidence_paths: []
+  duplicate_of: null
+  source: fresh
+  action: validation ticket + label
+  outcome: null
+- number: 3315
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - mcp/connect/backends/commcare-preflight.ts
+  - skills/connect-opp-setup/SKILL.md
+  - skills/app-screenshot-capture/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3476
+  disposition: implement
+  blocking: harness
+  confidence: high
+  effort: S
+  cluster: null
+  evidence_paths:
+  - mcp/mobile/recipe-resolver.ts
+  duplicate_of: null
+  source: fresh
+  action: fix PR dispatched
+  outcome: 'closed by parallel PR #3479; our #3483 closed as superseded'
+- number: 3451
+  disposition: implement
+  blocking: harness
+  confidence: high
+  effort: S
+  cluster: null
+  evidence_paths:
+  - lib/nova-work.ts
+  - test/lib/nova-work.test.ts
+  duplicate_of: null
+  source: fresh
+  action: fix PR dispatched
+  outcome: 'merged PR #3482'
+- number: 3385
+  disposition: implement
+  blocking: harness
+  confidence: high
+  effort: S
+  cluster: deck-frames
+  evidence_paths:
+  - lib/training-deck-frames.ts
+  - test/lib/training-deck-frames.test.ts
+  duplicate_of: null
+  source: fresh
+  action: fix PR dispatched
+  outcome: 'merged PR #3480'
+- number: 3168
+  disposition: implement
+  blocking: harness
+  confidence: high
+  effort: S
+  cluster: null
+  evidence_paths:
+  - skills/app-release-qa/SKILL.md
+  - lib/commcare-cli-validate.ts
+  duplicate_of: null
+  source: fresh
+  action: comment (partial)
+  outcome: null
+- number: 3410
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: S
+  cluster: null
+  evidence_paths:
+  - mcp/connect-server.ts
+  - skills/connect-opp-modify/SKILL.md
+  - skills/partner-on-connect-program/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: comment (partial)
+  outcome: null
+- number: 3437
+  disposition: fix-and-unwind
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - scripts/labs-call.ts
+  - skills/demo-data-setup/SKILL.md
+  - bin/ace-doctor
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3447
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - bin/ace-mark-read
+  - skills/turn/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3444
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/inbox-triage/SKILL.md
+  - skills/turn/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3409
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/app-deploy/SKILL.md
+  - skills/app-modify/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3403
+  disposition: implement
+  blocking: harness
+  confidence: high
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/connect-opp-setup/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3387
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: M
+  cluster: null
+  evidence_paths:
+  - skills/app-test-cases/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3384
+  disposition: implement
+  blocking: harness
+  confidence: medium
+  effort: S
+  cluster: null
+  evidence_paths:
+  - skills/app-deploy/SKILL.md
+  - skills/app-case-sharing/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3132
+  disposition: investigate
+  blocking: harness
+  confidence: medium
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - agents/commcare-setup.md
+  - lib/nova-app-review.ts
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
+- number: 3461
+  disposition: close
+  blocking: polish
+  confidence: high
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - skills/_program-facts.md
+  - skills/_app-component-library.md
+  duplicate_of: null
+  source: fresh
+  action: closed completed
+  outcome: closed
+- number: 3426
+  disposition: close
+  blocking: harness
+  confidence: high
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - bin/ace-email
+  - skills/_verify-before-send.md
+  duplicate_of: null
+  source: fresh
+  action: closed completed
+  outcome: closed
+- number: 3449
+  disposition: close
+  blocking: harness
+  confidence: high
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - mcp/mobile/recipes/static/connect-messaging-open.yaml
+  duplicate_of: null
+  source: fresh
+  action: closed completed
+  outcome: closed
+- number: 3452
+  disposition: close
+  blocking: harness
+  confidence: medium
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - playbook/integrations/connect-labs.md
+  - skills/inbox-triage/SKILL.md
+  duplicate_of: null
+  source: fresh
+  action: 'closed completed; residual to #3444'
+  outcome: closed
+- number: 3441
+  disposition: close
+  blocking: harness
+  confidence: high
+  effort: n/a
+  cluster: null
+  evidence_paths:
+  - skills/idea-to-pdd-qa/checks.ts
+  duplicate_of: 3337
+  source: fresh
+  action: 'closed not planned (dup #3337)'
+  outcome: closed
+- number: 3478
+  disposition: investigate
+  blocking: polish
+  confidence: medium
+  effort: n/a
+  cluster: null
+  evidence_paths: []
+  duplicate_of: null
+  source: fresh
+  action: null
+  outcome: null
