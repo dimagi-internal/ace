@@ -491,6 +491,12 @@ export type BindAction =
   | { kind: 'bound'; slide: string; alias: string; score: number }
   | { kind: 'replaced'; slide: string; from: string; to: string; because: FrameDefect[] | ['rejected'] }
   | { kind: 'merged-into-notes'; slide: string; into: string }
+  /**
+   * ace#3385: a frameless `Form N: <name>` slide (one per Deliver form) kept as
+   * a text-only content slide. Folding it would remove a real (possibly paid)
+   * form from the deck and gap the Form N numbering; the gate names it instead.
+   */
+  | { kind: 'text-only'; slide: string }
   | { kind: 'merged-learn-sections'; slides: string[]; into: string; image?: string }
   | { kind: 'expanded-mobile-flow'; slide: string; into: string[] }
   /** ace#2660: the frame showed the dogfood opp's run-id title; a clean sibling of that screen replaced it. */
@@ -827,11 +833,16 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
     });
   }
 
-  // 4b. Any other frameless screen slide -> its neighbour's speaker notes.
+  // 4b. Any other frameless screen slide -> its neighbour's speaker notes —
+  //     except a `Form N:` slide, which is a form the app has (ace#3385).
   for (const mod of spec.modules) {
     for (let i = 0; i < mod.slides.length; i++) {
       const s = mod.slides[i];
       if (!frameless.has(s)) continue;
+      if (/^form\s*\d+\s*:/i.test(s.title.trim())) {
+        actions.push({ kind: 'text-only', slide: s.id });
+        continue;
+      }
       const neighbour = mod.slides[i - 1] ?? mod.slides[i + 1];
       if (!neighbour) continue; // a module of one frameless slide: leave it for the gate to name
       const body = 'body' in s ? (s as { body: string }).body : '';

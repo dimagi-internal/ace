@@ -459,3 +459,54 @@ describe('Learn-module frames bind under every step-name form Phase 3 emits (ace
     expect(checkDeckScreenBacking(bound, { pool }).pass).toBe(true);
   });
 });
+
+describe('a frameless Form N slide is kept, never folded into notes (ace#3385)', () => {
+  // Verbatim spec bodies from kaduna-graduation/20261105-1840: both promise a
+  // screen by wording alone ("You see only", "on the screen"), no frame binds,
+  // and step 4b used to fold both away — Onboarding is a PAID form.
+  const pool = buildFramePool({ specManifest: { common: {}, opp: {} }, sources: [] });
+  const content = (id: string, title: string, body: string) => ({ id, layout: 'content' as const, title, body });
+  const spec = {
+    ...SPEC,
+    manifest: { common: {}, opp: {} },
+    modules: [
+      {
+        id: 'your-opportunity',
+        title: 'Your Opportunity',
+        slides: [
+          { id: 'deliver-divider', layout: 'section', title: 'Deliver' },
+          content('form-4', 'Form 4: Enrollment visit', 'Record the household and the woman you enrol.'),
+          content('form-5', 'Form 5: Onboarding', 'Confirm the bank account is in her own name and the name matches. You see only the bank and the last four digits.'),
+          content('form-14', 'Form 14: Follow-up visit', 'Record what changed since the last visit.'),
+          content('form-15', 'Form 15: Concern or referral', 'Choose escalate or refer. For safeguarding, follow the steps on the screen in order.'),
+          content('recap', 'Saving the record', 'When you finish, the screen tells you the record was saved.'),
+        ],
+      },
+    ],
+  } as unknown as TrainingDeckSpec;
+  const { spec: bound, report } = bindDeckFrames(spec, { pool });
+
+  it('keeps both form slides as content slides, so Form N has no gap', () => {
+    for (const id of ['form-5', 'form-15']) expect(byId(bound, id)?.layout, id).toBe('content');
+    const titles = slides(bound).map((s) => s.title).filter((t) => /^Form \d+:/.test(t));
+    expect(titles).toEqual(['Form 4: Enrollment visit', 'Form 5: Onboarding', 'Form 14: Follow-up visit', 'Form 15: Concern or referral']);
+  });
+
+  it('reports them as text-only, not merged-into-notes', () => {
+    expect(report.actions).toContainEqual({ kind: 'text-only', slide: 'form-5' });
+    expect(report.actions).toContainEqual({ kind: 'text-only', slide: 'form-15' });
+    const merged = report.actions.filter((a) => a.kind === 'merged-into-notes').map((a) => a.slide);
+    expect(merged).not.toContain('form-5');
+    expect(merged).not.toContain('form-15');
+  });
+
+  it('the gate still names each one, rather than the deck losing it silently', () => {
+    const named = checkDeckScreenBacking(bound, { pool }).findings.map((f) => f.slide);
+    expect(named).toEqual(expect.arrayContaining(['form-5', 'form-15']));
+  });
+
+  it('a frameless screen slide that is not a form slide still folds', () => {
+    expect(byId(bound, 'recap')).toBeUndefined();
+    expect(report.actions).toContainEqual({ kind: 'merged-into-notes', slide: 'recap', into: 'form-15' });
+  });
+});

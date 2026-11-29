@@ -420,7 +420,10 @@ screenshot-blocked run cannot lose it.
       slide over the Learn home grid (labels verbatim, each module's text in
       the notes); any other frameless screen slide is folded into its
       neighbour's speaker notes. **Never write a screen slide with no
-      screen**;
+      screen**. The exception is a frameless `Form N: <name>` slide: it is
+      a form the app has, so it is KEPT as text only (`text-only` action)
+      and the gate names it — reword its body so it no longer promises a
+      screen, or bind it a frame (ace#3385);
     - a loading-screen frame is replaced; a keyboard frame is replaced only
       by one that matches the slide at least as well;
     - `mobile_flow` becomes one walkthrough per phone (three phones side by
