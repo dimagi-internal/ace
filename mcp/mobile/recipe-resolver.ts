@@ -49,6 +49,93 @@ export const STATIC_RECIPES_DIR_ENV = 'ACE_MOBILE_STATIC_RECIPES_DIR';
 const SELECTORS_DIR = new URL('./selectors/', import.meta.url).pathname;
 
 /**
+ * Selector maps held in memory, keyed by APK version (ace#3476).
+ *
+ * `SELECTORS_DIR` is the plugin-cache VERSION directory this MCP was launched
+ * from. A later `/ace:update` (from any session) can prune that directory
+ * while this long-lived subprocess keeps running; reading the map from disk
+ * per call then made every `mobile_run_recipe` throw `selector map not found`
+ * until a full Claude restart. The maps are therefore read ONCE at module
+ * import and served from here. The disk is still consulted on a cache miss,
+ * so a map that genuinely never existed keeps its loud error.
+ */
+const selectorMapCache = new Map<string, { path: string; body: string }>();
+let selectorsDir = SELECTORS_DIR;
+
+/**
+ * (Re)load every `connect-<ver>.yaml` in `dir` into the in-memory cache and
+ * make `dir` the active selector dir. Called at import with the install dir;
+ * exported so tests can stage a temp dir. An unreadable dir leaves the cache
+ * empty (callers then fail with `selector map not found`, as before).
+ */
+export function preloadSelectorMaps(dir: string = SELECTORS_DIR): void {
+  selectorMapCache.clear();
+  selectorsDir = dir;
+  let files: string[] = [];
+  try {
+    files = fs.readdirSync(dir);
+  } catch {
+    return;
+  }
+  for (const f of files) {
+    const v = /^connect-(.+)\.yaml$/.exec(f)?.[1];
+    if (!v) continue;
+    const p = path.join(dir, f);
+    try {
+      selectorMapCache.set(v, { path: p, body: fs.readFileSync(p, 'utf8') });
+    } catch {
+      /* unreadable entry — treated as absent */
+    }
+  }
+}
+
+preloadSelectorMaps();
+
+/** Cached map body for `apkVersion`, falling back to disk; throws when absent. */
+function readSelectorMap(apkVersion: string): { path: string; body: string } {
+  const cached = selectorMapCache.get(apkVersion);
+  if (cached) return cached;
+  const selectorPath = path.join(selectorsDir, `connect-${apkVersion}.yaml`);
+  if (!fs.existsSync(selectorPath)) {
+    throw new Error(`selector map not found: ${selectorPath}`);
+  }
+  const entry = { path: selectorPath, body: fs.readFileSync(selectorPath, 'utf8') };
+  selectorMapCache.set(apkVersion, entry);
+  return entry;
+}
+
+/**
+ * Whether the directory the selector maps were loaded from still exists
+ * (ace#3476). Surfaced by `mobile_diagnose`: a pruned launch dir is the first
+ * sign that this MCP subprocess is running code from a version that is gone,
+ * and that a full Claude Code restart is due.
+ */
+export function selectorsLaunchDirStatus(): {
+  path: string;
+  exists: boolean;
+  preloaded_versions: string[];
+  warning?: string;
+} {
+  const exists = fs.existsSync(selectorsDir);
+  const preloaded_versions = [...selectorMapCache.keys()].sort((a, b) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
+  );
+  return {
+    path: selectorsDir,
+    exists,
+    preloaded_versions,
+    ...(exists
+      ? {}
+      : {
+          warning:
+            `the ace-mobile launch directory no longer exists (${selectorsDir}) — ` +
+            'a later plugin update pruned it. Selector maps are served from memory, ' +
+            'but this subprocess is running a removed version: restart Claude Code.',
+        }),
+  };
+}
+
+/**
  * Resolve the static palette dir in force, honouring
  * `ACE_MOBILE_STATIC_RECIPES_DIR`.
  *
@@ -150,11 +237,7 @@ export function getActiveSelectorMapMetadata(apkVersion: string): {
   sha: string;
   apkVersion: string;
 } {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const body = fs.readFileSync(selectorPath, 'utf8');
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
   return {
     path: selectorPath,
     sha: computeSelectorMapSha(body),
@@ -177,10 +260,16 @@ export function getActiveSelectorMapMetadata(apkVersion: string): {
  */
 export function newestSelectorMapVersion(): string | undefined {
   try {
-    const versions = fs
-      .readdirSync(SELECTORS_DIR)
-      .map((f) => /^connect-(.+)\.yaml$/.exec(f)?.[1])
-      .filter((v): v is string => Boolean(v))
+    let onDisk: string[] = [];
+    try {
+      onDisk = fs
+        .readdirSync(selectorsDir)
+        .map((f) => /^connect-(.+)\.yaml$/.exec(f)?.[1])
+        .filter((v): v is string => Boolean(v));
+    } catch {
+      /* pruned launch dir (ace#3476) — the preloaded maps still answer */
+    }
+    const versions = [...new Set([...selectorMapCache.keys(), ...onDisk])]
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
     return versions[versions.length - 1];
   } catch {
@@ -236,11 +325,8 @@ export function resolveActiveSelectorMapId(): string | undefined {
 export function loadSelectorTypes(
   apkVersion: string,
 ): Record<string, 'id' | 'text' | 'point'> {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const map = parseYaml(fs.readFileSync(selectorPath, 'utf8')) as SelectorMap;
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
+  const map = parseYaml(body) as SelectorMap;
   if (!map || !map.selectors) {
     throw new Error(`selector map at ${selectorPath} has no \`selectors\` block`);
   }
@@ -303,11 +389,8 @@ export function resolveSelectorsInYaml(
   yaml: string,
   apkVersion: string,
 ): SelectorResolution {
-  const selectorPath = path.join(SELECTORS_DIR, `connect-${apkVersion}.yaml`);
-  if (!fs.existsSync(selectorPath)) {
-    throw new Error(`selector map not found: ${selectorPath}`);
-  }
-  const map = parseYaml(fs.readFileSync(selectorPath, 'utf8')) as SelectorMap;
+  const { path: selectorPath, body } = readSelectorMap(apkVersion);
+  const map = parseYaml(body) as SelectorMap;
   if (!map.selectors) {
     throw new Error(`selector map at ${selectorPath} has no \`selectors\` block`);
   }

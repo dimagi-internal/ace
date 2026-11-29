@@ -1238,6 +1238,8 @@ describe('MobileClient.diagnose (dual-mode, #961)', () => {
       adb_server_port: 5039,
       test_workers: { capability: 'test-worker', mode: null, held: [], warning: null },
       test_worker_slots: null,
+      // The selector-map launch dir and whether it still exists (ace#3476).
+      launch_dir: expect.objectContaining({ exists: true }),
     });
   });
 

@@ -35,6 +35,7 @@ import {
   INSTALLED_STATIC_RECIPES_DIR,
   STATIC_RECIPES_DIR_ENV,
   loadSelectorTypes,
+  selectorsLaunchDirStatus,
 } from './recipe-resolver.js';
 import { lintRecipeText } from './recipe-lint.js';
 import { validateRecipeFreshness } from '../../lib/recipe-provenance.js';
@@ -108,6 +109,12 @@ export type MobileDiagnostics = (
    * from the MASKED slot list — never a secret value. Null with no PAT.
    */
   test_worker_slots?: SlotDataReport | null;
+  /**
+   * The selector-map directory this MCP was launched from and whether it
+   * still exists (ace#3476). A later plugin update can prune it under a
+   * long-lived subprocess; `warning` is set when it has, naming the restart.
+   */
+  launch_dir?: ReturnType<typeof selectorsLaunchDirStatus>;
 };
 
 /** What `mobile_checkout_test_workers` / `mobile_release_test_workers` report. */
@@ -2213,10 +2220,10 @@ export class MobileClient {
     const slotsP = this.workers ? this.workers.slotDataReport() : Promise.resolve(null);
     if (this.useLease) {
       const [d, test_worker_slots] = await Promise.all([this.requireLease().diagnose(), slotsP]);
-      return { backend: 'lease', ...d, test_workers, test_worker_slots };
+      return { backend: 'lease', ...d, test_workers, test_worker_slots, launch_dir: selectorsLaunchDirStatus() };
     }
     const [d, test_worker_slots] = await Promise.all([this.avd.diagnose(), slotsP]);
-    return { ...d, test_workers, test_worker_slots };
+    return { ...d, test_workers, test_worker_slots, launch_dir: selectorsLaunchDirStatus() };
   }
 
   /**
