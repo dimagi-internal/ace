@@ -1678,7 +1678,7 @@ recipe **MUST** be preceded by an explicit answer-selection step:
 ```yaml
 # CORRECT — answer is tapped before advancing, and the advance names its frame
 - tapOn:
-    text: "Public hospital"      # literal option text from Nova get_form
+    text: "Public hospital.*"    # rendered option text from Nova get_form, prefix-matched (ace#3350)
 - runFlow:
     file: form-advance.yaml
     env:
@@ -1690,6 +1690,38 @@ recipe **MUST** be preceded by an explicit answer-selection step:
     env:
       SCREENSHOT_NAME: "journey-learn-m1q2-facility-answered"
 ```
+
+**Text-matcher shape — MANDATORY (ace#3333, ace#3350).** Maestro's `text:`
+is a FULL-match regex (case-insensitive, `.` matches newlines), so a matcher
+that equals the label you *expect* fails whenever the device renders even one
+extra character. Two shapes have been observed on healthy screens, and every
+generated `text:` matcher must tolerate both:
+
+- **Titles and question labels get a trailing `\s*`.** On
+  `smallholder-seasonal/20261028-1636` the Learn assessment's title node read
+  `"Question 1 of 30 "` (trailing space, `journey-learn-FAILURE.xml`), so
+  `assertVisible: "Question 1 of 30"` failed on the right question. Emit
+  `"Question 1 of 30\\s*"` (YAML double-quoted, so `\\s` reaches Maestro as
+  `\s`) in every `assertVisible`, `scrollUntilVisible` or `below:`/`above:`
+  anchor that matches a title or question label — or the existing
+  `"<literal prefix>.*"` form, which tolerates it too. With `\\s*` all 30
+  asserts passed on-device and the assessment walked to `Your score: 100%`.
+- **Option matchers are a PREFIX match: `"<label>.*"`.** On
+  `connect-fi/20261030-0315` the Phone screen rendered
+  `SIM registered to own ID number (star 197 hash)` and the matcher
+  `"SIM registered to own ID number"` died with `No visible element found`;
+  ending each option matcher in `.*` passed. Compose it from the RENDERED
+  label (§ Option matchers use the RENDERED label), replace every regex
+  metacharacter in the label (`( ) [ ] { } . * + ? ^ $ | \`) with `.`, then
+  append `.*`. **Exception:** when the prefix would also match a SIBLING option
+  on the same question (`Yes` vs `Yes, sometimes`), keep the full escaped
+  label and append `\\s*` instead, so the tap cannot land on the wrong option.
+
+`recipe-sanity-probe` fails `option-matcher-misses-label-suffix` on a `text:`
+matcher that matches no supplied option label in full but is a strict prefix
+of one — the #3350 shape, when Step 2.6 supplies `fields` with `options`. The
+trailing-whitespace shape (#3333) is not statically detectable (the space is
+in the rendered node, not the blueprint), so it rests on this rule.
 
 **Leading (and interior) display/label screens — MANDATORY (jjackson/ace#710).**
 A form does NOT always open on its first *question*. A `kind: label` /
@@ -2327,3 +2359,4 @@ already maps the producer to `3-commcare/` (see
 | 2026-09-06 | **Stop routing concerns to a gate brief that does not exist (dimagi-internal/ace#1884).** 0.13.116 removed the per-skill gate-brief file class and the ace#1880 sweep removed the remaining `*.md` PATHS, but prose directives naming the gate brief as a DESTINATION survived in 15 files — a concern "surfaced in the gate brief" is surfaced nowhere. Repointed at the verdict YAML's `auto_surfaced` block, which is what the orchestrator actually renders the pause summary from. Gated by the new destination check in `test/skills/gate-brief-removal-complete.test.ts`. | ACE team |
 | 2026-10-16 | **Field-list option taps scroll to the OPTION, not by position (dimagi-internal/ace#2186).** § Step 3 item 2's ace#1814 rule — scroll to the question label, `centerElement` `false` for every question but the last — was generalised from one run's layout and stranded a MIDDLE question's options below the fold (`poverty-graduation/20260905-1345`, MILK, question 3 of 4; again on `smallholder-seasonal/20261012-1549`). Item 2 now emits a `centerElement: false` label scroll followed by a scroll to the option itself, scoped `below:` the label, `visibilityPercentage: 100`, `centerElement: false` — the form both runs passed with (dispatch `1788810583478-glxovg`, 7 pairs; `20261012-1549`, 21 taps). Also documents that the ace#1070 option-centring guard stacked on a `below:`-anchored tap evicts the label on a long option list (`Chikwawa`, option 7 of 28), and fixes the `unguarded-option-tap-below-long-label` remediation string, which taught a label scroll its own check rejects. | ACE team |
 | 2026-10-05 | **Multi-day criteria are declared (dimagi-internal/ace#2670).** Step 5 now requires `{name, reachability: multi-day, reason}` on any deep-journey criterion that needs N > 1 dated records on one case under a strictly-increasing, `<= today()` date `validate`. One `/ace:qa-deep` session cannot reach such a criterion, and the 2.64.0 picker has no calibrated backward drive. `/ace:qa-deep` records it NOT REACHED and `app-ux-eval` lists it under `not_reached`. Earned by `spark-facilitator/20261004-1706` (`fourth_meeting_labelled_not_paid`, `savings_shown_only_from_step_5`). | ACE team |
+| 2026-11-30 | **Text matchers tolerate what the device adds (dimagi-internal/ace#3333, ace#3350).** New § Text-matcher shape under the Quiz / required-input answer-tap rule: title and question-label matchers end in `\\s*` (the Learn title rendered `"Question 1 of 30 "`, smallholder-seasonal/20261028-1636), and option matchers are `"<rendered label>.*"` with metacharacters replaced by `.` (the Phone option rendered with a ` (star 197 hash)` suffix, connect-fi/20261030-0315), keeping the full label when the prefix would also match a sibling option. `recipe-sanity-probe` gains `option-matcher-misses-label-suffix` for the #3350 shape. | ACE team |

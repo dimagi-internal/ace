@@ -1,0 +1,17 @@
+{
+  "_provenance": "Transcribed from the on-device failure dumps recorded in the issue bodies, not re-captured: ace#3333 (smallholder-seasonal/20261028-1636 Phase 6, journey-learn-FAILURE.xml title node) and ace#3350 (connect-fi/20261030-0315 Phase 6, journey-deliver-FAILURE.xml, Adult Enrollment > Phone). `failed_matcher` is the matcher the generated recipe carried; `passing_matcher` is the form that then passed on-device. The #3350 question label is elided in the issue ('...Whose ID number is the SIM registered to...'), so it is not recorded here.",
+  "ace_3333_learn_title": {
+    "rendered_text": "Question 1 of 30 ",
+    "failed_matcher": "Question 1 of 30",
+    "passing_matcher": "Question 1 of 30\\s*"
+  },
+  "ace_3350_phone_screen": {
+    "rendered_options": [
+      "SIM registered to own ID number (star 197 hash)",
+      "Registered to someone else",
+      "Cannot check"
+    ],
+    "failed_matcher": "SIM registered to own ID number",
+    "passing_matcher": "SIM registered to own ID number.*"
+  }
+}
