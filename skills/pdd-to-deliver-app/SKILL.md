@@ -82,6 +82,28 @@ code-level phrase that stays as written.
      `assessment` markers because its app-level mode is `learn`. Name
      `mode: "deliver"` explicitly in the brief so the architect sets it as
      part of the build, not as an afterthought.
+     - **A registration form must OPEN its record (ace#3383).** Insert
+       this verbatim into the brief:
+
+       > REQUIRED: A registration form's own-record operation must open the
+       > record (Nova shows its placement as "case management"). When Nova
+       > places it as "save to case" instead, the upload reaches CommCare HQ
+       > with no open-case action and the build is refused ("To update a
+       > case you must either open a case or require a case to begin
+       > with"). Every form seen in that state had an `owner` set on its
+       > own operation, so do not set one there. When a record must be created with an
+       > owner (e.g. `external-user('commcare_primary_case_sharing_id')`) or
+       > only under a condition, make the form a SURVEY form with an
+       > explicit `create` operation instead.
+
+       `nova-app-lint`'s `registration-open-case` rule blocks this shape
+       before upload (`lib/nova-app-lint.ts`). Observed on
+       kaduna-graduation/20261105-1840, kaduna-graduation/20261110-2209 and
+       smallholder-seasonal/20261118-1344; the survey + `create` rebuild
+       built clean on kaduna. To repair an existing form: rebuild it as a
+       survey form with a `create` operation, keep its Connect
+       `deliver_unit` id, and give it a NEW form uuid (a removed form's
+       uuid stays reserved in the work).
      - **Do NOT** tell the architect the marker is "module-level" via
        `module_type` / `add_module`, and do NOT let the app land with no
        Connect mode. Live Nova `update_module` accepts only `name` (no

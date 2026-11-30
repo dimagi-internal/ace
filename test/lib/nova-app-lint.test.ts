@@ -284,6 +284,71 @@ describe('casedb prefill via default_value (ace#3382)', () => {
   });
 });
 
+describe('ace#3383 — registration form whose own record never opens (HQ make_build refuses it)', () => {
+  // REAL capture: smallholder-seasonal/20261118-1344 Coach Deliver; the three
+  // registration forms HQ refused, plus two registration forms from shipped apps.
+  const captured: J[] = JSON.parse(readFileSync(join(FIX, 'registration-own-placement-3383.json'), 'utf8')).forms;
+  const withForms = (forms: J[]) => {
+    const b = shDeliver();
+    b.forms.push(...(JSON.parse(JSON.stringify(forms)) as NovaAppBundle['forms']));
+    return b;
+  };
+  const failing = captured.slice(0, 3);
+  const controls = captured.slice(3);
+
+  it('the capture is the shape the issue reports: own op placed "save to case" on the refused forms only', () => {
+    expect(failing.map((f) => f.form.name)).toEqual(['Markets and services walk', 'Form a savings group', 'Market check']);
+    for (const f of [...failing, ...controls]) expect(f.form.type).toBe('registration');
+    const ownPlacement = (f: J) => f.operationSemantics.operations.find((o: J) => o.action === 'own').placement;
+    expect(failing.map(ownPlacement)).toEqual(['save to case', 'save to case', 'save to case']);
+    expect(controls.map(ownPlacement)).toEqual(['case management', 'case management']);
+  });
+
+  it('the three refused smallholder forms are three blockers, and the gate closes', () => {
+    const r = lintNovaApp(withForms(failing), { appType: 'deliver', allowPreload: SH_CARRY });
+    const hits = byRule(r, 'registration-open-case');
+    expect(hits.map((f) => f.location)).toEqual([
+      'form "Markets and services walk" › case operation community',
+      'form "Form a savings group" › case operation farmer_group',
+      'form "Market check" › case operation market_check',
+    ]);
+    expect(hits.every((f) => f.severity === 'blocker')).toBe(true);
+    expect(hits[0].message).toMatch(/open a case or require a case/);
+    expect(hits[0].message).toMatch(/SURVEY form with an explicit create/);
+    expect(r.gateOpen).toBe(false);
+  });
+
+  it('registration forms that open their record (case management placement) are clean', () => {
+    const r = lintNovaApp(withForms(controls), { appType: 'deliver', allowPreload: SH_CARRY });
+    expect(byRule(r, 'registration-open-case')).toEqual([]);
+    expect(r.checks.find((c) => c.rule === 'registration-open-case')).toMatchObject({ status: 'checked', findings: 0 });
+  });
+
+  it('a "save to case" create op beside a case-management own op is not a finding (Community walk)', () => {
+    const cw = controls[1];
+    expect(cw.operationSemantics.operations.map((o: J) => [o.action, o.placement])).toEqual([
+      ['own', 'case management'],
+      ['create', 'save to case'],
+    ]);
+    expect(byRule(lintNovaApp(withForms([cw]), { appType: 'deliver' }), 'registration-open-case')).toEqual([]);
+  });
+
+  it('a trimmed bundle with no operationSemantics falls back to owner on the own op', () => {
+    const strip = (f: J) => ({ ...f, operationSemantics: undefined });
+    const r = lintNovaApp(withForms([...failing, ...controls].map(strip)), { appType: 'deliver' });
+    expect(byRule(r, 'registration-open-case').map((f) => f.location.split(' › ')[0])).toEqual([
+      'form "Markets and services walk"',
+      'form "Form a savings group"',
+      'form "Market check"',
+    ]);
+  });
+
+  it('the same own op on a survey form is not this rule (the repair that built clean)', () => {
+    const survey = { ...failing[2], form: { ...failing[2].form, type: 'survey' } };
+    expect(byRule(lintNovaApp(withForms([survey]), { appType: 'deliver' }), 'registration-open-case')).toEqual([]);
+  });
+});
+
 describe('structural rules', () => {
   it('app name without "Deliver app" is a blocker', () => {
     const b = shDeliver();

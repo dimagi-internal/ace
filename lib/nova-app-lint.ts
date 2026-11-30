@@ -13,6 +13,7 @@
  * | `lookup-binds` blank labels / wiped rows (ace#2978) | Deliver eval at 7.88 + a form that would not submit | a repair round, smallholder |
  * | `case-list-label-fidelity` | `app-release-qa` Step 2.8, after deploy + settings + release | the whole redo chain, kaduna |
  * | `learn-display-gating` (ace#3036) | a device + Connect at Phase 6 | Learn unlaunchable for every role, kaduna |
+ * | `registration-open-case` (ace#3383) | HQ `make_build` after deploy | a rejected build, then an HQ hand-repair after every re-upload, kaduna + smallholder |
  *
  * None of them needs judgment. A rule that lives in LLM eval prose is applied
  * when the judge remembers it, costs a full eval dispatch to apply, and tells
@@ -65,6 +66,7 @@ export type LintRule =
   | 'case-list-label-fidelity'
   | 'markdown-labels'
   | 'casedb-prefill'
+  | 'registration-open-case'
   | 'learn-display-gating'
   | 'learn-form-navigation'
   | 'connect-markers'
@@ -81,6 +83,7 @@ export const LINT_RULES: readonly LintRule[] = [
   'case-list-label-fidelity',
   'markdown-labels',
   'casedb-prefill',
+  'registration-open-case',
   'learn-display-gating',
   'learn-form-navigation',
   'connect-markers',
@@ -538,6 +541,67 @@ function ruleCasedbPrefill(bundle: NovaAppBundle, sites: FieldSite[], allow: rea
   };
 }
 
+/**
+ * A registration form whose own record never opens (ace#3383).
+ *
+ * A Nova registration form opens its module's record through its `own`
+ * operation. When Nova places that operation as `save to case` instead of
+ * `case management`, the upload reaches HQ with `open_case` "never" and
+ * `update_case` "always", and `make_build` refuses the app: *"To update a
+ * case you must either open a case or require a case to begin with"*.
+ * Neither `compile_app` nor Nova's upload preflight says a word.
+ *
+ * Evidence (`test/fixtures/nova/lint/registration-own-placement-3383.json`,
+ * captured from Nova 2026-11-30): the three forms HQ refused on
+ * smallholder-seasonal/20261118-1344 (Markets and services walk, Form a
+ * savings group, Market check) all have their `own` op placed `save to case`;
+ * the registration forms of two earlier shipped Deliver apps (Connect FI
+ * Karamoja Household Registration; smallholder v0.5 Community walk) have it
+ * placed `case management`. The kaduna-graduation occurrence reported the same
+ * placement in the issue. The three failures also all carry an `owner`
+ * expression on the `own` op and the controls carry none, so where a bundle
+ * has no `operationSemantics` (a trimmed snapshot) an `owner` on an `own` op
+ * is read as the same signal.
+ *
+ * The repair that built clean (make_build version 39, kaduna) is a SURVEY
+ * form with an explicit `create` operation (owner set there), keeping the
+ * Connect deliver_unit id; a removed form's uuid stays reserved in the work,
+ * so the replacement needs a new one.
+ */
+function ruleRegistrationOpenCase(bundle: NovaAppBundle, findings: LintFinding[]): RuleCheck {
+  let n = 0;
+  let registrations = 0;
+  for (const fr of bundle.forms) {
+    const form = fr?.form ?? {};
+    if (form.type !== 'registration') continue;
+    registrations += 1;
+    const semantics: Json[] | undefined = fr?.operationSemantics?.operations;
+    for (const op of (form.caseOperations ?? []) as Json[]) {
+      if (op?.action !== 'own') continue;
+      const sem = semantics?.find((s) => s?.operationUuid === op.uuid);
+      let why: string | null = null;
+      if (typeof sem?.placement === 'string') {
+        if (sem.placement === 'save to case') why = 'Nova places its own-record operation as "save to case", not "case management"';
+      } else if (nonEmpty(op.owner)) {
+        why = `its own-record operation carries owner ${JSON.stringify(op.owner)}, the shape of every captured failure (no operationSemantics in the bundle to confirm the placement)`;
+      }
+      if (!why) continue;
+      n += 1;
+      findings.push({
+        rule: 'registration-open-case',
+        severity: 'blocker',
+        location: `form "${form.name}" › case operation ${op.id ?? op.uuid ?? '?'}`,
+        message:
+          `registration form never opens its record: ${why}. It reaches HQ with open_case "never" and ` +
+          'update_case "always", and make_build refuses it: "To update a case you must either open a case ' +
+          'or require a case to begin with" (ace#3383). Rebuild it as a SURVEY form with an explicit create ' +
+          'operation (owner set there), keeping the Connect deliver_unit id; the replacement needs a new form uuid.',
+      });
+    }
+  }
+  return { rule: 'registration-open-case', status: 'checked', findings: n, note: `${registrations} registration form(s)` };
+}
+
 const USER_PROP = /user\(|#user\/|session\/user\/data/;
 
 function ruleLearnDisplayGating(bundle: NovaAppBundle, findings: LintFinding[]): RuleCheck {
@@ -707,6 +771,7 @@ export function lintNovaApp(bundle: NovaAppBundle, opts: LintOptions = {}): Nova
   checks.push(ruleCaseListFidelity(bundle, sites, findings));
   checks.push(ruleMarkdownLabels(bundle, sites, findings));
   checks.push(ruleCasedbPrefill(bundle, sites, opts.allowPreload ?? [], findings));
+  checks.push(ruleRegistrationOpenCase(bundle, findings));
   if (appType === 'learn') {
     checks.push(ruleLearnDisplayGating(bundle, findings));
     checks.push(ruleLearnNavigation(bundle, findings));

@@ -208,8 +208,8 @@ Pipeline-only: grades a run's Nova-built Deliver app against its PDD, which exis
      (ace#2976). Lint rule `terminology`; `{{…}}` references and API keys
      (uuids, "Module 0") are not displayed text and are ignored there.
      Any user-facing occurrence → `[BLOCKER]` → `fail`.
-   - The lint's `lookup-binds`, `case-list-label-fidelity` and
-     `casedb-prefill` blockers are build defects too — quote them under the
+   - The lint's `lookup-binds`, `case-list-label-fidelity`,
+     `casedb-prefill` and `registration-open-case` blockers are build defects too — quote them under the
      dimension they hit (`capture_fitness` / `case_persistence` / `connectify_wiring`) rather than
      re-checking them.
 
