@@ -193,6 +193,21 @@ function topLevelIfArgs(calc: string): string[] | undefined {
 
 const PERCENT_DENOM = /\*\s*100\s+div\s+(\d+)/;
 
+/**
+ * The question paths a calculate reads — every `/data/...` or `#form/...`
+ * reference that is not itself a score node — normalised to `/data/...`.
+ * `#form/` is the Nova/Vellum authoring spelling and the released XML spells
+ * it `/data/`; both reach this checker (ace#3319).
+ */
+function questionReads(calc: string): string[] {
+  const out = new Set<string>();
+  for (const m of calc.matchAll(/(?:\/data|#form)((?:\/[\w-]+)+)/g)) {
+    const path = `/data${m[1]}`;
+    if (!/_score$/.test(path)) out.add(path);
+  }
+  return [...out];
+}
+
 export function checkScoringArithmetic(xml: string): ScoringReport {
   const doc = parse(xml);
   const binds = scoringBinds(doc);
@@ -217,20 +232,50 @@ export function checkScoringArithmetic(xml: string): ScoringReport {
   const findings: ScoringFinding[] = [];
   const itemScores = items.map((i) => i.nodeset);
 
+  // What each item reads, and which question each item is known to OWN: the
+  // one its name prefix names, or — when the name says nothing — the one it
+  // reads, if it reads exactly one. An item that reads several questions and
+  // matches none by name owns nothing outright, so it never crowds out another.
+  const pairing = new Map(
+    items.map((item) => {
+      const question = ITEM_SCORE.exec(item.nodeset)?.[1] ?? '';
+      const reads = questionReads(item.calculate);
+      const nameMatch = new RegExp(`(^|/)${question}\\b`).test(item.calculate);
+      const owns = nameMatch
+        ? reads.filter((r) => r.split('/').pop() === question)
+        : reads.length === 1
+          ? reads
+          : [];
+      return [item.nodeset, { reads, nameMatch, owns }] as const;
+    }),
+  );
+  const ownedByOther = (path: string, self: string) =>
+    [...pairing].some(([node, p]) => node !== self && p.owns.includes(path));
+
   for (const item of items) {
-    // Match on the node's TAIL segment, not its full path. The score node and
-    // the question it scores are siblings only on a FLAT form; once the
-    // architect groups them into sections the score lives at
-    // `/data/check_result/q1_score` while the question is at
-    // `/data/check_q1/q1`, and a full-path derivation reports every correct
-    // item as `self-reference-missing`. Coupled to the ITEM_SCORE depth fix
-    // above — landing that one alone turns this into a false BLOCKER on
-    // exactly the forms it was widened to cover (ace#1634).
-    const question = ITEM_SCORE.exec(item.nodeset)?.[1] ?? '';
-    if (!new RegExp(`(^|/)${question}\\b`).test(item.calculate)) {
+    // Pair the item to the question its calculate actually READS, with the
+    // name prefix only as a fast path (dimagi-internal/ace#3319). The item is
+    // `self-reference-missing` when it reads no question of its own: nothing
+    // at all, or only questions another item already owns.
+    //
+    // The name prefix is a convention, not the contract. `q1_score` over a
+    // question named `acknowledge` (inline-chlorination/20261028-0330) and
+    // `q1_score` over `q1_answer` (smallholder-seasonal/20261028-1636 — `\b`
+    // never matches before `_`) are both correct items that a name-only
+    // pairing flagged as BLOCKERS. The name match still runs on the node's
+    // TAIL segment, not its full path: sectioned forms put the score at
+    // `/data/check_result/q1_score` and the question at `/data/check_q1/q1`
+    // (ace#1634).
+    const pair = pairing.get(item.nodeset)!;
+    if (!pair.nameMatch && !pair.reads.some((r) => !ownedByOther(r, item.nodeset))) {
+      const question = ITEM_SCORE.exec(item.nodeset)?.[1] ?? '';
       findings.push({
         kind: 'self-reference-missing',
-        detail: `${item.nodeset} never references ${question} — it scores a different question, or none`,
+        detail:
+          pair.reads.length === 0
+            ? `${item.nodeset} never references ${question} and reads no question at all — it scores none`
+            : `${item.nodeset} never references ${question}, and every question it reads ` +
+              `(${pair.reads.join(', ')}) is scored by another item — it scores a different question`,
       });
     }
     // Every item must be able to award a point, or full marks are unreachable
