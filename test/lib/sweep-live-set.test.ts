@@ -234,6 +234,39 @@ phases:
     expect(ids).toEqual(expect.arrayContaining(['pu-uuid-1', '71', 'pu-uuid-2']));
   });
 
+  it('captures `payment_unit_id` + `id` under connect.opportunity.payment_units[] (ace#3130)', () => {
+    // Shape current runs write (live sweep 2026-10-18: 45 of these were absent
+    // from the live-set, so sweep-connect would have offered them as orphans).
+    const run = `
+phases:
+  connect-setup:
+    products:
+      connect:
+        opportunity:
+          id: 1234
+          payment_units:
+            - id: 2380
+              payment_unit_id: 2e3c1f3d-fe0b-42a9-ab0e-12021b70ad22
+`;
+    const ids = extractOppFragment('group-payment-test', '', [run]).identifiers.connectPaymentUnitIds;
+    expect(ids).toEqual(
+      expect.arrayContaining(['2380', '2e3c1f3d-fe0b-42a9-ab0e-12021b70ad22']),
+    );
+  });
+
+  it('captures `payment_unit_id` in the top-level payment_units[] arrays too (ace#3130)', () => {
+    const run = `
+phases:
+  connect-setup:
+    products:
+      payment_units:
+        - payment_unit_id: pu-flat-uuid
+`;
+    expect(
+      extractOppFragment('turmeric', '', [run]).identifiers.connectPaymentUnitIds,
+    ).toContain('pu-flat-uuid');
+  });
+
   it('captures commcare hq_app_ids under both `apps.*` and `commcare.*` wrappers', () => {
     const appsShape =
       'phases:\n  commcare-setup:\n    products:\n      apps:\n        learn:\n          hq_app_id: app-a\n        deliver:\n          hq_app_id: app-b\n';
