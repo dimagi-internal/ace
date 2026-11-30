@@ -84,6 +84,7 @@ import {
 import { assertDimagiOwnerRecipient, assertRevocablePermission, DestructiveGuardError } from '../lib/destructive-guards.js';
 import { googleDriveLookup, installDriveTenancyGuard } from '../lib/drive-tenancy-guard.js';
 import { extractSheetHyperlinks } from '../lib/sheets-hyperlinks.js';
+import { readGoogleDocText, type DocsGetClient } from '../lib/drive-doc-text.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { createIdentityGate, installIdentityGate, DRIVE_REFUSAL_HINT } from '../lib/agent-identity-gate.js';
 import {
@@ -1675,7 +1676,7 @@ export const withTransientRetry = withTransientRetryLib;
 async function fetchDriveText(
   fileId: string,
   driveClient: typeof drive,
-  opts: { sleep?: (ms: number) => Promise<void> },
+  opts: { sleep?: (ms: number) => Promise<void>; docsClient?: DocsGetClient },
   exportAs: 'text/plain' | 'text/markdown' = 'text/plain',
 ): Promise<{ name: string | undefined; mimeType: string; content: string; revisionVersion: string | undefined }> {
   const retry = <T>(op: () => Promise<T>) => withTransientRetry(op, opts);
@@ -1708,10 +1709,18 @@ async function fetchDriveText(
 
   let content: string;
   if (mimeType === 'application/vnd.google-apps.document') {
-    const resp = await retry(() =>
-      driveClient.files.export({ fileId: resolvedId, mimeType: exportAs }, { responseType: 'text' }),
-    );
-    content = resp.data as string;
+    // Export first; on a 403 cannotExportFile (a download/copy restriction —
+    // ace#3414) read the doc's text runs via the Docs API instead. The
+    // fallback is always plain text, whatever `exportAs` asked for.
+    content = await readGoogleDocText({
+      fileId: resolvedId,
+      mimeType,
+      name: (meta.data as any).name,
+      exportAs,
+      driveClient: driveClient as any,
+      docsClient: opts.docsClient ?? docs,
+      retry,
+    });
   } else if (isTextMimeType(mimeType)) {
     const resp = await retry(() =>
       driveClient.files.get({ fileId: resolvedId, alt: 'media', supportsAllDrives: true }, { responseType: 'text' }),
@@ -1770,7 +1779,7 @@ async function fetchDriveText(
 export async function handleReadFile(
   args: { fileId: string; offset?: number; limit?: number; maxChars?: number; exportAs?: 'text/plain' | 'text/markdown' },
   driveClient: typeof drive = drive,
-  opts: { sleep?: (ms: number) => Promise<void> } = {},
+  opts: { sleep?: (ms: number) => Promise<void>; docsClient?: DocsGetClient } = {},
 ): Promise<{
   name: string | undefined;
   mimeType: string;
@@ -1874,7 +1883,7 @@ export async function readPublishedForCaptionBacking(
 export async function handleReadFileToDisk(
   args: { fileId: string; writeToPath: string; exportAs?: 'text/plain' | 'text/markdown' },
   driveClient: typeof drive = drive,
-  opts: { sleep?: (ms: number) => Promise<void> } = {},
+  opts: { sleep?: (ms: number) => Promise<void>; docsClient?: DocsGetClient } = {},
 ): Promise<{
   name: string | undefined;
   mimeType: string;
