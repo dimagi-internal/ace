@@ -10,13 +10,15 @@ disable-model-invocation: false
 
 Fill the ace-web `partnership-pitch` video template with the run's produce-phase artifacts — prospect identity, all three narration variants, the picked angle, micro-demo proof clips, and research stat cards — then POST the spec to ace-web, trigger a render, poll until the render completes, and save the output URLs. This is the core produce-phase skill: it converts grounded narrative + proof clips into a rendered partnership pitch video.
 
+**The server render path on labs is broken today (dimagi-internal/ace-web#927, ace#3285).** Three defects compound: `library:` refs are never prefetched, the library's `drive_id`s are Drive shortcuts the server does not follow, and labs' container has no `ELEVENLABS_API_KEY`, so no narrated program renders server-side at all. Step 5b resolves every clip ref to a shortcut TARGET before the POST (fixing the first two), step 8 detects the failure from the render log instead of waiting out the busy flag, and step 8b is the local-render fallback that produced the first partnership video (eva/P17 Edesia, `ACE/partnerships/edesia/runs/20261023-1822`). Keep all three until ace-web#927 closes.
+
 ## Inputs
 
 Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's research, angles and micro-demo.
 
 | Source | Artifact | Used for |
 |---|---|---|
-| Phase 1 profile | `ACE/partnerships/<slug>/prospect.yaml` | Prospect name, logo ref, region, sector, program URL, slug |
+| Phase 1 profile | `ACE/partnerships/<slug>/prospect.yaml` | Prospect name, logo ref, region, sector, slug (its site URL is NOT the video's `program_url` — step 4) |
 | `partnership-angles` | `ACE/partnerships/<slug>/runs/<run-id>/angles.yaml` | All three grounded narration variants; `selected_angle` from `run_state.yaml.phases.angles.products.selected_angle` |
 | `partnership-microdemo` | `ACE/partnerships/<slug>/runs/<run-id>/micro-demo/provenance.yaml` | Clip entries with `is_demo_clip`, `file_id`, `caption` |
 | `partnership-research` | `ACE/partnerships/<slug>/research/deep-research.md` | Problem/impact stat cards with citations |
@@ -58,7 +60,7 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
 3. **Read the run artifacts.**
 
    Read from Drive via `drive_read_file`:
-   - `ACE/partnerships/<slug>/prospect.yaml` → extract `name`, `slug`, `logo_asset` (or `null`), `region`, `sector`, `program_url` (or site URL).
+   - `ACE/partnerships/<slug>/prospect.yaml` → extract `name`, `slug`, `logo_asset` (or `null`), `region`, `sector`. Do NOT carry its `program_url` / site URL into the spec — see the identity rule in step 4.
    - `ACE/partnerships/<slug>/runs/<run-id>/angles.yaml` → extract all three angle entries; for each angle, extract `angle_id`, `logline`, `beats` (the seven beat texts: `hook`, `cycle`, `handoff`, `scene`, `problem`, `product`, `impact`).
    - `ACE/partnerships/<slug>/runs/<run-id>/micro-demo/provenance.yaml` → extract `clips[]` (each with `is_demo_clip`, `caption`, `file_id`).
    - `ACE/partnerships/<slug>/research/deep-research.md` → extract the two strongest cited problem/impact statistics. Each stat must have a citation (author/source name + year or URL). **If a stat lacks a citation, use `[TBD] <missing citation>` rather than including an uncited figure.**
@@ -67,12 +69,13 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
 
    Follow the generation instructions in `prompt_md` exactly, using the artifacts gathered in step 3 as inputs. Key filling rules:
 
-   - **Identity block:** `slug` = prospect slug; `name`, `region`, `sector`, `program_url` from `prospect.yaml`; `status` from deep-research headline (cited); `tagline` from research or `[TBD] tagline`.
+   - **Identity block:** `slug` = prospect slug; `name`, `region`, `sector` from `prospect.yaml`; `status` from deep-research headline (cited); `tagline` from research or `[TBD] tagline`.
+   - **`program_url` is Connect's public site, never the prospect's: `https://connect.dimagi.com`.** The template's outro prints it as the call to action ("Become a delivery partner — <program_url>"), so the prospect's own URL there sends every viewer of a Connect pitch back to the prospect (ace#3285, Edesia run 20261023-1822). The value is ACE's `CONNECT_BASE_URL` (`lib/clone-setup-checklist.ts`); its root redirects an anonymous viewer to `https://connect.dimagi.com/public` ("Connect by Dimagi | Pay for verified service delivery", opened 2026-11-30). Do not use `/register/organization/`: it redirects an anonymous viewer to a login page.
    - **Prospect block:** `name`, `logo_asset`, `region`, `sector` from `prospect.yaml`. If `logo_asset` is null, omit `prospect.logo_asset` or use `[TBD] logo ref`.
    - **Narration variants:** embed ALL THREE angles. For each angle, map its seven grounded beat texts to the skeleton's `by_beat` keys (`hook`, `cycle`, `handoff`, `scene`, `problem`, `product`, `impact`). Respect per-beat word budgets from `prompt_md` (±2 words; going long causes mid-word synthesis cuts). Set `active_angle` to `selected_angle`.
    - **Problem block:** `big` = the cited problem stat from research (e.g. "60%"); `caption` = one sentence describing the problem; `source` = citation string. **Never invent a number** — cite directly from deep-research or mark `[TBD]`.
    - **Impact block:** two impact stats from deep-research, each with `big` + `caption`. Both must be cited; uncited stats get `[TBD] ` prefix.
-   - **Product beats:** populate from `micro-demo/provenance.yaml`. For each clip: `asset` = Drive `file_id`, `caption` = clip `caption`, and carry `is_demo_clip` from that clip's provenance entry (do NOT hardcode — a reused library clip may be `false`). If no clips exist, write one placeholder beat with `asset: "[TBD] clip file_id"`.
+   - **Product beats:** populate from `micro-demo/provenance.yaml`. For each clip: `asset` = Drive `file_id` (step 5b rewrites it to a shortcut target), `caption` = clip `caption`, and carry `is_demo_clip` from that clip's provenance entry (do NOT hardcode — a reused library clip may be `false`). If no clips exist, write one placeholder beat with `asset: "[TBD] clip file_id"`.
    - **Scene lower third:** `"<region> · <prospect name>"` or just `"<region>"` if no prospect name.
    - **`[TBD]` discipline (non-negotiable):** any value that cannot be grounded from the available artifacts MUST be written as `[TBD] <what is missing>`. Never invent a stat, name, or fact. After filling, scan the completed spec and count `[TBD]` tokens — if any remain (permitted for unresolvable gaps), report them in the write-back and QA checks. **The skill must NOT proceed past inline QA if a `[TBD]` appears in a narration beat** — narration is the prospect-facing surface; unresolved narration text is a hard block.
 
@@ -84,6 +87,21 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
    - The `active_angle` value matches one of the three `angle_id` values in `variants`.
 
    If either of the first two checks fails, halt and report: "Spec validation failed before POST — [list issues]. Resolve these gaps in the source artifacts and re-run."
+
+5b. **Resolve every clip ref to a shortcut-TARGET `gdrive:<id>.mp4` before POST** (until dimagi-internal/ace-web#927 lands).
+
+   The template's `prompt_md` tells the filler to prefer `library:video/<subfolder>/<file>` refs, but ace-web's `prefetch_manifest_to_cache` only prefetches `gdrive:<id>.<ext>` refs, and the library's `drive_id`s are Drive shortcuts its `get_binary` does not follow. A `library:` ref, or a `gdrive:` ref naming a shortcut, therefore renders as "N asset(s) missing from cache" (ace-web `edesia-partnership-pitch` run-001 and run-002). Rewrite every manifest/beat asset ref in the filled spec:
+
+   1. **`library:` ref → library `drive_id`.** Read the workspace library once and match each ref on the item's `ref` field:
+      ```bash
+      curl -fsS -H "Authorization: Bearer $ACE_WEB_PAT_TOKEN" \
+        "$BASE_URL/api/w/$WORKSPACE_SLUG/videos/library/video"
+      ```
+      The response is `{subfolders: [{subfolder, items: [{ref, drive_id, ...}]}]}`. A `library:` ref with no matching item: halt and name it — never drop the beat.
+   2. **`drive_id` (or a micro-demo `file_id`) → shortcut target.** Call `drive_download_binary` with `fileId: <id>` and `writeToPath` set to an absolute temp path. It resolves Drive shortcuts transparently and returns `id` = the **target** file id (the shortcut branch of the download helper in `mcp/google-drive-server.ts`). Use that returned `id`, and move the file to `~/.cache/connect-videos/<target id>.mp4`. The download is not wasted: step 8b renders from this same cache.
+   3. **Write the ref as `gdrive:<target id>.mp4`** and record each rewrite as `products.resolved_refs[]` (`{from, to}`).
+
+   This is what got ace-web run-003 past hydration. It does not fix labs' missing `ELEVENLABS_API_KEY`, so expect step 8 to detect a failure and step 8b to run.
 
 6. **POST the program to ace-web.**
 
@@ -114,19 +132,44 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
 
    Expect 2xx (`ok: true`). If the response body has `triggered: false`, log a WARN — the server did not queue the render — and continue to step 8 (the status poll will catch `appears_failed`).
 
-8. **Poll render status until complete.**
+8. **Poll render status AND the render log, for at least 9 minutes.**
 
-   Poll up to 30 times with a 10-second interval (5 minutes total — the typical render is 60–90s):
+   ace-web reports `appears_failed: true` only once a render is more than **8 minutes** old (`_RENDER_FAILURE_AFTER_SECONDS = 8 * 60` in ace-web `apps/videos/service.py`), and a failed render holds the run's busy key for its full 1-hour TTL. A 5-minute window therefore never sees the failure: it times out on every broken render and records "timeout" instead of the cause. Poll **at least 54 times at 10-second intervals (≥ 9 minutes)**, reading both endpoints each time:
 
    ```bash
-   curl -fsS \
-     -H "Authorization: Bearer $ACE_WEB_PAT_TOKEN" \
+   curl -fsS -H "Authorization: Bearer $ACE_WEB_PAT_TOKEN" \
      "$BASE_URL/api/w/$WORKSPACE_SLUG/videos/programs/$PROGRAM_SLUG/runs/$RUN_ID/render-status"
+   curl -fsS -H "Authorization: Bearer $ACE_WEB_PAT_TOKEN" \
+     "$BASE_URL/api/w/$WORKSPACE_SLUG/videos/programs/$PROGRAM_SLUG/runs/$RUN_ID/render-log"
    ```
 
-   On each poll: if `busy: false`, the render is done — proceed. If `appears_failed: true` (present in any poll response), stop polling and record `render_failed: true`.
+   `render-log` returns `{log, size_bytes, busy, started_at}`, the captured stdout+stderr of the render chain. On each poll:
 
-   After 30 polls without `busy: false`, record `render_failed: true` (timeout).
+   - **`log` contains `Cannot render` or `Error:`** → the chain has already died. Stop polling now, record `render_failed: true`, and keep the matching line(s) as `products.render_error` (e.g. `Cannot render <slug>: 6 asset(s) missing from cache.` or `Error: ELEVENLABS_API_KEY not set in environment, but spec.voice.provider=elevenlabs`). This fires in seconds, not after 8 minutes.
+   - **`appears_failed: true`** → stop polling, record `render_failed: true`, and record the log's last error line.
+   - **`busy: false`** (and neither of the above) → the render is done — proceed.
+
+   After the full window without `busy: false`, record `render_failed: true` (timeout) with the log tail.
+
+   **Do not re-trigger the same run after a failure:** `POST .../build` on it does nothing new until the busy key expires (an hour). On `render_failed: true`, go to step 8b.
+
+8b. **Local-render fallback (when the server render failed).**
+
+   Render the same filled spec on this machine with `skills/video-render-local` **Mode A** (`scripts/render_locally.py --local-spec <spec> --final` in an ace-web checkout). This is how the first partnership video shipped (`ACE/partnerships/edesia/runs/20261023-1822`, `phases.video-build.render_history`). Check that skill's Prerequisites first; if any is missing, stop and record `render_failed: true`, `render_path: none`, and the missing prerequisite by name:
+
+   - an ace-web checkout (`$ACE_WEB_ROOT`, default `~/emdash-projects/ace-web`) with `video-production/connect-videos` deps installed (`npm ci`);
+   - **`ffmpeg`** (and `ffprobe`) on PATH;
+   - `ELEVENLABS_API_KEY` in the environment or ACE's `.env` (ACE's own key from its Canopy vault, the key labs' container lacks).
+
+   Then:
+
+   1. Write the filled spec (with the step 5b `gdrive:<target id>.mp4` refs) to a local file.
+   2. Local-spec mode does NOT hydrate from Drive, so every asset must already sit in the renderer's cache at `~/.cache/connect-videos/<target id>.mp4`. Step 5b's `drive_download_binary` calls put them there; fetch any missing one the same way (`writeToPath`, never base64 into context).
+   3. Run `python scripts/render_locally.py --local-spec <spec.yaml> --final` from the ace-web checkout and read the timing report it prints (video-render-local § Read the output). On a slow runner (the Edesia run had 2 CPUs) long clips can stall on seeking; re-encode them with ffmpeg at a short keyframe interval and re-run.
+   4. **Loudness pass (required).** The renderer's `amix` leaves the narration about 20 dB low (ace#3285). Normalise before publishing, e.g. `ffmpeg -i output.mp4 -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 output.norm.mp4`, and play the result before calling it done.
+   5. Upload the normalised mp4 to the run folder with `drive_upload_binary` (`localFilePath`, `mimeType: video/mp4`) and use its Drive URL as `media_url`. `program_url` in `package.yaml` stays the ace-web program URL from step 9 (the spec is still editable there).
+
+   Record `render_path: local` (vs `server`) and every attempt in `products.render_history[]` (`{path, run_id, outcome, error}`). Set `render_failed: false` only once the local mp4 exists, was loudness-normalised, and is uploaded.
 
 9. **Construct the output URLs.**
 
@@ -159,6 +202,7 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
       media_url: <render media URL>
       run_id: <ace_web_run_id>
       render_status: completed | failed | timeout
+      render_path: server | local | none
       appears_failed: <true|false>
     ```
 
@@ -167,7 +211,7 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
     Verify all of the following. Record which checks pass and which fail — the write-back is ALWAYS written regardless of outcome:
 
     - **`spec_posted`**: POST to ace-web returned 2xx.
-    - **`render_completed`**: `busy: false` received before timeout AND `appears_failed` is not true.
+    - **`render_completed`**: either the server render finished (`busy: false` before timeout, `appears_failed` not true, no `Cannot render` / `Error:` in `render-log`), OR the step 8b local render produced, loudness-normalised and uploaded the mp4 (`render_path: local`).
     - **`package_has_urls`**: `package.yaml` contains non-null `video.program_url` and `video.media_url`.
     - **`no_tbd_in_narration`**: no `[TBD]` tokens appear in any `by_beat` narration string in the posted spec (this re-checks the pre-POST guard; if a `[TBD]` slipped through the step 5 check, catch it here).
     - **`active_angle_valid`**: `active_angle` in the posted spec matches `selected_angle` from `run_state.yaml`.
@@ -205,6 +249,9 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
           package_file_id: <Drive file_id>
           tbd_count: <number of [TBD] tokens in the posted spec outside narration>
           render_failed: false
+          render_path: <server|local>
+          resolved_refs: [{from: <library:/gdrive: ref>, to: "gdrive:<target id>.mp4"}]
+          render_history: [{path: <server|local>, run_id: <id>, outcome: <completed|failed|timeout>, error: <render-log line or null>}]
     ```
 
     **QA fail path** (`verdict: fail`): write the write-back first, then halt with the failed check names surfaced.
@@ -236,6 +283,9 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
           package_file_id: <file_id or null>
           tbd_count: <count>
           render_failed: <true|false>
+          render_path: <server|local|none>
+          render_error: <matching render-log line or null>
+          render_history: [...]
         qa_failures:
           - <failed-check-id>
     ```
@@ -252,12 +302,15 @@ Pipeline-only: a step of a `/ace:partnership-video` run; it reads that run's res
 
 ## MCP Tools Used
 
-- Google Drive: `drive_read_file`, `drive_create_file`, `update_yaml_file`
+- Google Drive: `drive_read_file`, `drive_create_file`, `update_yaml_file`, `drive_download_binary` (step 5b shortcut-target resolution + step 8b asset cache), `drive_upload_binary` (step 8b local render output)
 - ace-web video API: all HTTP calls via Bash/curl with `ACE_WEB_PAT_TOKEN` — NOT MCP atoms. Endpoints used:
   - `GET /api/w/<ws>/videos/templates/partnership-pitch` — fetch template bundle
   - `POST /api/w/<ws>/videos/programs` — create program with filled spec
   - `POST /api/w/<ws>/videos/programs/<slug>/runs/<run_id>/build` — trigger render
   - `GET /api/w/<ws>/videos/programs/<slug>/runs/<run_id>/render-status` — poll status
+  - `GET /api/w/<ws>/videos/programs/<slug>/runs/<run_id>/render-log` — render chain stdout+stderr (failure detection)
+  - `GET /api/w/<ws>/videos/library/video` — resolve `library:` refs to Drive ids (step 5b)
+- Local render fallback: `skills/video-render-local` Mode A (ace-web `scripts/render_locally.py`) + `ffmpeg`
 
 Note: `drive_create_folder` is NOT called here — `video_spec.yaml` and `package.yaml` live at the run folder root (not in a subfolder), so no subfolder creation is needed. Both files use `drive_create_file` with the run folder as `parentFolderId`.
 
@@ -281,4 +334,5 @@ When `--dry-run` is active:
 
 | Date | Change | Author |
 |---|---|---|
+| 2026-11-30 | ace#3285: the labs server render is broken (dimagi-internal/ace-web#927). Step 5b resolves `library:` refs and Drive shortcuts to target `gdrive:<id>.mp4` before POST; step 8 polls ≥ 9 min and scans `render-log` for `Cannot render` / `Error:`; step 8b is the `video-render-local` fallback (ffmpeg + loudnorm pass); `program_url` is Connect's public site, not the prospect's. | ACE team |
 | 2026-06-06 | Initial version. Produce-phase video-spec fill → POST → render → poll. Inline QA: spec_posted, render_completed, package_has_urls, no_tbd_in_narration, active_angle_valid. Hard block on [TBD] in narration pre-POST. merge: deep write-back. Phase folder: 8-video-build/. | ACE team |
