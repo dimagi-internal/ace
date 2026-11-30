@@ -22,6 +22,10 @@
  *   B. LINKS        every link, absolute AND relative, probed ANONYMOUSLY and
  *                   classified; plus the page's declared `access` tag checked
  *                   against what an outsider actually gets.
+ *                   With `--confidentiality <file>` (the opp's
+ *                   `inputs/confidentiality.yaml`) a private ACE deliverable
+ *                   is intended, not broken: it is reported informationally
+ *                   and no link share is prescribed (ace#3191, ace#3271).
  *   C. CONFIDENTIAL secret-shaped values on the anonymous payload; a private
  *                   review's ledger republished; and a guard that the probe
  *                   really was anonymous.
@@ -92,6 +96,7 @@ import {
   visiblePhaseLabels,
 } from '../lib/run-surface-audit.js';
 import { fetchPublishedDocExport } from '../lib/published-doc-render-check.js';
+import { isConfidentialOpp } from '../lib/opp-confidentiality.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -107,6 +112,8 @@ interface Args {
   runState: string | null;
   runFiles: string | null;
   docSource: string | null;
+  /** Text of the opp's `inputs/confidentiality.yaml`; `null` = not passed / no file (ace#3271). */
+  confidentiality: string | null;
 }
 
 function parseArgs(argv: string[]): Args {
@@ -123,6 +130,7 @@ function parseArgs(argv: string[]): Args {
     runState: null,
     runFiles: null,
     docSource: null,
+    confidentiality: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -136,6 +144,7 @@ function parseArgs(argv: string[]): Args {
       case '--run-state': args.runState = argv[++i]; break;
       case '--run-files': args.runFiles = argv[++i]; break;
       case '--doc-source': args.docSource = argv[++i]; break;
+      case '--confidentiality': args.confidentiality = readFileSync(argv[++i], 'utf8'); break;
       default:
         if (a.startsWith('--')) throw new Error(`unknown flag ${a}`);
         positional.push(a);
@@ -143,7 +152,7 @@ function parseArgs(argv: string[]): Args {
   }
   [args.slug, args.runId] = positional;
   if (!args.slug || !args.runId) {
-    throw new Error('usage: audit-run-surface.ts <opp-slug> <run-id> [--render] [--reviewer <email>] [--memberships <json>] [--run-state <yaml>] [--run-files <json>] [--doc-source <json>]');
+    throw new Error('usage: audit-run-surface.ts <opp-slug> <run-id> [--render] [--reviewer <email>] [--memberships <json>] [--run-state <yaml>] [--run-files <json>] [--doc-source <json>] [--confidentiality <inputs/confidentiality.yaml>]');
   }
   return args;
 }
@@ -323,7 +332,7 @@ async function main(): Promise<number> {
     probed = applyRenderedGates(probed, render.gateProbes);
   }
 
-  findings.push(...auditLinks(probed));
+  findings.push(...auditLinks(probed, { confidential: isConfidentialOpp(a.confidentiality) }));
 
   let memberships: Memberships = {};
   if (a.memberships) memberships = JSON.parse(readFileSync(a.memberships, 'utf8')) as Memberships;
