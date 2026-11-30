@@ -1,5 +1,5 @@
 /**
- * Phase 4 reuse-path org gate (ace#3128) — CLI over `checkReusedProgramOrg`
+ * Phase 4 reuse-path org gate (ace#3128) — CLI over `resolveReusedProgramOrg`
  * in lib/connect-orgs.ts. Pure: no network.
  *
  *   npx tsx scripts/check-reused-program-org.ts \
@@ -10,7 +10,7 @@
  * exit 2 with `status: fail` + `code: CONNECT_PROGRAM_ORG_CONFLICT` + `remediation`.
  * Called by skills/connect-program-setup Step 3 (reuse path).
  */
-import { checkReusedProgramOrg, ConnectProgramOrgConflictError } from '../lib/connect-orgs.js';
+import { resolveReusedProgramOrg, ConnectProgramOrgConflictError } from '../lib/connect-orgs.js';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(name);
@@ -23,7 +23,7 @@ if (!pm) {
   process.exit(64);
 }
 try {
-  const r = checkReusedProgramOrg({
+  const r = resolveReusedProgramOrg({
     recorded: arg('--recorded') ?? null,
     pm_org: pm,
     tenancy_pm_org: arg('--tenancy-pm-org') ?? null,

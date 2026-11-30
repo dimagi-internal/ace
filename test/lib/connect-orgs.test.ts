@@ -8,7 +8,7 @@ import {
   runConnectOrgs,
   aceControlledOrgs,
   connectOrgsFromTenancy,
-  checkReusedProgramOrg,
+  resolveReusedProgramOrg,
   ConnectProgramOrgConflictError,
   programOrgFromUrl,
 } from '../../lib/connect-orgs.js';
@@ -196,7 +196,7 @@ describe('connectOrgsFromTenancy (workspace runs)', () => {
 // 2026-10-17): bednet-check-2-visit's opp.yaml recorded its program at
 // /a/ai-demo-space/program/efb8af66…/ while its ace-web tenancy said
 // connect_pm_org=ace-pm-org, connect_holding_org=ace-nm-org.
-describe('checkReusedProgramOrg (ace#3128)', () => {
+describe('resolveReusedProgramOrg (ace#3128)', () => {
   const BEDNET_URL = 'https://connect.dimagi.com/a/ai-demo-space/program/efb8af66-0000-0000-0000-000000000000/';
   it('parses the org from a recorded program URL', () => {
     expect(programOrgFromUrl(BEDNET_URL)).toBe('ai-demo-space');
@@ -204,17 +204,17 @@ describe('checkReusedProgramOrg (ace#3128)', () => {
     expect(programOrgFromUrl(null)).toBeNull();
   });
   it('match → reuse in the recorded org', () => {
-    expect(checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space' })).toEqual({
+    expect(resolveReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space' })).toEqual({
       decision: 'reuse', org: 'ai-demo-space', recorded_org: 'ai-demo-space',
     });
     expect(
-      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ai-demo-space' }).decision,
+      resolveReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ai-demo-space' }).decision,
     ).toBe('reuse');
   });
   it('mismatch with the resolved PM org → CONNECT_PROGRAM_ORG_CONFLICT naming both orgs and both remedies', () => {
     let err: unknown;
     try {
-      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ace-pm-org' });
+      resolveReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ace-pm-org' });
     } catch (e) {
       err = e;
     }
@@ -230,23 +230,23 @@ describe('checkReusedProgramOrg (ace#3128)', () => {
   });
   it('recorded org equal to the PM org but outside the bound tenancy → conflict', () => {
     expect(() =>
-      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
+      resolveReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
     ).toThrow(ConnectProgramOrgConflictError);
   });
   it('a bare recorded org slug is treated as the recorded org', () => {
-    expect(() => checkReusedProgramOrg({ recorded: 'old-pm', pm_org: 'pm' })).toThrow(ConnectProgramOrgConflictError);
+    expect(() => resolveReusedProgramOrg({ recorded: 'old-pm', pm_org: 'pm' })).toThrow(ConnectProgramOrgConflictError);
   });
   it('missing recorded org → verify-live in the PM org (never inferred)', () => {
-    expect(checkReusedProgramOrg({ recorded: null, pm_org: 'ace-pm-org' })).toEqual({
+    expect(resolveReusedProgramOrg({ recorded: null, pm_org: 'ace-pm-org' })).toEqual({
       decision: 'verify-live', org: 'ace-pm-org', recorded_org: null,
     });
     expect(
-      checkReusedProgramOrg({ recorded: 'https://connect.dimagi.com/program/x/', pm_org: 'ace-pm-org' }).decision,
+      resolveReusedProgramOrg({ recorded: 'https://connect.dimagi.com/program/x/', pm_org: 'ace-pm-org' }).decision,
     ).toBe('verify-live');
   });
   it('missing recorded org with a bound tenancy that disagrees with the PM org → conflict', () => {
     expect(() =>
-      checkReusedProgramOrg({ recorded: undefined, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
+      resolveReusedProgramOrg({ recorded: undefined, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
     ).toThrow(ConnectProgramOrgConflictError);
   });
   it('the CLI exits 2 with the typed code on the bednet shape, 0 on a match', () => {

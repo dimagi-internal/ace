@@ -47,7 +47,7 @@
  *
  * An existing opp's program: `opp.yaml.connect.program` records the program's
  * own org (its URL is `/a/<org>/program/...`). That recorded org is CHECKED,
- * not obeyed (ace#3128): `checkReusedProgramOrg` reuses the program only when
+ * not obeyed (ace#3128): `resolveReusedProgramOrg` reuses the program only when
  * its org IS the run's resolved PM org (and the session's bound tenancy PM
  * org, when known), and otherwise halts with `CONNECT_PROGRAM_ORG_CONFLICT`.
  * Until ace#3128 the recorded org silently overrode the PM org, so an opp
@@ -575,7 +575,7 @@ export function programOrgFromUrl(url: string | null | undefined): string | null
   return SLUG.test(m[1]) ? m[1] : null;
 }
 
-export type ReusedProgramOrgCheck =
+export type ReusedProgramOrg =
   /** Recorded org equals the PM org (and the bound tenancy's): reuse in it. */
   | { decision: 'reuse'; org: string; recorded_org: string }
   /**
@@ -590,7 +590,7 @@ export type ReusedProgramOrgCheck =
   | { decision: 'verify-live'; org: string; recorded_org: null };
 
 /**
- * The reuse-path org gate (ace#3128). `recorded` is
+ * The reuse-path org resolver (ace#3128): which org a reused program is used in, or a throw. `recorded` is
  * `opp.yaml.connect.program.url` (or the bare org slug); `pm_org` is the run's
  * resolved `connect_orgs.pm_org` (from `run_workspace`, which already checked
  * `.env` against the tenancy — ace#2919); `tenancy_pm_org` is the session's
@@ -599,11 +599,11 @@ export type ReusedProgramOrgCheck =
  * match → reuse; mismatch with either → `ConnectProgramOrgConflictError`;
  * nothing recorded → `verify-live` in the PM org (never inferred).
  */
-export function checkReusedProgramOrg(input: {
+export function resolveReusedProgramOrg(input: {
   recorded: string | null | undefined;
   pm_org: string;
   tenancy_pm_org?: string | null;
-}): ReusedProgramOrgCheck {
+}): ReusedProgramOrg {
   const raw = typeof input.recorded === 'string' ? input.recorded.trim() : '';
   const recorded = raw.includes('/') ? programOrgFromUrl(raw) : raw !== '' && SLUG.test(raw) ? raw : null;
   const pm = input.pm_org.trim();
@@ -628,10 +628,10 @@ export function checkReusedProgramOrg(input: {
 /**
  * `program_org` is a REUSED program's recorded org. It is checked, never
  * obeyed: anything other than `orgs.pm_org` throws
- * `ConnectProgramOrgConflictError` (ace#3128) — see `checkReusedProgramOrg`.
+ * `ConnectProgramOrgConflictError` (ace#3128) — see `resolveReusedProgramOrg`.
  */
 export function phase4Orgs(orgs: Pick<ConnectOrgs, 'pm_org' | 'nm_org'>, program_org?: string | null): Phase4Orgs {
-  const pm = program_org && program_org.trim() !== '' ? checkReusedProgramOrg({ recorded: program_org, pm_org: orgs.pm_org }).org : orgs.pm_org;
+  const pm = program_org && program_org.trim() !== '' ? resolveReusedProgramOrg({ recorded: program_org, pm_org: orgs.pm_org }).org : orgs.pm_org;
   if (orgs.nm_org && orgs.nm_org !== pm) {
     return { mode: 'pm-nm', pm_org: pm, holding_org: orgs.nm_org, verification_rules_settable: true };
   }

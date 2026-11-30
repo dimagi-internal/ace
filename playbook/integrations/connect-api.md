@@ -621,7 +621,7 @@ obeyed.** A program an opp already owns is reused via `opp.yaml.connect.program`
 its recorded URL (`/a/<org>/program/<id>/`) names the org it lives in. Reuse
 proceeds only when that org IS the run's resolved `connect_orgs.pm_org` (and the
 bound tenancy's PM org); otherwise Phase 4 halts with
-`CONNECT_PROGRAM_ORG_CONFLICT` (`checkReusedProgramOrg`, ace#3128) — clear the
+`CONNECT_PROGRAM_ORG_CONFLICT` (`resolveReusedProgramOrg`, ace#3128) — clear the
 `opp.yaml` block to create a fresh program in the PM org, or add the program's
 org to the opp's tenancy. ACE never re-homes a program, and never silently runs
 writes in an org outside the opp's tenancy.

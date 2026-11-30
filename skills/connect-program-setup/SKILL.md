@@ -41,7 +41,7 @@ node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-reused-p
   [--tenancy-pm-org "<connect_pm_org from bin/ace-bind --show, when bound>"]
 ```
 
-(`checkReusedProgramOrg` in `lib/connect-orgs.ts`). `decision: reuse` → use
+(`resolveReusedProgramOrg` in `lib/connect-orgs.ts`). `decision: reuse` → use
 the program in `org`. `decision: verify-live` (nothing usable recorded) →
 the program's org is unknown and is never inferred: reuse only if
 `connect_get_program({organization_slug: org, program_id})` at the PM org
