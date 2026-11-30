@@ -56,6 +56,35 @@ export class SessionExpiredError extends ConnectError {
 }
 
 /**
+ * Connect answered a request with its sign-in page: a 3xx whose `Location` is
+ * `/accounts/login/`, or a followed redirect that ended there. The session
+ * expired mid-use (the boot-time probe in `PlaywrightSession.getContext()`
+ * only runs once per context).
+ *
+ * A subclass of `SessionExpiredError` so anything that already classifies
+ * auth failures keeps doing so, with its own message: the credentials may be
+ * fine — the cookie simply aged out. `PlaywrightBackend` read atoms catch it,
+ * invalidate the session, log in again and retry ONCE; a second sign-in page
+ * surfaces as this error. It must never be parsed as a page with zero rows —
+ * a list that reads empty on an expired session made `connect_list_programs`
+ * report 0 programs where there were 9 (dimagi-internal/ace#3312).
+ *
+ * `retried` is set once a retry wrapper has already re-logged-in for this
+ * failure, so an enclosing wrapper does not log in a second time.
+ */
+export class ConnectLoginRedirectError extends SessionExpiredError {
+  retried = false;
+  constructor(public readonly where: string) {
+    super();
+    this.message =
+      `Connect answered ${where} with its sign-in page (/accounts/login/): the ` +
+      'session expired mid-use. Read atoms re-login and retry once automatically; ' +
+      'seeing this means the retry also landed on the sign-in page. ' +
+      REMEDIATION_ORDER;
+  }
+}
+
+/**
  * Connect HQ-OAuth auto-login was attempted with credentials but failed.
  *
  * `stage` distinguishes WHERE in the OAuth dance it broke:
