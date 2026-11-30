@@ -147,6 +147,14 @@ export interface PoolFrame {
   kind: FramePoolKind;
   /** Run whose folder holds the frame (differs from the deck's run on a fork). */
   origin_run?: string;
+  /**
+   * The frame came from UP the fork chain, not from the deck's own run
+   * (ace#3351). A fork that rebuilt its apps shows a different design than its
+   * source, so the binder prefers the run's own frames and never puts one of
+   * these on a `Form N:` slide when the run captured its own frames of that
+   * surface. Absent for the deck's own frames and for shared/template art.
+   */
+  fork_source?: true;
   surface: Surface;
   /** Capture order across the pool — the recipe's order. */
   order: number;
@@ -172,7 +180,14 @@ export interface FrameSource {
 export function buildFramePool(args: {
   specManifest?: TrainingDeckSpec['manifest'];
   sources: readonly FrameSource[];
+  /**
+   * The deck's own run id. Defaults to `sources[0].run_id`; pass it when the
+   * own run's folder may have yielded no source row, so that a lone source
+   * from up the chain is still marked `fork_source` (ace#3351).
+   */
+  ownRun?: string;
 }): PoolFrame[] {
+  const ownRun = args.ownRun ?? args.sources[0]?.run_id;
   const byStep = new Map<string, PoolFrame>();
   let order = 0;
   const add = (f: Omit<PoolFrame, 'order' | 'surface'> & { surface?: Surface }) => {
@@ -198,6 +213,7 @@ export function buildFramePool(args: {
   }
 
   for (const src of args.sources) {
+    const lineage = src.run_id !== ownRun ? { fork_source: true as const } : {};
     for (const e of collectCaptureEntries(src.manifest ?? undefined)) {
       add({
         alias: e.step,
@@ -207,6 +223,7 @@ export function buildFramePool(args: {
         duplicate_of: e.duplicate_of,
         kind: 'opp',
         origin_run: src.run_id,
+        ...lineage,
       });
     }
     for (const idx of src.previews ?? []) {
@@ -223,6 +240,7 @@ export function buildFramePool(args: {
           shows: typeof item.caption === 'string' ? item.caption : undefined,
           kind: 'preview',
           origin_run: src.run_id,
+          ...lineage,
         });
       }
     }
@@ -433,6 +451,16 @@ function promiseTokens(slide: SlideSpec_v2, kind: ScreenPromise | null): Set<str
 }
 
 /**
+ * Step-name words that name a generic UI moment, not a screen: every recipe
+ * has a `*-start` / `*-next` / `*-done` step somewhere. They never count as a
+ * step hit (ace#3237): on bednet-check-2-visit/20261018-0554 the word "start"
+ * from 'After you tap "Start"' bound `connect-login-first-start` (the CommCare
+ * install-method page) onto "Installing the Learn App" ahead of
+ * `claim-opp-handoff-learn-home`, which names the slide's subject.
+ */
+const GENERIC_STEP_WORDS = new Set(['start', 'begin', 'next', 'done', 'finish', 'continue', 'back', 'end']);
+
+/**
  * How well a frame matches a slide's words. A hit on the STEP name counts
  * double: the step is what the recipe set out to capture, while `shows:` also
  * lists whatever else happens to be on screen (spark's `deliver-launch-
@@ -441,7 +469,7 @@ function promiseTokens(slide: SlideSpec_v2, kind: ScreenPromise | null): Set<str
 function stepHits(want: ReadonlySet<string>, f: PoolFrame): number {
   const step = tokens(f.step.replace(/[-_:]+/g, ' '));
   let n = 0;
-  for (const w of want) if (step.has(w)) n++;
+  for (const w of want) if (step.has(w) && !GENERIC_STEP_WORDS.has(w)) n++;
   return n;
 }
 
@@ -488,8 +516,9 @@ export interface DeckCrop {
 
 export type BindAction =
   | { kind: 'kept'; slide: string; alias: string; weak?: FrameDefect[] }
-  | { kind: 'bound'; slide: string; alias: string; score: number }
-  | { kind: 'replaced'; slide: string; from: string; to: string; because: FrameDefect[] | ['rejected'] }
+  /** `origin_run` is set only for a frame from up the fork chain (ace#3351) — open it before trusting it. */
+  | { kind: 'bound'; slide: string; alias: string; score: number; origin_run?: string }
+  | { kind: 'replaced'; slide: string; from: string; to: string; because: FrameDefect[] | ['rejected']; origin_run?: string }
   | { kind: 'merged-into-notes'; slide: string; into: string }
   /**
    * ace#3385: a frameless `Form N: <name>` slide (one per Deliver form) kept as
@@ -614,6 +643,10 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
   }
 
   const sections = slideSections(spec);
+  /** Surfaces the deck's own run captured itself (not shared art, not the fork chain). */
+  const ownSurfaces = new Set(
+    opts.pool.filter((f) => !f.fork_source && (f.kind === 'opp' || f.kind === 'preview') && f.origin_run).map((f) => f.surface),
+  );
 
   /** Is `f` an acceptable frame for a slide of this kind? */
   const usable = (f: PoolFrame, kind: ScreenPromise | null): boolean => {
@@ -639,8 +672,14 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
     }
     const want = promiseTokens(slide, kind);
     if (want.size === 0) return undefined;
+    // A `Form N:` slide shows THIS build's form. When the run captured its own
+    // frames of the surface, a fork-source frame is a previous build's design
+    // (ace#3351: connect-fi/20261030-0315 bound 20261018-1440's Adult
+    // Enrollment frames onto its ID and Completion Confirmation slides).
+    const ownOnly = FORM_SLIDE.test(slide.title.trim()) && ownSurfaces.has(section);
     const scored = opts.pool
       .filter((f) => f.surface === section && !cited.has(f.file_id) && usable(f, kind))
+      .filter((f) => !(ownOnly && f.fork_source))
       // At least one word must hit the STEP name. A `shows:` line alone is
       // not enough: it describes everything on screen, and on spark
       // "Complete Your Profile" matched the Deliver details card through its
@@ -651,7 +690,10 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
     // appear on your screen as tiles" is `learn-launch-home-tiles` (two step
     // words), not `deliver-launch-download-gate` (one step word, "download",
     // plus "after Learn" in its shows).
-    scored.sort((a, b) => b.hits - a.hits || b.score - a.score || rank(defectsOf, section)(a.f, b.f));
+    // The run's own frames outrank the fork chain's, whatever their words
+    // (ace#3351): a source run's frame is a fallback for a screen the run has
+    // no frame of, not a competitor.
+    scored.sort((a, b) => forkTier(a.f) - forkTier(b.f) || b.hits - a.hits || b.score - a.score || rank(defectsOf, section)(a.f, b.f));
     return scored[0];
   };
 
@@ -702,6 +744,7 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
           actions.push({
             kind: 'replaced', slide: slide.id, from: current.alias, to: alt.f.alias,
             because: reject.has(current.step) ? ['rejected'] : d,
+            ...originOf(alt.f),
           });
           return { ...slide, image: ref } as SlideSpec_v2;
         }
@@ -721,7 +764,7 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
         const pick = choose(slide, section, kind);
         if (pick) {
           const ref = bindTo(pick.f);
-          actions.push({ kind: 'bound', slide: slide.id, alias: pick.f.alias, score: pick.score });
+          actions.push({ kind: 'bound', slide: slide.id, alias: pick.f.alias, score: pick.score, ...originOf(pick.f) });
           const bound: SlideSpec_v2 = {
             id: slide.id, layout: 'walkthrough', title: slide.title, image: ref, body: slide.body,
             ...(slide.notes ? { notes: slide.notes } : {}),
@@ -839,7 +882,7 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
     for (let i = 0; i < mod.slides.length; i++) {
       const s = mod.slides[i];
       if (!frameless.has(s)) continue;
-      if (/^form\s*\d+\s*:/i.test(s.title.trim())) {
+      if (FORM_SLIDE.test(s.title.trim())) {
         actions.push({ kind: 'text-only', slide: s.id });
         continue;
       }
@@ -861,18 +904,27 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
   };
 }
 
+/** A `Form N: <name>` slide — one per Deliver form (ace#3385). */
+const FORM_SLIDE = /^form\s*\d+\s*:/i;
+
+/** 0 for the deck's own frames and shared art, 1 for a frame from up the fork chain (ace#3351). */
+const forkTier = (f: PoolFrame): number => (f.fork_source ? 1 : 0);
+
+/** `{ origin_run }` for a fork-source frame, so the report names the build it came from (ace#3351). */
+const originOf = (f: PoolFrame): { origin_run?: string } => (f.fork_source && f.origin_run ? { origin_run: f.origin_run } : {});
+
 /** One step name is the other plus `-<qualifier>` — a variant capture of the same screen. */
 export function sameScreenFamily(a: string, b: string): boolean {
   return a !== b && (a.startsWith(`${b}-`) || b.startsWith(`${a}-`));
 }
 
-/** Capture order, preferring described frames, then frames free of a keyboard, then platform-pool art in the platform section. */
+/** The deck's own frames before the fork chain's, then capture order, preferring described frames, then frames free of a keyboard, then platform-pool art in the platform section. */
 function rank(defectsOf: (f: PoolFrame) => FrameDefect[], section?: Surface) {
   return (a: PoolFrame, b: PoolFrame): number => {
     const kb = (f: PoolFrame) => (defectsOf(f).includes('keyboard') ? 1 : 0);
     const described = (f: PoolFrame) => (f.shows?.trim() || f.kind === 'common' || f.kind === 'template' ? 0 : 1);
     const pooled = (f: PoolFrame) => (section === 'platform' && f.kind === 'common' ? 0 : 1);
-    return kb(a) - kb(b) || described(a) - described(b) || pooled(a) - pooled(b) || a.order - b.order;
+    return forkTier(a) - forkTier(b) || kb(a) - kb(b) || described(a) - described(b) || pooled(a) - pooled(b) || a.order - b.order;
   };
 }
 

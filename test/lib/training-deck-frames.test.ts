@@ -510,3 +510,124 @@ describe('a frameless Form N slide is kept, never folded into notes (ace#3385)',
     expect(report.actions).toContainEqual({ kind: 'merged-into-notes', slide: 'recap', into: 'form-15' });
   });
 });
+
+describe("a fork binds its OWN frames before its source run's (ace#3351)", () => {
+  // connect-fi/20261030-0315 forked from 20261018-1440 and rebuilt its apps.
+  // The binder pooled both runs' frames on equal footing and bound the
+  // earlier build's `journey-deliver-enrol-adult-photo-taken` onto form-5 and
+  // `journey-deliver-enrol-wallet-answered` onto form-6 (bind-report.json
+  // `crops[].origin_run: 20261018-1440`). The fork-source step names are the
+  // ones the issue quotes; the own-run steps stand for this run's rebuilt forms.
+  const OWN = '20261030-0315';
+  const SRC = '20261018-1440';
+  const own = {
+    captures: [
+      { step: 'journey-deliver-enrol-adult-start', file_id: 'CONNECTFI_OWN_000000001', shows: 'Adult Enrollment form, first question' },
+      { step: 'journey-deliver-sync-confirm', file_id: 'CONNECTFI_OWN_000000002', shows: 'Sync confirmation' },
+    ],
+  };
+  const src = {
+    captures: [
+      { step: 'journey-deliver-enrol-adult-photo-taken', file_id: 'CONNECTFI_SRC_000000001', shows: 'Adult Enrollment photo of the ID taken' },
+      { step: 'journey-deliver-enrol-wallet-answered', file_id: 'CONNECTFI_SRC_000000002', shows: 'Wallet confirmation answered' },
+      { step: 'journey-deliver-sync-confirm-success', file_id: 'CONNECTFI_SRC_000000003', shows: 'Sync confirmation success' },
+    ],
+  };
+  const pool = buildFramePool({
+    specManifest: { common: {}, opp: {} },
+    sources: [{ run_id: OWN, manifest: own }, { run_id: SRC, manifest: src }],
+  });
+  const content = (id: string, title: string, body: string) => ({ id, layout: 'content' as const, title, body });
+  const spec = {
+    ...SPEC,
+    manifest: { common: {}, opp: {} },
+    modules: [
+      {
+        id: 'your-opportunity',
+        title: 'Your Opportunity',
+        slides: [
+          { id: 'deliver-divider', layout: 'section', title: 'Deliver' },
+          content('form-5', 'Form 5: ID Confirmation', 'Take a photo of the ID. You see the photo on the screen.'),
+          content('form-6', 'Form 6: Completion Confirmation', 'Confirm the wallet. You see the wallet answer on the screen.'),
+          content('sync', 'Sync confirmation', 'Tap Sync. You see the sync confirmation success screen.'),
+        ],
+      },
+    ],
+  } as unknown as TrainingDeckSpec;
+  const { spec: bound, report } = bindDeckFrames(spec, { pool });
+  const image = (id: string) => (byId(bound, id) as { image?: string } | undefined)?.image;
+
+  it('marks which frames came from up the fork chain', () => {
+    expect(pool.find((f) => f.step === 'journey-deliver-enrol-wallet-answered')?.fork_source).toBe(true);
+    expect(pool.find((f) => f.step === 'journey-deliver-sync-confirm')?.fork_source).toBeUndefined();
+  });
+
+  it('never binds a fork-source frame onto a Form slide when the run captured its own Deliver forms', () => {
+    expect(image('form-5')).toBeUndefined();
+    expect(image('form-6')).toBeUndefined();
+    expect(report.actions).toContainEqual({ kind: 'text-only', slide: 'form-5' });
+    expect(report.actions).toContainEqual({ kind: 'text-only', slide: 'form-6' });
+  });
+
+  it("prefers the run's own frame over a better-named fork-source frame", () => {
+    // The source's `-success` frame hits one more slide word; the own frame still wins.
+    expect(image('sync')).toBe('@journey-deliver-sync-confirm');
+  });
+
+  it('names the origin run on any fork-source frame it does bind', () => {
+    const onlySource = buildFramePool({
+      specManifest: { common: {}, opp: {} },
+      sources: [{ run_id: OWN, manifest: { captures: [] } }, { run_id: SRC, manifest: src }],
+    });
+    const { report: r } = bindDeckFrames(spec, { pool: onlySource });
+    const boundActions = r.actions.filter((a) => a.kind === 'bound');
+    expect(boundActions.length).toBeGreaterThan(0);
+    for (const a of boundActions) expect(a).toMatchObject({ origin_run: SRC });
+  });
+
+  it('the own run is the deck run even when its folder yielded no source row', () => {
+    const p = buildFramePool({ specManifest: { common: {}, opp: {} }, ownRun: OWN, sources: [{ run_id: SRC, manifest: src }] });
+    expect(p.every((f) => f.fork_source === true)).toBe(true);
+  });
+});
+
+describe('install-learn does not bind the CommCare install-method page on a generic "start" hit (ace#3237)', () => {
+  // bednet-check-2-visit/20261018-0554: the stock template slide
+  // (_common/platform-setup.yaml) cited `learn-install`, a download progress
+  // page (near-empty). The binder replaced it with `connect-login-first-start`
+  // ("Welcome to CommCare!", the install-method page) on the word "start"
+  // from 'After you tap "Start"'. A person rebound it to
+  // `claim-opp-handoff-learn-home`. Frame names verbatim from the issue, in
+  // recipe order; the replacements carried no `shows:`.
+  const manifest = {
+    captures: [
+      { step: 'connect-login-first-start', file_id: 'BEDNET_FRAME_0000000001' },
+      { step: 'claim-opp-handoff-learn-home', file_id: 'BEDNET_FRAME_0000000002' },
+      { step: 'learn-install', file_id: 'BEDNET_FRAME_0000000003', shows: 'Downloading the Learn app' },
+      { step: 'learn-launch-home-tiles', file_id: 'BEDNET_FRAME_0000000004' },
+      { step: 'deliver-launch-download-gate', file_id: 'BEDNET_FRAME_0000000005' },
+    ],
+  };
+  const pool = buildFramePool({ specManifest: { common: {}, opp: {} }, sources: [{ run_id: '20261018-0554', manifest }] });
+  const stock = yaml.load(
+    readFileSync(join(__dirname, '../../templates/training-deck/_common/platform-setup.yaml'), 'utf8'),
+  ) as { slides: Array<{ id: string }> };
+  const installLearn = stock.slides.find((s) => s.id === 'install-learn');
+  const spec = {
+    ...SPEC,
+    manifest: { common: {}, opp: {} },
+    modules: [{ id: 'platform-setup', title: 'Platform setup', slides: [installLearn] }],
+  } as unknown as TrainingDeckSpec;
+  const { spec: bound, report } = bindDeckFrames(spec, { pool });
+  const image = (byId(bound, 'install-learn') as { image?: string } | undefined)?.image;
+
+  it('the fixture is the stock template slide', () => {
+    expect(installLearn).toMatchObject({ title: 'Installing the Learn App', image: '@learn-install' });
+  });
+
+  it('replaces the download page with a Learn home frame, not connect-login-first-start', () => {
+    expect(image).not.toBe('@connect-login-first-start');
+    expect(['@claim-opp-handoff-learn-home', '@learn-launch-home-tiles']).toContain(image);
+    expect(report.needs_shows).not.toContain('connect-login-first-start');
+  });
+});
