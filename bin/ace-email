@@ -443,6 +443,11 @@ def _record_send_attempt(argv, verb):
     """
     if "--dry-run" in argv:
         return
+    # A help request (or a bare invocation) sends nothing: canopy prints usage and exits. Logging
+    # it left an empty "send" that kept every close-out ledger check red (ace#3503: 19 such
+    # entries in one week, each from a session reading `bin/ace-email --help`).
+    if not argv or "-h" in argv or "--help" in argv:
+        return
     path = _body_file(argv)
     fingerprint = ""
     if path and path != "-" and not path.startswith("/dev/"):
