@@ -47,6 +47,7 @@ export type SanityFailureClass =
   | 'brief-label-drift'
   | 'inputtext-geopoint-as-string'
   | 'markdown-eaten-option-matcher'
+  | 'option-matcher-misses-label-suffix'
   | 'unguarded-option-tap-below-long-label'
   | 'input-anchor-skips-hint'
   | 'input-focus-scroll-is-guarded'
@@ -289,6 +290,7 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
   const formShapes = collectFormShapes(inputs.novaApps);
   const anchorFields = collectAnchorFields(inputs.novaApps);
   const markdownEatenOptions = collectMarkdownEatenOptions(inputs.novaApps);
+  const optionLabelIndex = collectOptionLabelIndex(inputs.novaApps);
   const hintDataSupplied = anchorFields.some((f) => !!f.hint && f.hint.trim() !== '');
   const fieldDataSupplied = inputs.novaApps.some((app) =>
     app.modules.some((mod) => mod.forms.some((form) => form.fields !== undefined)),
@@ -711,6 +713,29 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
         class: 'markdown-eaten-option-matcher',
         detail: `recipe ${recipe.name} matches text "${hit.matcher}" (line ${hit.line}), written against the authored option label "${hit.authored}"${hit.field ? ` of "${hit.field}"` : ''} — CommCare renders choice labels as markdown, so the ${hit.construct} marker is consumed and the device shows "${hit.rendered}", which this matcher cannot match (ace#1689)`,
         remediation: `compose the matcher from the RENDERED label — renderMarkdownLabel(label).rendered in lib/choice-label-integrity.ts, i.e. "${hit.rendered}" (regex metacharacters replaced by ".") — per skills/app-test-cases/SKILL.md § Option matchers use the RENDERED label; re-author via /ace:step app-test-cases`,
+        recipe: recipe.name,
+        parameter: 'text',
+        value: hit.matcher,
+      });
+    }
+
+    // 7.7 option-matcher-misses-label-suffix → a `text:` matcher that is a
+    // strict PREFIX of a supplied option label but full-matches no option
+    // (ace#3350). Maestro's `text:` is a full-match regex, so
+    // `"SIM registered to own ID number"` never resolves against a
+    // RadioButton reading `SIM registered to own ID number (star 197 hash)`
+    // (connect-fi/20261030-0315, journey-deliver-FAILURE.xml) — the option
+    // is on screen and the step dies with `No visible element found`.
+    //
+    // Precision: silent when the matcher full-matches ANY option label
+    // (authored or rendered) or any question label — so `"<label>.*"`, a
+    // full escaped label, and a label anchor are never flagged. Inert
+    // without `fields` carrying `options`.
+    for (const hit of findOptionMatchersMissingSuffix(recipe.text, optionLabelIndex)) {
+      failures.push({
+        class: 'option-matcher-misses-label-suffix',
+        detail: `recipe ${recipe.name} matches text "${hit.matcher}" (line ${hit.line}), which is only a PREFIX of the option label "${hit.option}"${hit.field ? ` of "${hit.field}"` : ''} — Maestro text: is a full-match regex, so this matcher cannot resolve on a screen that shows the option (ace#3350)`,
+        remediation: `prefix-match the option: "${hit.matcher}.*" (or the full rendered label with regex metacharacters replaced by "."), per skills/app-test-cases/SKILL.md § Text-matcher shape; re-author via /ace:step app-test-cases`,
         recipe: recipe.name,
         parameter: 'text',
         value: hit.matcher,
@@ -2078,6 +2103,78 @@ function findMarkdownEatenOptionMatchers(
         break;
       }
     }
+  }
+  return out;
+}
+
+/** Every `text:` matcher in a recipe, outside comments and outside an
+ * `inputText` step (whose `text:` is a typed VALUE, not a selector). */
+function recipeTextMatchers(yaml: string): { matcher: string; line: number }[] {
+  const out: { matcher: string; line: number }[] = [];
+  const lines = yaml.split('\n');
+  let inInputText = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*#/.test(line)) continue;
+    const item = line.match(/^\s*-\s+([A-Za-z]+)/);
+    if (item) inInputText = item[1] === 'inputText';
+    if (inInputText) continue;
+    const m = line.match(/(?:^|[\s{,])text:\s*(?:"((?:[^"\\]|\\.)*)"|'([^']*)')/);
+    if (!m) continue;
+    const matcher = m[1] !== undefined ? unescapeDoubleQuoted(m[1]) : m[2];
+    if (matcher) out.push({ matcher, line: i + 1 });
+  }
+  return out;
+}
+
+interface OptionLabelIndex {
+  /** Every option label as authored AND as rendered, with its question. */
+  options: { label: string; field?: string }[];
+  /** Every question label — a matcher equal to one is a label anchor. */
+  questionLabels: string[];
+}
+
+function collectOptionLabelIndex(apps: NovaAppSlice[]): OptionLabelIndex {
+  const options: { label: string; field?: string }[] = [];
+  const questionLabels: string[] = [];
+  const visit = (field: NovaFieldSlice, depth: number): void => {
+    if (depth > 8) return;
+    if (field.label?.trim()) questionLabels.push(field.label.trim());
+    for (const opt of field.options ?? []) {
+      const authored = opt.label?.trim();
+      if (!authored) continue;
+      options.push({ label: authored, field: field.label });
+      const { rendered } = renderMarkdownLabel(authored);
+      if (rendered && rendered !== authored) options.push({ label: rendered, field: field.label });
+    }
+    for (const child of field.children ?? []) visit(child, depth + 1);
+  };
+  for (const app of apps) {
+    for (const mod of app.modules) {
+      for (const form of mod.forms) {
+        for (const field of form.fields ?? []) visit(field, 0);
+      }
+    }
+  }
+  return { options, questionLabels };
+}
+
+/**
+ * Every `text:` matcher that full-matches no supplied option or question
+ * label but IS a strict prefix-match of an option label (ace#3350).
+ */
+function findOptionMatchersMissingSuffix(
+  yaml: string,
+  index: OptionLabelIndex,
+): { matcher: string; line: number; option: string; field?: string }[] {
+  if (index.options.length === 0) return [];
+  const out: { matcher: string; line: number; option: string; field?: string }[] = [];
+  for (const { matcher, line } of recipeTextMatchers(yaml)) {
+    if (index.options.some((o) => maestroTextMatches(matcher, o.label))) continue;
+    if (index.questionLabels.some((l) => maestroTextMatches(matcher, l))) continue;
+    const prefixed = `(?:${matcher}).*`;
+    const hit = index.options.find((o) => maestroTextMatches(prefixed, o.label));
+    if (hit) out.push({ matcher, line, option: hit.label, field: hit.field });
   }
   return out;
 }
