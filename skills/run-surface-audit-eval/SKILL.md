@@ -29,7 +29,10 @@ Pipeline-only: judges one run's review page; the run is the object (§ Process).
    or `misleading` finding, **stop** and write `verdict: incomplete` with
    `capture_path` naming the QA output. Grading the prose of a page whose links
    are private or whose sections contradict the payload wastes the judgement and
-   produces a score nobody should trust.
+   produces a score nobody should trust. A `LINK-PRIVATE-CONFIDENTIAL` finding
+   is not one of those: it is a confidential opp's design document kept private
+   on purpose (ace#3191, ace#3271). Do not stop on it, and do not deduct for a
+   document the reader cannot open because of it.
 2. **Read the surface AS AN OUTSIDER.** Fetch the anonymous payload
    (`.../api/opps/public/<ws>/<slug>/runs/<run>/summary?force=1`) and the
    rendered text of both tabs (the `--render --json` output of

@@ -1078,7 +1078,18 @@ export function applyRenderedGates(
  * - `LINK-ACCESS-MISLABELLED`: the payload says `public` and an anonymous
  *   visitor gets a gate. That is the page stating something untrue.
  */
-export function auditLinks(links: ProbedLink[]): Finding[] {
+export function auditLinks(
+  links: ProbedLink[],
+  opts: {
+    /**
+     * The opp is confidential: it has `inputs/confidentiality.yaml`
+     * (`lib/opp-confidentiality.ts`). Its PDD and Work Order are then private
+     * on purpose (ace#3191), so a private deliverable is reported as
+     * informational and the audit never prescribes a link share (ace#3271).
+     */
+    confidential?: boolean;
+  } = {},
+): Finding[] {
   const out: Finding[] = [];
   for (const l of links) {
     if (l.cls === 'BROKEN') {
@@ -1089,6 +1100,29 @@ export function auditLinks(links: ProbedLink[]): Finding[] {
         detail: `${l.url} — ${l.note} (HTTP ${l.status ?? '—'})`,
         fix: 'fix the underlying product URL or stop surfacing it; a relative link that 404s usually means a missing deployment path prefix',
         defect: '7 (footer "See the full build process" was a hard 404 anonymously)',
+      });
+      continue;
+    }
+    if (l.cls === 'PRIVATE-DELIVERABLE' && opts.confidential) {
+      // Deliberate, not a defect: idea-to-pdd / pdd-to-work-order leave a
+      // confidential opp's design docs unshared or shared with named reviewers
+      // only (lib/opp-confidentiality.ts). Prescribing the link share here
+      // would undo #3191 (ace#3271, connect-fi/20261018-1440).
+      out.push({
+        code: 'LINK-PRIVATE-CONFIDENTIAL',
+        severity: 'improvement',
+        where: l.label,
+        detail:
+          `${l.url} — private on purpose: the opp is confidential (inputs/confidentiality.yaml), so ` +
+          `its design documents are never shared anyone-with-link (ace#3191). An anonymous reader of ` +
+          `the public summary cannot open it` +
+          (l.declaredAccess === 'public' ? ', although the page tags it `public`' : ''),
+        fix:
+          'leave it private: never anyone-with-link on a confidential opp. A reviewer who needs it is ' +
+          'added to `reviewers:` in inputs/confidentiality.yaml and shared individually ' +
+          '(drive_share_with_person, commenter). Whether ace-web should link it publicly at all is open (ace#3271)',
+        summary: 'A design document is private because this opportunity is confidential. That is intended.',
+        action: 'Leave it private. Add anyone who must read it to the reviewers list in the confidentiality file.',
       });
       continue;
     }

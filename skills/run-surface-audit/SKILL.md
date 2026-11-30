@@ -81,6 +81,12 @@ drive_list_folder(<6-qa-and-training folder id>)
 #   ["run_state.yaml", "decisions.yaml",
 #    "5-ocs/ocs-chatbot-eval_verdict-deep.yaml",
 #    "6-qa-and-training/app-ux-eval_verdict-deep.yaml"]
+
+# Is the opp confidential? It is iff inputs/confidentiality.yaml EXISTS
+# (lib/opp-confidentiality.ts). If it does, download it and pass it as
+# --confidentiality: its PDD and Work Order are then private on purpose (ace#3191).
+drive_list_folder(<opp inputs folder id>)
+drive_read_file(<confidentiality.yaml file id>, writeToPath="/tmp/<opp>-confidentiality.yaml")
 ```
 
 If you are preparing the page **for named people**, also get the membership
@@ -98,6 +104,7 @@ node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/audit-run-surf
   --run-files /tmp/<run>-files.json \
   [--reviewer sophie@example.org ...] [--memberships /tmp/memberships.json] \
   [--doc-source /tmp/doc-sources.json] \
+  [--confidentiality /tmp/<opp>-confidentiality.yaml] \
   [--workspace dimagi-team] [--base https://labs.connect.dimagi.com/ace] [--json]
 ```
 
@@ -114,6 +121,7 @@ Every finding names its own fix. The common ones:
 | Finding | What it means | Fix |
 |---|---|---|
 | `LINK-PRIVATE-DELIVERABLE` | an ACE-authored Google Doc that is shared with nobody — the recipient hits "You need access" | `drive_set_anyone_with_link` on the file id (`role: 'commenter'` when they should be able to leave feedback), then re-audit for `OK 200` |
+| `LINK-PRIVATE-CONFIDENTIAL` | the same private Google Doc, on a confidential opp (`--confidentiality` passed). Informational, not blocking: idea-to-pdd and pdd-to-work-order leave these docs unshared on purpose (ace#3191) | leave it private. **Never** `drive_set_anyone_with_link` on a confidential opp. A reviewer who needs it goes on `reviewers:` in `inputs/confidentiality.yaml` and is shared individually (`drive_share_with_person`, commenter). Whether ace-web should link it on the public page at all is an open product call (ace#3271) |
 | `LINK-BROKEN` | 404 / 5xx / DNS | fix the product URL or stop surfacing it. A **relative** link that 404s usually means a missing deployment path prefix — that is an ace-web serializer bug, not a data bug |
 | `LINK-ACCESS-MISLABELLED` | the page says `public`, an outsider gets a gate | either share it or correct the tag. The page is telling the reader something untrue |
 | `LINK-INTERSTITIAL` | a Drive **download** link answered `200` with a web page instead of the file's bytes — the reader gets Google's virus-scan or quota interstitial | share the file anyone-with-link **and** confirm by magic bytes, never by HTTP 200. Observed 2026-09-06 on two `.xml` forensics files that a status-only check had certified public (ace#1868 / ace#1831) |
@@ -275,7 +283,8 @@ Say these out loud in the report rather than implying coverage.
   `drive_list_folder` does double duty: it also produces the run-folder
   listing `--run-files` needs, which is a SEPARATE fact from `run_state`
   — the deep-QA verdicts leave no trace there.
-- `drive_set_anyone_with_link` — to fix a `LINK-PRIVATE-DELIVERABLE`.
+- `drive_set_anyone_with_link` — to fix a `LINK-PRIVATE-DELIVERABLE` (never a
+  `LINK-PRIVATE-CONFIDENTIAL`: a confidential opp's design docs stay private).
 
 Everything else is read-only anonymous HTTP plus a headless browser
 (`scripts/audit-run-surface.ts`, `scripts/audit-run-surface-render.ts`,

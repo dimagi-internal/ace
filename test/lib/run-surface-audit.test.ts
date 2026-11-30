@@ -2299,3 +2299,75 @@ describe('auditCarriedParity — a carried blocker or residual must reach the pa
     expect(codes(auditCompleteness({ carried_residuals: null }, residualRun))).toContain('CARRIED-RESIDUAL-HIDDEN');
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════
+// ace#3271 — a confidential opp's design docs are private ON PURPOSE.
+// #3191 stopped idea-to-pdd / pdd-to-work-order from link-sharing them when
+// the opp has `inputs/confidentiality.yaml` (lib/opp-confidentiality.ts). The
+// audit kept calling that state `broken` and prescribing
+// `drive_set_anyone_with_link` — the exact share #3191 removed. Observed on
+// connect-fi/20261018-1440, which carries `inputs/confidentiality.yaml`.
+// ═══════════════════════════════════════════════════════════════════
+
+describe('ace#3271 — private deliverable on a confidential opp', () => {
+  // The fixture shape the issue names: the PDD and the Work Order, both
+  // tagged `public` by ace-web, both 401 anonymously.
+  const privatePdd = probed({ cls: 'PRIVATE-DELIVERABLE', status: 401, declaredAccess: 'public', note: 'shared with nobody' });
+  const privateWo = probed({
+    label: 'design.docs[1].url',
+    url: 'https://docs.google.com/document/d/WORKORDERWO/edit',
+    cls: 'PRIVATE-DELIVERABLE',
+    status: 401,
+    declaredAccess: 'public',
+    note: 'shared with nobody',
+  });
+
+  it('still blocks on a NON-confidential opp, with the link-share fix', () => {
+    const f = auditLinks([privatePdd]);
+    expect(codes(f)).toEqual(['LINK-PRIVATE-DELIVERABLE']);
+    expect(f[0].severity).toBe('broken');
+    expect(f[0].fix).toContain('drive_set_anyone_with_link');
+  });
+
+  it('reports it as informational, not a defect, when the opp is confidential', () => {
+    const f = auditLinks([privatePdd, privateWo], { confidential: true });
+    expect(codes(f)).toEqual(['LINK-PRIVATE-CONFIDENTIAL', 'LINK-PRIVATE-CONFIDENTIAL']);
+    expect(f.every((x) => x.severity === 'improvement')).toBe(true);
+    expect(f.some(isBlocking)).toBe(false);
+    expect(summarise(f).safeToShare).toBe(true);
+  });
+
+  it('never prescribes a link share on a confidential opp', () => {
+    for (const x of auditLinks([privatePdd], { confidential: true })) {
+      // Naming the atom only to forbid it is fine; prescribing it is not.
+      expect(x.fix).not.toMatch(/^drive_set_anyone_with_link/);
+      expect(x.fix).toMatch(/never .*anyone-with-link|do not link-share/i);
+      expect(x.fix).toContain('inputs/confidentiality.yaml');
+      expect(`${x.summary ?? ''} ${x.action ?? ''}`).not.toMatch(/share (it|the doc) with anyone/i);
+    }
+  });
+
+  it('does not reach release-readiness as a blocker', async () => {
+    const { assessSurfaceAudit } = await import('../../lib/release-readiness.js');
+    const findings = auditLinks([privatePdd, privateWo], { confidential: true });
+    expect(assessSurfaceAudit({ findings })).toEqual([]);
+  });
+
+  it('leaves every other link class untouched on a confidential opp', () => {
+    const broken = probed({ cls: 'BROKEN', status: 404, note: 'not found' });
+    expect(codes(auditLinks([broken], { confidential: true }))).toEqual(['LINK-BROKEN']);
+  });
+
+  it('is wired through the CLI and documented in the skill', () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    const cli = readFileSync(path.join(root, 'scripts/audit-run-surface.ts'), 'utf8');
+    expect(cli).toContain("'--confidentiality'");
+    expect(cli).toMatch(/auditLinks\(probed, \{ confidential/);
+    const skill = readFileSync(path.join(root, 'skills/run-surface-audit/SKILL.md'), 'utf8');
+    expect(skill).toContain('--confidentiality');
+    expect(skill).toContain('LINK-PRIVATE-CONFIDENTIAL');
+    // The eval must not penalise the corrected behaviour.
+    const evalSkill = readFileSync(path.join(root, 'skills/run-surface-audit-eval/SKILL.md'), 'utf8');
+    expect(evalSkill).toMatch(/`LINK-PRIVATE-CONFIDENTIAL` finding[\s\S]{0,200}Do not stop on it/);
+  });
+});
