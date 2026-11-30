@@ -2319,6 +2319,19 @@ code-level phrase that stays as written.
        is what makes this step falsifiable rather than aspirational
        (`lib/ccz-enum-fidelity.ts`, `test/lib/ccz-enum-fidelity.test.ts`).
 
+    9. **Record every case type the PDD makes write-only
+       (dimagi-internal/ace#3327).** A record workers create (or update) but
+       never reopen, read only by a report (smallholder-seasonal's
+       `escalation`, "Report a concern"), gets a registration-only module.
+       Nova forces a case list onto it (ace#1281), and no sibling list makes
+       it reachable, so `app-release-qa` would grade it `case-list-unreachable`.
+       For each such type, and ONLY where the PDD says no worker opens it,
+       add its case type to the summary's `write_only_case_types` frontmatter
+       (Step 7). **Never add a type to clear the gate:** a type the PDD
+       expects a worker to open needs its followup form, and the gate still
+       blocks if any form or suite entry loads a declared type. No such type
+       → `write_only_case_types: []`.
+
 4n. **Derived-chain guard check (a value computed from a subtree the visit
     never entered) — runs ACE-DIRECT (ace#1823).** Placed immediately before
     4m so every STRUCTURAL check still lands ahead of the language layer,
@@ -2585,6 +2598,11 @@ code-level phrase that stays as written.
                             #  on HQ", source: "<PDD residual, verbatim>"}.
                             # app-release-qa check 3 passes ONLY these as
                             # [INFO]; empty list is the usual value.
+   write_only_case_types: []  # Step 4l sub-step 9 (ace#3327). Case types
+                            # the PDD says no worker opens (a record only a
+                            # report reads). app-release-qa check 1 grades
+                            # their forced inert case list [INFO] while no
+                            # form loads them; empty is the usual value.
    option_source_gaps: []   # Step 4f — one entry per PDD-declared select
                             # that still shipped as free text, with the
                             # table + value column + label column it needs.

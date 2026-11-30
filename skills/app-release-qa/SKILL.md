@@ -42,6 +42,7 @@ argument first; inside `/ace:run` it defaults to the run's artifacts.
 | `opportunity_id` + `organization_slug` | Step 4.7 re-release invariants against an EXISTING opportunity | explicit `--opportunity-id` / `--org`; default: run_state `phases.connect-setup.products.connect.opportunity.id` |
 | `form_field_rules` | Step 4.7a rule-path check | explicit `--form-field-rules=<json>` (an override); default: read live with `connect_get_verification_flags({organization_slug: <program org>, opportunity_id})` (read-only, ace#3161); else run_state `phases.connect-setup.products.connect.opportunity.verification.form_field_rules`. Only when none of the three resolves is the rule-path check UNEVALUATED, never a pass |
 | `externally_written_case_values` (optional) | Step 4 check 3: case-list enum values a DECLARED out-of-form writer sets (e.g. a Phase 10 close-out bulk case update), which pass as `[INFO]` instead of `case-list-enum-drift` (ace#3220) | explicit `--externally-written=<json>` (outside a run: from the program context doc, quoting the PDD); default: the `externally_written_case_values` frontmatter of Phase 3 `3-commcare/pdd-to-deliver-app_summary.md` (written by its Step 4l sub-step 8). Absent ⇒ `[]`: nothing is excused. Never derived here from residual prose |
+| `write_only_case_types` (optional) | Step 4 check 1: case types the PDD says no worker opens (a record only a report reads), whose forced inert case list passes as `[INFO]` instead of `case-list-unreachable` while no form loads them (ace#3327) | explicit `--write-only-case-types=<json>` (outside a run: from the program context doc, quoting the PDD); default: the `write_only_case_types` frontmatter of Phase 3 `3-commcare/pdd-to-deliver-app_summary.md` (its Step 4l sub-step 9). Absent ⇒ `[]`: nothing is excused |
 | `output_folder` | where the result YAML goes | default: the run's `3-commcare/`; outside a run, the program project's Drive folder |
 
 ## Existing objects
@@ -349,7 +350,9 @@ the form XMLs. All are pure functions (`lib/commcare-cli-validate.ts` for the
 first two, `lib/ccz-enum-fidelity.ts` for the third); no live Nova build, no
 device, no Connect.
 
-1. **`findUnreachableCaseLists(suiteXml)` → `case-list-unreachable`.**
+1. **`findUnreachableCaseLists(suiteXml, {writeOnlyCaseTypes, formXmls})` → `case-list-unreachable`.**
+   Pass `writeOnlyCaseTypes: write_only_case_types ?? []` (§ Inputs) and
+   `formXmls`: every `modules-N/forms-M.xml` of the same CCZ.
    Returns one finding per entry that configures `detail` blocks it can never
    show (a module whose only session datum is `function="uuid()"` pushes no
    entity-selection screen). A caseless survey module (no case type, no case
@@ -370,6 +373,12 @@ device, no Connect.
      `detail` ids, and `reachableVia` (the sibling command that DOES render a
      list over the same case type), then **continue — do not halt.** The case
      type is reachable; only this module's copy of the detail is inert.
+     A finding with `writeOnly: true` instead (no `reachableVia`) is a case
+     type the PDD declares write-only and that no form or other entry loads
+     (dimagi-internal/ace#3327): record `[INFO]` naming the module, the case
+     type and the declaration, then continue. A declared type that something
+     DOES load comes back `blocker` with `loadedBy` naming the loaders: name
+     them in the `[BLOCKER]`, since the PDD and the app disagree.
 
    **Why `info` and not a blocker: Nova makes the shape unavoidable.** Asked
    to remove the last case-list column from exactly this module (live, on
@@ -389,7 +398,10 @@ device, no Connect.
    `validate_app` error — so on an app with no followup form at all, ACE
    authors a list over a case type nothing ever opens. The fix is to add the
    followup form behind an entity datum (which is also what makes the case
-   type payable), not to paper over the validator.
+   type payable), not to paper over the validator. If instead the PDD says no
+   worker opens that record type, adding a followup would invent scope: the
+   fix is the missing `write_only_case_types` entry (`pdd-to-deliver-app` Step
+   4l sub-step 9), quoting the PDD (ace#3327).
 
 2. **`hasCaseTransaction(formXml)` → `[BLOCKER]` `case-transaction-missing`.**
    If the Nova blueprint declares ≥1 `caseWrite` / `case_property_on` binding
