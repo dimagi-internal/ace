@@ -312,6 +312,68 @@ describe('checkScoringArithmetic (#1035)', () => {
     expect(f!.detail).not.toMatch(/Connect reads user_score/);
   });
 
+  // --- ace#3319: pair an item to the question it READS, not its name ------
+  // Verbatim binds from the released Learn CCZ of
+  // inline-chlorination/20261028-0330 (HQ app 9f479c8d0e6147a3a74fcb62441edfb0,
+  // build 108d3d37ac174949b8faa572cc85f02f v5, modules-0/forms-0.xml): one
+  // acknowledgement item, named q1_score, scoring a question named
+  // `acknowledge`. Correct arithmetic; the name-only pairing called it a BLOCKER.
+  const ACKNOWLEDGE =
+    '<data>' +
+    `<bind nodeset="/data/q1_score" calculate="if(/data/acknowledge = 'read', 1, 0)"/>` +
+    '<bind nodeset="/data/user_score" calculate="/data/q1_score * 100 div 1"/>' +
+    '</data>';
+
+  it('passes q1_score over a question named acknowledge (#3319)', () => {
+    const r = checkScoringArithmetic(ACKNOWLEDGE);
+    assertChecked(r);
+    expect(r.findings).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+
+  // smallholder-seasonal/20261028-1636, enumerator Learn app: q<n>_score over
+  // #form/question_<n>/q<n>_answer — `\b` never matches between `q1` and `_`.
+  const ANSWER_SUFFIX = (ref: '#form' | '/data') =>
+    '<data>' +
+    Array.from(
+      { length: 10 },
+      (_, i) =>
+        `<bind nodeset="/data/q${i + 1}_score" ` +
+        `calculate="if(${ref}/question_${i + 1}/q${i + 1}_answer = 'c', 1, 0)"/>`,
+    ).join('') +
+    '<bind nodeset="/data/user_score" calculate="(' +
+    Array.from({ length: 10 }, (_, i) => `${ref}/q${i + 1}_score`).join(' + ') +
+    ') * 100 div 10"/>' +
+    '</data>';
+
+  it('passes q<n>_score over q<n>_answer, in released and #form spelling (#3319)', () => {
+    const r = checkScoringArithmetic(ANSWER_SUFFIX('/data'));
+    assertChecked(r);
+    expect(r.findings).toEqual([]);
+    const f = checkScoringArithmetic(ANSWER_SUFFIX('#form'));
+    assertChecked(f);
+    expect(f.findings.filter((x) => x.kind === 'self-reference-missing')).toEqual([]);
+  });
+
+  it('still CATCHES two name-mismatched items reading the same question (#3319)', () => {
+    const r = checkScoringArithmetic(
+      '<data>' +
+        `<bind nodeset="/data/q1_score" calculate="if(/data/acknowledge = 'read', 1, 0)"/>` +
+        `<bind nodeset="/data/q2_score" calculate="if(/data/acknowledge = 'yes', 1, 0)"/>` +
+        '<bind nodeset="/data/user_score" calculate="(/data/q1_score + /data/q2_score) * 100 div 2"/>' +
+        '</data>',
+    );
+    assertChecked(r);
+    expect(r.ok).toBe(false);
+    expect(r.findings.map((f) => f.kind)).toContain('self-reference-missing');
+  });
+
+  it('still CATCHES an item that reads no question at all (#3319)', () => {
+    const r = checkScoringArithmetic(ACKNOWLEDGE.replace(`if(/data/acknowledge = 'read', 1, 0)`, '1'));
+    assertChecked(r);
+    expect(r.findings.map((f) => f.kind)).toContain('self-reference-missing');
+  });
+
   it('names every finding in the formatted report', () => {
     const r = checkScoringArithmetic(withUserScore('(/data/q1_score) * 100 div 3'));
     assertChecked(r);
