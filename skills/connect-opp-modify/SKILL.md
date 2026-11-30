@@ -81,6 +81,12 @@ Refuse these up front, with the reason, before any write.
      unit's `server_id`, names of 25 characters or fewer, the refused dead flags). Its response
      carries `form_field_rules_saved` and the persisted rules. A deliver-unit move or a duration
      floor that did not persist is a typed error, not a success.
+     **A rule can never be removed** (ace#3410): the atom is additive, and Connect's page has no
+     delete for a rule, even for an org admin (`playbook/integrations/connect-api.md` § A
+     `form_field_rules` row cannot be deleted). Answer a request to drop a check with "cannot be
+     removed", say whether the rule can still fire (it fails a visit only when its `question_path`
+     resolves to its `question_value`), name recreating the opportunity as the only real removal,
+     and never ask a partner to delete it.
    - **Add payment units:** `connect_create_payment_units`, an atomic batch, per
      `connect-opp-setup` Step 6 (whole-currency integers, never cents; a non-empty
      `required_deliver_units` of `server_id`s; `total_budget` passed; the create response, not

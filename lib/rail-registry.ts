@@ -238,6 +238,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/qa-result-shared-writer.test.ts': { issues: [], observed: 'bednet-check-2-visit/20260908-1544' },
   'test/skills/demo-narrative-claim-shapes.test.ts': { issues: ['ace#1395'] },
   'test/skills/demo-narrative-recorded-style.test.ts': { issues: ['ace#2789'] },
+  'test/skills/doc-gaps-3168-3410-3384.test.ts': { issues: ['ace#3168', 'ace#3410', 'ace#3384'], observed: 'kaduna-graduation/20261105-1840' },
   'test/skills/deploy-summary-owns-no-release-state.test.ts': { issues: ['ace#1636', 'ace#1010', 'ace#1439', 'ace#1567'], observed: 'bednet-check-2-visit/20260820-0832' },
   'test/skills/entity-state-taxonomy-component.test.ts': { issues: ['ace#1564'] },
   'test/skills/eval-calibration-anchors.test.ts': { issues: ['ace#1212'] },
