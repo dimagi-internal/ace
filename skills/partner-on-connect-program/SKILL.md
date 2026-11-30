@@ -125,6 +125,13 @@ the opportunity.
    - **The Learn `passing_score` lives on the shared `CommCareApp` row** (ace#1350). Changing
      it with `connect_set_learn_passing_score` changes the gate for every opportunity in the
      org wired to that Learn app. Name those opportunities in the proposal.
+   - **`user_score` must be able to reach the Learn `passing_score`** (ace#3339). Connect
+     records `passed = user_score >= passing_score` and checks neither against the other. An
+     adapted production app often scores a raw count (0–10) while the gate is 80, so no worker
+     can ever pass. Before wiring an existing Learn app to an opportunity, and on any change to
+     its assessment form or to the passing score, run `checkUserScoreScale(formXml,
+     passing_score)` from `lib/user-score-scale.ts` on the released assessment form, and name
+     both values in the proposal. A finding blocks the change; `unable` is not a pass.
    - **An opportunity's holding org is create-time only.** `target_organization_slug` cannot
      be changed (`connect_update_opportunity` has no org field). A wrong org means a new
      opportunity, which is a build, not a change.

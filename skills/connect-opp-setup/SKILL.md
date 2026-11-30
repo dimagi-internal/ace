@@ -756,6 +756,18 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
      re-mint against the same release, or an opp created against a prior
      run's app to save a build.
 
+   - **`user_score` can reach `passing_score`** *(also runs on an existing
+     opportunity, and before any adapted Learn app is wired to one;
+     dimagi-internal/ace#3339)*. A matching `passing_score` is still a dead
+     gate if the Learn assessment's `user_score` is on another scale — the
+     Kangaroo Care opp paired a raw 0–10 count with 80, so a 10/10 worker was
+     recorded `failed`. Fetch the released Learn assessment form
+     (`commcare_get_form_source`, or the CCZ `app-release-qa` already parsed)
+     and run `checkUserScoreScale(formXml, <the read-back passing_score>)`
+     from `lib/user-score-scale.ts`. A finding → **`[BLOCKER]`** naming both
+     values (the reachable max and `passing_score`); do not activate. `unable`
+     is NOT a pass — read the expression by hand and record what you found.
+
    **Action on mismatch:**
    - `end_date` (or any DEFERRED field that did read, and disagreed) →
      `[BLOCKER]` in `auto_surfaced`; log the diff to
@@ -1736,6 +1748,8 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 - **The Learn `passing_score` lives on the shared `CommCareApp` row** (ace#1350). A create against
   an existing row discards the posted score, and the repair moves the gate for every opportunity
   wired to that Learn app (Step 4's `passing_score` check).
+- **A matching `passing_score` can still be unreachable** (ace#3339). Connect never checks the
+  Learn form's `user_score` scale against it; Step 4's `checkUserScoreScale` does.
 - **The holding org is create-time only** (ace#2919). Step 3 resolves it before the create; there
   is no repair.
 - **There is no payment-unit update or delete atom.** A malformed unit is recreated in the Connect

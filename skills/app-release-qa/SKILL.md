@@ -994,6 +994,37 @@ sums them, never "add a `user_score`", which #1131 forbids on such a form
 It deliberately does NOT judge whether the correct answer is correct — that is
 content, and `assessment_rule_coverage` owns it.
 
+**`user_score` scale vs Connect's `passing_score` — always, the Learn form
+carrying the Connect `<assessment>` block (dimagi-internal/ace#3339).** Connect
+records `passed = int(user_score) >= passing_score`, and nothing ties the two to
+one scale. On the Kangaroo Care opportunity an adapted production Learn app sent
+`user_score = /data/post_test_score` (a raw 0–10 count) against `passing_score
+80`: a worker scoring 10/10 was recorded `failed`, and no worker could ever
+pass. The scoring-arithmetic check above does not catch this — it only checks a
+`* 100 div N` rollup's denominator, and `pdd-to-learn-app`'s percentage rule
+only binds apps ACE builds. Run the pure helper over the assessment form:
+
+```ts
+import { checkUserScoreScale, formatUserScoreScaleReport }
+  from '../../lib/user-score-scale';
+const report = checkUserScoreScale(formXml, passingScore);
+```
+
+`passingScore` is the LIVE gate when the Learn app is already wired to an
+opportunity (`connect_get_learn_passing_score` — always so on a re-release,
+Step 4.7b, and on any adapted app), else the PDD's
+`program_parameters.learn_passing_score` (80 only when the PDD decides
+nothing, said so in the verdict). A finding is a `[BLOCKER]`
+`learn-user-score-unreachable` that names both values (the reachable max and
+`passing_score`); the fix is one side or the other — make `user_score` a 0–100
+percentage and re-release, or move `passing_score` onto the form's scale with
+`connect_set_learn_passing_score` (shared by every opportunity on that Learn
+app, ace#1350). `report.status === 'unable'` means the maximum could not be
+derived (e.g. `count()`, an input value): that is NOT a pass — read the
+expression by hand, record what you found in `checks[]`, and block if it cannot
+reach the gate. A `basis: 'percentage'` result means a ratio × 100 was assumed
+to top out at 100.
+
 **Assessment retry leak — always, every Learn form carrying a score gate
 (dimagi-internal/ace#1041).** A fail/retry result label must not restate the
 correct answer. Run the pure helper over each form XML:
