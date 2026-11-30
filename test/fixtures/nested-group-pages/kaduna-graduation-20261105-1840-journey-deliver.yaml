@@ -1,0 +1,448 @@
+# journey-deliver.yaml - mentor Deliver smoke (journey id: journey-deliver-submit, pdd journey 4)
+# kaduna-graduation/20261105-1840 - mentor Deliver app 6e7542de-647f-4c63-893b-040e8537c34b (HQ 3dc13df9713b4c5da56a47e8b0ebf083)
+#
+# PAYABLE FORM: "Enrollment visit" (module "Enrollment and onboarding", a followup on the household case,
+# deliver unit "Enrollment visit"). Enrolls ONE consenting woman in the seeded household and files the visit.
+#
+# WARM-STATE DEPENDENCY: NOT independently cold-runnable. Runners execute journey-learn first (same dispatch, same
+# test worker) so Deliver is unlocked; this leg resumes from that state and does NOT re-walk Learn.
+#
+# SEED DEPENDENCY: the household "Kaduna graduation v0.2 TEST HH 1A-5" (household_status selected-and-not-enrolled,
+# selected = yes) must exist in the mentor's place before this runs. See test-seed-plan.md (import 1 and 2) and the
+# place assignment in app-test-cases.yaml (this worker must be assigned to Place 1A BEFORE the phone is used).
+#
+# Walk: lead screen "Household: ..." -> outcome (right household, spoke to her) -> ONE field-list screen "Visit"
+# holding every other question (nested groups reveal as answered): change check, woman, private talk, consent
+# (read-aloud labels then Yes), her details (group sessions, phone, ID, back-check phone, GPS), the household part
+# (identity, orientation, photo consent, how to find the household, government money), "another woman" -> No.
+#
+# CHOICES (see the deep journeys for the rest): the dwelling photo is answered "No" with a typed reason so the smoke
+# does not depend on the camera surface, which is NOT re-observed on 2.64.0 (selector-map note). The camera-only
+# photo is covered by the deferred journeys (meeting photo, dwelling photo). Government money = No.
+#
+# RESIDUALS (not observed on a device): (1) deliver-form-walk.yaml crossing a module that holds BOTH a followup form
+# and child modules (Level 2.5 case-list handoff); (2) nested field-list pagination of the four nested groups - the
+# recipe assumes the whole "Visit" group is one scrollable screen; (3) hint text in a typed-text anchor is taken from
+# the blueprint ("Digits only." etc.).
+#
+# Required env: OPP_RUN_ID=20261105-1840, OPP_NAME (the mentor opportunity display name).
+appId: org.commcare.dalvik
+---
+- runFlow:
+    file: connect-resume-opp.yaml
+    env:
+      OPP_NAME: ${OPP_NAME}
+      OPP_RUN_ID: ${OPP_RUN_ID}
+- runFlow:
+    file: deliver-launch.yaml
+- runFlow:
+    file: deliver-form-walk.yaml
+    env:
+      MODULE_NAME: "Enrollment and onboarding"
+      FORM_NAME: "Enrollment visit"
+      CASE_NAME: "Kaduna graduation v0.2 TEST HH 1A-5.*"
+      WALK_LABEL: "-enrol"
+- runFlow:
+    file: form-advance.yaml
+    env:
+      SCREENSHOT_NAME: "journey-deliver-enrol-household"
+- runFlow:
+    when:
+      notVisible:
+        text: "I am at the right household and I can spea.*"
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: "I am at the right household and I can spea.*"
+          direction: DOWN
+          speed: 30
+          timeout: 20000
+          visibilityPercentage: 60
+          centerElement: true
+- tapOn:
+    text: "I am at the right household and I can spea.*"
+- runFlow:
+    file: form-advance.yaml
+    env:
+      SCREENSHOT_NAME: "journey-deliver-enrol-outcome-answered"
+- takeScreenshot: "journey-deliver-enrol-visit-screen"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Has anything changed in this household sin[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "No, nothing has changed"
+      below:
+        text: "[\\s\\S]*Has anything changed in this household sin[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "No, nothing has changed"
+    below:
+      text: "[\\s\\S]*Has anything changed in this household sin[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Name of the woman you are asking now[\\s\\S]*"
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    below:
+      text: "[\\s\\S]*Name of the woman you are asking now[\\s\\S]*"
+- eraseText
+- inputText: "Kgrad2 TEST Woman A1 20261105-1840"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Is she an adult woman who eats from the sa[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes"
+      below:
+        text: "[\\s\\S]*Is she an adult woman who eats from the sa[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes"
+    below:
+      text: "[\\s\\S]*Is she an adult woman who eats from the sa[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Can you speak with her on her own, away fr[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, we can talk alone"
+      below:
+        text: "[\\s\\S]*Can you speak with her on her own, away fr[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, we can talk alone"
+    below:
+      text: "[\\s\\S]*Can you speak with her on her own, away fr[\\s\\S]*"
+- takeScreenshot: "journey-deliver-enrol-consent-script"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Does she agree to take part, of her own fr[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, she agrees"
+      below:
+        text: "[\\s\\S]*Does she agree to take part, of her own fr[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, she agrees"
+    below:
+      text: "[\\s\\S]*Does she agree to take part, of her own fr[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Can she come to the weekly group sessions.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, she can come"
+      below:
+        text: "[\\s\\S]*Can she come to the weekly group sessions.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, she can come"
+    below:
+      text: "[\\s\\S]*Can she come to the weekly group sessions.[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Does she have her own phone.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes"
+      below:
+        text: "[\\s\\S]*Does she have her own phone.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes"
+    below:
+      text: "[\\s\\S]*Does she have her own phone.[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "Digits only\\."
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    below:
+      text: "Digits only\\."
+- eraseText
+- inputText: "08031234567"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Does she have a national ID number.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes"
+      below:
+        text: "[\\s\\S]*Does she have a national ID number.[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes"
+    below:
+      text: "[\\s\\S]*Does she have a national ID number.[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "Hers, or the household's\\. Digits only\\."
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    below:
+      text: "Hers, or the household's\\. Digits only\\."
+- eraseText
+- inputText: "08031234568"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*May you record where this household is, us[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, she agrees"
+      below:
+        text: "[\\s\\S]*May you record where this household is, us[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, she agrees"
+    below:
+      text: "[\\s\\S]*May you record where this household is, us[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "${SELECTOR:geopoint-record-location}"
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    ${SELECTOR:geopoint-record-location}
+- extendedWaitUntil:
+    visible:
+      ${SELECTOR:geopoint-captured-readout}
+    timeout: 30000
+- takeScreenshot: "journey-deliver-enrol-her-details"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Does what the household tells you match th[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, it matches"
+      below:
+        text: "[\\s\\S]*Does what the household tells you match th[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, it matches"
+    below:
+      text: "[\\s\\S]*Does what the household tells you match th[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Did you do the orientation with the whole [\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "Yes, with the whole household"
+      below:
+        text: "[\\s\\S]*Did you do the orientation with the whole [\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "Yes, with the whole household"
+    below:
+      text: "[\\s\\S]*Did you do the orientation with the whole [\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*May you take a photo of the outside of the[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "No"
+      below:
+        text: "[\\s\\S]*May you take a photo of the outside of the[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "No"
+    below:
+      text: "[\\s\\S]*May you take a photo of the outside of the[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Why was no photo taken.[\\s\\S]*"
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    below:
+      text: "[\\s\\S]*Why was no photo taken.[\\s\\S]*"
+- eraseText
+- inputText: "Household asked for no photo"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*How can someone find this household again.[\\s\\S]*"
+    direction: DOWN
+    speed: 30
+    timeout: 20000
+    visibilityPercentage: 60
+    centerElement: true
+- tapOn:
+    below:
+      text: "[\\s\\S]*How can someone find this household again.[\\s\\S]*"
+- eraseText
+- inputText: "Blue gate near the main market"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Does anyone in the household get money fro[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "No"
+      below:
+        text: "[\\s\\S]*Does anyone in the household get money fro[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "No"
+    below:
+      text: "[\\s\\S]*Does anyone in the household get money fro[\\s\\S]*"
+- scrollUntilVisible:
+    element:
+      text: "[\\s\\S]*Is there another adult woman in this house[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 30
+    centerElement: false
+- scrollUntilVisible:
+    element:
+      text: "No, everyone has been asked"
+      below:
+        text: "[\\s\\S]*Is there another adult woman in this house[\\s\\S]*"
+    direction: DOWN
+    speed: 15
+    timeout: 20000
+    visibilityPercentage: 100
+    centerElement: false
+- tapOn:
+    text: "No, everyone has been asked"
+    below:
+      text: "[\\s\\S]*Is there another adult woman in this house[\\s\\S]*"
+- runFlow:
+    file: form-submit.yaml
+    env:
+      SCREENSHOT_NAME_PRE_SUBMIT: "journey-deliver-enrol-last-item"
+      SCREENSHOT_NAME_POST_SUBMIT: "journey-deliver-enrol-finalized"
+- runFlow:
+    file: deliver-sync.yaml
+- takeScreenshot: "journey-deliver-final"
