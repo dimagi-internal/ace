@@ -471,32 +471,71 @@ function ruleMarkdownLabels(bundle: NovaAppBundle, sites: FieldSite[], findings:
  * `lib/casedb-preload-audit.ts`'s rule (ace#2006), read from the blueprint's
  * own declaration (`answerWrites[].preloadedAnswers`, field uuids) instead of
  * the compiled CCZ, so it fires at build time rather than at Step 2.9.
+ *
+ * Two blueprint paths compile to that casedb `<setvalue>`, and both are read:
+ *
+ * 1. `answerWrites[].preloadedAnswers` — Nova's own preload declaration.
+ * 2. A field's `default_value` that reads `#<casetype>/<prop>`. Nova compiles
+ *    `default_value` to a form-open `<setvalue event="xforms-ready">`
+ *    (`lib/entity-id-grain.ts § setvalueOnReady`, ace#2783), and a case
+ *    hashtag in it is a casedb read. Nova auto-adds exactly this to a
+ *    case-writing visible question, and it never appears in (1): on
+ *    kaduna-graduation/20261105-1840 the lint reported 0 preloads while
+ *    Step 2.9 found 26 in the released CCZ (ace#3382).
  */
+/** Hashtag namespaces that are NOT case reads. Anything else (`#case/`, `#household/`, …) is. */
+const NON_CASE_HASHTAGS = new Set(['form', 'user', 'session']);
+const HASHTAG_REF = /#([A-Za-z_][\w-]*)\/([\w-]+)/g;
+
+function caseHashtagRefs(expr: unknown): string[] {
+  if (typeof expr !== 'string') return [];
+  const out: string[] = [];
+  for (const m of expr.matchAll(HASHTAG_REF)) if (!NON_CASE_HASHTAGS.has(m[1])) out.push(m[0]);
+  return out;
+}
+
 function ruleCasedbPrefill(bundle: NovaAppBundle, sites: FieldSite[], allow: readonly string[], findings: LintFinding[]): RuleCheck {
   const byUuid = new Map(sites.map((s) => [s.field.uuid, s]));
   const allowSet = new Set(allow);
+  const reported = new Set<FieldSite>();
   let n = 0;
   let declared = 0;
+  let defaulted = 0;
+  const flag = (s: FieldSite, source: string) => {
+    if (NON_ANSWER_KINDS.has(s.field.kind) || reported.has(s)) return;
+    if (allowSet.has(s.field.id) || allowSet.has(s.path)) return;
+    reported.add(s);
+    n += 1;
+    findings.push({
+      rule: 'casedb-prefill',
+      severity: 'blocker',
+      location: where(s),
+      message: `visible ${s.field.kind} question is preloaded from the case (${source}) — a returning ` +
+        'worker meets the previous answer filled in and can re-file it by tapping Next (ace#2006). Carry ' +
+        'context in a hidden field or the case list, or declare it in allowPreload if the brief wants it.',
+    });
+  };
   for (const fr of bundle.forms) {
     for (const aw of fr?.answerWrites ?? []) {
       for (const uuid of aw?.preloadedAnswers ?? []) {
         declared += 1;
         const s = byUuid.get(uuid);
-        if (!s || NON_ANSWER_KINDS.has(s.field.kind)) continue;
-        if (allowSet.has(s.field.id) || allowSet.has(s.path)) continue;
-        n += 1;
-        findings.push({
-          rule: 'casedb-prefill',
-          severity: 'blocker',
-          location: where(s),
-          message: `visible ${s.field.kind} question is preloaded from the ${aw.caseType ?? ''} case — a returning ` +
-            'worker meets the previous answer filled in and can re-file it by tapping Next (ace#2006). Carry ' +
-            'context in a hidden field or the case list, or declare it in allowPreload if the brief wants it.',
-        });
+        if (s) flag(s, `declared preload from the ${aw.caseType ?? ''} case`);
       }
     }
   }
-  return { rule: 'casedb-prefill', status: 'checked', findings: n, note: `${declared} preloaded answer(s) declared` };
+  for (const s of sites) {
+    const refs = caseHashtagRefs(s.field.default_value);
+    if (!refs.length) continue;
+    defaulted += 1;
+    flag(s, `default_value ${refs.join(', ')} compiles to a casedb setvalue on form open`);
+  }
+  return {
+    rule: 'casedb-prefill',
+    status: 'checked',
+    findings: n,
+    note: `${declared} preloaded answer(s) declared; ${defaulted} field(s) default_value from the case`,
+  };
 }
 
 const USER_PROP = /user\(|#user\/|session\/user\/data/;

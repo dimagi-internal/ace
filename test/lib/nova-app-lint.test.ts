@@ -30,6 +30,10 @@ const load = (name: string): NovaAppBundle => JSON.parse(readFileSync(join(FIX, 
 const kadLearn = () => load('kaduna-learn-56057841.json');
 const kadDeliver = () => load('kaduna-deliver-6dc21bc3.json');
 const shDeliver = () => load('smallholder-deliver-199d63dc.json');
+// Smallholder shipped one visible casedb preload (Group session › shareout_cycle,
+// default_value #group/cycle_number — ace#3382). Tests that use it as a clean base
+// declare it, exactly as a brief that wants the cycle carried would.
+const SH_CARRY = ['shareout_cycle'];
 
 type J = Record<string, any>;
 function allFields(b: NovaAppBundle): J[] {
@@ -51,8 +55,11 @@ describe('nova-app-lint — every rule reports, none silently skipped', () => {
 });
 
 describe('positive controls — apps as they shipped', () => {
-  it('smallholder Deliver (after its 3 eval passes) lints PASS', () => {
-    const r = lintNovaApp(shDeliver(), { appType: 'deliver' });
+  it('smallholder Deliver (after its 3 eval passes): its one blocker is the casedb preload; declared, it lints PASS', () => {
+    // Before ace#3382 this lint read PASS here because it never saw default_value preloads.
+    const raw = lintNovaApp(shDeliver(), { appType: 'deliver' });
+    expect(raw.findings.map((f) => f.rule)).toEqual(['casedb-prefill']);
+    const r = lintNovaApp(shDeliver(), { appType: 'deliver', allowPreload: SH_CARRY });
     expect(r.verdict).toBe('pass');
     expect(r.gateOpen).toBe(true);
     expect(r.checks.find((c) => c.rule === 'lookup-binds')).toMatchObject({ status: 'checked', findings: 0 });
@@ -216,6 +223,67 @@ describe('casedb prefill (ace#2006) from the blueprint declaration', () => {
   });
 });
 
+describe('casedb prefill via default_value (ace#3382)', () => {
+  // Nova compiles `default_value` to a form-open `<setvalue event="xforms-ready">`
+  // (lib/entity-id-grain.ts § setvalueOnReady, ace#2783). When the expression
+  // reads `#<casetype>/<prop>` the setvalue reads casedb — the ace#2006 shape —
+  // yet nothing lands in answerWrites.preloadedAnswers. On kaduna-graduation/
+  // 20261105-1840 the lint said "0 preloaded answer(s)" while Step 2.9 found 26.
+  it('REAL capture: smallholder Group session shareout_cycle (default_value #group/cycle_number) is caught', () => {
+    const b = shDeliver();
+    const fr = b.forms.find((x) => x.form.name === 'Group session')!;
+    expect(fr.answerWrites ?? []).toHaveLength(0); // the declaration path sees nothing here
+    const r = lintNovaApp(b, { appType: 'deliver' });
+    const hits = byRule(r, 'casedb-prefill');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].severity).toBe('blocker');
+    expect(hits[0].location).toContain('shareout/shareout_cycle');
+    expect(hits[0].message).toContain('#group/cycle_number');
+    // `default_value: today()` on the visible shareout_date reads no case: not flagged.
+    expect(hits.some((h) => h.location.includes('shareout_date'))).toBe(false);
+    expect(r.checks.find((c) => c.rule === 'casedb-prefill')).toMatchObject({ status: 'checked', findings: 1 });
+    const allowed = lintNovaApp(b, { appType: 'deliver', allowPreload: ['shareout_cycle'] });
+    expect(byRule(allowed, 'casedb-prefill')).toHaveLength(0);
+  });
+
+  it("the issue's shape: Nova's auto default_value #household/<prop> on a case-writing visible question", () => {
+    const b = kadDeliver();
+    const fr = b.forms.find((x) => x.form.name === 'Eligibility visit')!;
+    const visible = allFields({ ...b, forms: [fr] } as NovaAppBundle).find((f) => f.kind === 'single_select')!;
+    visible.default_value = `#household/${visible.id}`;
+    const r = lintNovaApp(b, { appType: 'deliver' });
+    const hits = byRule(r, 'casedb-prefill');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].message).toContain(`#household/${visible.id}`);
+  });
+
+  it('a hidden field defaulted from the case is carried context, not a finding', () => {
+    const b = kadDeliver();
+    const fr = b.forms.find((x) => x.form.name === 'Eligibility visit')!;
+    const hidden = allFields({ ...b, forms: [fr] } as NovaAppBundle).find((f) => f.kind === 'hidden')!;
+    hidden.default_value = '#household/roster_size';
+    expect(byRule(lintNovaApp(b, { appType: 'deliver' }), 'casedb-prefill')).toHaveLength(0);
+  });
+
+  it('#form/ and #user/ reads are not casedb preloads', () => {
+    const b = kadDeliver();
+    const fr = b.forms.find((x) => x.form.name === 'Eligibility visit')!;
+    const [a, c] = allFields({ ...b, forms: [fr] } as NovaAppBundle).filter((f) => f.kind === 'single_select');
+    a.default_value = '#form/paid_slot';
+    c.default_value = '#user/username';
+    expect(byRule(lintNovaApp(b, { appType: 'deliver' }), 'casedb-prefill')).toHaveLength(0);
+  });
+
+  it('a field both declared and defaulted is one finding, not two', () => {
+    const b = kadDeliver();
+    const fr = b.forms.find((x) => (x.answerWrites ?? []).length > 0)!;
+    const visible = allFields({ ...b, forms: [fr] } as NovaAppBundle).find((f) => f.kind === 'single_select')!;
+    fr.answerWrites[0].preloadedAnswers.push(visible.uuid);
+    visible.default_value = `#${fr.answerWrites[0].caseType}/${visible.id}`;
+    expect(byRule(lintNovaApp(b, { appType: 'deliver' }), 'casedb-prefill')).toHaveLength(1);
+  });
+});
+
 describe('structural rules', () => {
   it('app name without "Deliver app" is a blocker', () => {
     const b = shDeliver();
@@ -260,7 +328,7 @@ describe('unable is never a pass', () => {
   it('a read error is incomplete, and the report says NOT a pass', () => {
     const b = shDeliver();
     b.readErrors = ['get_form Group session: HTTP 500'];
-    const r = lintNovaApp(b, { appType: 'deliver' });
+    const r = lintNovaApp(b, { appType: 'deliver', allowPreload: SH_CARRY });
     expect(r.verdict).toBe('incomplete');
     expect(formatNovaAppLint(r)).toContain('NOT a pass');
   });
@@ -268,7 +336,7 @@ describe('unable is never a pass', () => {
   it('no app type anywhere is incomplete', () => {
     const b = shDeliver();
     delete b.app.connect;
-    expect(lintNovaApp(b).verdict).toBe('incomplete');
+    expect(lintNovaApp(b, { allowPreload: SH_CARRY }).verdict).toBe('incomplete');
   });
 });
 
@@ -313,7 +381,7 @@ describe('fetchNovaAppBundle', () => {
     expect(b.tables[tid].rows).toHaveLength(rows.length);
     expect(b.tables[tid].complete).toBe(true);
     expect(calls.filter((c) => c.startsWith('get_lookup_tables:'))).toHaveLength(0); // never the project catalog
-    expect(lintNovaApp(b, { appType: 'deliver' }).verdict).toBe('pass');
+    expect(lintNovaApp(b, { appType: 'deliver', allowPreload: SH_CARRY }).verdict).toBe('pass');
   });
 
   it('a failed read lands in readErrors, not an exception', async () => {
