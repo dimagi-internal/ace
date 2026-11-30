@@ -146,3 +146,55 @@ export function stripInlineDataUris(markdown: string): StripResult {
 export function hasResidualDataUri(text: string): boolean {
   return /data:[^;,\s>)\]]*;base64,/.test(text);
 }
+
+/** What an inline read reports when it dropped embedded image payloads. */
+export interface OmittedImages {
+  count: number;
+  /** Characters of `data:` payload removed (a base64 export is ASCII, so ~= bytes). */
+  chars_removed: number;
+  chars_before: number;
+  mime_types: string[];
+  note: string;
+}
+
+/**
+ * Prepare a Drive markdown export for INLINE return to a model
+ * (dimagi-internal/ace#3278).
+ *
+ * Drive's markdown export embeds every image as a base64 `data:` URI, so a
+ * 5 KB brief with three screenshots exported at 163,449 characters — 97%
+ * base64 — and `read_personal_drive_doc(format: 'md')` failed outright on the
+ * tool-result token cap, an error that never says "this is images". The same
+ * export shape reaches `drive_read_file(exportAs: 'text/markdown')`, where it
+ * tripped the 40,000-char `oversized_document` refusal instead.
+ *
+ * Same root cause and same helper as ace#1827 (the OCS upload path); this is
+ * the boundary every inline reader passes through. The images become
+ * `[screenshot]` placeholders (the prose and captions stay), and the result
+ * says what was dropped and how to get it back, so a caller that needs a
+ * screenshot knows it was there.
+ *
+ * `howToKeep` names the escape hatch of the calling atom.
+ */
+export function omitDataUrisForInlineRead(
+  content: string,
+  howToKeep: string,
+): { content: string; images_omitted?: OmittedImages } {
+  const r = stripInlineDataUris(content);
+  if (r.stripped.length === 0) return { content };
+  const chars_removed = content.length - r.text.length;
+  const kb = Math.round(chars_removed / 1024);
+  const mime_types = [...new Set(r.stripped.map((p) => p.mimeType || 'unknown'))];
+  return {
+    content: r.text,
+    images_omitted: {
+      count: r.stripped.length,
+      chars_removed,
+      chars_before: content.length,
+      mime_types,
+      note:
+        `${r.stripped.length} embedded image payload(s) (${kb} KB of base64, ${mime_types.join(', ')}) ` +
+        `were replaced with [screenshot] placeholders so the prose fits inline. ${howToKeep}`,
+    },
+  };
+}

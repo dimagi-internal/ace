@@ -86,6 +86,7 @@ import { googleDriveLookup, installDriveTenancyGuard } from '../lib/drive-tenanc
 import { extractSheetHyperlinks } from '../lib/sheets-hyperlinks.js';
 import { readGoogleDocText, type DocsGetClient } from '../lib/drive-doc-text.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
+import { omitDataUrisForInlineRead, type OmittedImages } from '../lib/inline-data-uri.js';
 import { createIdentityGate, installIdentityGate, DRIVE_REFUSAL_HINT } from '../lib/agent-identity-gate.js';
 import {
   runDecisionsRender,
@@ -789,7 +790,7 @@ server.tool(
 // 9. Read a Drive file
 server.tool(
   'drive_read_file',
-  'Read the text content of a file in Google Drive. Works with Google Docs (exported as plain text), text/* files (markdown, plain text, etc.), and JSON/YAML/XML/CSV variants. Refuses non-text mimetypes (PDF, docx/xlsx/pptx, images, audio, zip) with a typed `unsupported_binary_mimetype` error pointing at `drive_download_binary` — pre-#106-finding-4 the read returned raw binary as a JSON-corrupted string and silently fed garbage into callers. Returns revisionVersion so callers can pair the read with an optimistic-concurrency `ifMatchRevisionId` on `drive_update_file` (read-modify-write without lost updates). Transient 5xx responses are retried internally (3 attempts, 1s/2s/4s backoff).\n\nThree delivery modes — pick by how much of the document you actually need in context:\n\n- Default (no extra args): returns the whole document inline. Refused with a typed `oversized_document` error above 40,000 characters, since a larger result blows the tool-result token budget.\n- `writeToPath` (preferred for large or whole-document reads): writes the full text to that absolute local path and returns `{path, name, mimeType, total_length, revisionVersion}` with NO content — costs zero context regardless of file size. Then grep or read that file, ideally inside a subagent so the content never enters your context at all. Use this whenever you need the whole document, and especially when you only need a fact out of it.\n- `offset`/`limit` (in characters): returns one slice inline plus `{total_length, offset, returned_length, has_more}`. Walk with `offset += returned_length` until `has_more` is false. Note that paging a large document to completion still spends its full size in context — `writeToPath` is cheaper for that; paging is for a bounded peek, e.g. identifying a doc or reading one section.\n\n`writeToPath` cannot be combined with `offset`/`limit` — it always writes the complete document.\n\n`exportAs` (Google Docs only, default `text/plain`) picks the export format. Pass `text/markdown` ONLY to read a human-facing PROSE doc back as markdown — a doc written via `drive_create_doc_from_markdown` round-trips to clean markdown (headings, bold, links, tables), so this is the right way to re-read a partner-edited PDD or training guide and feed the edits back into a run. NEVER pass it for a MACHINE-PARSED doc: ACE stores `run_state.yaml`, `opp.yaml`, `decisions.yaml` and every `*_verdict.yaml` as Google Docs, and Drive\'s markdown exporter escapes markdown-significant characters (`---` becomes `\\---`, `run_id` becomes `run\\_id`), which breaks `update_yaml_file`, `validate_run_state` and every YAML parser downstream. Keep the default for anything you intend to parse. Ignored for non-Docs files (text/*, JSON, YAML), whose stored bytes are returned verbatim either way.',
+  'Read the text content of a file in Google Drive. Works with Google Docs (exported as plain text), text/* files (markdown, plain text, etc.), and JSON/YAML/XML/CSV variants. Refuses non-text mimetypes (PDF, docx/xlsx/pptx, images, audio, zip) with a typed `unsupported_binary_mimetype` error pointing at `drive_download_binary` — pre-#106-finding-4 the read returned raw binary as a JSON-corrupted string and silently fed garbage into callers. Returns revisionVersion so callers can pair the read with an optimistic-concurrency `ifMatchRevisionId` on `drive_update_file` (read-modify-write without lost updates). Transient 5xx responses are retried internally (3 attempts, 1s/2s/4s backoff).\n\nThree delivery modes — pick by how much of the document you actually need in context:\n\n- Default (no extra args): returns the whole document inline. Refused with a typed `oversized_document` error above 40,000 characters, since a larger result blows the tool-result token budget.\n- `writeToPath` (preferred for large or whole-document reads): writes the full text to that absolute local path and returns `{path, name, mimeType, total_length, revisionVersion}` with NO content — costs zero context regardless of file size. Then grep or read that file, ideally inside a subagent so the content never enters your context at all. Use this whenever you need the whole document, and especially when you only need a fact out of it.\n- `offset`/`limit` (in characters): returns one slice inline plus `{total_length, offset, returned_length, has_more}`. Walk with `offset += returned_length` until `has_more` is false. Note that paging a large document to completion still spends its full size in context — `writeToPath` is cheaper for that; paging is for a bounded peek, e.g. identifying a doc or reading one section.\n\n`writeToPath` cannot be combined with `offset`/`limit` — it always writes the complete document.\n\n`exportAs` (Google Docs only, default `text/plain`) picks the export format. Pass `text/markdown` ONLY to read a human-facing PROSE doc back as markdown — a doc written via `drive_create_doc_from_markdown` round-trips to clean markdown (headings, bold, links, tables), so this is the right way to re-read a partner-edited PDD or training guide and feed the edits back into a run. NEVER pass it for a MACHINE-PARSED doc: ACE stores `run_state.yaml`, `opp.yaml`, `decisions.yaml` and every `*_verdict.yaml` as Google Docs, and Drive\'s markdown exporter escapes markdown-significant characters (`---` becomes `\\---`, `run_id` becomes `run\\_id`), which breaks `update_yaml_file`, `validate_run_state` and every YAML parser downstream. Keep the default for anything you intend to parse. Ignored for non-Docs files (text/*, JSON, YAML), whose stored bytes are returned verbatim either way.\n\nA markdown export embeds every image as a base64 `data:` URI. An INLINE read (default or `offset`/`limit`) replaces those with `[screenshot]` placeholders and reports `images_omitted: {count, chars_removed, chars_before, mime_types, note}`; `total_length` and offsets describe the stripped text. `writeToPath` writes the verbatim export, images included (ace#3278).',
   {
     fileId: z.string().describe('The Google Drive file ID'),
     writeToPath: z
@@ -840,12 +841,13 @@ server.tool(
 // 9b. Read a Drive file via personal OAuth (gog CLI fallback)
 server.tool(
   'read_personal_drive_doc',
-  'Read a Google Drive document via personal OAuth (gog CLI) — fallback for files shared with the human user account but not the ACE service account. The mailbox is config/agent.json `email`; the OAuth client is chosen by `canopy email client` (either fleet client, `canopy` or `canopy-web` — one app; falls back to the declared `gog_client` if canopy cannot answer). There are no env-var fallbacks (ace#1147). If the account has not yet granted Drive scope, the error names the exact `gog login` to re-run. Use only when drive_read_file fails with a permission error.',
+  'Read a Google Drive document via personal OAuth (gog CLI) — fallback for files shared with the human user account but not the ACE service account. The mailbox is config/agent.json `email`; the OAuth client is chosen by `canopy email client` (either fleet client, `canopy` or `canopy-web` — one app; falls back to the declared `gog_client` if canopy cannot answer). There are no env-var fallbacks (ace#1147). If the account has not yet granted Drive scope, the error names the exact `gog login` to re-run. Use only when drive_read_file fails with a permission error. With `format: md`, embedded base64 images are replaced with `[screenshot]` placeholders and reported under `images_omitted` unless `keep_images: true` (ace#3278).',
   {
     file_id: z.string().describe('The Google Drive file ID'),
     format: z.enum(['txt', 'md', 'csv']).optional().describe('Export format for Google Docs/Sheets (default: txt for Docs, csv for Sheets)'),
+    keep_images: z.boolean().optional().describe('Optional, md only. Default false: embedded base64 images in a markdown export are replaced with [screenshot] placeholders and reported under images_omitted, because three screenshots alone exceed the tool-result token cap (ace#3278). Pass true to get the verbatim export, payloads included.'),
   },
-  async ({ file_id, format }) => {
+  async ({ file_id, format, keep_images }) => {
     let account: string;
     let client: string;
     try {
@@ -884,8 +886,13 @@ server.tool(
           `If the error mentions scope/permission/insufficient, re-auth gog with Drive scope: ${reauth}`,
         );
       }
-      const content = fs.readFileSync(tmpFile, 'utf8');
-      return result({ file_id, format: fmt, content });
+      const raw = fs.readFileSync(tmpFile, 'utf8');
+      if (fmt !== 'md' || keep_images) return result({ file_id, format: fmt, content: raw });
+      const { content, images_omitted } = omitDataUrisForInlineRead(
+        raw,
+        'Pass keep_images: true for the verbatim export.',
+      );
+      return result({ file_id, format: fmt, content, ...(images_omitted ? { images_omitted } : {}) });
     } catch (e: any) {
       return error(e.message);
     } finally {
@@ -1789,6 +1796,7 @@ export async function handleReadFile(
   offset: number;
   returned_length: number;
   has_more: boolean;
+  images_omitted?: OmittedImages;
 }> {
   const { fileId, offset = 0, limit, maxChars, exportAs = 'text/plain' } = args;
 
@@ -1800,8 +1808,20 @@ export async function handleReadFile(
   }
 
   const file = await fetchDriveText(fileId, driveClient, opts, exportAs);
-  const total_length = file.content.length;
-  const slice = file.content.slice(offset, limit === undefined ? undefined : offset + limit);
+  // A markdown export inlines every image as a base64 `data:` URI; returned
+  // inline that is mostly unreadable payload and trips the size refusal on a
+  // short doc with a few screenshots (ace#3278). Strip BEFORE slicing and the
+  // size check, so offsets and total_length describe what the caller gets.
+  // `writeToPath` stays verbatim and is the way to keep the images.
+  const omitted = exportAs === 'text/markdown' || file.mimeType === 'text/markdown'
+    ? omitDataUrisForInlineRead(
+        file.content,
+        'To keep them, read with writeToPath (the file on disk is the verbatim export).',
+      )
+    : { content: file.content };
+  const fullText = omitted.content;
+  const total_length = fullText.length;
+  const slice = fullText.slice(offset, limit === undefined ? undefined : offset + limit);
   const returned_length = slice.length;
 
   if (maxChars !== undefined && returned_length > maxChars) {
@@ -1830,6 +1850,7 @@ export async function handleReadFile(
     offset,
     returned_length,
     has_more: offset + returned_length < total_length,
+    ...(omitted.images_omitted ? { images_omitted: omitted.images_omitted } : {}),
   };
 }
 
