@@ -31,10 +31,29 @@ folder exists; otherwise record the program id in the program context doc.
 **Which org.** `organization_slug` throughout this skill is **the configured PM
 org — `connect_orgs.pm_org`** from preflight (`lib/connect-orgs.ts`; see
 `playbook/integrations/connect-api.md § Which Connect orgs ACE acts in`). Never
-type a slug here. One exception, and it wins: on the **reuse** path, the org is
-the one recorded in `opp.yaml.connect.program.url` (`/a/<org>/program/<id>/`) —
-an existing program's own org stays authoritative even if the instance's PM org
-has since changed. The program always lives in the PM org; when
+type a slug here. On the **reuse** path the org recorded in
+`opp.yaml.connect.program.url` (`/a/<org>/program/<id>/`) is **checked, never
+obeyed** (ace#3128): before any call against a recorded program, run the gate
+
+```bash
+node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-reused-program-org.ts" \
+  --recorded "<opp.yaml.connect.program.url>" --pm-org "<connect_orgs.pm_org>" \
+  [--tenancy-pm-org "<connect_pm_org from bin/ace-bind --show, when bound>"]
+```
+
+(`resolveReusedProgramOrg` in `lib/connect-orgs.ts`). `decision: reuse` → use
+the program in `org`. `decision: verify-live` (nothing usable recorded) →
+the program's org is unknown and is never inferred: reuse only if
+`connect_get_program({organization_slug: org, program_id})` at the PM org
+succeeds, else create. Exit 2 / `code: CONNECT_PROGRAM_ORG_CONFLICT` →
+**HALT the phase** with the printed `message` and `remediation` (clear
+`opp.yaml.connect.program` so a fresh program is created in the PM org, or
+add the program's org to the opp's tenancy on ace-web). Never fall back to the
+recorded org: until ace#3128 it silently overrode the PM org, so an opp whose
+program sat outside its tenancy (bednet-check-2-visit: program recorded in the
+legacy default org, tenancy naming a different PM org) ran every program write
+there. The same gate applies to a program found by Step 2's scan — it is in
+`organization_slug` by construction. The program always lives in the PM org; when
 `connect_orgs.nm_org` is configured, `connect-opp-setup` Step 3 invites that NM
 org to this program and creates the run's opportunity HELD by it (the PM→NM
 flow, operator decision 2026-09-26). This skill does not invite anyone — it
