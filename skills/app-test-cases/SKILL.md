@@ -418,6 +418,9 @@ composition rules below apply to the smoke recipes; `/ace:qa-deep` reuses
 these exact rules to generate the deferred deep recipes on demand.
 
 **Groups are field-lists — one screen, NOT one screen per question.**
+(This is true of an INNERMOST group, one with no group among its children.
+A group that holds another group is paginated — see § Nested groups are
+paginated, below, ace#3387.)
 A Nova `kind: group` compiles to a CommCare **field-list**: every child
 (labels *and* questions) renders on ONE scrollable screen. Composing a
 per-child `tapOn option → nav_btn_next` walk inside a group is
@@ -746,6 +749,83 @@ snippet above; `\s` is not a legal escape in a YAML double-quoted scalar)
 on every option tap — it is what makes the check able to see your screen
 at all.
 
+#### Nested groups are paginated — walk them page by page (dimagi-internal/ace#3387)
+
+**A group that holds another group is NOT one screen.** On the device each of
+its non-group children is its own page, and each innermost group (no group
+children) is one field-list page, walked as above. Read the nesting from
+`get_form` (`children[]`, recursively) before you compose.
+
+Live: `kaduna-graduation/20261105-1840`, mentor Deliver "Enrollment visit",
+2.64.0 lease, 2026-11-06. `grp_visit` ("Visit") holds `grp_person` ("Woman"),
+which holds `grp_asked`, which holds `grp_consent`, which holds the innermost
+`grp_joined` and `grp_household`. The recipe walked "Visit" as one scrollable
+screen and failed at `Scrolling DOWN until "[\\s\\S]*Name of the woman you are
+asking now[\\s\\S]*" is visible ... FAILED`. Page 1 held only "Has anything
+changed in this household…"; then came "Visit > Woman" (the `lbl_who_rule`
+label page), then the name question, then one page per question or innermost
+group. Advancing with the name blank is refused ("Sorry, this response is
+required!").
+
+**What completed the form on that lease:** a loop of guarded steps — when a
+question label is visible, answer it; then tap `nav_btn_next`. The participant
+case synced. Emit that, with two constraints:
+
+1. **Unrolled, not `repeat:`.** `repeat` is not in `ALLOWED_STEP_KEYS`, so emit
+   one SLOT per page. A slot is the guarded answer steps
+   (`runFlow: when: visible: <question label>` → the answer, using the anchored
+   option tap or the input sequence from § group-field-list walk), then a
+   `form-advance.yaml` with its own `SCREENSHOT_NAME`. The slot for the form's
+   last page ends in `form-submit.yaml` instead. Inside a slot whose page is an
+   innermost group, answer its children as one field-list screen.
+2. **Slot count = the page count, not a fixed number.** In that run, about 18
+   handlers × 40 repeats hit the 600 s stall. Count the pages from `get_form`:
+   each visible non-group child of a group-holding group is one page, each
+   innermost group is one page, recursively. Count a `relevant`-gated page only
+   when the journey's own answers (or its seeded case data) make it show, and
+   count ONE page for a mutually exclusive pair (`lbl_c7` / `lbl_c7_missing`).
+   Do not over-count: a spare advance at the end skips the next real page.
+3. **Trim each slot's handlers to the pages it can show.** With no uncertain
+   relevance gate before it, slot *i* carries only page *i*'s handler. Each
+   gate before page *p* whose outcome you cannot settle from the journey
+   widens *p*'s handler one slot earlier. Carrying every handler in every
+   slot also works, but it is what stalled the lease.
+
+```yaml
+# grp_visit, changed_since = "No" — slot 1 (page: changed_since)
+- runFlow:
+    when:
+      visible:
+        text: "[\\s\\S]*Has anything changed in this household since it w[\\s\\S]*"
+    commands:
+      - tapOn:
+          text: "No, nothing has changed.*"   # § Text-matcher shape
+          below:
+            text: "[\\s\\S]*Has anything changed in this household since it w[\\s\\S]*"
+- runFlow:
+    file: form-advance.yaml
+    env:
+      SCREENSHOT_NAME: "journey-deliver-enrol-p1-changed"
+# slot 2 (page: lbl_who_rule, a label — nothing to answer)
+- runFlow:
+    file: form-advance.yaml
+    env:
+      SCREENSHOT_NAME: "journey-deliver-enrol-p2-who"
+# slot 3 (page: woman_name) — guarded input, then advance
+```
+
+*Enforced:* `recipe-sanity-probe` fails `nested-group-pages-walked-as-one-screen`
+when two UNGUARDED steps reach two different pages of the same group-holding
+group with no advance between them. Guarded (`when:`) handlers are exempt, so
+the slot loop above passes. The probe now treats only innermost groups as
+field-lists for `group-field-list-per-question-walk` too. It is field-gated:
+supply `fields` with nested `children[]` in Step 2.6. Tested against the run's
+own recipe and form (`test/mcp/mobile/nested-group-pages.test.ts`).
+
+**Residual:** the page model is read from that one form on the 2.64.0 lease. A
+group-holding group whose direct children are all groups was not observed. The
+probe treats it as paginated like the rest.
+
 Compose each smoke recipe using the static palette pattern (one Maestro
 step per UI interaction, with `${SELECTOR:logical-name}`
 placeholders resolved at write time, and `takeScreenshot` calls
@@ -968,6 +1048,7 @@ choices (dimagi-internal/ace#1566, the finalize half of the #1071 class):
 | multi-module | `module` | `content-form-finish.yaml` | `learn-suite-reentry.yaml` |
 | multi-module | `previous` (**Nova's default**) | `content-form-finish-to-suite.yaml` | `learn-suite-reentry-from-module.yaml` |
 | single-module | any | `content-form-finish-to-suite.yaml` | none (see § SINGLE-MODULE Learn app) |
+| any module **put in root** (HQ `put_in_root: true`) | any | `content-form-finish.yaml` | `learn-suite-reentry.yaml` (see § Put-in-root modules finalize to the Learn HOME) |
 
 **The finalize column reads per APP; the re-entry column reads per FORM
 (dimagi-internal/ace#1633).** `content-form-finish-to-suite.yaml` exits on
@@ -1154,6 +1235,45 @@ over-step on bednet-spot-check run 20260528-0556 Phase 6 (a `form-advance` +
 `form-submit` over a one-screen "Introduction" form) is also subsumed —
 `content-form-finish.yaml` handles one-screen and N-screen content forms
 under one contract.
+
+##### Put-in-root modules finalize to the Learn HOME (dimagi-internal/ace#3332)
+
+**Check `put_in_root` before you use the 2x2 above — it overrides the
+`post_submit` row.** When a Learn module is put in root (its forms listed
+directly on the suite root, no module row), the finalize was observed to land
+on the Learn **HOME** grid — Start / View Job Status / Sync with Server tiles,
+subtext "1 form sent to server!" — not on the suite menu. So for a form in a
+put-in-root module, finalize with `content-form-finish.yaml` and re-enter with
+`learn-suite-reentry.yaml` (home Start tile), and end the walk on the home
+Start tile.
+
+Live: `smallholder-seasonal/20261028-1636` Phase 6, lease backend, APK 2.64.0,
+16/16 Learn modules put in root. The emitted `journey-learn.yaml` composed
+`content-form-finish-to-suite.yaml` plus the guarded
+`learn-suite-reentry-from-module.yaml`; module 1 finalized to the home grid,
+all 14 `-to-suite` slots burned, and the terminal assert
+(`screen_suite_menu_list|grid_menu_grid` visible) failed — dump
+`6-qa-and-training/screenshots/journey-learn/journey-learn-FAILURE.xml`
+(`nsv_home_screen`, `home_gridview_buttons`, card text `Start`). Swapping in
+the home pair walked all 15 modules: Connect read back
+`modules_completed_pct: 100`, `learn_complete: true`
+(`6-qa-and-training/journey-learn.corrected.yaml` in that run).
+
+- **Where to read it.** `put_in_root` is an HQ module setting, not part of the
+  Nova blueprint, and no ACE skill or atom sets it. That run set it by hand
+  through HQ's `edit_module_attr/<app>/<module>/put_in_root/` and read it back
+  from the HQ app source JSON (`modules[N].put_in_root`). Read it from the HQ
+  app source, or from the run's record of that write
+  (`app-hq-settings_summary.md`). If nothing set it, it is false and the 2x2
+  above applies unchanged.
+- **Never write "with put-in-root the finalize lands on the suite root"** in a
+  recipe header. That claim is what the failing recipe's header said, and the
+  device refuted it.
+- **Not established:** whether put-in-root alone causes the home landing on
+  every app, or whether it combines with the forms' `post_submit`. The 2x2's
+  `post_submit` reading did not predict it for that app. If a put-in-root walk
+  lands anywhere other than the home grid, capture the dump and comment on
+  ace#3332 rather than guessing a third variant.
 
 ##### Suite re-entry between modules — pick the variant PER FORM, then guard the call
 
@@ -2359,4 +2479,5 @@ already maps the producer to `3-commcare/` (see
 | 2026-09-06 | **Stop routing concerns to a gate brief that does not exist (dimagi-internal/ace#1884).** 0.13.116 removed the per-skill gate-brief file class and the ace#1880 sweep removed the remaining `*.md` PATHS, but prose directives naming the gate brief as a DESTINATION survived in 15 files — a concern "surfaced in the gate brief" is surfaced nowhere. Repointed at the verdict YAML's `auto_surfaced` block, which is what the orchestrator actually renders the pause summary from. Gated by the new destination check in `test/skills/gate-brief-removal-complete.test.ts`. | ACE team |
 | 2026-10-16 | **Field-list option taps scroll to the OPTION, not by position (dimagi-internal/ace#2186).** § Step 3 item 2's ace#1814 rule — scroll to the question label, `centerElement` `false` for every question but the last — was generalised from one run's layout and stranded a MIDDLE question's options below the fold (`poverty-graduation/20260905-1345`, MILK, question 3 of 4; again on `smallholder-seasonal/20261012-1549`). Item 2 now emits a `centerElement: false` label scroll followed by a scroll to the option itself, scoped `below:` the label, `visibilityPercentage: 100`, `centerElement: false` — the form both runs passed with (dispatch `1788810583478-glxovg`, 7 pairs; `20261012-1549`, 21 taps). Also documents that the ace#1070 option-centring guard stacked on a `below:`-anchored tap evicts the label on a long option list (`Chikwawa`, option 7 of 28), and fixes the `unguarded-option-tap-below-long-label` remediation string, which taught a label scroll its own check rejects. | ACE team |
 | 2026-10-05 | **Multi-day criteria are declared (dimagi-internal/ace#2670).** Step 5 now requires `{name, reachability: multi-day, reason}` on any deep-journey criterion that needs N > 1 dated records on one case under a strictly-increasing, `<= today()` date `validate`. One `/ace:qa-deep` session cannot reach such a criterion, and the 2.64.0 picker has no calibrated backward drive. `/ace:qa-deep` records it NOT REACHED and `app-ux-eval` lists it under `not_reached`. Earned by `spark-facilitator/20261004-1706` (`fourth_meeting_labelled_not_paid`, `savings_shown_only_from_step_5`). | ACE team |
+| 2026-11-30 | **Put-in-root Learn modules finalize to the HOME; nested Nova groups are paginated (dimagi-internal/ace#3332, ace#3387).** New § Put-in-root modules finalize to the Learn HOME: on smallholder-seasonal/20261028-1636 (16/16 modules put in root) the finalize landed on the home grid, so the `-to-suite` finalize burned its 14 slots and failed; the home pair (`content-form-finish` + `learn-suite-reentry`) walked all 15 modules to `learn_complete: true`. A put-in-root row now overrides the `post_submit` 2x2. New § Nested groups are paginated: a group holding another group renders one page per non-group child plus one per innermost group (kaduna-graduation/20261105-1840, Enrollment visit, failed at 'Name of the woman'), so it is walked as an unrolled per-page slot loop sized to the page count. `recipe-sanity-probe` gains `nested-group-pages-walked-as-one-screen` and treats only innermost groups as field-lists. *Enforced:* `test/mcp/mobile/nested-group-pages.test.ts`, `test/skills/learn-put-in-root-home.test.ts`. | ACE team |
 | 2026-11-30 | **Text matchers tolerate what the device adds (dimagi-internal/ace#3333, ace#3350).** New § Text-matcher shape under the Quiz / required-input answer-tap rule: title and question-label matchers end in `\\s*` (the Learn title rendered `"Question 1 of 30 "`, smallholder-seasonal/20261028-1636), and option matchers are `"<rendered label>.*"` with metacharacters replaced by `.` (the Phone option rendered with a ` (star 197 hash)` suffix, connect-fi/20261030-0315), keeping the full label when the prefix would also match a sibling option. `recipe-sanity-probe` gains `option-matcher-misses-label-suffix` for the #3350 shape. | ACE team |

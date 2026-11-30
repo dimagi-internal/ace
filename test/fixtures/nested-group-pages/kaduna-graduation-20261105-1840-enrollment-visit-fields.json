@@ -1,0 +1,495 @@
+{
+  "_provenance": "nova get_form app_id=6e7542de-647f-4c63-893b-040e8537c34b formUuid=491866b9-6e5e-49f5-b0ce-02ff46b70980 (kaduna-graduation/20261105-1840, mentor Deliver, 'Enrollment visit'), read 2026-11-30 and trimmed to the NovaFieldSlice shape: hidden/calculate fields and the connect_activity block dropped; ids, kinds, labels, hints, option labels, relevant and the group nesting are verbatim. dimagi-internal/ace#3387.",
+  "app_id": "6e7542de-647f-4c63-893b-040e8537c34b",
+  "modules": [
+    {
+      "module_name": "Enrollment and onboarding",
+      "forms": [
+        {
+          "form_name": "Enrollment visit",
+          "fields": [
+            {
+              "id": "no_place_msg",
+              "kind": "label",
+              "label": "Your place is not set yet. You cannot save this form until program staff set it.",
+              "relevant": "#user/commcare_location_id = ''"
+            },
+            {
+              "id": "place_block",
+              "kind": "text",
+              "label": "Place not set",
+              "relevant": "#user/commcare_location_id = ''"
+            },
+            {
+              "id": "lbl_household",
+              "kind": "label",
+              "label": "Household: {{hh_name}}"
+            },
+            {
+              "id": "visit_outcome",
+              "kind": "single_select",
+              "label": "How did the visit go?",
+              "options": [
+                {
+                  "label": "I am at the right household and I can speak with the adult women"
+                },
+                {
+                  "label": "I could not find the household, or nobody was home"
+                },
+                {
+                  "label": "This is not the household on my list"
+                },
+                {
+                  "label": "No adult woman lives in this household"
+                }
+              ]
+            },
+            {
+              "id": "lbl_callback",
+              "kind": "label",
+              "label": "Come back another day and try again. Ask neighbors where the household is, or use the contact details on file if there are any. Do not enroll a different household. This visit is not paid. Save the form now.",
+              "relevant": "#form/visit_outcome = 'not_found' or #form/visit_outcome = 'wrong_household'"
+            },
+            {
+              "id": "lbl_no_woman",
+              "kind": "label",
+              "label": "This program enrolls adult women only, so this household is not enrolled. Tell the household politely. This visit is not paid. Save the form now.",
+              "relevant": "#form/visit_outcome = 'no_adult_woman'"
+            },
+            {
+              "id": "grp_visit",
+              "kind": "group",
+              "label": "Visit",
+              "relevant": "#form/visit_outcome = 'completed'",
+              "children": [
+                {
+                  "id": "changed_since",
+                  "kind": "single_select",
+                  "label": "Has anything changed in this household since it was chosen? For example, people moved in or out.",
+                  "options": [
+                    {
+                      "label": "No, nothing has changed"
+                    },
+                    {
+                      "label": "Yes, something has changed"
+                    }
+                  ]
+                },
+                {
+                  "id": "changes_note",
+                  "kind": "text",
+                  "label": "What has changed?",
+                  "relevant": "#form/grp_visit/changed_since = 'yes'"
+                },
+                {
+                  "id": "lbl_call_sup",
+                  "kind": "label",
+                  "label": "Call your supervisor now and tell them what changed. Your supervisor decides if you go on.",
+                  "relevant": "#form/grp_visit/changed_since = 'yes'"
+                },
+                {
+                  "id": "lbl_sup_number",
+                  "kind": "label",
+                  "label": "Supervisor phone number: {{sup_contact}}",
+                  "relevant": "#form/grp_visit/changed_since = 'yes' and #form/sup_contact != ''"
+                },
+                {
+                  "id": "supervisor_name",
+                  "kind": "text",
+                  "label": "Name of the supervisor you spoke with",
+                  "relevant": "#form/grp_visit/changed_since = 'yes'"
+                },
+                {
+                  "id": "supervisor_decision",
+                  "kind": "single_select",
+                  "label": "What did your supervisor decide?",
+                  "options": [
+                    {
+                      "label": "Go on with the enrollment"
+                    },
+                    {
+                      "label": "Do not enroll this household"
+                    }
+                  ],
+                  "relevant": "#form/grp_visit/changed_since = 'yes'"
+                },
+                {
+                  "id": "lbl_stop",
+                  "kind": "label",
+                  "label": "Do not enroll this household now. Save the form. Your supervisor will follow up.",
+                  "relevant": "#form/grp_visit/proceed = 'no'"
+                },
+                {
+                  "id": "grp_person",
+                  "kind": "group",
+                  "label": "Woman",
+                  "relevant": "#form/grp_visit/proceed = 'yes'",
+                  "children": [
+                    {
+                      "id": "lbl_who_rule",
+                      "kind": "label",
+                      "label": "A household is the people who eat from the same pot. Ask each adult woman of the household on her own, one woman at a time. If a man has more than one wife who eats from the same pot, ask each wife. Fill in this form again for the next woman."
+                    },
+                    {
+                      "id": "woman_name",
+                      "kind": "text",
+                      "label": "Name of the woman you are asking now"
+                    },
+                    {
+                      "id": "is_adult_woman",
+                      "kind": "single_select",
+                      "label": "Is she an adult woman who eats from the same pot as this household?",
+                      "options": [
+                        {
+                          "label": "Yes"
+                        },
+                        {
+                          "label": "No"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lbl_not_adult",
+                      "kind": "label",
+                      "label": "Only adult women who eat from the same pot join this program. Do not ask her. Go on to the last question.",
+                      "relevant": "#form/grp_visit/grp_person/is_adult_woman = 'no'"
+                    },
+                    {
+                      "id": "grp_asked",
+                      "kind": "group",
+                      "label": "Private talk",
+                      "relevant": "#form/grp_visit/grp_person/is_adult_woman = 'yes'",
+                      "children": [
+                        {
+                          "id": "private_ok",
+                          "kind": "single_select",
+                          "label": "Can you speak with her on her own, away from the others?",
+                          "options": [
+                            {
+                              "label": "Yes, we can talk alone"
+                            },
+                            {
+                              "label": "No, not today"
+                            }
+                          ]
+                        },
+                        {
+                          "id": "lbl_private_no",
+                          "kind": "label",
+                          "label": "Do not ask her today. Come back when you can speak with her alone. The household stays on your list. Save the form now.",
+                          "relevant": "#form/grp_visit/grp_person/grp_asked/private_ok = 'no'"
+                        },
+                        {
+                          "id": "grp_consent",
+                          "kind": "group",
+                          "label": "Agreement",
+                          "relevant": "#form/grp_visit/grp_person/grp_asked/private_ok = 'yes'",
+                          "children": [
+                            {
+                              "id": "lbl_c1",
+                              "kind": "label",
+                              "label": "Read this aloud to her, one part at a time. I am your mentor from {{org_name}}. The program is free."
+                            },
+                            {
+                              "id": "lbl_c2",
+                              "kind": "label",
+                              "label": "The program may give you a savings group, home visits, monthly money of {{transfer_amount}} naira, and a business grant of {{grant_amount}} naira. The amounts are decided by {{org_name}}. I cannot promise more."
+                            },
+                            {
+                              "id": "lbl_c3",
+                              "kind": "label",
+                              "label": "What you tell me is kept private. We use your answers, your phone number and photos only for the program. Only program staff see them. We will take a photo of the outside of your home, to show that this visit took place."
+                            },
+                            {
+                              "id": "lbl_c4",
+                              "kind": "label",
+                              "label": "Taking part is your choice. You can stop at any time."
+                            },
+                            {
+                              "id": "lbl_c5",
+                              "kind": "label",
+                              "label": "Someone from {{org_name}} may phone you later to check this visit."
+                            },
+                            {
+                              "id": "lbl_c6",
+                              "kind": "label",
+                              "label": "A survey visitor will come to your business group later and take photos of what the grant bought."
+                            },
+                            {
+                              "id": "lbl_c7",
+                              "kind": "label",
+                              "label": "If you have a complaint, you can call {{complaints_number}}.",
+                              "relevant": "#form/complaints_number != ''"
+                            },
+                            {
+                              "id": "lbl_c7_missing",
+                              "kind": "label",
+                              "label": "The complaints number has not been added yet. Tell your supervisor before you leave.",
+                              "relevant": "#form/complaints_number = ''"
+                            },
+                            {
+                              "id": "consent",
+                              "kind": "single_select",
+                              "label": "Does she agree to take part, of her own free will?",
+                              "options": [
+                                {
+                                  "label": "Yes, she agrees"
+                                },
+                                {
+                                  "label": "No, she does not agree"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "lbl_declined",
+                              "kind": "label",
+                              "label": "Thank her. She is not enrolled and nothing changes for her household. Give her the complaints number so she can call if she changes her mind. Go on to the last question.",
+                              "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/consent = 'no'"
+                            },
+                            {
+                              "id": "decline_note",
+                              "kind": "text",
+                              "label": "Reason she gave, if she wants to say (optional)",
+                              "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/consent = 'no'"
+                            },
+                            {
+                              "id": "grp_joined",
+                              "kind": "group",
+                              "label": "Her details",
+                              "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/consent = 'yes'",
+                              "children": [
+                                {
+                                  "id": "can_attend_groups",
+                                  "kind": "single_select",
+                                  "label": "Can she come to the weekly group sessions?",
+                                  "options": [
+                                    {
+                                      "label": "Yes, she can come"
+                                    },
+                                    {
+                                      "label": "No, she cannot come"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "cannot_attend_reason",
+                                  "kind": "single_select",
+                                  "label": "Why can she not come to the group sessions?",
+                                  "options": [
+                                    {
+                                      "label": "She is not allowed to go out"
+                                    },
+                                    {
+                                      "label": "She has a disability"
+                                    },
+                                    {
+                                      "label": "She must care for others at home"
+                                    },
+                                    {
+                                      "label": "Another reason"
+                                    }
+                                  ],
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_joined/can_attend_groups = 'no'"
+                                },
+                                {
+                                  "id": "lbl_cannot",
+                                  "kind": "label",
+                                  "label": "She is still enrolled and will still get a home visit every month. Tell your supervisor about her. She does not need to meet the group attendance rules.",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_joined/can_attend_groups = 'no'"
+                                },
+                                {
+                                  "id": "own_phone",
+                                  "kind": "single_select",
+                                  "label": "Does she have her own phone?",
+                                  "options": [
+                                    {
+                                      "label": "Yes"
+                                    },
+                                    {
+                                      "label": "No"
+                                    }
+                                  ],
+                                  "hint": "Her answer does not change whether she joins."
+                                },
+                                {
+                                  "id": "phone_number",
+                                  "kind": "text",
+                                  "label": "Her phone number",
+                                  "hint": "Digits only.",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_joined/own_phone = 'yes'"
+                                },
+                                {
+                                  "id": "has_national_id",
+                                  "kind": "single_select",
+                                  "label": "Does she have a national ID number?",
+                                  "options": [
+                                    {
+                                      "label": "Yes"
+                                    },
+                                    {
+                                      "label": "No"
+                                    }
+                                  ],
+                                  "hint": "Her answer does not change whether she joins."
+                                },
+                                {
+                                  "id": "backcheck_phone",
+                                  "kind": "text",
+                                  "label": "Phone number where someone can call to check this visit",
+                                  "hint": "Hers, or the household's. Digits only."
+                                },
+                                {
+                                  "id": "gps_consent",
+                                  "kind": "single_select",
+                                  "label": "May you record where this household is, using the phone's location?",
+                                  "options": [
+                                    {
+                                      "label": "Yes, she agrees"
+                                    },
+                                    {
+                                      "label": "No, she does not agree. Go on without it."
+                                    }
+                                  ],
+                                  "hint": "This is only used to check that visits happened."
+                                },
+                                {
+                                  "id": "gps",
+                                  "kind": "geopoint",
+                                  "label": "Record the location now",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_joined/gps_consent = 'yes'"
+                                }
+                              ]
+                            },
+                            {
+                              "id": "grp_household",
+                              "kind": "group",
+                              "label": "The household",
+                              "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/consent = 'yes' and #household/enrollment_household_done != 'yes'",
+                              "children": [
+                                {
+                                  "id": "identity_ok",
+                                  "kind": "single_select",
+                                  "label": "Does what the household tells you match the details on your list? For example, the name of the head of the household.",
+                                  "options": [
+                                    {
+                                      "label": "Yes, it matches"
+                                    },
+                                    {
+                                      "label": "No, it does not match"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "lbl_mismatch",
+                                  "kind": "label",
+                                  "label": "Go on with the visit. Your supervisor will check the details later.",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_household/identity_ok = 'no'"
+                                },
+                                {
+                                  "id": "lbl_orient_intro",
+                                  "kind": "label",
+                                  "label": "Now do the household orientation with the whole household, including the husband. Use Part A of the guide below. Part B is for the first group session."
+                                },
+                                {
+                                  "id": "orientation_done",
+                                  "kind": "single_select",
+                                  "label": "Did you do the orientation with the whole household?",
+                                  "options": [
+                                    {
+                                      "label": "Yes, with the whole household"
+                                    },
+                                    {
+                                      "label": "No, not yet"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "lbl_orient_no",
+                                  "kind": "label",
+                                  "label": "Plan to come back soon and do the orientation with the whole household.",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_household/orientation_done = 'no'"
+                                },
+                                {
+                                  "id": "photo_consent",
+                                  "kind": "single_select",
+                                  "label": "May you take a photo of the outside of the home?",
+                                  "options": [
+                                    {
+                                      "label": "Yes"
+                                    },
+                                    {
+                                      "label": "No"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "id": "photo",
+                                  "kind": "image",
+                                  "label": "Take a photo of the outside of the home with the camera",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_household/photo_consent = 'yes'"
+                                },
+                                {
+                                  "id": "photo_declined_reason",
+                                  "kind": "text",
+                                  "label": "Why was no photo taken?",
+                                  "relevant": "#form/grp_visit/grp_person/grp_asked/grp_consent/grp_household/photo_consent = 'no'"
+                                },
+                                {
+                                  "id": "contact_phone",
+                                  "kind": "text",
+                                  "label": "A phone number to reach the household, if there is one",
+                                  "hint": "Digits only. Leave blank if there is none."
+                                },
+                                {
+                                  "id": "refind_details",
+                                  "kind": "text",
+                                  "label": "How can someone find this household again? For example, a landmark or a neighbor."
+                                },
+                                {
+                                  "id": "govt_has",
+                                  "kind": "single_select",
+                                  "label": "Does anyone in the household get money from the government?",
+                                  "options": [
+                                    {
+                                      "label": "Yes"
+                                    },
+                                    {
+                                      "label": "No"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "more_women",
+                      "kind": "single_select",
+                      "label": "Is there another adult woman in this household, eating from the same pot, who still needs to be asked?",
+                      "options": [
+                        {
+                          "label": "No, everyone has been asked"
+                        },
+                        {
+                          "label": "Yes, I will ask the next woman now"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "lbl_more_yes",
+                      "kind": "label",
+                      "label": "Save this form. Then open the household again and fill in the form for the next woman.",
+                      "relevant": "#form/grp_visit/grp_person/more_women = 'yes'"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

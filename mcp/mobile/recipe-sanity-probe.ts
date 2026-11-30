@@ -42,6 +42,7 @@ export type SanityFailureClass =
   | 'form-advance-without-answer-tap'
   | 'answer-tap-before-leading-label-advance'
   | 'group-field-list-per-question-walk'
+  | 'nested-group-pages-walked-as-one-screen'
   | 'score-gated-quiz-over-advance'
   | 'content-form-finish-overrun'
   | 'brief-label-drift'
@@ -287,6 +288,7 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
   // inert when callers don't supply `fields` (see NovaAppSlice).
   const maxLabelRun = maxConsecutiveLabelScreens(inputs.novaApps);
   const groupScreens = collectGroupScreens(inputs.novaApps);
+  const nestedGroupPages = collectNestedGroupPages(inputs.novaApps);
   const formShapes = collectFormShapes(inputs.novaApps);
   const anchorFields = collectAnchorFields(inputs.novaApps);
   const markdownEatenOptions = collectMarkdownEatenOptions(inputs.novaApps);
@@ -367,6 +369,26 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
         recipe: recipe.name,
         parameter: 'group-field-list',
         value: groupWalk.groupId,
+      });
+    }
+
+    // 6.55 nested-group-pages-walked-as-one-screen → the inverse of 6.5,
+    // for a group that holds another group (dimagi-internal/ace#3387).
+    // Such a group is NOT one field-list screen: each of its non-group
+    // children renders as its own page, and each innermost group is one
+    // page. Live on kaduna-graduation/20261105-1840 (mentor Deliver,
+    // "Enrollment visit"): the recipe answered "Has anything changed…"
+    // and then scrolled for "Name of the woman…" with no advance between
+    // — the name is two pages later, so the scroll died on page 1.
+    const nestedWalk = findNestedGroupPagesWithoutAdvance(recipe.text, nestedGroupPages);
+    if (nestedWalk) {
+      failures.push({
+        class: 'nested-group-pages-walked-as-one-screen',
+        detail: `recipe ${recipe.name} reaches "${nestedWalk.secondMatch}" (line ${nestedWalk.line}) right after "${nestedWalk.firstMatch}" with no form-advance between them — both sit under the Nova group "${nestedWalk.groupId}", which holds another group, so CommCare renders them on DIFFERENT pages (only an innermost group is a one-screen field-list)`,
+        remediation: `re-author the nested group as a per-page walk via /ace:step app-test-cases (§ Nested groups are paginated): one slot per page — the guarded answer steps for the question(s) that page can show, then a form-advance — with the slot count taken from the form's page count, never a fixed number`,
+        recipe: recipe.name,
+        parameter: 'nested-group-pages',
+        value: nestedWalk.groupId,
       });
     }
 
@@ -1556,15 +1578,37 @@ interface GroupScreen {
  */
 const BELOW_FOLD_LABEL_CHARS = 400;
 
-/** Collect one GroupScreen per `kind: group` field across the supplied
- * apps. Hidden children contribute nothing (they never render). */
+/** A group that holds another group. CommCare does not render it as one
+ * field-list: each non-group child is its own page and each child group
+ * recurses (dimagi-internal/ace#3387, observed on the 2.64.0 lease for
+ * kaduna-graduation/20261105-1840's Enrollment visit). */
+function isPaginatedGroup(field: NovaFieldSlice): boolean {
+  return field.kind === 'group' && (field.children ?? []).some((c) => c.kind === 'group');
+}
+
+/** Every field-list group in a field tree: the innermost groups, found by
+ * descending through paginated (group-holding) groups at any depth. */
+function fieldListGroups(fields: NovaFieldSlice[] | undefined): NovaFieldSlice[] {
+  const out: NovaFieldSlice[] = [];
+  for (const field of fields ?? []) {
+    if (field.kind !== 'group') continue;
+    if (isPaginatedGroup(field)) out.push(...fieldListGroups(field.children));
+    else out.push(field);
+  }
+  return out;
+}
+
+/** Collect one GroupScreen per field-list group (an innermost `kind: group`,
+ * at any depth) across the supplied apps. A group that holds another group
+ * is paginated, not one screen, so it contributes no GroupScreen of its own
+ * (ace#3387). Hidden children contribute nothing (they never render). */
 function collectGroupScreens(apps: NovaAppSlice[]): GroupScreen[] {
   const out: GroupScreen[] = [];
   for (const app of apps) {
     for (const mod of app.modules) {
       for (const form of mod.forms) {
-        for (const field of form.fields ?? []) {
-          if (field.kind !== 'group' || !field.children?.length) continue;
+        for (const field of fieldListGroups(form.fields)) {
+          if (!field.children?.length) continue;
           const matchers: string[] = [];
           const requiredOptionMatchers: string[] = [];
           let longestLabelChars = 0;
@@ -1905,6 +1949,102 @@ function findGroupInternalAdvance(
     pendingGroup = hit.groupId;
     pendingMatch = hit.matched;
     advanceLine = -1;
+  }
+  return null;
+}
+
+/** One page inside a paginated (group-holding) group: a single non-group
+ * child, or a whole innermost group (one field-list screen). */
+interface NestedGroupPage {
+  /** The paginated group this page sits under (outermost one). */
+  groupId: string;
+  pageId: string;
+  matchers: string[];
+}
+
+function pageMatchers(field: NovaFieldSlice): string[] {
+  const out: string[] = [];
+  const visit = (f: NovaFieldSlice) => {
+    if (f.kind === 'hidden') return;
+    if (f.kind !== 'group' && f.label) out.push(f.label);
+    for (const opt of f.options ?? []) if (opt.label) out.push(opt.label);
+    for (const c of f.children ?? []) visit(c);
+  };
+  visit(field);
+  return out;
+}
+
+/** Every page under every OUTERMOST paginated group across the apps. Empty
+ * unless a caller supplied `fields` with nested `children[]`. */
+function collectNestedGroupPages(apps: NovaAppSlice[]): NestedGroupPage[] {
+  const out: NestedGroupPage[] = [];
+  const pagesOf = (group: NovaFieldSlice, rootId: string) => {
+    for (const child of group.children ?? []) {
+      if (child.kind === 'hidden') continue;
+      if (isPaginatedGroup(child)) {
+        pagesOf(child, rootId);
+        continue;
+      }
+      const matchers = pageMatchers(child);
+      if (matchers.length) out.push({ groupId: rootId, pageId: child.id, matchers });
+    }
+  };
+  const walk = (fields: NovaFieldSlice[] | undefined) => {
+    for (const field of fields ?? []) {
+      if (isPaginatedGroup(field)) pagesOf(field, field.id);
+      else if (field.kind === 'group') walk(field.children);
+    }
+  };
+  for (const app of apps) for (const mod of app.modules) for (const form of mod.forms) walk(form.fields);
+  return out;
+}
+
+/** Which nested-group page a step's matchers point at — the longest
+ * matcher that hits exactly ONE page wins; an ambiguous matcher
+ * attributes nothing (the ace#1548 rule, as in matchGroupForStep). */
+function matchNestedPageForStep(
+  stepText: string,
+  pages: NestedGroupPage[],
+): { page: NestedGroupPage; matched: string } | null {
+  const specs = [...stepTextMatcherSpecs(stepText)].sort((a, b) => b.text.length - a.text.length);
+  for (const spec of specs) {
+    const hits = pages.filter((p) => p.matchers.some((c) => candidateMatchesSpec(c, spec)));
+    if (hits.length === 1) return { page: hits[0], matched: spec.text };
+  }
+  return null;
+}
+
+/** A `runFlow` whose `when:` makes it conditional. Its matchers say what
+ * MIGHT be on screen, not what is, so the page walk ignores it — that is
+ * the per-page guarded loop the skill prescribes. */
+const GUARDED_STEP_RE = /^\s*-\s+runFlow:\s*\n\s+when:/;
+
+/** First pair of consecutive UNGUARDED steps that land on two different
+ * pages of the same paginated group with no form-advance between them
+ * (ace#3387). Null when no field data with nested groups was supplied. */
+function findNestedGroupPagesWithoutAdvance(
+  yaml: string,
+  pages: NestedGroupPage[],
+): { groupId: string; line: number; firstMatch: string; secondMatch: string } | null {
+  if (!pages.length) return null;
+  let last: { page: NestedGroupPage; matched: string } | null = null;
+  for (const item of splitTopLevelSteps(yaml)) {
+    if (FORM_BOUNDARY_STEP_RE.test(item.text) || classifyStepBlock(item.text) === 'form-advance') {
+      last = null;
+      continue;
+    }
+    if (GUARDED_STEP_RE.test(item.text)) continue;
+    const hit = matchNestedPageForStep(item.text, pages);
+    if (!hit) continue;
+    if (last && last.page.groupId === hit.page.groupId && last.page.pageId !== hit.page.pageId) {
+      return {
+        groupId: hit.page.groupId,
+        line: item.startLine,
+        firstMatch: last.matched,
+        secondMatch: hit.matched,
+      };
+    }
+    last = hit;
   }
   return null;
 }
