@@ -104,16 +104,23 @@ function collectConnect(ids: LiveSet['identifiers'], scope: Record<string, unkno
   pushId(ids.connectOpportunityIds, asRecord(scope.opportunity).id);
 
   // payment units: singular block, nested arrays on the opportunity, or a
-  // `payment_units[]` array (keyed by uuid / payment_unit_uuid / server_id / id),
-  // plus the legacy flat `products.payment_units[]`.
+  // `payment_units[]` array (keyed by uuid / payment_unit_uuid / payment_unit_id
+  // / server_id / id) — directly under `connect`, under `connect.opportunity`
+  // (the shape current runs write, ace#3130), or the legacy flat
+  // `products.payment_units[]`.
   const singularPu = asRecord(connect.payment_unit);
   pushId(ids.connectPaymentUnitIds, singularPu.id);
   pushId(ids.connectPaymentUnitIds, singularPu.int_id);
   for (const x of asArray(opportunity.payment_unit_ids)) pushId(ids.connectPaymentUnitIds, x);
   for (const x of asArray(opportunity.payment_unit_uuids)) pushId(ids.connectPaymentUnitIds, x);
-  for (const arr of [asArray(connect.payment_units), asArray(scope.payment_units)]) {
+  for (const arr of [
+    asArray(connect.payment_units),
+    asArray(opportunity.payment_units),
+    asArray(scope.payment_units),
+  ]) {
     for (const pu of arr) {
       const r = asRecord(pu);
+      pushId(ids.connectPaymentUnitIds, r.payment_unit_id);
       pushId(ids.connectPaymentUnitIds, r.payment_unit_uuid);
       pushId(ids.connectPaymentUnitIds, r.uuid);
       pushId(ids.connectPaymentUnitIds, r.server_id);
