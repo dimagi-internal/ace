@@ -7,6 +7,9 @@
  *   change-a-live-program skills must say so rather than imply a delete path.
  * - ace#3384: app-deploy creates the app's organization levels before `upload_app_to_hq`,
  *   which refuses with `hq_organization_mismatch` when they are missing.
+ *
+ * Observed: bednet-check-2-visit/20261018-0554 (#3168, java_not_found on every call),
+ * kaduna-graduation/20261105-1840 (#3384, Mentor Deliver upload refused), opportunity 2384 (#3410).
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
