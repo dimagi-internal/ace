@@ -150,7 +150,8 @@ async function main(): Promise<number> {
   }
 
   const spec: TrainingDeckSpec = parseTrainingSpec(fs.readFileSync(specPath, 'utf8'));
-  const pool = buildFramePool({ specManifest: spec.manifest, sources });
+  // `ownRun` marks every frame from up the fork chain `fork_source` (ace#3351).
+  const pool = buildFramePool({ specManifest: spec.manifest, sources, ownRun: runId });
 
   const statsCachePath = arg('stats-cache');
   const stats = new Map<string, FrameStats>(
@@ -222,8 +223,15 @@ async function main(): Promise<number> {
     ),
   );
 
+  // ace#3351: every frame placed from an EARLIER build, named with its run.
+  const forkPlaced = report.actions.flatMap((a) =>
+    (a.kind === 'bound' || a.kind === 'replaced') && a.origin_run
+      ? [`${a.slide} <- ${a.kind === 'bound' ? a.alias : a.to} (from ${a.origin_run})`]
+      : [],
+  );
   process.stdout.write(
     `lineage: ${lineage.join(' <- ')}\npool: ${pool.length} frames (${stats.size} measured)\n` +
+      `frames from the fork chain (open each; the build may differ): ${forkPlaced.join(', ') || 'none'}\n` +
       `actions: ${report.actions.length}; needs_shows: ${report.needs_shows.join(', ') || 'none'}\n` +
       `crops to upload: ${report.crops.map((c) => cropFiles[c.alias] ?? c.alias).join(', ') || 'none'}\n` +
       `run-id title still visible on: ${report.opp_title_visible.join(', ') || 'none'}\n` +
