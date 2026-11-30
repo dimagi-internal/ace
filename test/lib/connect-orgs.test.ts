@@ -8,7 +8,12 @@ import {
   runConnectOrgs,
   aceControlledOrgs,
   connectOrgsFromTenancy,
+  checkReusedProgramOrg,
+  ConnectProgramOrgConflictError,
+  programOrgFromUrl,
 } from '../../lib/connect-orgs.js';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 describe('resolveConnectOrgs', () => {
   it('unconfigured install keeps the legacy PM org and has no NM org', () => {
@@ -139,8 +144,11 @@ describe('phase4Orgs', () => {
   it('nm_org equal to the PM org is still self-managed (request org == holding org)', () => {
     expect(phase4Orgs({ pm_org: 'pm', nm_org: 'pm' }).mode).toBe('self-managed');
   });
-  it("a reused program's recorded org overrides the configured PM org", () => {
-    expect(phase4Orgs({ pm_org: 'pm', nm_org: 'nm' }, 'old-pm')).toMatchObject({ pm_org: 'old-pm', holding_org: 'nm' });
+  it("a reused program's recorded org that is NOT the PM org halts, never overrides it (ace#3128)", () => {
+    expect(() => phase4Orgs({ pm_org: 'pm', nm_org: 'nm' }, 'old-pm')).toThrow(ConnectProgramOrgConflictError);
+  });
+  it('a reused program recorded in the PM org reuses it', () => {
+    expect(phase4Orgs({ pm_org: 'pm', nm_org: 'nm' }, 'pm')).toMatchObject({ pm_org: 'pm', holding_org: 'nm' });
   });
   it('the preflight block names the mode and holding org', () => {
     const y = renderConnectOrgsYaml({ ACE_CONNECT_PM_ORG: 'ace-pm-org', ACE_CONNECT_NM_ORG: 'ace-nm-org' });
@@ -180,5 +188,90 @@ describe('connectOrgsFromTenancy (workspace runs)', () => {
   it('rejects a URL in place of a slug, naming the tenancy field', async () => {
     const { connectOrgsFromTenancy } = await import('../../lib/connect-orgs.js');
     expect(() => connectOrgsFromTenancy({ connect_pm_org: 'https://connect.dimagi.com/a/x/' })).toThrow(/tenancy\.connect_pm_org/);
+  });
+});
+
+// ace#3128 — the reuse path's recorded program org is checked against the
+// run's PM org and the bound tenancy, never obeyed. Live shape (read-only audit
+// 2026-10-17): bednet-check-2-visit's opp.yaml recorded its program at
+// /a/ai-demo-space/program/efb8af66…/ while its ace-web tenancy said
+// connect_pm_org=ace-pm-org, connect_holding_org=ace-nm-org.
+describe('checkReusedProgramOrg (ace#3128)', () => {
+  const BEDNET_URL = 'https://connect.dimagi.com/a/ai-demo-space/program/efb8af66-0000-0000-0000-000000000000/';
+  it('parses the org from a recorded program URL', () => {
+    expect(programOrgFromUrl(BEDNET_URL)).toBe('ai-demo-space');
+    expect(programOrgFromUrl('https://connect.dimagi.com/a/x/opportunity/1/')).toBeNull();
+    expect(programOrgFromUrl(null)).toBeNull();
+  });
+  it('match → reuse in the recorded org', () => {
+    expect(checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space' })).toEqual({
+      decision: 'reuse', org: 'ai-demo-space', recorded_org: 'ai-demo-space',
+    });
+    expect(
+      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ai-demo-space' }).decision,
+    ).toBe('reuse');
+  });
+  it('mismatch with the resolved PM org → CONNECT_PROGRAM_ORG_CONFLICT naming both orgs and both remedies', () => {
+    let err: unknown;
+    try {
+      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ace-pm-org' });
+    } catch (e) {
+      err = e;
+    }
+    expect(err).toBeInstanceOf(ConnectProgramOrgConflictError);
+    const e = err as ConnectProgramOrgConflictError;
+    expect(e.code).toBe('CONNECT_PROGRAM_ORG_CONFLICT');
+    expect(e.program_org).toBe('ai-demo-space');
+    expect(e.pm_org).toBe('ace-pm-org');
+    expect(e.message).toContain('ai-demo-space');
+    expect(e.message).toContain('ace-pm-org');
+    expect(e.remediation).toMatch(/clear opp\.yaml\.connect\.program/);
+    expect(e.remediation).toMatch(/tenancy/);
+  });
+  it('recorded org equal to the PM org but outside the bound tenancy → conflict', () => {
+    expect(() =>
+      checkReusedProgramOrg({ recorded: BEDNET_URL, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
+    ).toThrow(ConnectProgramOrgConflictError);
+  });
+  it('a bare recorded org slug is treated as the recorded org', () => {
+    expect(() => checkReusedProgramOrg({ recorded: 'old-pm', pm_org: 'pm' })).toThrow(ConnectProgramOrgConflictError);
+  });
+  it('missing recorded org → verify-live in the PM org (never inferred)', () => {
+    expect(checkReusedProgramOrg({ recorded: null, pm_org: 'ace-pm-org' })).toEqual({
+      decision: 'verify-live', org: 'ace-pm-org', recorded_org: null,
+    });
+    expect(
+      checkReusedProgramOrg({ recorded: 'https://connect.dimagi.com/program/x/', pm_org: 'ace-pm-org' }).decision,
+    ).toBe('verify-live');
+  });
+  it('missing recorded org with a bound tenancy that disagrees with the PM org → conflict', () => {
+    expect(() =>
+      checkReusedProgramOrg({ recorded: undefined, pm_org: 'ai-demo-space', tenancy_pm_org: 'ace-pm-org' }),
+    ).toThrow(ConnectProgramOrgConflictError);
+  });
+  it('the CLI exits 2 with the typed code on the bednet shape, 0 on a match', () => {
+    const run = (args: string[]) => {
+      try {
+        return {
+          code: 0,
+          out: execFileSync('npx', ['tsx', 'scripts/check-reused-program-org.ts', ...args], { encoding: 'utf8' }),
+        };
+      } catch (e) {
+        const x = e as { status: number; stdout: string };
+        return { code: x.status, out: x.stdout };
+      }
+    };
+    const bad = run(['--recorded', BEDNET_URL, '--pm-org', 'ace-pm-org']);
+    expect(bad.code).toBe(2);
+    expect(bad.out).toContain('code: CONNECT_PROGRAM_ORG_CONFLICT');
+    const ok = run(['--recorded', BEDNET_URL, '--pm-org', 'ai-demo-space']);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain('decision: reuse');
+  }, 60_000);
+  it('connect-program-setup wires the reuse path to the gate and no longer calls the recorded org authoritative', () => {
+    const skill = readFileSync('skills/connect-program-setup/SKILL.md', 'utf8');
+    expect(skill).toContain('scripts/check-reused-program-org.ts');
+    expect(skill).toContain('CONNECT_PROGRAM_ORG_CONFLICT');
+    expect(skill).not.toMatch(/stays authoritative even if the instance's PM org/);
   });
 });

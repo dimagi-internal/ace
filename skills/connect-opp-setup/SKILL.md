@@ -128,7 +128,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 
    | `connect_orgs.nm_org` | mode | `pm_org` (program's org) | `holding_org` (`target_organization_slug`) |
    |---|---|---|---|
-   | set, ≠ PM org | **`pm-nm`** (the normal shape) | `connect_orgs.pm_org`, or a reused program's recorded org | **`connect_orgs.nm_org`** |
+   | set, ≠ PM org | **`pm-nm`** (the normal shape) | `connect_orgs.pm_org` (a reused program's recorded org must equal it, else `CONNECT_PROGRAM_ORG_CONFLICT` — ace#3128) | **`connect_orgs.nm_org`** |
    | unset | `self-managed` (legacy, other instances) | same | the PM org |
 
    `pm_org` is the program's org and the org whose URL every **PM-only**

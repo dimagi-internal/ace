@@ -45,10 +45,14 @@
  * `lib/run-workspace.ts`), and a tenancy with no PM org is an error, never a
  * fallback to the instance's orgs.
  *
- * What this does NOT govern: an existing opp's program. `opp.yaml.connect.program`
- * records the program's own org (its URL is `/a/<org>/program/...`), and that
- * recorded org stays authoritative for reuse — changing ACE_CONNECT_PM_ORG must
- * never orphan a program an opp already owns.
+ * An existing opp's program: `opp.yaml.connect.program` records the program's
+ * own org (its URL is `/a/<org>/program/...`). That recorded org is CHECKED,
+ * not obeyed (ace#3128): `checkReusedProgramOrg` reuses the program only when
+ * its org IS the run's resolved PM org (and the session's bound tenancy PM
+ * org, when known), and otherwise halts with `CONNECT_PROGRAM_ORG_CONFLICT`.
+ * Until ace#3128 the recorded org silently overrode the PM org, so an opp
+ * whose program sat in an org outside its tenancy ran every program and
+ * verification-flag write there.
  *
  * *Enforced:* `test/lib/connect-orgs.test.ts` (resolution),
  * `test/skills/no-hardcoded-connect-org.test.ts` (this file is the only place
@@ -538,12 +542,96 @@ export interface Phase4Orgs {
 }
 
 /**
- * `program_org` overrides the configured PM org when the run REUSES a program
- * whose recorded URL names a different org (that recorded org stays
- * authoritative — see the header).
+ * Raised when a REUSED program's recorded org is not the run's PM org
+ * (ace#3128). Sibling of `run-workspace.ts`'s `CONNECT_ORG_CONFLICT` (ace#2919):
+ * that one is `.env` vs tenancy, this one is `opp.yaml`'s recorded program vs
+ * the resolved PM org. Halting is the only safe answer — the program's org is
+ * where every program write and verification-flag write would land, and the
+ * opportunity's holding org is create-time only.
+ */
+export class ConnectProgramOrgConflictError extends Error {
+  readonly code = 'CONNECT_PROGRAM_ORG_CONFLICT' as const;
+  constructor(
+    readonly program_org: string,
+    readonly pm_org: string,
+    readonly against: 'pm_org' | 'tenancy.connect_pm_org',
+    readonly remediation: string,
+  ) {
+    super(
+      `CONNECT_PROGRAM_ORG_CONFLICT: the reused Connect program is recorded in org ${JSON.stringify(program_org)} ` +
+        `but this run's ${against === 'pm_org' ? 'resolved PM org (connect_orgs.pm_org)' : "bound tenancy's connect_pm_org"} ` +
+        `is ${JSON.stringify(pm_org)}. Reusing it would run every program and verification-flag write in an org ` +
+        'outside the opp\'s tenancy, so the run halts rather than pick one. Remedy: ' + remediation,
+    );
+    this.name = 'ConnectProgramOrgConflictError';
+  }
+}
+
+/** The `<org>` segment of a recorded program URL (`.../a/<org>/program/<id>/`), or null. */
+export function programOrgFromUrl(url: string | null | undefined): string | null {
+  if (typeof url !== 'string') return null;
+  const m = url.match(/\/a\/([^/?#]+)\/program\//);
+  if (!m) return null;
+  return SLUG.test(m[1]) ? m[1] : null;
+}
+
+export type ReusedProgramOrgCheck =
+  /** Recorded org equals the PM org (and the bound tenancy's): reuse in it. */
+  | { decision: 'reuse'; org: string; recorded_org: string }
+  /**
+   * Nothing usable is recorded (no `opp.yaml.connect.program.url`, or a URL
+   * with no `/a/<org>/program/` segment). The program's org is UNKNOWN, so it
+   * is never inferred: reuse is attempted only in the PM org, and the caller
+   * must prove the program is there with a live read scoped to that org
+   * (`connect_get_program({organization_slug: org, program_id})`) before using
+   * it — any failure of that read halts. The live read is the authority, not
+   * a guess at where the program lives.
+   */
+  | { decision: 'verify-live'; org: string; recorded_org: null };
+
+/**
+ * The reuse-path org gate (ace#3128). `recorded` is
+ * `opp.yaml.connect.program.url` (or the bare org slug); `pm_org` is the run's
+ * resolved `connect_orgs.pm_org` (from `run_workspace`, which already checked
+ * `.env` against the tenancy — ace#2919); `tenancy_pm_org` is the session's
+ * bound tenancy (`bin/ace-bind --show` → `connect_pm_org`) when one is bound.
+ *
+ * match → reuse; mismatch with either → `ConnectProgramOrgConflictError`;
+ * nothing recorded → `verify-live` in the PM org (never inferred).
+ */
+export function checkReusedProgramOrg(input: {
+  recorded: string | null | undefined;
+  pm_org: string;
+  tenancy_pm_org?: string | null;
+}): ReusedProgramOrgCheck {
+  const raw = typeof input.recorded === 'string' ? input.recorded.trim() : '';
+  const recorded = raw.includes('/') ? programOrgFromUrl(raw) : raw !== '' && SLUG.test(raw) ? raw : null;
+  const pm = input.pm_org.trim();
+  const tPm = typeof input.tenancy_pm_org === 'string' && input.tenancy_pm_org.trim() !== '' ? input.tenancy_pm_org.trim() : null;
+  const fix =
+    `either clear opp.yaml.connect.program so this run creates a fresh program in ${pm}, ` +
+    `or, if the program's org is right, add it to the opp's tenancy on ace-web (an owner PATCHes ` +
+    '/api/w/<ws>/opps/<opp>/tenancy connect_pm_org) and re-run so connect_orgs resolves to it.';
+  // The org the program would be used in: the recorded one, or (nothing
+  // recorded) the PM org the live read will be scoped to.
+  const used = recorded ?? pm;
+  if (recorded !== null && recorded !== pm) throw new ConnectProgramOrgConflictError(recorded, pm, 'pm_org', fix);
+  if (tPm !== null && used !== tPm) {
+    throw new ConnectProgramOrgConflictError(used, tPm, 'tenancy.connect_pm_org',
+      `the run's resolved PM org (${pm}) disagrees with the session's bound tenancy (${tPm}); ` +
+        're-resolve run_workspace (scripts/resolve-run-workspace.ts) and re-bind (bin/ace-bind) so they agree, then ' + fix);
+  }
+  if (recorded === null) return { decision: 'verify-live', org: pm, recorded_org: null };
+  return { decision: 'reuse', org: recorded, recorded_org: recorded };
+}
+
+/**
+ * `program_org` is a REUSED program's recorded org. It is checked, never
+ * obeyed: anything other than `orgs.pm_org` throws
+ * `ConnectProgramOrgConflictError` (ace#3128) — see `checkReusedProgramOrg`.
  */
 export function phase4Orgs(orgs: Pick<ConnectOrgs, 'pm_org' | 'nm_org'>, program_org?: string | null): Phase4Orgs {
-  const pm = program_org && program_org.trim() !== '' ? program_org : orgs.pm_org;
+  const pm = program_org && program_org.trim() !== '' ? checkReusedProgramOrg({ recorded: program_org, pm_org: orgs.pm_org }).org : orgs.pm_org;
   if (orgs.nm_org && orgs.nm_org !== pm) {
     return { mode: 'pm-nm', pm_org: pm, holding_org: orgs.nm_org, verification_rules_settable: true };
   }
