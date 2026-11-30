@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { unzipSync } from 'fflate';
 import { describe, it, expect } from 'vitest';
 
 import {
@@ -267,6 +269,106 @@ describe('findUnreachableCaseLists — caseless survey modules (ace#3167)', () =
         </entry>
       </suite>`;
     expect(findUnreachableCaseLists(suite)).toHaveLength(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// dimagi-internal/ace#3327 — a WRITE-ONLY record type made the blocker
+// unclearable. smallholder-seasonal/20261028-1636, Phase 3 Step 2.8: released
+// Deliver build b1225db29d41481d92bb9c2957425c00 (HQ app
+// 5da35824f02c4334807328c6c3fe9823, connect-ace-prod) carries module m5
+// "Report a concern", one registration form (Escalation) that creates the
+// `escalation` record. The PDD makes it a record reports read; no form opens
+// it, and Nova forces the inert m5_case_short/m5_case_long (ace#1281). The
+// fixture is that released CCZ, downloaded with commcare_download_ccz.
+//
+// The fix: a case type the PDD DECLARES write-only (`writeOnlyCaseTypes`) is
+// `info`, but only while the released app proves nothing loads it. A declared
+// type something DOES load, and any undeclared type, still blocks.
+// ---------------------------------------------------------------------------
+
+function readSmallholderCcz(): { suiteXml: string; formXmls: string[] } {
+  const files = unzipSync(
+    new Uint8Array(
+      readFileSync(
+        new URL(
+          '../fixtures/ccz/smallholder-seasonal-20261028-1636-deliver-b1225db2.ccz',
+          import.meta.url,
+        ),
+      ),
+    ),
+  );
+  const text = (b: Uint8Array) => new TextDecoder().decode(b);
+  return {
+    suiteXml: text(files['suite.xml']),
+    formXmls: Object.keys(files)
+      .filter((n) => /^modules-\d+\/forms-\d+\.xml$/.test(n))
+      .sort()
+      .map((n) => text(files[n])),
+  };
+}
+
+describe('findUnreachableCaseLists — declared write-only record types (ace#3327)', () => {
+  const { suiteXml, formXmls } = readSmallholderCcz();
+
+  it('REPRO: undeclared, the real build still yields the issue-quoted blocker', () => {
+    const m5 = findUnreachableCaseLists(suiteXml).find((o) => o.commandId === 'm5-f0');
+    expect(m5).toMatchObject({
+      commandId: 'm5-f0',
+      detailIds: ['m5_case_long', 'm5_case_short'],
+      caseType: 'escalation',
+      severity: 'blocker',
+    });
+  });
+
+  it('declared write-only and loaded by nothing in the released app -> info, writeOnly', () => {
+    const out = findUnreachableCaseLists(suiteXml, { writeOnlyCaseTypes: ['escalation'], formXmls });
+    const m5 = out.find((o) => o.commandId === 'm5-f0')!;
+    expect(m5.severity).toBe('info');
+    expect(m5.writeOnly).toBe(true);
+    expect(m5.loadedBy).toBeUndefined();
+    expect(out.filter((o) => o.severity === 'blocker')).toEqual([]);
+  });
+
+  it('declared write-only but WITHOUT the forms to prove it -> still a blocker', () => {
+    // No evidence that nothing loads it is not evidence that nothing does.
+    const out = findUnreachableCaseLists(suiteXml, { writeOnlyCaseTypes: ['escalation'] });
+    expect(out.find((o) => o.commandId === 'm5-f0')!.severity).toBe('blocker');
+  });
+
+  it('NEGATIVE CONTROL: declared write-only but a form LOADS it -> blocker, naming the loader', () => {
+    // A form reading the casedb for the type means the record IS meant to be
+    // opened, and its list is unreachable: the genuine ace#977 defect.
+    const idx = formXmls.findIndex((f) => f.includes("@case_type = 'membership'"));
+    expect(idx).toBeGreaterThanOrEqual(0);
+    const forms = [...formXmls];
+    forms[idx] = forms[idx].replace("@case_type = 'membership'", "@case_type = 'escalation'");
+    const out = findUnreachableCaseLists(suiteXml, { writeOnlyCaseTypes: ['escalation'], formXmls: forms });
+    const m5 = out.find((o) => o.commandId === 'm5-f0')!;
+    expect(m5.severity).toBe('blocker');
+    expect(m5.writeOnly).toBeUndefined();
+    expect(m5.loadedBy).toEqual([`form #${idx}`]);
+  });
+
+  it('NEGATIVE CONTROL: declared write-only but another suite entry selects it silently -> blocker', () => {
+    const suite = REGISTRATION_ONLY_SUITE.replace(
+      '</suite>',
+      `<entry><command id="m1-f0"/><session>
+         <datum id="case_id" value="instance('casedb')/casedb/case[@case_type='household'][1]/@case_id"/>
+       </session></entry></suite>`,
+    );
+    const out = findUnreachableCaseLists(suite, { writeOnlyCaseTypes: ['household'], formXmls: [] });
+    const m0 = out.find((o) => o.commandId === 'm0-f0')!;
+    expect(m0.severity).toBe('blocker');
+    expect(m0.loadedBy).toEqual(['m1-f0']);
+  });
+
+  it('a declaration for ANOTHER type does not excuse this one', () => {
+    const out = findUnreachableCaseLists(REGISTRATION_ONLY_SUITE, {
+      writeOnlyCaseTypes: ['escalation'],
+      formXmls: [],
+    });
+    expect(out[0].severity).toBe('blocker');
   });
 });
 

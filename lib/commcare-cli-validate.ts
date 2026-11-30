@@ -2000,11 +2000,43 @@ export interface UnreachableCaseList {
    * `'info'` — a sibling entry DOES push a selectable list over the same case
    * type, so the case type is reachable and the release is fine. The details on
    * THIS module are inert, but Nova refuses to remove them (see below), so this
-   * must not block. Downgraded per dimagi-internal/ace#1281.
+   * must not block. Downgraded per dimagi-internal/ace#1281. Also `'info'` for
+   * a DECLARED write-only record type nothing in the app loads (`writeOnly`,
+   * dimagi-internal/ace#3327).
    */
   severity: 'blocker' | 'info';
   /** For `severity: 'info'`: the command id whose entry provides the live list. */
   reachableVia?: string;
+  /**
+   * `true` when the case type is in the caller's `writeOnlyCaseTypes` AND the
+   * released app was proven not to load it: no other suite entry and no form
+   * names it in a `@case_type` predicate. The inert list is then the shape
+   * Nova forces on any module declaring a case type, not a defect (ace#3327).
+   */
+  writeOnly?: true;
+  /**
+   * When the case type was DECLARED write-only but something in the app loads
+   * it: the loaders (`mN-fM` suite entries, or `form #i` indexes into the
+   * caller's `formXmls`). The declaration is contradicted, so it stays a
+   * blocker; the remedy is the PDD or the form, not the gate.
+   */
+  loadedBy?: string[];
+}
+
+/** Options for {@link findUnreachableCaseLists} (dimagi-internal/ace#3327). */
+export interface FindUnreachableCaseListsOptions {
+  /**
+   * Case types the PDD declares write-only: created (or updated) by forms,
+   * read by reports, never opened by a worker. Comes from the
+   * `write_only_case_types` frontmatter of `pdd-to-deliver-app_summary.md`,
+   * never derived here. Absent or empty ⇒ nothing is excused.
+   */
+  writeOnlyCaseTypes?: readonly string[];
+  /**
+   * Every form XML in the released CCZ. Needed to PROVE a declared write-only
+   * type is loaded by no form; without it a declaration excuses nothing.
+   */
+  formXmls?: readonly string[];
 }
 
 /**
@@ -2111,14 +2143,45 @@ function deriveEntryCaseType(entry: string): string | undefined {
  * spark-facilitator/20260813-2126: `m0-f0` walks menu -> uuid() datum -> form
  * with no Case screen, while `m1-f0` renders `Case | demo` over the same
  * `community` type), the finding is informational and the release passes.
+ *
+ * ## Declared write-only record types (dimagi-internal/ace#3327)
+ *
+ * A record type workers create but never reopen (smallholder-seasonal's
+ * `escalation`, read only by reports) has no sibling list, so the rule above
+ * left it an unclearable blocker: Nova forces the inert list, and the only
+ * remedy the skill named, "add the followup form", invents scope the PDD
+ * rules out. suite.xml alone cannot tell that type from an ace#977 app whose
+ * followup was simply never built, so the intent comes from the caller
+ * (`writeOnlyCaseTypes`, the PDD's declaration) and the app must agree: the
+ * finding drops to `info` only when no OTHER suite entry and no form in
+ * `formXmls` names the type in a `@case_type` predicate. A declared type that
+ * something does load stays a blocker and names the loaders (`loadedBy`).
  */
-export function findUnreachableCaseLists(suiteXml: string): UnreachableCaseList[] {
+export function findUnreachableCaseLists(
+  suiteXml: string,
+  opts: FindUnreachableCaseListsOptions = {},
+): UnreachableCaseList[] {
   if (!suiteXml) return [];
   const out: UnreachableCaseList[] = [];
   const reachable = findReachableCaseTypes(suiteXml);
+  const writeOnly = new Set(opts.writeOnlyCaseTypes ?? []);
+  const entries = [...suiteXml.matchAll(/<entry\b[\s\S]*?<\/entry>/g)].map((m) => m[0]);
+  /** Who in the app loads `caseType`, other than the entry `self`. */
+  const loadersOf = (caseType: string, self: string): string[] => {
+    const loaders: string[] = [];
+    for (const e of entries) {
+      if (e === self) continue;
+      if (matchCaseTypePredicates(e).includes(caseType)) {
+        loaders.push(e.match(/<command\s+id="([^"]+)"/)?.[1] ?? 'suite entry');
+      }
+    }
+    (opts.formXmls ?? []).forEach((f, i) => {
+      if (matchCaseTypePredicates(f).includes(caseType)) loaders.push(`form #${i}`);
+    });
+    return loaders;
+  };
 
-  for (const entryMatch of suiteXml.matchAll(/<entry\b[\s\S]*?<\/entry>/g)) {
-    const entry = entryMatch[0];
+  for (const entry of entries) {
     const commandId = entry.match(/<command\s+id="([^"]+)"/)?.[1];
     if (!commandId) continue;
 
@@ -2162,12 +2225,21 @@ export function findUnreachableCaseLists(suiteXml: string): UnreachableCaseList[
     if (detailIds.size === 0) continue;
 
     const reachableVia = caseType ? reachable.get(caseType) : undefined;
+    // ace#3327: a declared write-only type is excused only when the forms were
+    // supplied (the proof) and nothing in the app loads it.
+    let declaredWriteOnly: { loaders: string[] } | undefined;
+    if (!reachableVia && caseType && writeOnly.has(caseType) && opts.formXmls) {
+      declaredWriteOnly = { loaders: loadersOf(caseType, entry) };
+    }
+    const isWriteOnly = declaredWriteOnly?.loaders.length === 0;
     out.push({
       commandId,
       detailIds: Array.from(detailIds).sort(),
       ...(caseType ? { caseType } : {}),
-      severity: reachableVia ? 'info' : 'blocker',
+      severity: reachableVia || isWriteOnly ? 'info' : 'blocker',
       ...(reachableVia ? { reachableVia } : {}),
+      ...(isWriteOnly ? { writeOnly: true as const } : {}),
+      ...(declaredWriteOnly && !isWriteOnly ? { loadedBy: declaredWriteOnly.loaders } : {}),
     });
   }
 
