@@ -57,6 +57,7 @@ import {
   type RequiredBeforeAsk,
 } from '../lib/open-asks.js';
 import { NEEDED_BY, type DecisionsLog, type NeededBy } from '../lib/decisions-schema.js';
+import { readGoogleDocText, GOOGLE_DOC_MIME, type DocsGetClient } from '../lib/drive-doc-text.js';
 import {
   OPERATOR_RULINGS_FILENAME,
   OperatorRulingsError,
@@ -86,6 +87,9 @@ dotenvConfig({
 // no service-account key. The token is read on each request.
 const auth = new AceGoogleAuth();
 const drive = google.drive({ version: 'v3', auth });
+// Docs API — the fallback reader for a Google Doc whose Drive export is
+// refused with 403 cannotExportFile (ace#3414).
+const docs = google.docs({ version: 'v1', auth });
 
 // ─ Drive primitives (small, decisions-specific) ───────────────────────────
 
@@ -110,6 +114,7 @@ interface DecisionsFileFound {
 export async function findDecisionsFile(
   driveClient: typeof drive,
   runFolderId: string,
+  docsClient: DocsGetClient = docs,
 ): Promise<DecisionsFileFound | null> {
   const escapedName = DECISIONS_FILENAME.replace(/'/g, "\\'");
   const list = await driveClient.files.list({
@@ -125,12 +130,10 @@ export async function findDecisionsFile(
   const fileId = file.id;
 
   let content: string;
-  if (mimeType === 'application/vnd.google-apps.document') {
-    const resp = await driveClient.files.export(
-      { fileId, mimeType: 'text/plain' },
-      { responseType: 'text' },
-    );
-    content = resp.data as string;
+  if (mimeType === GOOGLE_DOC_MIME) {
+    content = await readGoogleDocText({
+      fileId, mimeType, name: DECISIONS_FILENAME, driveClient: driveClient as any, docsClient,
+    });
   } else if (
     mimeType === 'application/x-yaml' ||
     mimeType === 'text/yaml' ||
@@ -207,6 +210,7 @@ export async function readInputsFile(
   driveClient: typeof drive,
   inputsFolderId: string,
   filename: string,
+  docsClient: DocsGetClient = docs,
 ): Promise<OverridesFileFound | null> {
   const escapedName = filename.replace(/'/g, "\\'");
   const fileList = await driveClient.files.list({
@@ -220,12 +224,12 @@ export async function readInputsFile(
 
   const mimeType = file.mimeType ?? '';
   let content: string;
-  if (mimeType === 'application/vnd.google-apps.document') {
-    const resp = await driveClient.files.export(
-      { fileId: file.id, mimeType: 'text/plain' },
-      { responseType: 'text' },
-    );
-    content = resp.data as string;
+  if (mimeType === GOOGLE_DOC_MIME) {
+    // An export-restricted Doc (403 cannotExportFile) is read via the Docs
+    // API instead; if that fails too the error names this file (ace#3414).
+    content = await readGoogleDocText({
+      fileId: file.id, mimeType, name: `inputs/${filename}`, driveClient: driveClient as any, docsClient,
+    });
   } else if (
     mimeType === 'application/x-yaml' ||
     mimeType === 'text/yaml' ||
@@ -342,9 +346,10 @@ export interface AppendRowsResult {
 export async function handleAppendRows(
   args: AppendRowsArgs,
   driveClient: typeof drive = drive,
-  opts: { now?: () => string } = {},
+  opts: { now?: () => string; docsClient?: DocsGetClient } = {},
 ): Promise<AppendRowsResult> {
-  const existing = await findDecisionsFile(driveClient, args.runFolderId);
+  const docsClient = opts.docsClient ?? docs;
+  const existing = await findDecisionsFile(driveClient, args.runFolderId, docsClient);
 
   // Reviewer overrides saved by ace-web bind at this write boundary so an
   // expert's review applies to whatever runs next with zero per-skill
@@ -352,7 +357,7 @@ export async function handleAppendRows(
   // saved intent is the failure mode this feature exists to close.
   const inputsFolderId = await findOppInputsFolder(driveClient, args.runFolderId);
   const overridesFile = inputsFolderId
-    ? await readInputsFile(driveClient, inputsFolderId, DECISION_OVERRIDES_FILENAME)
+    ? await readInputsFile(driveClient, inputsFolderId, DECISION_OVERRIDES_FILENAME, docsClient)
     : null;
   let overrides: DecisionOverrideRow[] = [];
   if (overridesFile) {
@@ -371,7 +376,7 @@ export async function handleAppendRows(
   // whose feedback_ref is `operator-rulings/<id>` is stamped human-decided
   // with the file's attribution. A malformed file fails loud.
   const rulingsFile = inputsFolderId
-    ? await readInputsFile(driveClient, inputsFolderId, OPERATOR_RULINGS_FILENAME)
+    ? await readInputsFile(driveClient, inputsFolderId, OPERATOR_RULINGS_FILENAME, docsClient)
     : null;
   let operatorRulings: OperatorRuling[] = [];
   if (rulingsFile) {
