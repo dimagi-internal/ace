@@ -91,7 +91,7 @@ Process below runs unchanged except for these substitutions:
 | 4.0 resume check | `recorded` = `products.connect.opportunity` | `recorded` = the role's own block (`products.connect.opportunity` for the primary, `products.connect.role_opportunities.<key>.opportunity` otherwise); pass `siblingNames = siblingOpportunityNames(run_id, plan, display, role)` to `planOpportunityCreate` so the other roles' opportunities are not a `RUN_ID_COLLISION` |
 | 4 record-the-id write | `products.connect.opportunity: {id, name, url}` | the role's block, same moment (ace#2412), plus `tile_token: roleTileToken(run_id, role)` = `"<run_id> · <Role>"` |
 | 5 verification flags | the PDD's Layer A rules | the rules whose question lives in THIS role's Deliver app (read paths from its released CCZ); a rule on another role's form is that role's |
-| 6 payment units + `total_budget` | the PDD's payment plan | the PDD's payment units for the work THIS role's Deliver app records (its `connect_list_deliver_units`), at the PDD's rate for that role. Budget: the PDD's figure for that role when it gives one; otherwise size it from this role's units, caps and head-count as Step 4 does, and record an `[ACE]` latitude row naming the split |
+| 6 payment units + `total_budget` | the PDD's payment plan | the PDD's payment units for the work THIS role's Deliver app records (its `connect_list_deliver_units`), at the PDD's rate for that role. Budget: `planOpportunityBudget` (`lib/opportunity-seats.ts`) over THIS role's units — `max(the PDD's figure for that role, per-worker reservation × seats)`, seats = `max(FUND_USERS, the role's PDD head-count + every test login this role's opportunity is claimed with)`. The PDD's figure is never taken alone: a figure equal to one reservation seats one claimant and the next gets `OPPORTUNITY_FULL` (ace#3403). Record an `[ACE]` latitude row naming the split and the seat count |
 | 7 test-user invite + read-back | one invite | an invite per opportunity — every role's opportunity gets the test user, with its own read-back |
 | 8 / 8a | `4-connect/connect-opp-setup.md`, rows | an extra role's summary at `4-connect/roles/<key>/connect-opp-setup.md`; decision rows carry the role label in the question |
 | 10 products write | `products.connect` | primary: `products.connect` as usual plus `primary_role: <key>` and `opportunity.tile_token`; extra role: `products.connect.role_opportunities.<key>: {label, opportunity, ace_test_user, verification, payment_units, postcondition}` — same inner shape, `merge: 'deep'`, same `validateAs`. Never rewrite another role's block |
@@ -482,6 +482,23 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
        planned payment units, **the opp-budget floor WINS** and the program
        budget must be raised to accommodate (see `connect-program-setup`
        headroom, jjackson/ace#588). Archetype-agnostic — applies to every opp.
+     - **Seats, not one user (ace#3403).** Connect reserves each claimant's
+       FULL per-user limit at claim time and answers `OPPORTUNITY_FULL` once
+       `remaining_budget < budget_per_user` (dimagi/commcare-connect@fef43b8
+       `opportunity/api/views/mobile.py:106-107`), so a budget seats
+       `floor(total_budget / min_budget_for_one_user)` workers. Size it with
+       `planOpportunityBudget` (`lib/opportunity-seats.ts`):
+       `total_budget = max(PDD figure, min_budget_for_one_user × seats)`,
+       `seats = max(FUND_USERS, PDD head-count floor + every test login the
+       run claims with)` — `${ACE_E2E_PHONE}`, each pool slot Phase 6 checks
+       out, any requester phone invited at their request. It THROWS
+       (`OpportunitySeatsError`) when the budget seats fewer than the invited
+       logins; treat that as the `opportunity_underfunded` halt below. Before
+       inviting an EXTRA login onto a live opportunity, run
+       `assertSeatsInvitedLogins` on its current `total_budget` and raise the
+       budget first if it refuses. Live on kaduna-graduation/20261105-1840:
+       the enumerator opp's PDD figure 385000 = exactly one 350 × 1100
+       reservation; the test user claimed and the requester could not.
    - **FIRST PRODUCTION FLIP, 2026-11-26.** `accra-vendor-survey` (the tekzal
      deployment round) sets `is_test: false`. This is the deliberate operator
      decision the rule below reserved, not a defaulted-off slip: a real partner
