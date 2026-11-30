@@ -303,6 +303,16 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/program-facts.test.ts': { issues: [], observed: 'tekzal/20261013-2314' },
   'test/skills/reconcile-outputs.test.ts': { issues: [], observed: 'tekzal/20261013-2314' },
   'test/skills/pdd-to-work-order-qa/checks.test.ts': { issues: ['ace#1609'], observed: 'malaria-itn-app/20260521-1025' },
+  'test/skills/pdd-to-work-order-qa/required-sections-match-template.test.ts': {
+    issues: [],
+    observed: 'accra-vendor-survey/20261125-1637',
+    note:
+      'The 2026-11-25 rename of work-order § 5 landed in the template, the producer skill, ' +
+      "the playbook and the token-contract test, but not in pdd-to-work-order-qa's " +
+      'REQUIRED_SECTIONS — so `all_required_sections_present` demanded a heading the renderer ' +
+      'cannot produce and every correctly-rendered work order failed QA. The rail pins ' +
+      'REQUIRED_SECTIONS to the headings templates/work-order-template.md actually renders.',
+  },
   'test/skills/payable-cap-wiring.test.ts': { issues: ['ace#2148'], observed: 'spark-facilitator/20260906-2233' },
   'test/skills/per-run-test-user-switch.test.ts': { issues: ['ace#1289'] },
   'test/skills/phase7-cascade-contract.test.ts': { issues: ['ace#2510'], observed: 'spark-facilitator/20260925-1536' },
