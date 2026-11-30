@@ -65,6 +65,9 @@ built — the normal shape when the PDD gained a role after Phase 3 finished.
 <roles>; re-run commcare-setup (its Step 0.95 builds only the missing roles)
 before Phase 4."* Creating the opportunities first would leave that role
 without one, and the primary's would be named for a single-role run.
+A non-zero exit (the PDD's Program Parameters table yielded no rows) is not a
+pass: the roles are unknown. Re-read the PDD with `exportAs: text/markdown` and
+re-run; HALT if it still fails (ace#3337).
 
 ### Step 1: Program Setup
 Invoke the `connect-program-setup` skill.
