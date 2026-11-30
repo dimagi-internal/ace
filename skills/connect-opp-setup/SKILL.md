@@ -455,7 +455,24 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
      `organization_slug` back and assert it equals `holding_org`; a
      mismatch is a `[BLOCKER]` (the holding org cannot be changed later).
    - `start_date` / `end_date`: opportunity dates (YYYY-MM-DD; must fit
-     inside the program window)
+     inside the program window). **`start_date` is never in the future —
+     compute it with `qaOppStartDate` (`lib/qa-opp-start-date.ts`), never
+     copy the PDD's `opportunity_start_date` verbatim.** It returns the PDD
+     start clamped to no later than yesterday in UTC (one day of margin
+     because the device checks against its own local date), inside the
+     program window. If it returns `widen_program_start_to`, the program
+     starts in the future: call `connect_update_program` with that
+     `start_date` first, read the program back, then create. If it throws,
+     the program has already ended — halt and ask. Why: Connect credits no
+     delivery made before `start_date` (job card: "The job has not started
+     yet. You will not earn any progress for work."), so a future start
+     makes every Phase 6 delivery read `delivered: 0`; and **`start_date`
+     is create-time only** — `connect_update_opportunity` has no
+     `start_date` field, so a wrong one cannot be repaired on this
+     opportunity (ace#3345, `smallholder-seasonal/20261029-1243`; ace#2187).
+     Record the returned `reason` in the Phase 4 decision row when it
+     clamped. This rule is for ACE's build/QA opportunity only; a partner
+     opportunity (`connect-partner-opp-create`) keeps its contractual dates.
    - `total_budget`: an integer in the opp currency's whole unit (Connect
      stores `total_budget`, `amount`, `org_amount`, `max_total` as integers
      in the SAME unit — `PositiveBigIntegerField` / `PositiveIntegerField` in
