@@ -70,11 +70,15 @@ slides:
     layout: walkthrough
     title: "The Connect Home Screen"
     image: "@connect-home"
+    # Describes ONLY what the 2.64.0 pool frame shows (ace#3335, ace#3236):
+    # a "Last synced" bar, an "In Progress" list, and cards with a "Task ends
+    # on" date, a progress circle and Resume / View Info buttons. No name,
+    # profile, "New Opportunities" or "My Opportunities" is on that screen.
     body: |
-      1. Your name and profile appear at the top
-      2. "New Opportunities" shows available work
-      3. "My Opportunities" shows work you've claimed
-      4. Tap the menu icon for settings and help
+      1. The bar at the top shows when your phone last synced
+      2. "In Progress" lists the opportunities you have started
+      3. Each card shows when the task ends and your progress
+      4. Tap "Resume" to continue, or "View Info" for details
 
   - id: claim-opportunity
     layout: walkthrough

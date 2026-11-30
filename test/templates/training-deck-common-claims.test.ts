@@ -56,6 +56,25 @@ describe('common training-deck modules make no false worker-facing claims (ace#2
     expect(platform).not.toMatch(/Sign Up/);
   });
 
+  it('captions connect-home with what the 2.64.0 pool frame shows (ace#3335, ace#3236)', () => {
+    // Frame (Drive 10qyWv75HUkyE5stcmwdpNUX1m9KQkNGO, seen on
+    // smallholder-seasonal/20261028-1636 and kaduna-graduation/20261105-1840):
+    // "Last synced" bar, "In Progress" heading, cards with "Task ends on",
+    // a progress circle, Resume / View Info. No name, profile, "New
+    // Opportunities" or "My Opportunities". The composite spec's keep rules
+    // for that frame are the in-repo record of its on-screen strings.
+    const slide = platform.split(/\n  - id: /).find((s) => s.startsWith('connect-home\n'))!;
+    const body = slide.split(/\n    body: \|\n/)[1];
+    expect(body).toBeTruthy();
+    expect(body).not.toMatch(/name and profile|New Opportunities|My Opportunities|menu icon/i);
+    for (const shown of ['last synced', 'in progress', 'resume', 'view info']) {
+      expect(body.toLowerCase()).toContain(shown);
+    }
+    const composite = readFileSync(join(ROOT, 'composites/connect-2.64.0.yaml'), 'utf8');
+    const home = composite.split(/\n  connect-home:\n/)[1].split(/\n  [a-z-]+:\n/)[0];
+    for (const kept of ['Last synced', 'In Progress', 'Resume', 'View Info']) expect(home).toContain(kept);
+  });
+
   it('does not promise an unverified sync indicator', () => {
     expect(platform).not.toMatch(/green check mark/i);
   });
