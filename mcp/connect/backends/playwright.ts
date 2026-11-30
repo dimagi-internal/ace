@@ -18,6 +18,7 @@ import {
   VerificationRuleDeliverUnitChangedError,
   VerificationDurationNotPersistedError,
   OrganizationCreateRejectedError,
+  ConnectLoginRedirectError,
 } from '../errors.js';
 import { assertFundsAtLeastOneUser } from '../opportunity-capacity.js';
 import { parseReceivedInvitations } from '../../../lib/connect-orgs.js';
@@ -193,6 +194,83 @@ function validationErrorFromHtml(html: string, contextLabel: string): ConnectVal
   }
   const messages = flat.length ? flat : Object.values(fields).flat();
   return new ConnectValidationError(messages, fields);
+}
+
+/**
+ * Read atoms wrapped in `withSessionRetry` (dimagi-internal/ace#3312, #3405).
+ * Writes are deliberately absent: re-running a write flow after a partial
+ * POST is not safe to do blindly. A write that meets the sign-in page still
+ * throws `ConnectLoginRedirectError` from the guarded request — it just is
+ * not retried.
+ */
+export const SESSION_RETRY_READS = [
+  'listPrograms',
+  'getProgram',
+  'listDeliveryTypes',
+  'listOpportunities',
+  'getOpportunity',
+  'getLearnPassingScore',
+  'getVerificationFlags',
+  'listDeliverUnits',
+  'listPaymentUnits',
+  'listInvites',
+  'listReceivedInvitations',
+  'listFlwInvites',
+  'listOrgMembers',
+  'listInvoices',
+  'getInvoice',
+  'getLearnProgress',
+  'getDeliverProgress',
+] as const;
+
+/** True when `url` (absolute or relative to `baseUrl`) is Connect's sign-in page. */
+export function isConnectSignInUrl(url: string | undefined, baseUrl: string): boolean {
+  if (!url) return false;
+  try {
+    return /^\/accounts\/login\/?$/.test(new URL(url, baseUrl).pathname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Throw `ConnectLoginRedirectError` when a response is Connect's sign-in page:
+ * a 3xx whose `Location` is `/accounts/login/` (`maxRedirects: 0` callers), or
+ * a followed redirect whose final URL is it. Never let the sign-in page be
+ * parsed as a page with zero rows (dimagi-internal/ace#3312).
+ */
+export function assertNotSignInPage(res: APIResponse, baseUrl: string, where: string): void {
+  const status = res.status();
+  if (status >= 300 && status < 400) {
+    const location = typeof res.headers === 'function' ? res.headers()['location'] : undefined;
+    if (isConnectSignInUrl(location, baseUrl)) throw new ConnectLoginRedirectError(where);
+  }
+  const finalUrl = typeof res.url === 'function' ? res.url() : undefined;
+  if (isConnectSignInUrl(finalUrl, baseUrl)) throw new ConnectLoginRedirectError(where);
+}
+
+/**
+ * Wrap an `APIRequestContext` so every GET checks its response with
+ * `assertNotSignInPage`. One choke point instead of a check per atom: every
+ * Playwright-backed page read — the read atoms AND the form GETs that open a
+ * write flow — goes through `PlaywrightBackend.request`. POSTs are left to
+ * their callers, which already classify their own redirects (e.g.
+ * `createOrganization`'s not-an-org-URL check).
+ */
+export function guardSignInRedirects(request: APIRequestContext, baseUrl: string): APIRequestContext {
+  return new Proxy(request, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (prop !== 'get' || typeof value !== 'function') {
+        return typeof value === 'function' ? value.bind(target) : value;
+      }
+      return async (url: unknown, options?: unknown) => {
+        const res: APIResponse = await value.call(target, url, options);
+        assertNotSignInPage(res, baseUrl, `GET ${typeof url === 'string' ? url : '<request>'}`);
+        return res;
+      };
+    },
+  });
 }
 
 export interface PlaywrightBackendOptions {
@@ -440,7 +518,16 @@ export function durationMismatches(
 }
 
 export class PlaywrightBackend implements ConnectClient {
-  constructor(private opts: PlaywrightBackendOptions) {}
+  constructor(private opts: PlaywrightBackendOptions) {
+    // Route every read atom through the one invalidate-and-retry wrapper.
+    // The list is pinned against the ConnectClient read surface by
+    // test/mcp/connect/unit/playwright-session-expiry.test.ts.
+    const self = this as unknown as Record<string, (args: unknown) => Promise<unknown>>;
+    for (const name of SESSION_RETRY_READS) {
+      const inner = self[name];
+      self[name] = (args: unknown) => this.withSessionRetry(() => inner(args));
+    }
+  }
 
   /**
    * Lazily resolved `APIRequestContext`. When wired to a session
@@ -456,7 +543,61 @@ export class PlaywrightBackend implements ConnectClient {
    */
   private get request(): APIRequestContext {
     const live = this.opts.session?.peekRequest();
-    return live ?? this.opts.request;
+    return guardSignInRedirects(live ?? this.opts.request, this.opts.baseUrl);
+  }
+
+  /** In-flight re-login shared by concurrent reads (see `withSessionRetry`). */
+  private relogin?: Promise<void>;
+
+  /**
+   * Run a READ with one-shot recovery from a mid-session expiry
+   * (dimagi-internal/ace#3312). The guarded `request` throws
+   * `ConnectLoginRedirectError` when Connect answers with its sign-in page;
+   * here we invalidate the session, log in again via `session.getContext()`
+   * and run the read once more. A second sign-in page throws — a read never
+   * returns rows parsed from the sign-in page.
+   *
+   * Concurrency: reads fan out (`listOpportunities` hydrates 8 at a time), so
+   * several can hit the same expired cookie together. They share one re-login
+   * promise, and a read whose failing context has already been replaced skips
+   * straight to the retry instead of invalidating the fresh one. Nested reads
+   * (`listPrograms` -> `getProgram`) mark the error `retried` so the enclosing
+   * wrapper does not log in a second time for the same failure.
+   *
+   * Same pattern as `CommCareBackend.runWithSessionRetry`. Without a session
+   * (unit tests wiring a bare request) there is nothing to re-login with, so
+   * the error propagates.
+   */
+  private async withSessionRetry<T>(fn: () => Promise<T>): Promise<T> {
+    const session = this.opts.session;
+    const before = session?.peekRequest();
+    try {
+      return await fn();
+    } catch (err) {
+      if (!(err instanceof ConnectLoginRedirectError) || err.retried || !session) throw err;
+      await this.reloginOnce(before);
+      try {
+        return await fn();
+      } catch (err2) {
+        if (err2 instanceof ConnectLoginRedirectError) err2.retried = true;
+        throw err2;
+      }
+    }
+  }
+
+  private async reloginOnce(stale: APIRequestContext | undefined): Promise<void> {
+    const session = this.opts.session!;
+    if (!this.relogin) {
+      const current = session.peekRequest();
+      if (current && current !== stale) return; // another read already re-logged in
+      this.relogin = (async () => {
+        await session.invalidate();
+        await session.getContext();
+      })().finally(() => {
+        this.relogin = undefined;
+      });
+    }
+    await this.relogin;
   }
 
   // ── Programs ─────────────────────────────────────────────────────

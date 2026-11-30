@@ -37,6 +37,21 @@
  * shifting fields — same convention as `parsePaymentUnitTable`.
  */
 
+import { ConnectLoginRedirectError } from '../mcp/connect/errors.js';
+
+/**
+ * True when an HTML body is Connect's sign-in page rather than app content:
+ * a form posting to `/accounts/login/`, or the "Login with CommCareHQ" OAuth
+ * link (`/accounts/commcarehq/login/`). Only consulted once the expected
+ * table is absent, so an authed page cannot trip it.
+ */
+export function looksLikeConnectSignInPage(html: string): boolean {
+  return (
+    /<form\b[^>]*action=["'][^"']*\/accounts\/login\/?[?"']/i.test(html) ||
+    /\/accounts\/commcarehq\/login\//i.test(html)
+  );
+}
+
 /** Thrown when the workers table no longer matches the expected schema. */
 export class WorkersTableSchemaError extends Error {
   constructor(message: string) {
@@ -136,6 +151,12 @@ export function parseWorkersTable(html: string): FlwInviteRow[] {
       .toLowerCase(),
   );
   if (headerCells.length === 0) {
+    // An expired session serves Connect's sign-in page. That is an AUTH
+    // failure, not a template change — say so, and in the class the read
+    // atoms' re-login retry recognises (dimagi-internal/ace#3405, #3312).
+    if (looksLikeConnectSignInPage(html)) {
+      throw new ConnectLoginRedirectError('the workers table request');
+    }
     throw new WorkersTableSchemaError(
       'Connect workers table: no <th> header cells found. Either the fragment ' +
         'was not the workers table (check the HX-Request header and the URL) or ' +
