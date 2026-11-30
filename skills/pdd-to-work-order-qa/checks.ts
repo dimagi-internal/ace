@@ -24,13 +24,42 @@ import { checkTextAgainstDenyList, parseConfidentialityYaml } from '../../lib/ll
  * The 11 required headings in a complete work order. Matched against
  * `##` and `###` lines, tolerant of leading numeric prefixes (`## 1.`,
  * `### 4.1`) and bold-wrapping (`## **Background**`).
+ *
+ * A slot may be a single heading name, or a LIST of accepted alternatives —
+ * the slot is satisfied when ANY alternative is present, and the FIRST entry
+ * is the canonical name the failure detail and auto-fix hint name.
+ *
+ * ## Why § 5 has two names
+ *
+ * Operator ruling 2026-11-25 retired the week-by-week schedule and renamed the
+ * section: *"a better design will be to not create a week by week plan. Let the
+ * partners decide how they want to plan it."* Commit 05106091 carried the
+ * rename through `templates/work-order-template.md` (the renderer's source),
+ * `skills/pdd-to-work-order/SKILL.md`, the playbook and the token-contract test
+ * — but not through this constant, which kept demanding `Timeline and
+ * Milestones`.
+ *
+ * That left two checks in this very file contradicting each other. The template
+ * renders `## 5. Deliverables and Deadlines`, so the ONLY way to satisfy
+ * `all_required_sections_present` was to hand-add a heading the template does
+ * not carry — which is the improvisation `rendered_from_template` exists to
+ * forbid. Every correctly-rendered work order failed QA, and a passing one
+ * would have had to be wrongly rendered. Live: opp `accra-vendor-survey`, run
+ * `20261125-1637`, halted `incomplete` on this twice.
+ *
+ * Both names stay accepted deliberately — work orders rendered before the
+ * ruling are still valid contracts and must not start failing QA.
+ *
+ * *Enforced:* `test/skills/pdd-to-work-order-qa/required-sections-match-template.test.ts`
+ * fails CI if any slot names no heading `templates/work-order-template.md`
+ * actually renders, so this constant cannot drift away from the template again.
  */
-const REQUIRED_SECTIONS: string[] = [
+export const REQUIRED_SECTIONS: Array<string | string[]> = [
   'Background',
   'Scope of Work',
   'Geographic Coverage',
   'Deliverables and Verification',
-  'Timeline and Milestones',
+  ['Deliverables and Deadlines', 'Timeline and Milestones'],
   'Payment Terms',
   'Roles and Responsibilities',
   'Permissions, Ethics, and Compliance',
@@ -73,24 +102,31 @@ export { normalizeDriveExport } from '../../lib/drive-export';
  *   ✓ trailing context: `## Background — context`
  *   ✓ case variation:   `## background`
  *   ✗ truncated:        `## Backgrd`
+ *
+ * A slot carrying ALTERNATIVE names (see `REQUIRED_SECTIONS`) is satisfied by
+ * any one of them; only the first — the canonical name — is reported when the
+ * slot is missing entirely.
  */
 export function checkAllRequiredSectionsPresent(raw: string): QACheckResult {
   const wo = normalizeDriveExport(raw);
   const missing: string[] = [];
-  for (const section of REQUIRED_SECTIONS) {
+  for (const slot of REQUIRED_SECTIONS) {
+    const accepted = Array.isArray(slot) ? slot : [slot];
     // Match a section-heading line. Accepts BOTH:
     //   - markdown source (`## 1. Background`, `### 4.1 Primary Deliverable`, `## **Background**`)
     //   - Google Docs plain-text export (`1. Background`, `4.1 Primary Deliverable`, `Signatures`)
     // The `##`/`###` prefix is optional so the same check works against either source.
-    const re = new RegExp(
-      // Tolerate leading whitespace — gdoc plain-text export tab-indents
-      // section headings that abut a preceding table (sections 1, Signatures,
-      // Annexures in the work-order template).
-      `^\\s*(?:#{2,3}\\s+)?(?:\\*\\*)?(?:\\d+(?:\\.\\d+)?\\.?\\s+)?(?:\\*\\*)?${escapeRegExp(section)}\\b`,
-      'mi',
+    const present = accepted.some((section) =>
+      new RegExp(
+        // Tolerate leading whitespace — gdoc plain-text export tab-indents
+        // section headings that abut a preceding table (sections 1, Signatures,
+        // Annexures in the work-order template).
+        `^\\s*(?:#{2,3}\\s+)?(?:\\*\\*)?(?:\\d+(?:\\.\\d+)?\\.?\\s+)?(?:\\*\\*)?${escapeRegExp(section)}\\b`,
+        'mi',
+      ).test(wo),
     );
-    if (!re.test(wo)) {
-      missing.push(section);
+    if (!present) {
+      missing.push(accepted[0]);
     }
   }
   if (missing.length === 0) return { pass: true };
