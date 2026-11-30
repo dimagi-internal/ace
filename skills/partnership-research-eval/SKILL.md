@@ -94,7 +94,9 @@ Are the factual claims in the deep-research report backed by cited, verifiable s
 - 3.0–4.9: Systematic sourcing gaps. Important scale/model claims are asserted without any citation. OR the citations section exists but most claims aren't actually traceable to it.
 - 0.0–2.9: No meaningful citations. The report reads as generative prose about an org without grounding in verifiable sources. **Auto-surfaced as BLOCKER.**
 
-**Hard deduction:** Every claim marked with "Unverified" (the skill's own guardrail flag) is a 1.0-point deduction from the raw score, capped at a 4.0 total deduction.
+**The "Unverified" flag is the guardrail working, not a gap — never deduct for the flag itself (ace#3283).** `partnership-research` Step 3 is REQUIRED to flag a claim it cannot source ("Unverified — could not locate a source for this claim."), so a flag that sets a claim aside — including a claim from the commissioning brief that public sources do not support — scores neutrally here and counts in the research's favour under `factual_safety`. Grading the flag would rank a run that is honest about an unsourced brief below one that silently drops or repeats the claim.
+
+**Hard deduction:** 1.0 point from the raw score for each unverified claim the research **relies on** — one it asserts without a source and without the flag, or one it flags but then uses anyway as a stat, a scale figure, or an input to the capability-fit memo or a narrative angle. Capped at a 4.0 total deduction. A flagged claim that is set aside and not used is never a deduction.
 
 ### Dimension: `relevance` (weight 0.25)
 
@@ -176,3 +178,4 @@ When `--dry-run` is active:
 | Date | Change | Author |
 |------|--------|--------|
 | 2026-06-06 | Initial version. Four dimensions: grounding, relevance, capability_fit, factual_safety. Hard BLOCKER on factual_safety ≤ 3 given prospect-facing risk. | ACE team |
+| 2026-11-30 | **`grounding` no longer deducts for the "Unverified" flag the producer is required to emit (ace#3283).** On `edesia/20261023-1822` five of six flags were the research correctly refusing to repeat unsupported claims from the commissioning brief; the old rule (−1.0 per flag, cap 4.0) took `grounding` 9.5 → 5.5 and the verdict pass → warn. The deduction now applies only to an unverified claim the research relies on (asserted unflagged, or flagged and then used as a stat or angle input); a flagged-and-set-aside claim is neutral and counts for `factual_safety`. *Enforced:* `test/skills/partnership-research-unverified-flag.test.ts`. | ACE team |

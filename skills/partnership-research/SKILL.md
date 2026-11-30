@@ -60,7 +60,7 @@ Research a non-Connect prospect organization in preparation for the partnership 
 
    Write the cited report to `research/deep-research.md` via `drive_create_doc_from_markdown` (parent = research folder from step 2). Record the returned Drive `file_id`.
 
-   **Guardrail:** Every factual claim must trace to a cited source. Unverifiable claims must be flagged explicitly: "Unverified — could not locate a source for this claim." Do NOT invent statistics, program histories, or partnership relationships. If a fact cannot be sourced, omit it or flag it.
+   **Guardrail:** Every factual claim must trace to a cited source. Unverifiable claims must be flagged explicitly: "Unverified — could not locate a source for this claim." Do NOT invent statistics, program histories, or partnership relationships. If a fact cannot be sourced, omit it or flag it. A flagged claim is set aside: do not then use it as a stat, a scale figure, or an input to the capability-fit memo or an angle — `partnership-research-eval` deducts for an unverified claim the research relies on, never for the flag itself (ace#3283).
 
 4. **Build the Connect/Dimagi capability-fit memo.**
 
