@@ -69,6 +69,17 @@ showing CHOOSE IMAGE). This skill is the automated apply-step that closes
 that gap, and it clears the `phases.commcare-setup.residuals[]` entries
 that track the two toggles so the residual state reflects reality.
 
+**This skill's own writes make the app's next Nova upload refuse with
+`hq_changed` (ace#3409).** Nova compares the HQ draft against what it last
+published; the grid and camera-only edits made here differ, so every later
+`upload_app_to_hq` stops before sending anything. `app-deploy` § Handle
+`hq_changed` discards exactly these edits (`classifyHqChanged`,
+`lib/hq-changed-attribution.ts`) and halts on any other HQ edit. A discard
+reverts what this skill wrote — observed on HQ app
+`a2e3f3f6afa7439c951e4aef7cb223f2`, both image uploads lost
+`appearance="acquire"` — so **re-run this skill after every upload that
+discarded `hq_changed`**, before any build.
+
 ## Inputs
 
 | Source | Artifact | Used for |

@@ -239,7 +239,36 @@ orchestrator from per-skill QA + eval verdicts. -->
    Step 5 summary. A failed verification is a `[BLOCKER]` naming what the space
    lacks — do not confirm to get past it.
 
-4. **Upload Deliver app.** Same shape — `/nova:upload_to_hq <deliver_app_id> <ACE_HQ_DOMAIN>` — including the `domain_not_authorized`, `project_space_incompatible` and `hq_confirmation_needed` handling.
+   **Handle `hq_changed` — discard only ACE's own settings pass (ace#3409).**
+   On any re-upload of an app that has been through `app-hq-settings`, Nova
+   refuses BEFORE sending anything with `error_type: hq_changed`: the settings
+   pass wrote camera-only (`commcare_patch_xform`) and grid menus
+   (`commcare_set_menu_display`) straight to the HQ draft, and Nova sees that as
+   "changed in CommCare HQ since Nova last published it". Each
+   `remote_changes[]` entry carries `name`, `hq_name`, `parts`,
+   `baseline_known`, `since`; the way past it is re-calling with
+   `discard_hq_changes: [{kind, nova_resource_id, observed_digest}]` (Nova tool
+   schema), which WRITES OVER the HQ edit. Decide with
+   `classifyHqChanged(remote_changes, footprint)` in
+   `lib/hq-changed-attribution.ts`, where `footprint` is the settings pass's
+   reach on THIS HQ app, read from a `run-form-walk --draft-only --with-fields`
+   of it: `menus` = every module name, `photoForms` = every form with a
+   `kind: image` field.
+   - `discard` → re-call the upload with its `discard_hq_changes` (keep any
+     `confirm_*` you already sent), record the discarded entries (`name` +
+     `parts`) under `nova_discarded_hq_changes` in the Step 5 summary, and
+     **re-run `app-hq-settings` on the same HQ app before any build** — the
+     discard reverts camera-only and grid menus (observed: both image uploads
+     lost `appearance="acquire"`).
+   - `retry` (`remote_changes` empty — the app changed while Nova published its
+     lookup tables/places) → upload again once; it then lists what changed.
+   - `halt` → `[BLOCKER] hq-changed-foreign` listing every `foreign[]` entry
+     and its reasons. Someone other than ACE's settings pass edited the app on
+     HQ (or Nova can't say what changed); never discard it unattended — a
+     person decides between writing over it and `read_hq_changes` /
+     `bring_in_hq_changes` (only when `can_bring_in`).
+
+4. **Upload Deliver app.** Same shape — `/nova:upload_to_hq <deliver_app_id> <ACE_HQ_DOMAIN>` — including the `domain_not_authorized`, `project_space_incompatible`, `hq_confirmation_needed` and `hq_changed` handling.
 
 4.5. **Verify the target space can run each app** (ace#1048). Some
    CommCare capabilities only work when the project space supports them (a
@@ -605,3 +634,4 @@ When `--dry-run` is active:
 | 2026-09-28 | **Private-work edits and an unsaved-work gate (voidcraft-labs/commcare-nova#693).** Nova now stages every mutation until `save_work`, and `upload_app_to_hq` reads only the SAVED app — so an unsaved ACE edit ships nowhere with no error. Step 2.5's `edit_field` fixes run in `begin_work` / `save_work` and must answer `saved: true` before upload; new Step 2.9 checks `list_work({app_id})` for pending changes and halts `unsaved-nova-work` rather than uploading past them. | ACE team |
 | 2026-10-18 | **Handle `hq_confirmation_needed` (ace#3164).** Nova's upload now refuses before any remote write until the caller confirms what no API key can read — on `bednet-check-2-visit/20261018-0554` the Data Forwarding plan feature and a Connect forwarder, on both apps. The skill had no branch for it, so an unattended run had to halt or guess. Steps 3/4 now verify each item against HQ (`commcare_get_subscription` edition; `commcare_list_connections` for the connect.dimagi.com receiver) before re-calling with `confirm_plan_features` / `confirm_connect_forwarder`, record the evidence in the summary, and BLOCK on anything unverifiable. | ACE team |
 | 2026-10-19 | **Verify EVERY `plan-feature` confirmation by edition, not just `data-forwarding` (ace#3206).** The ace#3164 table accepted the subscription edition as evidence for `data-forwarding` only and BLOCKed every other plan feature, so any Deliver app with a lookup-backed select or child cases halted Phase 3. On `connect-fi/20261018-1440` the Deliver app needed `lookup-tables` ("Standard, Pro, Advanced and Enterprise"), `child-cases` and `data-forwarding` ("Pro, Advanced and Enterprise") and `advanced-case-actions` ("Advanced and Enterprise") on edition `Advanced` — the same evidence answers all four. The row is now general: confirm a plan feature when `commcare_get_subscription`'s `edition` is named in that entry's own `plans` string (`planIncludesEdition` in `lib/plan-feature-edition.ts`, tested in `test/lib/plan-feature-edition.test.ts`). `connect-forwarder` is unchanged; `flat_location_fixture` and any kind with no ACE probe stay a do-not-confirm `[BLOCKER]`. | ACE team |
+| 2026-11-30 | **Handle `hq_changed` (ace#3409).** Every re-upload of an app `app-hq-settings` has touched refused with `hq_changed`, because that skill's grid/camera-only writes are HQ edits Nova did not publish; there was no branch for it. Steps 3/4 now classify `remote_changes` with `classifyHqChanged` (`lib/hq-changed-attribution.ts`): discard (`discard_hq_changes`) only entries whose every part is a menu or photo form the settings pass writes, retry on an empty list, BLOCK on anything else; and re-run `app-hq-settings` after any discard, which reverts camera-only. | ACE team |

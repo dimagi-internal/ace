@@ -77,9 +77,14 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 6. **Re-upload to the same HQ app.** Use the update-in-place path in `app-deploy` with the explicit
    `nova_app_id`, `hq_domain` and `hq_app_id`. Then confirm with `commcare_list_apps` that the
    app id is unchanged. A new id means a second app was created. Stop and report it; do not
-   release it.
-7. **Re-apply HQ settings** with `app-hq-settings` on the same HQ app id. A Nova re-upload drops
-   the settings Nova can't set (camera-only capture, grid menus).
+   release it. Expect `hq_changed` on this upload: the last `app-hq-settings` pass edited the HQ
+   draft, so Nova refuses until those edits are discarded. Follow `app-deploy`'s § Handle
+   `hq_changed` (ace#3409) — discard only what `classifyHqChanged` attributes to the settings
+   pass, halt on anything else.
+7. **Re-apply HQ settings** with `app-hq-settings` on the same HQ app id. This step is
+   mandatory, never optional: a Nova re-upload — and above all one that discarded `hq_changed` —
+   reverts the settings Nova can't set (camera-only capture, grid menus), and in run-free program
+   work nothing downstream catches a Deliver app that lost `appearance="acquire"`.
 8. **Build, release and verify the release.**
    - `app-release` on the HQ app id.
    - `app-release-qa` on the new build, passing `--opportunity-id` when an opportunity uses the
