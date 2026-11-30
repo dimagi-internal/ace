@@ -158,6 +158,33 @@ orchestrator from per-skill QA + eval verdicts. -->
    naming the `work_id` — do not save it blind (it may be stale or
    half-finished; the skill that opened it owns it) and do not upload past it.
 
+2.95. **Create the app's organization levels on the space BEFORE upload**
+   (ace#3384). `upload_app_to_hq` pushes the app's places but does NOT create
+   the levels they stand at: if a level is missing on the space it refuses with
+   `hq_organization_mismatch` ("places stand at level `<code>` which is not one
+   of the levels on this project space; nothing written"). Observed on
+   kaduna-graduation/20261105-1840, Mentor Deliver. Per app:
+   1. Read the app's levels with Nova `get_organization({app_id})`. No levels
+      → skip this step for that app.
+   2. `commcare_list_location_types` on the target space (the BEFORE read), and
+      `commcare_list_locations` for its places.
+   3. `commcare_set_location_types` with `dry_run: true`, naming ONLY the app's
+      levels (level `code` = Nova's level code; map `ownsCases` → `owns_cases`,
+      `descendantCases` all|down-to → `view_descendants` +
+      `view_descendants_down_to_code`). HQ's form POST is a FULL REPLACE; the
+      atom round-trips every existing level, so the dry run's `preserved` must
+      list every level from the before read. Any existing level missing from
+      `preserved`, or an `updated` level the app does not own → halt with
+      `[BLOCKER] org-levels-would-change-existing` and do not post.
+   4. Run it for real and require `problems: []`.
+   5. Verify: `commcare_list_location_types` again; every pre-existing level is
+      unchanged and every app level is present. After the upload,
+      `commcare_list_locations` shows the pre-existing places unchanged plus the
+      app's new ones.
+   Mapping, privilege gates and the manual hand-off when the atom cannot run
+   live in `skills/app-case-sharing` § Procedure step 4 (HQ levels) and
+   § Hand-off when an atom cannot run.
+
 3. **Upload Learn app.** Run (always pass the target project space as
    the trailing argument):
 
@@ -598,6 +625,9 @@ producer no longer authors a separate gate-brief artifact. -->
 - **Nova MCP (private work):** `list_work` (Step 2.9), and for Step 2.5 fixes
   `begin_work` → `edit_field` → `save_work`
 - **Nova MCP:** `check_project_space_compatibility` (Step 4.5 — read-only; never enables anything; replaced `get_app_hq_feature_flags`)
+- **Nova MCP:** `get_organization` (Step 2.95 — read the app's levels)
+- **ace-connect MCP:** `commcare_list_location_types`, `commcare_set_location_types`,
+  `commcare_list_locations` (Step 2.95 — create the app's organization levels before upload)
 - **ace-connect MCP:** `commcare_delete_app` (Step 4.6 — soft-deletes a
   superseded HQ app returned in `deployment.left_behind`; reversible from HQ's
   deleted-applications list)

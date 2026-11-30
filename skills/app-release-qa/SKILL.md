@@ -1322,7 +1322,7 @@ reproducer, see reference.md § Runtime install validation.
      stderr: <truncated to 4KB>,
      timed_out: <bool>,
      // present only on input errors:
-     input_error?: 'jar_not_found' | 'ccz_not_found' | 'ccz_empty' | 'usage',
+     input_error?: 'jar_not_found' | 'java_not_found' | 'ccz_not_found' | 'ccz_empty' | 'usage',
      input_error_path?: <path>,
    }
    ```
@@ -1331,6 +1331,7 @@ reproducer, see reference.md § Runtime install validation.
 
    - **Both modes `verdict: 'pass'`** → record per-app `cli_validate: {validate: pass, play: pass}` and continue.
    - **`input_error: 'jar_not_found'`** (either mode) → emit `[WARN]` `cli-validator-unavailable` with the setup remediation below; continue. Structural Steps 3–4 still authoritative.
+   - **`input_error: 'java_not_found'`** (either mode; `input_error_path: "java"`) → same branch: `[WARN]` `cli-validator-unavailable`, record `cli_validate: unavailable`, continue. There is no Java runtime on this machine, so the jar could not run even if cached (the Linux cloud runner, ace#3168). Remediation: **install Java 17+ (then `/ace:setup` for the jar)**. `/ace:doctor` names this case (no jar AND no Java) in its commcare-cli jar probe.
    - **`validate verdict: 'fail'`** → halt with `[BLOCKER]` `cli-validate-parser-error` naming `parser_message` + `failed_resource`. Don't bother running `play` — `validate` already proved the CCZ is structurally broken.
    - **`validate: pass` + `play: fail`** → halt with `[BLOCKER]` `cli-form-init-error` naming `failing_binding` + `unresolved_xpath` + `parser_message` (see § Failure modes for the bednet class + fix).
    - **`play verdict: 'skipped'`** → **do NOT halt**, and **never record it as a pass**: form-init was not observed, so the form is UNEVALUATED. Record `cli_validate.play: {verdict: skipped, skip_reason, command_id, seeded_case_types}` so the coverage gap is legible. The reasons are:
@@ -1390,7 +1391,7 @@ reproducer, see reference.md § Runtime install validation.
      group-payment-test `m0`) were walked live on 2026-10-07 and reach the
      form.
 
-**Operator one-time setup (only when `input_error: 'jar_not_found'` fires):**
+**Operator one-time setup (when `input_error: 'jar_not_found'` or `'java_not_found'` fires; for `java_not_found`, install a Java 17+ runtime FIRST — the jar cannot run without it):**
 
 ```bash
 /ace:setup
@@ -1885,7 +1886,8 @@ blockers: [...]
 ```
 
 Use `verdict: unavailable` when `commcare_validate_ccz` returned
-`input_error: jar_not_found` (the operator hasn't built the jar yet).
+`input_error: jar_not_found` (the operator hasn't built the jar yet) or
+`input_error: java_not_found` (no Java runtime on this machine).
 Pair with a `[WARN]` `auto_surfaced_concerns` entry pointing at the
 Step 4.5 setup block. Use `verdict: fail` only for real install-time
 defects.
@@ -2012,10 +2014,12 @@ defects.
   malformed, or `ACE_CONNECT_APK_VERSION` is not a `MAJOR.MINOR.PATCH` triple.
   A check that could not run is recorded as such, never as a pass.
 - `cli-validator-unavailable` — `commcare-cli.jar` not on the operator's
-  machine (resolved jar path returned `input_error: jar_not_found`). This
+  machine (resolved jar path returned `input_error: jar_not_found`), or no
+  Java runtime to run it (`input_error: java_not_found`; operator fix:
+  install Java 17+, then `/ace:setup` for the jar — ace#3168). This
   is `[WARN]`, not `[BLOCKER]` — Steps 3–4 still gate structural defects;
-  this just means the install-time gate is off. Operator fix: run
-  `/ace:setup` (auto-downloads the latest jar from
+  this just means the install-time gate is off. Operator fix for the jar
+  case: run `/ace:setup` (auto-downloads the latest jar from
   `dimagi/commcare-core` releases).
 - `learn-module-time-estimate-implausible` — a
   `connect.learn_module.time_estimate` in the released Learn CCZ is not
