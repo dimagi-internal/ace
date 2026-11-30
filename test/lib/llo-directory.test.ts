@@ -19,6 +19,9 @@ import {
   isCalendarDate,
   diffReadBack,
   diffRowReadBack,
+  diffEnrichReadBack,
+  planEnrichment,
+  planEnrichWrites,
   expectedFormulas,
   findDuplicates,
   dataWidth,
@@ -464,5 +467,66 @@ describe('checkJoinDate on the real dates tab (the 2026-10-15 ULAB adds)', () =>
   it('the inbound row with no recoverable date stays blank under --submitted none', () => {
     const inbound = fixture.rows.find((r) => !r.joined)!;
     expect(checkJoinDate({ joined: inbound.joined, submitted: 'none', today: fixture.added_by_ace, isoPattern }).ok).toBe(true);
+  });
+});
+
+// ace#3277: thread 1a1632d6c2e79de3 (KSIEI, 2026-10-23) — a member asked ACE to add
+// facts to an org already in the directory; the skill had no path, so the turn
+// hand-scripted six cell writes. Enrichment fills blanks; anything else is the person's call.
+describe('planEnrichment (ace#3277)', () => {
+  const header = ['Organization Name', 'Website', 'Office Address', 'Organization Notes', 'Email addresses from Contacts sheet'];
+  const current = ['KSIEI', '', '12 Main St', 'Old note', 'a@ksiei.org'];
+  const formulas = ['KSIEI', '', '12 Main St', 'Old note', '=TEXTJOIN("; ", TRUE, FILTER(Contacts!C:C, Contacts!B:B=A262))'];
+  const base = { tab: 'Organizations', headerRow: header, currentRow: current, formulaRow: formulas, lockedHeaders: ['Organization Name'] };
+
+  it('fills a blank cell, keeps a differing non-blank one, and repeats the name unchanged', () => {
+    const plan = planEnrichment({
+      ...base,
+      fields: { 'Organization Name': 'KSIEI', Website: 'https://ksiei.org', 'Office Address': '9 Other Rd' },
+    });
+    expect(plan.problems).toEqual([]);
+    const by = Object.fromEntries(plan.cells.map((c) => [c.header, c.action]));
+    expect(by).toEqual({ 'Organization Name': 'unchanged', Website: 'fill', 'Office Address': 'kept' });
+    expect(plan.changes.map((c) => [c.column, c.result])).toEqual([['B', 'https://ksiei.org']]);
+    expect(planEnrichWrites('Organizations', 262, plan.changes)).toEqual([
+      { range: "'Organizations'!B262:B262", input: 'RAW', values: [['https://ksiei.org']] },
+    ]);
+  });
+
+  it('replaces or appends only the headers the person named', () => {
+    const plan = planEnrichment({
+      ...base,
+      fields: { 'Office Address': '9 Other Rd', 'Organization Notes': 'Second contact added' },
+      replace: ['Office Address'],
+      append: ['Organization Notes'],
+    });
+    expect(plan.changes.map((c) => [c.action, c.result])).toEqual([
+      ['replace', '9 Other Rd'],
+      ['append', 'Old note; Second contact added'],
+    ]);
+  });
+
+  it('refuses a formula column, a renamed org, an unknown header and a flag with no drafted value', () => {
+    const plan = planEnrichment({
+      ...base,
+      fields: { 'Organization Name': 'KSIEI Ltd', 'Email addresses from Contacts sheet': 'x@y.org', Nope: 'v' },
+      replace: ['Website'],
+    });
+    expect(plan.changes).toEqual([]);
+    expect(plan.problems.join('\n')).toMatch(/holds a formula/);
+    expect(plan.problems.join('\n')).toMatch(/key labs joins on/);
+    expect(plan.problems.join('\n')).toMatch(/No column .* "Nope"/);
+    expect(plan.problems.join('\n')).toMatch(/"website" is marked replace\/append .* no value is drafted/);
+  });
+
+  it('a blank drafted value never clears a cell, and an append already present is unchanged', () => {
+    const plan = planEnrichment({ ...base, fields: { 'Office Address': '', 'Organization Notes': 'Old note' }, append: ['Organization Notes'] });
+    expect(plan.changes).toEqual([]);
+  });
+
+  it('diffEnrichReadBack compares only the written cells', () => {
+    const plan = planEnrichment({ ...base, fields: { Website: 'https://ksiei.org' } });
+    expect(diffEnrichReadBack(plan.changes, [['KSIEI', 'https://ksiei.org', 'changed by someone', '', 'z']])).toEqual([]);
+    expect(diffEnrichReadBack(plan.changes, [['KSIEI', '']])).toEqual([{ column: 'B', wrote: 'https://ksiei.org', read: '' }]);
   });
 });

@@ -343,3 +343,65 @@ describe('llo-directory join date (the dates tab)', () => {
     expect(main(['verify', ...files(ORG, CONTACT), '--org-row', '4', '--contact-row', '3', '--dates-row', '4'], deps)).toBe(1);
   });
 });
+
+// ace#3277: thread 1a1632d6c2e79de3 (KSIEI, 2026-10-23). "Append the information to
+// the existing rows" had no path, so the turn hand-scripted six cell writes. The
+// enrich path locates the listed row, fills blanks only, and reads its writes back.
+describe('llo-directory enrich', () => {
+  const json = (name: string, obj: unknown) => {
+    const dir = mkdtempSync(join(tmpdir(), 'llo-directory-enrich-'));
+    writeFileSync(join(dir, name), JSON.stringify(obj));
+    return join(dir, name);
+  };
+  const run = (args: string[]) => {
+    const out: string[] = [];
+    const code = main(args, { ...deps, log: (l) => out.push(l) });
+    return { code, out: JSON.parse(out[0]) };
+  };
+
+  it('fills a blank cell with one RAW single-cell write, keeps a differing one, and verifies', () => {
+    sheet.Organizations.values[1][1] = '';
+    sheet.Organizations.formulas[1][1] = '';
+    const org = json('org.json', { 'Organization Name': 'old org', Website: 'https://old.example.org', 'Organization Notes': 'new note' });
+    const { code, out } = run(['enrich-apply', '--org', org]);
+    expect(code).toBe(0);
+    expect(out.ok).toBe(true);
+    const updates = calls.filter((c) => c.args[1] === 'update');
+    expect(updates.map((c) => c.args[3])).toEqual(["'Organizations'!B2:B2"]);
+    expect(updates[0].args[updates[0].args.indexOf('--input') + 1]).toBe('RAW');
+    expect(sheet.Organizations.values[1]).toEqual(['Old Org', 'https://old.example.org', 'n', 'old@old.example.org']);
+    expect(sheet.Organizations.formulas[1][3]).toBe(emailFormula(2));
+  });
+
+  it('overwrites a non-blank cell only under --replace, and appends under --append', () => {
+    const org = json('org.json', { 'Organization Name': 'Old Org', Website: 'https://www.old.example.org', 'Organization Notes': 'more' });
+    expect(run(['enrich-apply', '--org', org, '--replace', 'Website', '--append', 'Organization Notes']).code).toBe(0);
+    expect(sheet.Organizations.values[1].slice(0, 3)).toEqual(['Old Org', 'https://www.old.example.org', 'n; more']);
+  });
+
+  it('enriches an existing contact by email and adds a second contact on the next empty row', () => {
+    sheet.Contacts.values[1][0] = '';
+    sheet.Contacts.formulas[1][0] = '';
+    const contact = json('c.json', { 'Organization Name': 'Old Org', 'Email Address': 'OLD@old.example.org', 'Contact Full Name': 'Bo' });
+    const extra = json('n.json', { 'Contact Full Name': 'Cy', 'Organization Name': 'Old Org', 'Email Address': 'cy@old.example.org' });
+    const org = json('org.json', { 'Organization Name': 'Old Org' });
+    const { code, out } = run(['enrich-apply', '--org', org, '--contact-enrich', contact, '--new-contact', extra]);
+    expect(code).toBe(0);
+    expect(out.verify.contact.row).toBe(2);
+    expect(out.verify.new_contact.row).toBe(3);
+    expect(sheet.Contacts.values[1]).toEqual(['Bo', 'Old Org', 'old@old.example.org']);
+    expect(sheet.Contacts.values[2]).toEqual(['Cy', 'Old Org', 'cy@old.example.org']);
+  });
+
+  it('writes nothing for an org not in the directory, a formula column, or nothing to change', () => {
+    const missing = json('org.json', { 'Organization Name': 'Nobody', Website: 'https://x.org' });
+    expect(run(['enrich-apply', '--org', missing]).out.problems.join()).toMatch(/no Organizations row matches/);
+    const formula = json('org.json', { 'Organization Name': 'Old Org', 'Email addresses from Contacts sheet': 'x@y.org' });
+    expect(run(['enrich-apply', '--org', formula]).out.problems.join()).toMatch(/holds a formula/);
+    const same = json('org.json', { 'Organization Name': 'Old Org', Website: 'https://other.example.com' });
+    const kept = run(['enrich-apply', '--org', same]);
+    expect(kept.code).toBe(1);
+    expect(kept.out.organizations.cells[1].action).toBe('kept');
+    expect(calls.some((c) => c.args[1] === 'update')).toBe(false);
+  });
+});

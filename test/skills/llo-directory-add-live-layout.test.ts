@@ -143,4 +143,18 @@ describe('llo-directory-add reads the layout live', () => {
     expect(skill).toMatch(/labs does not see the org yet/);
     expect(skill).toMatch(/approval-gated/i);
   });
+
+  // ace#3277: thread 1a1632d6c2e79de3 (KSIEI, 2026-10-23) — the skill offered to
+  // update a listed org but had no path, so the turn hand-scripted six cell writes.
+  it('an already-listed org is enriched through enrich-plan / enrich-apply, blanks only unless confirmed', () => {
+    const script = read(SCRIPT);
+    expect(script).toMatch(/cmd === 'enrich-plan' \|\| cmd === 'enrich-apply'/);
+    expect(skill).toContain('## Enriching an org that is already listed');
+    expect(skill).toContain('scripts/llo-directory.ts" enrich-plan');
+    expect(skill).toContain('scripts/llo-directory.ts" enrich-apply');
+    expect(skill).toMatch(/offer to enrich it \(§ Enriching an org that is already listed\)/);
+    expect(skill).toMatch(/--replace "<header>"/);
+    expect(skill).toMatch(/standing approval for new EOI applicants\s+does \*\*not\*\* cover enrichment/);
+    expect(skill).not.toMatch(/Never edit or delete an existing row/);
+  });
 });
