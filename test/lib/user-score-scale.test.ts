@@ -16,6 +16,19 @@ import {
   formatUserScoreScaleReport,
 } from '../../lib/user-score-scale.js';
 import { assertChecked, assertUnable } from '../../lib/check-outcome.js';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/**
+ * A REAL HQ Learn quiz form (captured for run-form-walk, see
+ * test/scripts/run-form-walk.test.ts): `assessment/user_score =
+ * /data/total_score`, a raw sum of three 0/1 items. The same raw-count shape
+ * as the Kangaroo Care Get Certified form, at max 3 instead of 10.
+ */
+const CAPTURED_RAW_COUNT = readFileSync(
+  resolve(__dirname, '../fixtures/cchq/leep-quiz-form-empty-user-score.xml'),
+  'utf8',
+);
 
 const wrap = (binds: string) => `<?xml version="1.0"?>
 <h:html xmlns:h="http://www.w3.org/1999/xhtml" xmlns="http://www.w3.org/2002/xforms">
@@ -85,6 +98,20 @@ describe('checkUserScoreScale', () => {
     expect(r.findings[0].detail).toMatch(/10/);
     expect(r.findings[0].detail).toMatch(/80/);
     expect(formatUserScoreScaleReport(r)).toMatch(/BLOCKER/);
+  });
+
+  it('BLOCKS the captured real raw-count quiz form (max 3) against 80', () => {
+    const r = checkUserScoreScale(CAPTURED_RAW_COUNT, 80);
+    assertChecked(r);
+    expect(r.ok).toBe(false);
+    expect(r.userScore.max).toBe(3);
+    expect(r.findings[0].detail).toMatch(/at most 3, but Connect's passing_score is 80/);
+  });
+
+  it('passes the captured raw-count form when the gate is on its scale (3)', () => {
+    const r = checkUserScoreScale(CAPTURED_RAW_COUNT, 3);
+    assertChecked(r);
+    expect(r.ok).toBe(true);
   });
 
   it('passes a percentage form against 80', () => {
