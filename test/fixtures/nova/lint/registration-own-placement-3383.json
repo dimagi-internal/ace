@@ -1,0 +1,696 @@
+{
+ "_provenance": "Nova get_form responses captured 2026-11-30 (ace#3383), trimmed to the keys the registration-open-case rule reads: form type + caseOperations (fields dropped) and operationSemantics.operations. forms[0..2]: smallholder-seasonal/20261118-1344 Coach Deliver (Nova 9f4321bb-aec1-4880-b405-e2e54c350d0e, HQ d16aeb41dc794d2f8b8099dbeb85be97) - Markets and services walk, Form a savings group, Market check: the three registration forms HQ make_build refused with To update a case you must either open a case or require a case to begin with. forms[3]: Connect FI Karamoja Deliver (25ae6371-d443-4586-b886-538aa1a8ee47) Household Registration; forms[4]: Smallholder Seasonal v0.5 Coach Deliver 20261101-1504 (d47e14c7-97a3-4742-a25d-18ffe7be22a8) Community walk - registration forms on shipped apps (controls).",
+ "forms": [
+  {
+   "_app": "9f4321bb-aec1-4880-b405-e2e54c350d0e",
+   "moduleUuid": "ed0b0add-d873-41aa-944d-cf2605541a94",
+   "formUuid": "8fbe38d4-6aa7-41d3-af76-2cf8e4737340",
+   "form": {
+    "uuid": "8fbe38d4-6aa7-41d3-af76-2cf8e4737340",
+    "id": "markets_and_services_walk",
+    "name": "Markets and services walk",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "2046a50f-47dc-4419-84ed-9298a63eabd4",
+      "id": "community",
+      "action": "own",
+      "name": "#form/community_name",
+      "owner": "external-user('commcare_primary_case_sharing_id')",
+      "writes": [
+       {
+        "property": "community_id",
+        "value": "#form/g_pick/community_id"
+       },
+       {
+        "property": "community_name",
+        "value": "#form/community_name"
+       },
+       {
+        "property": "area_id",
+        "value": "#form/area_id"
+       },
+       {
+        "property": "coach_code",
+        "value": "#form/coach_code"
+       },
+       {
+        "property": "reference_point_id",
+        "value": "#form/ref_id"
+       },
+       {
+        "property": "market_id",
+        "value": "#form/g_market/market_id"
+       },
+       {
+        "property": "walked_all",
+        "value": "#form/g_done/walked_all"
+       },
+       {
+        "property": "walk_complete",
+        "value": "'yes'"
+       }
+      ]
+     }
+    ],
+    "fields": []
+   },
+   "answerWrites": [],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "2046a50f-47dc-4419-84ed-9298a63eabd4",
+      "id": "community",
+      "action": "own",
+      "caseType": "community",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "2046a50f-47dc-4419-84ed-9298a63eabd4",
+       "identity": "generated"
+      },
+      "placement": "save to case",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "community_id",
+       "community_name",
+       "area_id",
+       "coach_code",
+       "reference_point_id",
+       "market_id",
+       "walked_all",
+       "walk_complete",
+       "case_name",
+       "owner_id"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "_app": "9f4321bb-aec1-4880-b405-e2e54c350d0e",
+   "moduleUuid": "5741bb6f-efbf-4ef8-9962-981839366665",
+   "formUuid": "e3ded083-900e-4f3b-9de7-bf264da4d7d8",
+   "form": {
+    "uuid": "e3ded083-900e-4f3b-9de7-bf264da4d7d8",
+    "id": "form_a_savings_group",
+    "name": "Form a savings group",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "121fddd4-ef96-4337-861c-1aabf8ae8292",
+      "id": "farmer_group",
+      "action": "own",
+      "name": "#form/g_name/group_name",
+      "owner": "external-user('commcare_primary_case_sharing_id')",
+      "writes": [
+       {
+        "property": "group_id",
+        "value": "#form/group_code"
+       },
+       {
+        "property": "group_name",
+        "value": "#form/g_name/group_name"
+       },
+       {
+        "property": "coach_code",
+        "value": "#form/coach_code"
+       },
+       {
+        "property": "meeting_day",
+        "value": "#form/g_meet/meet_day"
+       },
+       {
+        "property": "meeting_place",
+        "value": "#form/g_meet/meet_place"
+       },
+       {
+        "property": "meeting_time",
+        "value": "#form/g_meet/meet_time"
+       },
+       {
+        "property": "share_value",
+        "value": "#form/g_meet/share_value"
+       },
+       {
+        "property": "chair_id",
+        "value": "#form/g_leaders/chair"
+       },
+       {
+        "property": "treasurer_id",
+        "value": "#form/g_leaders/treasurer"
+       },
+       {
+        "property": "secretary_id",
+        "value": "#form/g_leaders/secretary"
+       },
+       {
+        "property": "formed_date",
+        "value": "#form/today_str"
+       },
+       {
+        "property": "member_count",
+        "value": "#form/member_n"
+       },
+       {
+        "property": "size_flag",
+        "value": "#form/size_flag"
+       },
+       {
+        "property": "cycle_number",
+        "value": "1"
+       },
+       {
+        "property": "group_status",
+        "value": "'active'"
+       },
+       {
+        "property": "core_done",
+        "value": "''"
+       }
+      ]
+     },
+     {
+      "uuid": "4ac7e7e9-b187-4553-8302-6b04cdb23af4",
+      "id": "member_upd",
+      "caseType": "participant",
+      "forEach": {
+       "repeat": "b19b5317-1957-4e18-8baa-a906c311466f"
+      },
+      "writes": [
+       {
+        "property": "group_id",
+        "value": "#form/group_code"
+       },
+       {
+        "property": "group_joined_date",
+        "value": "#form/today_str"
+       }
+      ],
+      "action": "update",
+      "target": {
+       "kind": "expression",
+       "expr": "#form/mrow/m_id"
+      }
+     }
+    ],
+    "fields": []
+   },
+   "answerWrites": [],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "121fddd4-ef96-4337-861c-1aabf8ae8292",
+      "id": "farmer_group",
+      "action": "own",
+      "caseType": "farmer_group",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "121fddd4-ef96-4337-861c-1aabf8ae8292",
+       "identity": "generated"
+      },
+      "placement": "save to case",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "group_id",
+       "group_name",
+       "coach_code",
+       "meeting_day",
+       "meeting_place",
+       "meeting_time",
+       "share_value",
+       "chair_id",
+       "treasurer_id",
+       "secretary_id",
+       "formed_date",
+       "member_count",
+       "size_flag",
+       "cycle_number",
+       "group_status",
+       "core_done",
+       "case_name",
+       "owner_id"
+      ]
+     },
+     {
+      "operationUuid": "4ac7e7e9-b187-4553-8302-6b04cdb23af4",
+      "id": "member_upd",
+      "action": "update",
+      "caseType": "participant",
+      "target": {
+       "kind": "runtime-record"
+      },
+      "placement": "save to case",
+      "execution": {
+       "repeatFieldUuid": "b19b5317-1957-4e18-8baa-a906c311466f",
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "group_id",
+       "group_joined_date"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "_app": "9f4321bb-aec1-4880-b405-e2e54c350d0e",
+   "moduleUuid": "ca9fa378-8acf-4e10-a6da-7b92bb18eb83",
+   "formUuid": "6b139105-fceb-444c-9ed1-83d404a104a4",
+   "form": {
+    "uuid": "6b139105-fceb-444c-9ed1-83d404a104a4",
+    "id": "market_check",
+    "name": "Market check",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "d250c52e-efa5-45a5-b698-96027413ddee",
+      "id": "market_check",
+      "action": "own",
+      "name": "#form/market_name",
+      "owner": "external-user('commcare_primary_case_sharing_id')",
+      "writes": [
+       {
+        "property": "market_id",
+        "value": "#form/g_pick/market_id"
+       },
+       {
+        "property": "check_round",
+        "value": "#form/g_pick/round"
+       },
+       {
+        "property": "check_date",
+        "value": "#form/today_str"
+       },
+       {
+        "property": "check_state",
+        "value": "#form/g_h1/outcome"
+       },
+       {
+        "property": "sellers_asked",
+        "value": "#form/g_sellers/sellers_asked",
+        "condition": "(#form/g_h1/outcome = 'done')"
+       },
+       {
+        "property": "women_sellers",
+        "value": "#form/g_sellers/women_sellers",
+        "condition": "(#form/g_h1/outcome = 'done')"
+       },
+       {
+        "property": "paid",
+        "value": "#form/paid"
+       }
+      ]
+     }
+    ],
+    "fields": []
+   },
+   "answerWrites": [],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "d250c52e-efa5-45a5-b698-96027413ddee",
+      "id": "market_check",
+      "action": "own",
+      "caseType": "market_check",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "d250c52e-efa5-45a5-b698-96027413ddee",
+       "identity": "generated"
+      },
+      "placement": "save to case",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "market_id",
+       "check_round",
+       "check_date",
+       "check_state",
+       "sellers_asked",
+       "women_sellers",
+       "paid",
+       "case_name",
+       "owner_id"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "_app": "25ae6371-d443-4586-b886-538aa1a8ee47",
+   "moduleUuid": "f9fb7ed8-d9dd-46d1-ae85-903374d6f30f",
+   "formUuid": "e7fca6f9-e816-411d-aae2-1c0f310a23e8",
+   "form": {
+    "uuid": "e7fca6f9-e816-411d-aae2-1c0f310a23e8",
+    "id": "household_registration",
+    "name": "Household Registration",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "79d955b7-bcd8-5cdd-a288-3e816a1b8e8d",
+      "id": "household",
+      "action": "own",
+      "name": "#form/record_name",
+      "writes": [
+       {
+        "property": "household_consent",
+        "value": "#form/hh_consent/household_consent"
+       },
+       {
+        "property": "head_name",
+        "value": "#form/household_details/head_name"
+       },
+       {
+        "property": "on_village_register",
+        "value": "#form/household_details/on_village_register"
+       },
+       {
+        "property": "register_reference",
+        "value": "#form/household_details/register_reference"
+       },
+       {
+        "property": "adults_resident",
+        "value": "#form/household_details/adults_resident"
+       },
+       {
+        "property": "network_signal",
+        "value": "#form/home_details/network_signal"
+       },
+       {
+        "property": "charging_access",
+        "value": "#form/home_details/charging_access"
+       },
+       {
+        "property": "adults_listed",
+        "value": "#form/adults_listed_out"
+       },
+       {
+        "property": "registered_on",
+        "value": "#form/registered_on_out"
+       },
+       {
+        "property": "village_code",
+        "value": "#form/village_code_out"
+       },
+       {
+        "property": "lat",
+        "value": "#form/gps_group/gps_lat"
+       },
+       {
+        "property": "lon",
+        "value": "#form/gps_group/gps_lon"
+       }
+      ]
+     },
+     {
+      "uuid": "564c6f31-7404-5c17-9e2f-0bbfd2a392f3",
+      "id": "participant",
+      "caseType": "participant",
+      "forEach": {
+       "repeat": "1a1e0001-0000-4000-8000-000000000003"
+      },
+      "writes": [
+       {
+        "property": "sex",
+        "value": "#form/adult_roster/adult_details/sex"
+       },
+       {
+        "property": "birth_year",
+        "value": "#form/adult_roster/adult_details/birth_year"
+       },
+       {
+        "property": "register_ok",
+        "value": "#form/adult_roster/adult_details/register_ok"
+       },
+       {
+        "property": "resident_3_months",
+        "value": "#form/adult_roster/adult_details/resident_3_months"
+       },
+       {
+        "property": "roster_eligible",
+        "value": "#form/adult_roster/adult_eligible"
+       },
+       {
+        "property": "consent_status",
+        "value": "#form/adult_roster/adult_consent/roster_consent"
+       },
+       {
+        "property": "consent_date",
+        "value": "#form/adult_roster/adult_consent_date"
+       },
+       {
+        "property": "village_code",
+        "value": "#form/adult_roster/adult_village_code"
+       },
+       {
+        "property": "head_name",
+        "value": "#form/adult_roster/adult_head_name"
+       }
+      ],
+      "action": "create",
+      "target": {
+       "kind": "new"
+      },
+      "name": "#form/adult_roster/adult_details/adult_name",
+      "links": [
+       {
+        "identifier": "parent",
+        "targetType": "household",
+        "target": {
+         "kind": "op",
+         "opUuid": "79d955b7-bcd8-5cdd-a288-3e816a1b8e8d"
+        },
+        "relationship": "child"
+       }
+      ]
+     }
+    ],
+    "fields": []
+   },
+   "answerWrites": [],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "79d955b7-bcd8-5cdd-a288-3e816a1b8e8d",
+      "id": "household",
+      "action": "own",
+      "caseType": "household",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "79d955b7-bcd8-5cdd-a288-3e816a1b8e8d",
+       "identity": "generated"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "household_consent",
+       "head_name",
+       "on_village_register",
+       "register_reference",
+       "adults_resident",
+       "network_signal",
+       "charging_access",
+       "adults_listed",
+       "registered_on",
+       "village_code",
+       "lat",
+       "lon",
+       "case_name"
+      ]
+     },
+     {
+      "operationUuid": "564c6f31-7404-5c17-9e2f-0bbfd2a392f3",
+      "id": "participant",
+      "action": "create",
+      "caseType": "participant",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "564c6f31-7404-5c17-9e2f-0bbfd2a392f3",
+       "identity": "generated"
+      },
+      "placement": "case management",
+      "execution": {
+       "repeatFieldUuid": "1a1e0001-0000-4000-8000-000000000003",
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "sex",
+       "birth_year",
+       "register_ok",
+       "resident_3_months",
+       "roster_eligible",
+       "consent_status",
+       "consent_date",
+       "village_code",
+       "head_name",
+       "case_name"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "_app": "d47e14c7-97a3-4742-a25d-18ffe7be22a8",
+   "moduleUuid": "c29d471f-a9fe-4175-b7d5-790e42d2a8f3",
+   "formUuid": "fd16ffa9-6c31-43a3-907c-4b0da3f8b521",
+   "form": {
+    "uuid": "fd16ffa9-6c31-43a3-907c-4b0da3f8b521",
+    "id": "community_walk",
+    "name": "Community walk",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "088cff38-513a-5461-8294-6eb7e6985897",
+      "id": "community",
+      "action": "own",
+      "name": "#form/grp_community/community_name",
+      "writes": [
+       {
+        "property": "expected_compounds",
+        "value": "#form/grp_compounds/expected_compounds"
+       },
+       {
+        "property": "gps_lat",
+        "value": "#form/gps_lat"
+       },
+       {
+        "property": "gps_lon",
+        "value": "#form/gps_lon"
+       },
+       {
+        "property": "gps_accuracy_m",
+        "value": "#form/gps_accuracy_m"
+       },
+       {
+        "property": "area_id",
+        "value": "#form/area_id"
+       },
+       {
+        "property": "zone_code",
+        "value": "#form/zone_code"
+       },
+       {
+        "property": "area_label",
+        "value": "#form/area_label"
+       },
+       {
+        "property": "coach_code",
+        "value": "#form/coach_code"
+       },
+       {
+        "property": "walk_date",
+        "value": "#form/walk_date"
+       },
+       {
+        "property": "reference_point",
+        "value": "#form/reference_point_text"
+       },
+       {
+        "property": "main_crops",
+        "value": "#form/main_crops_saved"
+       },
+       {
+        "property": "dry_season_crops",
+        "value": "#form/dry_season_crops_saved"
+       },
+       {
+        "property": "market_case_id",
+        "value": "#form/market_case_id"
+       }
+      ]
+     },
+     {
+      "uuid": "6f1fda9d-4472-472f-881f-ea7115417add",
+      "id": "create_new_market",
+      "caseType": "market",
+      "condition": "(#form/grp_market/market_source = 'new')",
+      "writes": [
+       {
+        "property": "market_day",
+        "value": "#form/grp_market/new_market_day"
+       },
+       {
+        "property": "assigned_coach",
+        "value": "#form/coach_code"
+       },
+       {
+        "property": "communities_using",
+        "value": "#form/grp_community/community_name"
+       }
+      ],
+      "action": "create",
+      "target": {
+       "kind": "new",
+       "idFrom": "3b593357-28f1-4e08-b852-fce8b69a2694"
+      },
+      "name": "#form/grp_market/new_market_name"
+     }
+    ],
+    "fields": []
+   },
+   "answerWrites": [],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "088cff38-513a-5461-8294-6eb7e6985897",
+      "id": "community",
+      "action": "own",
+      "caseType": "community",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "088cff38-513a-5461-8294-6eb7e6985897",
+       "identity": "generated"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "expected_compounds",
+       "gps_lat",
+       "gps_lon",
+       "gps_accuracy_m",
+       "area_id",
+       "zone_code",
+       "area_label",
+       "coach_code",
+       "walk_date",
+       "reference_point",
+       "main_crops",
+       "dry_season_crops",
+       "market_case_id",
+       "case_name"
+      ]
+     },
+     {
+      "operationUuid": "6f1fda9d-4472-472f-881f-ea7115417add",
+      "id": "create_new_market",
+      "action": "create",
+      "caseType": "market",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "6f1fda9d-4472-472f-881f-ea7115417add",
+       "identity": "authored-key"
+      },
+      "placement": "save to case",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "market_day",
+       "assigned_coach",
+       "communities_using",
+       "case_name"
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
