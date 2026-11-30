@@ -242,7 +242,8 @@ date.
   own `_fold` (case, accents and spacing folded), so ACE and labs agree on what a
   duplicate is. It also checks for the same website host under a different
   spelling. A hit means **stop**: report the existing row to the requester and
-  offer to update it. Never add a second row.
+  offer to enrich it (§ Enriching an org that is already listed). Never add a
+  second row.
 - **Target rows.** Each target row is computed from the **real last filled row**
   of that tab's name column (`lastFilledRow`, 1-based). The 2026-10-14
   off-by-one came from mixing a 0-based count with 1-based sheet rows.
@@ -330,10 +331,74 @@ send path (`bin/ace-email`, never raw gog), per the turn mode (`skills/turn` § 
 
 Mark the thread read only after the reply is sent (`bin/ace-mark-read`).
 
+## Enriching an org that is already listed
+
+When a member asks ACE to add facts to an org the directory already has ("append
+the information to the existing rows": the KSIEI case, thread `1a1632d6c2e79de3`,
+2026-10-23, ace#3277), don't add a row and don't hand-script cell writes. Use
+`enrich-plan` / `enrich-apply`, which keep the add path's rails: placing by live
+header, refusing formula columns, `RAW` input so `+234 …` stays text, and a
+read-back.
+
+1. **Read the contract and headers** as in § 1. Draft only what the member's
+   message, the lead or the org's own website says. The § 2 rules on blanks and
+   inference hold unchanged.
+2. **Draft** `org.json` with the org's name exactly as listed (it locates the
+   row, by labs' `_fold`, and must match exactly one) plus the new values. Two
+   optional files:
+   - `contact.json` (`--contact-enrich`) adds facts to an existing contact. Its
+     `Email Address` locates the contact under that org (exactly one match).
+   - `new-contact.json` (`--new-contact`) adds a second contact. It is placed on
+     the next empty Contacts row, exactly as `plan` places one, and its
+     `Organization Name` must equal the listed name exactly.
+3. **Plan** (read-only):
+
+   ```bash
+   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" enrich-plan --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
+   ```
+
+   For each drafted header it reports `current`, `proposed` and an `action`:
+   - `fill`: the cell is blank, so it gets the value. This is the default and
+     the only thing enrichment does unasked.
+   - `kept`: the cell already holds something different. It is **not written**.
+     Show the person both values. Re-plan with `--replace "<header>"` (overwrite)
+     or `--append "<header>"` (adds `; <value>`) only after they say so for that
+     header.
+   - `unchanged`: the value is already there.
+
+   It refuses (`problems`, `ready: false`): an org that matches no row (that is
+   a new org, so use `plan`/`apply`) or several rows, a formula column, any
+   change to the org name or a contact's email (the keys labs joins on), and a
+   header that is not in the live header row. The dates tab is never enriched.
+   A join date that needs changing is the sheet owner's call.
+4. **Approval gate.** Show the person the field-by-field diff (header: current →
+   new, with the action) and the row numbers, and get an explicit yes. The
+   member's request covers `fill` cells. Each `replace`/`append` needs its own
+   confirmation for that header. The standing approval for new EOI applicants
+   does **not** cover enrichment. Inside a turn the § 4 parking rule applies.
+5. **Write**, with the same files and flags:
+
+   ```bash
+   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" enrich-apply --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
+   ```
+
+   `enrich-apply` re-plans and refuses unless `ready`. It writes each changed
+   cell as one `RAW` single-cell write, so nothing else on the row is touched,
+   and a new contact goes in as `apply` writes one, with formula columns copied.
+   It then reads back every written cell. It exits 0 only when `ok` is true, and
+   nothing may say the rows were updated before that. Don't do this with the
+   `ace-gdrive` `sheets_write` atom: it writes `USER_ENTERED`, which parses a
+   `+234 …` phone as a formula.
+6. **Reply** as in § 6: the rows and cells changed, what was kept and why, and
+   that labs sees it after the next `marketplace_import`.
+
 ## Guardrails
 
-- Never edit or delete an existing row. Corrections to someone else's row are
-  the sheet owner's call; offer them.
+- Never delete an existing row, and never rewrite one. An existing row may be
+  **enriched** when a member asks (§ Enriching an org that is already listed):
+  blank cells are filled, and a non-blank cell changes only when the person
+  confirms it for that header. Corrections that overwrite someone else's data
+  without that confirmation are the sheet owner's call; offer them.
 - Never fill a field from anything except the lead or the org's own site.
 - Each org gets its own submission date, never one date for a whole round. Use
   `llo-directory-eoi.ts run` (or `llo-directory.ts batch-apply` for a batch file you drafted) for a

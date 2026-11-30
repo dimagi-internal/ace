@@ -750,3 +750,145 @@ export function batchDuplicates(
   const asRows = earlier.map((e, k) => ({ row: firstBatchRow + k, name: e.name, website: e.website }));
   return findDuplicates(candidate, [...existing, ...asRows]);
 }
+
+// --- Enriching an EXISTING row (dimagi-internal/ace#3277) ----------------------
+//
+// A member asks ACE to add facts to an org that is already listed ("Append the
+// information to the existing rows", thread 1a1632d6c2e79de3, KSIEI, 2026-10-23).
+// The add path stops on a duplicate, so that turn hand-scripted six cell writes.
+// Enriching is not rewriting: by default only BLANK cells are filled. Overwriting
+// a non-blank cell needs the person's per-header `replace`, adding to one needs
+// `append`, and a formula column or the name labs joins on is never touched.
+
+export const APPEND_SEPARATOR = '; ';
+
+export type EnrichAction = 'fill' | 'replace' | 'append' | 'unchanged' | 'kept';
+
+export interface EnrichCell {
+  header: string;
+  /** 0-based column. */
+  index: number;
+  column: string;
+  current: string;
+  proposed: string;
+  /** What lands in the cell (equals `current` for `unchanged` and `kept`). */
+  result: string;
+  /**
+   * `fill` a blank cell; `replace` / `append` a non-blank one the person named;
+   * `unchanged` when the cell already holds the value; `kept` when it holds a
+   * DIFFERENT value and the person has not said to replace or append (reported,
+   * never written).
+   */
+  action: EnrichAction;
+}
+
+export interface EnrichPlan {
+  cells: EnrichCell[];
+  /** Cells that will be written: action fill / replace / append. */
+  changes: EnrichCell[];
+  /** Refusals: an unknown header, a formula column, a renamed org, a flag on a header not drafted. */
+  problems: string[];
+}
+
+/**
+ * The field-by-field merge of `fields` (live header text → value) into an
+ * existing row. `currentRow` is the row's formatted read; `formulaRow` the same
+ * row read with `--render FORMULA` (a live formula there makes the column
+ * read-only). `lockedHeaders` (the org name labs joins on) may be repeated but
+ * never changed. `replace` / `append` are header names the person approved.
+ */
+export function planEnrichment(args: {
+  tab: string;
+  headerRow: string[];
+  currentRow: unknown[];
+  formulaRow: unknown[];
+  fields: Record<string, string>;
+  replace?: string[];
+  append?: string[];
+  lockedHeaders?: string[];
+}): EnrichPlan {
+  const { tab, headerRow, fields } = args;
+  const index = headerIndex(headerRow);
+  const cellText = (row: unknown[], i: number) => {
+    const c = (row ?? [])[i];
+    return c === undefined || c === null ? '' : String(c);
+  };
+  const replace = new Set((args.replace ?? []).map(headerKey));
+  const append = new Set((args.append ?? []).map(headerKey));
+  const locked = new Set((args.lockedHeaders ?? []).map(headerKey));
+  const drafted = new Set(Object.keys(fields).map(headerKey));
+  const problems: string[] = [];
+  const cells: EnrichCell[] = [];
+
+  for (const flag of new Set([...replace, ...append])) {
+    if (replace.has(flag) && append.has(flag)) problems.push(`"${flag}" is marked both replace and append; pick one.`);
+    if (!drafted.has(flag)) problems.push(`"${flag}" is marked replace/append on the '${tab}' tab but no value is drafted for it.`);
+  }
+
+  for (const [header, raw] of Object.entries(fields)) {
+    const key = headerKey(header);
+    const i = index.get(key);
+    if (i === undefined) {
+      problems.push(`No column on the '${tab}' tab matches ${JSON.stringify(header)}. Use the live header text.`);
+      continue;
+    }
+    const proposed = (raw ?? '').trim();
+    const current = cellText(args.currentRow, i);
+    const base = { header: headerRow[i], index: i, column: columnLetter(i), current, proposed };
+    if (isLiveFormula(cellText(args.formulaRow, i))) {
+      problems.push(`On the '${tab}' tab, ${JSON.stringify(headerRow[i])} holds a formula; it is never written by hand.`);
+      continue;
+    }
+    if (!proposed) continue; // a blank in the draft means "nothing to add", never "clear the cell"
+    if (current.trim() === proposed) {
+      cells.push({ ...base, result: current, action: 'unchanged' });
+      continue;
+    }
+    if (locked.has(key)) {
+      // A locator that matches under labs' fold located this row; it is not a change.
+      if (fold(current) === fold(proposed)) {
+        cells.push({ ...base, result: current, action: 'unchanged' });
+        continue;
+      }
+      problems.push(
+        `${JSON.stringify(headerRow[i])} is a key labs joins on; an enrichment never changes it ` +
+          `(${JSON.stringify(current)} → ${JSON.stringify(proposed)}).`,
+      );
+      continue;
+    }
+    if (!current.trim()) cells.push({ ...base, result: proposed, action: 'fill' });
+    else if (replace.has(key)) cells.push({ ...base, result: proposed, action: 'replace' });
+    else if (append.has(key)) {
+      if (current.includes(proposed)) cells.push({ ...base, result: current, action: 'unchanged' });
+      else cells.push({ ...base, result: `${current}${APPEND_SEPARATOR}${proposed}`, action: 'append' });
+    } else cells.push({ ...base, result: current, action: 'kept' });
+  }
+  cells.sort((a, b) => a.index - b.index);
+  const changes = cells.filter((c) => c.action === 'fill' || c.action === 'replace' || c.action === 'append');
+  return { cells, changes, problems };
+}
+
+/** One RAW single-cell write per changed cell: nothing else on the row is touched. */
+export function planEnrichWrites(tab: string, row: number, changes: EnrichCell[]): RowWrite[] {
+  const quoted = `'${tab.replace(/'/g, "''")}'`;
+  return changes.map((c) => ({
+    range: `${quoted}!${c.column}${row}:${c.column}${row}`,
+    input: 'RAW' as const,
+    values: [[c.result]],
+  }));
+}
+
+/** Changed cells whose read-back differs from what was written. Only the written cells are compared. */
+export function diffEnrichReadBack(
+  changes: EnrichCell[],
+  readBack: unknown[][],
+): { column: string; wrote: string; read: string }[] {
+  const got = readBack[0] ?? [];
+  const out: { column: string; wrote: string; read: string }[] = [];
+  for (const c of changes) {
+    const v = got[c.index];
+    const read = v === undefined || v === null ? '' : String(v);
+    if (read !== c.result) out.push({ column: c.column, wrote: c.result, read });
+  }
+  return out;
+}

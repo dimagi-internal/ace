@@ -12,6 +12,12 @@
  *   npx tsx scripts/llo-directory.ts plan   --org org.json --contact contact.json --dates dates.json --submitted 2026-10-05
  *   npx tsx scripts/llo-directory.ts apply  --org org.json --contact contact.json --dates dates.json --submitted 2026-10-05
  *   npx tsx scripts/llo-directory.ts verify --org org.json --org-row 242 --contact contact.json --contact-row 205 --dates dates.json --dates-row 261
+ *   npx tsx scripts/llo-directory.ts enrich-plan  --org org.json [--contact-enrich c.json] [--new-contact n.json] [--replace <header>] [--append <header>]
+ *   npx tsx scripts/llo-directory.ts enrich-apply (same flags)
+ *
+ * `enrich-plan` / `enrich-apply` add facts to an org that is ALREADY listed (ace#3277):
+ * blank cells are filled, a non-blank cell is changed only when named by `--replace`
+ * / `--append`, formula columns and the org name are never written.
  *
  * `org.json` / `contact.json` / `dates.json` map LIVE header text → cell value, e.g.
  * `{"Organization Name": "…", "Website": "…"}`. Unknown headers are refused, and
@@ -44,6 +50,7 @@ import {
   buildRow,
   checkJoinDate,
   columnLetter,
+  diffEnrichReadBack,
   diffRowReadBack,
   expectedFormulas,
   findDuplicates,
@@ -57,6 +64,8 @@ import {
   nextEmptyRow,
   parseDirectoryContract,
   planBatchWrites,
+  planEnrichment,
+  planEnrichWrites,
   planRowWrites,
   requireHeaders,
   rowIsEmpty,
@@ -289,6 +298,183 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
     return ok ? 0 : 1;
   };
 
+  /**
+   * `enrich-plan` / `enrich-apply` (ace#3277): add facts to an org that is ALREADY listed.
+   *
+   *   --org f.json             header → value for the existing Organizations row; its org name
+   *                            locates the row (labs' `_fold`, exactly one hit) and is never changed
+   *   --contact-enrich f.json  optional: header → value for an existing Contacts row, located by
+   *                            its email address under that org (exactly one hit; email + name locked)
+   *   --new-contact f.json     optional: one more Contacts row, placed like `plan` places one
+   *   --replace <header>       repeatable: overwrite that non-blank cell (the person confirmed it)
+   *   --append <header>        repeatable: add to that non-blank cell after `; `
+   *
+   * Blank cells are filled; a non-blank cell holding something else is `kept` and reported, never
+   * written, unless named by --replace/--append. Formula columns are refused. Each changed cell is
+   * one RAW single-cell write; nothing else on the row is touched. The dates tab is not enriched.
+   */
+  const runEnrich = (): number => {
+    const multi = (flag: string) => argv.flatMap((a, i) => (a === flag && argv[i + 1] !== undefined ? [argv[i + 1]] : []));
+    const orgFields = readJson(arg('--org'), '--org');
+    const contactFile = arg('--contact-enrich');
+    const newContactFile = arg('--new-contact');
+    const contactFields = contactFile ? readJson(contactFile, '--contact-enrich') : null;
+    const newContactFields = newContactFile ? readJson(newContactFile, '--new-contact') : null;
+    const replace = multi('--replace');
+    const append = multi('--append');
+    const problems: string[] = [];
+
+    const name = fieldFor(orgFields, contract.orgNameHeader).trim();
+    if (!name) throw new Error(`--org must set "${contract.orgNameHeader}": it locates the existing row`);
+
+    const orgHeader = sheetGet(id, `${quoteTab(orgTab)}!1:1`)[0] ?? [];
+    const contactHeader = sheetGet(id, `${quoteTab(contactTab)}!1:1`)[0] ?? [];
+    requireHeaders(orgHeader, [...contract.orgColumns], orgTab);
+    requireHeaders(contactHeader, [...contract.contactColumns], contactTab);
+
+    // A --replace/--append flag must name a header drafted somewhere; each tab sees only its own.
+    const draftedIn = (fields: Record<string, string> | null) => new Set(Object.keys(fields ?? {}).map(headerKey));
+    const orgKeys = draftedIn(orgFields);
+    const contactKeys = draftedIn(contactFields);
+    for (const h of [...replace, ...append]) {
+      if (!orgKeys.has(headerKey(h)) && !contactKeys.has(headerKey(h))) problems.push(`--replace/--append ${JSON.stringify(h)} names a header with no drafted value`);
+    }
+    const flagsFor = (flags: string[], keys: Set<string>) => flags.filter((h) => keys.has(headerKey(h)));
+
+    // Locate the org row by labs' own fold — exactly one.
+    const orgAll = sheetGet(id, `${quoteTab(orgTab)}!A:ZZ`);
+    const nameCol = headerIndex(orgHeader).get(headerKey(contract.orgNameHeader))!;
+    const orgHits = orgAll
+      .map((r, i) => ({ row: i + 1, name: String(r[nameCol] ?? '').trim() }))
+      .filter((r) => r.row > 1 && r.name && fold(r.name) === fold(name));
+    if (orgHits.length !== 1) {
+      problems.push(
+        orgHits.length === 0
+          ? `no Organizations row matches ${JSON.stringify(name)}; a new org goes through plan/apply`
+          : `${orgHits.length} Organizations rows match ${JSON.stringify(name)} (rows ${orgHits.map((h) => h.row).join(', ')}); resolving that is the sheet owner's call`,
+      );
+    }
+    const orgRowN = orgHits.length === 1 ? orgHits[0].row : 0;
+    const listedName = orgHits.length === 1 ? orgHits[0].name : name;
+    const orgRange = orgRowN ? rowRange(orgTab, orgHeader, orgRowN) : '';
+    const org = orgRowN
+      ? planEnrichment({
+          tab: orgTab,
+          headerRow: orgHeader,
+          currentRow: sheetGet(id, orgRange)[0] ?? [],
+          formulaRow: sheetGet(id, orgRange, 'FORMULA')[0] ?? [],
+          fields: orgFields,
+          replace: flagsFor(replace, orgKeys),
+          append: flagsFor(append, orgKeys),
+          lockedHeaders: [contract.orgNameHeader],
+        })
+      : null;
+    if (org) problems.push(...org.problems);
+
+    // An existing contact, by email under this org — exactly one.
+    const contactAll = contactFields || newContactFields ? sheetGet(id, `${quoteTab(contactTab)}!A:ZZ`) : [];
+    const cIdx = headerIndex(contactHeader);
+    const cNameCol = cIdx.get(headerKey(contract.orgNameHeader))!;
+    const cEmailCol = cIdx.get(headerKey('Email Address'));
+    let contact: (ReturnType<typeof planEnrichment> & { row: number }) | null = null;
+    if (contactFields) {
+      const email = fieldFor(contactFields, 'Email Address').trim().toLowerCase();
+      if (!email || cEmailCol === undefined) problems.push('--contact-enrich must set "Email Address": it locates the existing contact row');
+      else {
+        const hits = contactAll
+          .map((r, i) => ({ row: i + 1, name: String(r[cNameCol] ?? '').trim(), email: String(r[cEmailCol] ?? '').trim().toLowerCase() }))
+          .filter((r) => r.row > 1 && r.email === email && fold(r.name) === fold(listedName));
+        if (hits.length !== 1) problems.push(`${hits.length} Contacts rows of ${JSON.stringify(listedName)} have the email ${JSON.stringify(email)}; exactly one is required`);
+        else {
+          const range = rowRange(contactTab, contactHeader, hits[0].row);
+          const planned = planEnrichment({
+            tab: contactTab,
+            headerRow: contactHeader,
+            currentRow: sheetGet(id, range)[0] ?? [],
+            formulaRow: sheetGet(id, range, 'FORMULA')[0] ?? [],
+            fields: contactFields,
+            replace: flagsFor(replace, contactKeys),
+            append: flagsFor(append, contactKeys),
+            lockedHeaders: [contract.orgNameHeader, 'Email Address'],
+          });
+          problems.push(...planned.problems);
+          contact = { ...planned, row: hits[0].row };
+        }
+      }
+    }
+
+    // One more contact, placed exactly as `plan` places a new one.
+    let newContact: { row: string[]; target: number; empty: boolean; writes: RowWrite[]; formulas: Map<number, string> } | null = null;
+    if (newContactFields) {
+      if (fieldFor(newContactFields, contract.orgNameHeader).trim() !== listedName) {
+        problems.push(`the new contact's "${contract.orgNameHeader}" must equal the listed org name ${JSON.stringify(listedName)} exactly, or labs cannot join them`);
+      }
+      if (!fieldFor(newContactFields, 'Email Address').trim()) problems.push('the new contact has no email address, which labs needs to join it');
+      const row = buildRow(contactHeader, newContactFields, contactTab);
+      const target = nextEmptyRow(contactAll.map((r) => (r ?? []).slice(0, dataWidth(contactHeader))));
+      const formulas = target <= 2 ? new Map<number, string>() : (() => {
+        const first = Math.max(2, target - FORMULA_WINDOW);
+        return nearestFormulaColumns(sheetGet(id, rowRange(contactTab, contactHeader, first).replace(/(\d+)$/, String(target - 1)), 'FORMULA'), first, target - 1);
+      })();
+      const empty = rowIsEmpty(sheetGet(id, rowRange(contactTab, contactHeader, target)));
+      if (!empty) problems.push(`Contacts row ${target} is not empty`);
+      const writes = planRowWrites({ tab: contactTab, headerRow: contactHeader, row, targetRow: target, precedentRow: target - 1, formulas });
+      newContact = { row, target, empty, writes, formulas };
+    }
+
+    const writes: RowWrite[] = [
+      ...(org && orgRowN ? planEnrichWrites(orgTab, orgRowN, org.changes) : []),
+      ...(contact ? planEnrichWrites(contactTab, contact.row, contact.changes) : []),
+      ...(newContact?.writes ?? []),
+    ];
+    const ready = problems.length === 0 && writes.length > 0;
+    const plan = {
+      connectLabsSha: sha,
+      directory_id: id,
+      organization: listedName,
+      organizations: org ? { row: orgRowN, cells: org.cells } : null,
+      contact: contact ? { row: contact.row, cells: contact.cells } : null,
+      new_contact: newContact ? { target_row: newContact.target, target_row_empty: newContact.empty, row: newContact.row } : null,
+      problems,
+      ready,
+      writes,
+    };
+    if (cmd === 'enrich-plan') {
+      print(plan);
+      return 0;
+    }
+    if (!ready) {
+      print({ applied: false, reason: writes.length === 0 && problems.length === 0 ? 'nothing to write: every drafted value is already there or kept' : 'plan has problems', ...plan });
+      return 1;
+    }
+    const who = deps.identity();
+    for (const w of writes) deps.exec('gog', gogUpdateArgs(id, w, who)); // one attempt each: a write is not retried blind
+
+    const orgDiff = org && orgRowN ? diffEnrichReadBack(org.changes, sheetGet(id, orgRange)) : [];
+    const contactDiff = contact ? diffEnrichReadBack(contact.changes, sheetGet(id, rowRange(contactTab, contactHeader, contact.row))) : [];
+    const newContactDiff = newContact
+      ? diffRowReadBack(
+          newContact.row,
+          sheetGet(id, rowRange(contactTab, contactHeader, newContact.target)),
+          expectedFormulas(newContact.formulas, newContact.target - 1, newContact.target),
+          sheetGet(id, rowRange(contactTab, contactHeader, newContact.target), 'FORMULA'),
+        )
+      : [];
+    const ok = !orgDiff.length && !contactDiff.length && !newContactDiff.length;
+    print({
+      applied: true,
+      ok,
+      organization: listedName,
+      verify: {
+        organizations: orgRowN ? { row: orgRowN, diff: orgDiff } : null,
+        contact: contact ? { row: contact.row, diff: contactDiff } : null,
+        new_contact: newContact ? { row: newContact.target, diff: newContactDiff } : null,
+      },
+      writes,
+    });
+    return ok ? 0 : 1;
+  };
+
   if (cmd === 'contract') {
     print({ connectLabsSha: sha, ...contract });
     return 0;
@@ -298,6 +484,9 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
     return runBatch();
   }
 
+  if (cmd === 'enrich-plan' || cmd === 'enrich-apply') {
+    return runEnrich();
+  }
   const orgFields = readJson(arg('--org'), '--org');
   const contactFields = readJson(arg('--contact'), '--contact');
   // Every org this skill adds gets its join date written too; there is no run without it.
@@ -442,7 +631,8 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
 
   throw new Error(
     'usage: llo-directory.ts contract | batch-plan|batch-apply --batch f.json [--skip-problem-items] | plan --org f --contact f --dates f --submitted YYYY-MM-DD|none | apply (same as plan) | ' +
-      'verify --org f --org-row n --contact f --contact-row n --dates f --dates-row n',
+      'verify --org f --org-row n --contact f --contact-row n --dates f --dates-row n | ' +
+      'enrich-plan|enrich-apply --org f [--contact-enrich f] [--new-contact f] [--replace <header>]... [--append <header>]...',
   );
 }
 
