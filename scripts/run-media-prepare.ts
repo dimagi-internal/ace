@@ -18,15 +18,16 @@
  * Usage:
  *   npx tsx scripts/run-media-prepare.ts <input> [--out-dir <dir>] [--budget-bytes <n>]
  *
- * Output (stdout): one JSON line —
+ * Output (stdout): one JSON line — `path` is always inside `--out-dir` (a
+ * within-budget file is copied there unchanged) —
  *   { path, mime_type, kind, action, bytes, note }
  *
  * Exit codes: 0 prepared, 1 usage/IO error, 2 refused (cannot reach budget).
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, statSync } from 'node:fs';
-import { basename, extname, join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { basename, extname, join, resolve } from 'node:path';
 import {
   ASSET_BUDGET_BYTES,
   pickResizer,
@@ -111,6 +112,19 @@ let note = 'within budget; used as-is';
 
 if (plan.action === 'refuse') {
   die(plan.reason, 2);
+}
+
+if (plan.action === 'pass_through') {
+  // Every success path leaves the prepared file in --out-dir under the same
+  // name the resize path uses, so a caller can always upload from there
+  // (ace#3358: pass_through used to report the source and write nothing).
+  mkdirSync(outDir, { recursive: true });
+  const dest = join(outDir, basename(input));
+  if (resolve(dest) !== resolve(input)) {
+    copyFileSync(input, dest);
+    note = `within budget; copied as-is to ${outDir}`;
+  }
+  finalPath = dest;
 }
 
 if (plan.action === 'resize') {

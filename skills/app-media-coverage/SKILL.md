@@ -261,7 +261,9 @@ node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-media-prep
 ```
 
 It downscales to 800px longest edge and falls back to JPEG when a photograph
-is still over the 150 KB budget, printing what it did. Exit 2 means it could
+is still over the 150 KB budget, printing what it did. Its JSON `path` is the
+prepared file and is always inside `--out-dir` (a within-budget file is copied
+there unchanged); upload that `path`. Exit 2 means it could
 not get there — surface the message; do not attach an oversized asset.
 
 Then upload, and record the returned `asset_id` into the plan row:
