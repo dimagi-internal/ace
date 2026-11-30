@@ -691,6 +691,21 @@ registry's metadata. Locked by `test/scripts/ace-nova-check.test.ts`.
   voidcraft-labs/nova-plugin#36. Do not "correct" ACE's skill text to
   match the upstream string — the string is the bug.
 
+- **Do not rely on `random()` for per-attempt variation on a device; seed
+  from the clock instead (ace#3368).** Nova accepts `random()` and its preview
+  varies it (`get_authoring_guide topic=expressions functionName=random`
+  answers `random(). Forms: 0 arguments.`; five `evaluate_form` calls gave five
+  different orders). On a leased CommCare 2.64.0 emulator, a Learn assessment
+  that picked one of three answer orders per question from a hidden seed
+  `default_value: round(random() * 1000000)` showed the SAME order on two
+  consecutive attempts (same user, a new form session each time; run
+  `smallholder-seasonal/20261101-1504`). After changing the seed to
+  `number(format-date(now(), '%H%M%S'))` and re-releasing, the third attempt
+  differed on both questions. Evidence is those three observed attempts only;
+  two attempts is thin and CommCare's `random()` source was not read, so the
+  cause is unconfirmed — the clock seed is the pattern that was observed to
+  work. A preview that varies is not evidence that a device varies.
+
 ## The per-language (i18n) channel — shipped 2026-08-16/17
 
 Nova shipped a real translation channel over that weekend. Verified live
