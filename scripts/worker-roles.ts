@@ -15,15 +15,18 @@
  * `owed_by_phase3` (`rolesOwedByPhase3`): the extra roles Phase 3 has not
  * recorded a deployed pair for. Non-empty at Phase 4 entry = run Phase 3 again.
  *
- * Exit 0 on a readable PDD; 1 on bad usage or a role list that does not
- * normalise (two names, one key).
+ * Either Drive export of the PDD works (`text/plain` or `text/markdown`, ace#3337).
+ *
+ * Exit 0 on a readable PDD; 1 on bad usage, a role list that does not
+ * normalise (two names, one key), or a § Program Parameters heading whose
+ * table yields no rows (never read as "no roles").
  */
 
 import { readFileSync } from 'node:fs';
 
 import { deriveFacts } from '../lib/platform-constraints.js';
 import { planWorkerRoles, rolesOwedByPhase3, WorkerRolesError } from '../lib/worker-roles.js';
-import { extractArchetype, programParametersFromPdd } from '../skills/idea-to-pdd-qa/checks.js';
+import { extractArchetype, readProgramParameters } from '../skills/idea-to-pdd-qa/checks.js';
 
 function main(argv: string[]): number {
   const i = argv.indexOf('--pdd');
@@ -33,7 +36,18 @@ function main(argv: string[]): number {
     return 1;
   }
   const raw = readFileSync(path, 'utf8');
-  const facts = deriveFacts(programParametersFromPdd(raw), extractArchetype(raw));
+  const { section_found, params } = readProgramParameters(raw);
+  if (section_found && params.size === 0) {
+    // ace#3337: an unread table is not "no roles". Printing a single-role plan
+    // here let the Phase 4 Step 0.5 guard pass for a two-role PDD.
+    process.stderr.write(
+      'The PDD has a Program Parameters section but no rows could be read from it, so its worker_roles are unknown. ' +
+        'Re-read the PDD with drive_read_file exportAs text/markdown and run this again; if that also fails, the table ' +
+        'itself is malformed.\n',
+    );
+    return 1;
+  }
+  const facts = deriveFacts(params, extractArchetype(raw));
   const roles = Array.isArray(facts.worker_roles) ? (facts.worker_roles as string[]) : [];
   try {
     const plan = planWorkerRoles({

@@ -527,6 +527,10 @@ It reads the parameters exactly as `idea-to-pdd-qa § platform_constraints`
 does, and prints the plan (`multi_role`, `roles`, `primary`, `extra`,
 `reason`, and a `warning` when the PDD implies more roles than `worker_roles`
 names — surface that warning in the summary; only listed roles are built).
+Either Drive export of the PDD reads the same (ace#3337). A non-zero exit
+saying the Program Parameters table yielded no rows means the roles are
+UNKNOWN, not absent: re-read with `exportAs: text/markdown`, never proceed as
+single-role.
 
 Put its `reason` line in the phase summary either way — a reviewer must be able
 to see which roles Phase 3 read.

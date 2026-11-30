@@ -1220,14 +1220,89 @@ export function checkProgramParametersProvenance(raw: string, ctx?: QACheckConte
   return { pass: true, detail: `${dataRows.length} rows carry provenance` };
 }
 
+/** A key cell, as `parseProgramParameters` accepts it (also skips header cells like `Key`/`Value`). */
+const PARAM_KEY_RE = /^[a-z][a-z0-9_]*$/;
+
+/**
+ * Parse the FIRST table in `lines` as written by Drive's `text/plain` export of
+ * a native Google Doc (ace#3337, ace#3441). That export has no pipes. Observed
+ * on kaduna-graduation/20261110-2209 (fixture
+ * `test/fixtures/program-parameters-plain/`): every cell is its own line, every
+ * cell after the table's very first is prefixed with a tab, and the table ends
+ * at the first line that is not:
+ *
+ *     Key
+ *     <TAB>Value
+ *     <TAB>Provenance
+ *     <TAB>worker_roles
+ *     <TAB>mentor, enumerator
+ *     <TAB>read: v0.3 design § 1
+ *
+ * The row width is read off the header (`Key` plus the non-key-shaped cells
+ * after it). A one-line tab-separated row form (`worker_roles<TAB>mentor,
+ * enumerator<TAB>…`) is accepted too. Rows whose first cell is not key-shaped
+ * are skipped, as in the pipe parser.
+ */
+function parsePlainTextParameterTable(lines: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const clean = (c: string) => c.replace(/`/g, '').trim();
+  let i = 0;
+  while (i < lines.length && lines[i].trim() === '') i++;
+  if (i >= lines.length) return out;
+
+  // One-line rows: `Key<TAB>Value<TAB>Provenance`, then one row per line.
+  if (lines[i].replace(/^\t+/, '').includes('\t')) {
+    for (; i < lines.length; i++) {
+      const cells = lines[i].replace(/^\t+/, '').split('\t').map(clean);
+      if (cells.length < 2) break;
+      if (PARAM_KEY_RE.test(cells[0])) out.set(cells[0], cells[1]);
+    }
+    return out;
+  }
+
+  // One cell per line: the first cell bare, every later cell tab-prefixed.
+  const cells = [clean(lines[i])];
+  for (i++; i < lines.length && lines[i].startsWith('\t'); i++) cells.push(clean(lines[i]));
+  let width = 1;
+  while (width < cells.length && !PARAM_KEY_RE.test(cells[width])) width++;
+  if (PARAM_KEY_RE.test(cells[0]) || width < 2) return out; // no header row: the width is unknowable
+  for (let r = width; r + 1 < cells.length; r += width) {
+    if (PARAM_KEY_RE.test(cells[r])) out.set(cells[r], cells[r + 1]);
+  }
+  return out;
+}
+
+/**
+ * The PDD's § Program Parameters, from either Drive export of the PDD:
+ * `text/markdown` (a `## Program Parameters` heading over a pipe table) or the
+ * default `text/plain` (a bare `Program Parameters` line over a one-cell-per-
+ * line table, ace#3337). `section_found` says whether the heading exists at
+ * all, so a caller can tell "the PDD declares no parameters" from "the section
+ * is there and nothing in it parsed". The second is a reader failure; reading
+ * it as an empty table is how the Phase 4 role guard passed vacuously.
+ */
+export function readProgramParameters(raw: string): { section_found: boolean; params: Map<string, string> } {
+  const text = normalizeDriveExport(raw).replace(/\r\n?/g, '\n');
+  const body = extractSection(text, 'Program Parameters');
+  if (body !== null) {
+    const params = parseProgramParameters(body);
+    return { section_found: true, params: params.size > 0 ? params : parsePlainTextParameterTable(body.split('\n')) };
+  }
+  const heading = new RegExp(`^${HEADING_PREFIX}Program Parameters\\s*$`, 'i');
+  const lines = text.split('\n');
+  const at = lines.findIndex((l) => heading.test(l.trim()));
+  if (at < 0) return { section_found: false, params: new Map() };
+  return { section_found: true, params: parsePlainTextParameterTable(lines.slice(at + 1)) };
+}
+
 /**
  * The PDD's § Program Parameters as a key → value map (empty when the section
- * is absent). Exported for `scripts/platform-constraints.ts`, which turns the
- * same findings into decision rows.
+ * is absent). Reads either Drive export (`readProgramParameters`). Exported for
+ * `scripts/platform-constraints.ts`, which turns the same findings into
+ * decision rows, and for `scripts/worker-roles.ts`.
  */
 export function programParametersFromPdd(raw: string): Map<string, string> {
-  const body = extractSection(normalizeDriveExport(raw), 'Program Parameters');
-  return body === null ? new Map() : parseProgramParameters(body);
+  return readProgramParameters(raw).params;
 }
 
 /**
