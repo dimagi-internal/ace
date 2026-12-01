@@ -317,8 +317,14 @@ atom set (phase subagents run their own `ToolSearch` for phase-specific
 atoms). Issue this verbatim — **fully-prefixed names**, no bare aliases:
 
 ```
-ToolSearch select:mcp__plugin_ace_ace-gdrive__drive_read_file,mcp__plugin_ace_ace-gdrive__drive_list_folder,mcp__plugin_ace_ace-gdrive__drive_create_file,mcp__plugin_ace_ace-gdrive__drive_create_folder,mcp__plugin_ace_ace-gdrive__drive_update_file,mcp__plugin_ace_ace-gdrive__drive_move_file,mcp__plugin_ace_ace-gdrive__drive_rename_file,mcp__plugin_ace_ace-gdrive__docs_get,mcp__plugin_ace_ace-gdrive__sheets_read,mcp__plugin_ace_ace-gdrive__sheets_append,mcp__plugin_ace_ace-gdrive__classify_phase_writeback,mcp__plugin_ace_ace-gdrive__validate_run_state,mcp__plugin_ace_ace-gdrive__verify_phase_artifacts,mcp__plugin_ace_ace-gdrive__verify_phase_products,mcp__plugin_ace_ace-gdrive__resolve_opp_path,mcp__plugin_ace_ace-gdrive__generate_inputs_manifest,mcp__plugin_ace_ace-gdrive__get_google_form_definition,mcp__plugin_ace_ace-gdrive__update_yaml_file,mcp__plugin_ace_ace-gdrive__render_run_readme,mcp__plugin_ace_ace-connect__commcare_make_build,mcp__plugin_ace_ace-connect__commcare_release_build,mcp__plugin_ace_ace-connect__commcare_download_ccz,mcp__plugin_ace_ace-connect__commcare_upload_multimedia
+ToolSearch select:mcp__plugin_ace_ace-gdrive__drive_read_file,mcp__plugin_ace_ace-gdrive__drive_list_folder,mcp__plugin_ace_ace-gdrive__drive_create_file,mcp__plugin_ace_ace-gdrive__drive_create_folder,mcp__plugin_ace_ace-gdrive__drive_update_file,mcp__plugin_ace_ace-gdrive__drive_move_file,mcp__plugin_ace_ace-gdrive__drive_rename_file,mcp__plugin_ace_ace-gdrive__docs_get,mcp__plugin_ace_ace-gdrive__sheets_read,mcp__plugin_ace_ace-gdrive__sheets_append,mcp__plugin_ace_ace-gdrive__classify_phase_writeback,mcp__plugin_ace_ace-gdrive__validate_run_state,mcp__plugin_ace_ace-gdrive__verify_phase_artifacts,mcp__plugin_ace_ace-gdrive__verify_phase_products,mcp__plugin_ace_ace-gdrive__resolve_opp_path,mcp__plugin_ace_ace-gdrive__generate_inputs_manifest,mcp__plugin_ace_ace-gdrive__get_google_form_definition,mcp__plugin_ace_ace-gdrive__update_yaml_file,mcp__plugin_ace_ace-gdrive__render_run_readme,mcp__plugin_ace_ace-connect__commcare_make_build,mcp__plugin_ace_ace-connect__commcare_release_build,mcp__plugin_ace_ace-connect__commcare_download_ccz,mcp__plugin_ace_ace-connect__commcare_upload_multimedia,mcp__plugin_ace_ace-connect__connect_list_programs,mcp__plugin_ace_ace-ocs__ocs_get_me,mcp__plugin_ace_ace-mobile__mobile_diagnose,mcp__plugin_ace_ace-decisions__decisions_open_asks,mcp__plugin_ace_connect-labs__labs_context
 ```
+
+The last five names are the **binding probes** of
+[`skills/_mcp-binding-preflight.md`](../skills/_mcp-binding-preflight.md) (with
+`drive_list_folder` above, one per server `.claude-plugin/plugin.json` declares), so this one
+call also tells Step 2a which servers bound (ace#3437). `bin/ace-doctor` cannot: its MCP probes
+prove a server is reachable, not that this session bound its tools.
 
 **Use the fully-prefixed form** — the bare-name `select:` shortcut
 resolves only built-in deferred tools (`WebFetch`, `WebSearch`,
@@ -350,6 +356,10 @@ phase whose status is `pending` **or** `in_progress` in the loaded
 | `connect-setup` | `connect_*` (`ace-connect`) |
 | `ocs-setup` | `ocs_*` (`ace-ocs`) |
 | `qa-and-training` | `mobile_ensure_avd_running` (`ace-mobile`) |
+| `synthetic-data-and-workflows`, `solicitation-management` | `labs_context` (`connect-labs`) |
+
+A probe miss for a server no pending phase needs is not a halt: print its `[TURN-BLOCKING]
+mcp_binding:` line from `skills/_mcp-binding-preflight.md` and carry on.
 
 On a miss, **halt before the first `Agent` dispatch** with a `[BLOCKER]`:
 
