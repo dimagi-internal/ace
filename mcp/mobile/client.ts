@@ -17,7 +17,9 @@ import { MaestroBackend, collectScreenshotsFromDir } from './backends/maestro.js
 import {
   AvdBootError,
   DeviceUserStateError,
+  isLeaseRegistrationPartFailure,
   isTransientBootRaceError,
+  LeaseRegistrationExhaustedError,
   MaestroDriverError,
   MobileError,
   NoInviteSuspectedError,
@@ -1115,27 +1117,57 @@ export class MobileClient {
 
     if (this.useLease) {
       const lease = this.requireLease();
-      const info = await lease.ensureAvdRunning(name);
-      // The lease has no adb ports, so no lock was written at allocation time;
-      // record one now so the two-sessions-on-one-opp warning above can see
-      // lease sessions too (ace#1821). Port-less by construction: the reaper
-      // and the port reservation skip a lock that names no ports.
-      try {
-        recordLeaseSessionLock({ ...oppCtx, avd_name: info.lease ? `lease:${info.lease.lease_id}` : info.name });
-      } catch {
-        /* best-effort, like every lock write */
+      // Restore, don't adapt (ace#3344): a registration that fails part-way
+      // leaves the machine in a state the same recipes cannot recover (an
+      // interrupted part B left a PIN lock screen; part A then failed on every
+      // retry on that machine). So such a machine is RELEASED and the retry
+      // runs on a fresh one — bounded, and every machine given up on is
+      // released so the next call cannot reuse it either.
+      const MAX_LEASE_REGISTER_ATTEMPTS = 2;
+      const triedLeaseIds: string[] = [];
+      for (let attempt = 1; ; attempt++) {
+        const info = await lease.ensureAvdRunning(name);
+        // The lease has no adb ports, so no lock was written at allocation time;
+        // record one now so the two-sessions-on-one-opp warning above can see
+        // lease sessions too (ace#1821). Port-less by construction: the reaper
+        // and the port reservation skip a lock that names no ports.
+        try {
+          recordLeaseSessionLock({ ...oppCtx, avd_name: info.lease ? `lease:${info.lease.lease_id}` : info.name });
+        } catch {
+          /* best-effort, like every lock write */
+        }
+        if (info.lease) info.lease.baseline_actions = await this.leaseBaselineParity(info.lease);
+        // Symmetric with the local branch — drive registration through
+        // `restoreDeviceUserState` so the same contract holds across
+        // backends: *after this method returns, the device is at the
+        // Connect home, signed in as the test user*. The lease registers from
+        // this client (`leaseBootstrapHeal`), so a per-run testUser override
+        // is honoured here exactly as on local (dimagi-internal/ace#1289).
+        const healStarted = Date.now();
+        let deviceUserState: DeviceStateHealLog;
+        try {
+          deviceUserState = await this.restoreDeviceUserState(info, opts);
+        } catch (e) {
+          if (!isLeaseRegistrationPartFailure(e)) throw e;
+          const leaseId = info.lease?.lease_id ?? info.serial;
+          triedLeaseIds.push(leaseId);
+          try {
+            await lease.stopAvd();
+          } catch (releaseErr) {
+            logInfo(`ensure_avd_running: releasing ${leaseId} after ${e.code} failed: ${(releaseErr as Error)?.message ?? releaseErr}`);
+          }
+          if (attempt >= MAX_LEASE_REGISTER_ATTEMPTS) {
+            throw new LeaseRegistrationExhaustedError(attempt, triedLeaseIds, e);
+          }
+          logInfo(
+            `ensure_avd_running: ${e.code} on lease ${leaseId} (attempt ${attempt}/${MAX_LEASE_REGISTER_ATTEMPTS}) — ` +
+              'released it; registering on a fresh machine (ace#3344)',
+          );
+          continue;
+        }
+        deviceUserState.duration_s = Math.round((Date.now() - healStarted) / 100) / 10;
+        return { ...info, heal: { deviceUserState }, ...this.testWorkerFacts() };
       }
-      if (info.lease) info.lease.baseline_actions = await this.leaseBaselineParity(info.lease);
-      // Symmetric with the local branch — drive registration through
-      // `restoreDeviceUserState` so the same contract holds across
-      // backends: *after this method returns, the device is at the
-      // Connect home, signed in as the test user*. The lease registers from
-      // this client (`leaseBootstrapHeal`), so a per-run testUser override
-      // is honoured here exactly as on local (dimagi-internal/ace#1289).
-      const healStarted = Date.now();
-      const deviceUserState = await this.restoreDeviceUserState(info, opts);
-      deviceUserState.duration_s = Math.round((Date.now() - healStarted) / 100) / 10;
-      return { ...info, heal: { deviceUserState }, ...this.testWorkerFacts() };
     }
     // Bounded retry over the WHOLE idempotent funnel (cold-boot → driver
     // assert → restore/register). The driver readiness probe
