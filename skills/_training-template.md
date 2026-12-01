@@ -254,17 +254,17 @@ shows}]`), then:
 1. Find the addendum in `6-qa-and-training/` (`drive_list_folder`). If it
    exists, `drive_read_file({fileId, writeToPath: <existing.yaml>})` and keep
    its `revisionVersion`.
-2. `npx tsx scripts/merge-shows-addendum.ts --existing <existing.yaml> --add
-   <mine.yaml> --out <merged.yaml>` (omit `--existing` when the file is
-   absent). It keeps every other writer's line and adds or replaces only yours.
+2. `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs"
+   "$ACE_ROOT/scripts/merge-shows-addendum.ts" --existing <existing.yaml> --add
+   <mine.yaml> --out <merged.yaml>` (`ACE_ROOT` resolved as in § Illustrated
+   guides below; omit `--existing` when the file is absent). It keeps every other writer's line and adds or replaces only yours.
 3. Exists: `drive_update_file({fileId, localFilePath: <merged.yaml>,
    ifMatchRevisionId: <revisionVersion>})`; on `revision_conflict`, go back to
    step 1. Absent: `drive_upload_binary({name:
    "app-screenshot-capture_shows-addendum.yaml", localFilePath: <merged.yaml>,
    mimeType: "text/yaml", parentFolderId: <6-qa-and-training>})`.
 4. Re-read it (`drive_read_file` with `writeToPath`) and run
-   `npx tsx scripts/merge-shows-addendum.ts --verify --current <reread.yaml>
-   --add <mine.yaml>`. Exit 1 means another writer replaced the file after
+   the same script with `--verify --current <reread.yaml> --add <mine.yaml>`. Exit 1 means another writer replaced the file after
    you (two writers both found it absent): go back to step 1. Never hand-write
    the addendum, and never upload your own lines over it.
 
