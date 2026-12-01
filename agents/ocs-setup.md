@@ -31,6 +31,20 @@ QA split refactor. Run `/ace:qa-deep <opp>` after `/ace:run` completes
 to grade chatbot quality before go-live. The Phase 9 `llo-launch` gate
 refuses to proceed without a fresh, passing deep verdict.
 
+## No chatbot in scope
+
+Read `run_state.yaml.scope.chatbot` (`lib/chatbot-scope.ts`,
+`isChatbotIncluded`) before anything else. When `included` is `false` the
+programme DECLARED it has no chatbot (PDD `chatbot: none`, or the operator's
+`--without chatbot`; ace#3320). This is a legitimate, declared skip, not a
+failure: build no bot, run no QA, write no handoff. Patch
+`phases.ocs-setup` (`merge: 'deep'`) with `status: skipped`, `verdict: skipped`,
+`completed_at: <iso>`, `skip_reason: chatbot-not-in-scope` and
+`skip_detail: <scope.chatbot.reason>`, and return. (The orchestrator normally
+writes this without dispatching you; this guard covers a direct dispatch.)
+An absent `scope` block means a chatbot IS in scope. Never treat any other
+signal as the declaration.
+
 ## Workflow
 
 ### Step 0: Phase folder setup (do this FIRST)

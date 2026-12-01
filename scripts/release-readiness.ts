@@ -102,6 +102,7 @@
  *       for the run's HQ space — the exact URL and clicks the operator does in
  *       /ace:release Step 0.4. Same text as the `hq-plan-free` blocker's fix.
  */
+import { isChatbotIncluded } from '../lib/chatbot-scope.js';
 import { fetchOppTenancy } from '../lib/run-workspace.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import * as fs from 'node:fs';
@@ -461,7 +462,7 @@ async function assess(): Promise<void> {
   findings.push(...assessPlan(problems));
   findings.push(...assessSurfaceAudit(readJson(arg('surface')), readJson(arg('claims')), { plannedDriveIds: plannedDriveIds(plan) }));
   const transcripts = files.filter((f) => /ocs-chatbot-qa_transcript[^/]*\.md$/.test(f.path)).sort((a, b) => Date.parse(b.modifiedTime) - Date.parse(a.modifiedTime));
-  findings.push(...assessChatbot(transcripts[0] ?? null, now));
+  findings.push(...assessChatbot(transcripts[0] ?? null, now, 7, isChatbotIncluded(runState)));
   findings.push(...assessApps(files, runState));
   findings.push(...assessDecisionsPlainLanguage(files));
   // --decision-overrides <local copy of inputs/decision-overrides.yaml>: a saved

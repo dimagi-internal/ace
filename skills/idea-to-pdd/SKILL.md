@@ -738,6 +738,15 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
      `run_state.yaml`; author this table first and transcribe it there, so the
      body and the state block cannot diverge.
 
+     **Always write the `chatbot` row (ace#3320).** `none` only when the inputs
+     SAY the programme has no chatbot (e.g. an operator scope fence "No
+     chatbot"), with a `chatbot_reason` row quoting that input and `read:`
+     provenance; otherwise `included`. Never infer `none` from silence, from a
+     phase the operator skips, or from the archetype (`CLAUDE.md § No inferred
+     backstory`). The orchestrator resolves this row once into
+     `run_state.yaml.scope.chatbot` (`lib/chatbot-scope.ts`), and that block —
+     not this prose — is what Phases 5, 6, 7 and 9 read.
+
      **Every row carries a third `Provenance` cell (ace#2364)** — the table is
      what later phases read, so a value ACE worked out must not look like one
      an author wrote. Exactly one of:

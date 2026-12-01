@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isPhaseMode, type PhaseMode } from './artifact-manifest.js';
 import { ROLE_KEY_RE, extraRoleKeys } from './worker-roles.js';
+import { isChatbotIncluded } from './chatbot-scope.js';
 
 /**
  * Single source of truth for the `phases.<phase>.products.*` typed handoff
@@ -1276,7 +1277,9 @@ export const REQUIRED_PRODUCT_KEYS: Partial<Record<PhaseName, string[]>> = {
   ],
   'qa-and-training': ['training.deck', 'training.docs.onboarding_email'],
   // The Coach is a Phase 7 product, not an add-on: a phase that could not build
-  // it, or did not put it on the reports, is not done (owner, 2026-10-07).
+  // it, or did not put it on the reports, is not done (owner, 2026-10-07) —
+  // unless the run DECLARED no chatbot (`scope.chatbot.included: false`,
+  // ace#3320): see CHATBOT_ONLY_PRODUCT_KEYS.
   'synthetic-data-and-workflows': ['ocs_coach.experiment_id', 'ocs_coach.coaching_on'],
   'solicitation-management': ['solicitation.url'],
 };
@@ -1291,6 +1294,16 @@ export const REQUIRED_PRODUCT_KEYS: Partial<Record<PhaseName, string[]>> = {
 export const REQUIRED_KEY_SINCE: Record<string, string> = {
   'synthetic-data-and-workflows:ocs_coach.experiment_id': '2026-10-08T00:00:00Z',
   'synthetic-data-and-workflows:ocs_coach.coaching_on': '2026-10-08T00:00:00Z',
+};
+
+/**
+ * Required keys that exist only because the run builds a chatbot (ace#3320).
+ * Waived ONLY when the run declared no chatbot in `run_state.yaml.scope.chatbot`
+ * (`lib/chatbot-scope.ts`) — never because `phases.ocs-setup` is `skipped`
+ * (ace#2897): a Phase 5 skip without the declaration still owes the Coach.
+ */
+export const CHATBOT_ONLY_PRODUCT_KEYS: Partial<Record<PhaseName, string[]>> = {
+  'synthetic-data-and-workflows': ['ocs_coach.experiment_id', 'ocs_coach.coaching_on'],
 };
 
 function boundAt(phase: string, key: string, completedAt?: string): boolean {
@@ -1482,11 +1495,13 @@ export function validatePhaseProductsComplete(
   completedAt?: string,
   /** Keys another phase's products make required here (multi-role: {@link classifyPhaseProducts}). */
   extraRequired: string[] = [],
+  /** Keys the run's declared scope waives ({@link CHATBOT_ONLY_PRODUCT_KEYS}, via {@link classifyPhaseProducts}). */
+  waived: readonly string[] = [],
 ): ProductsValidationResult {
   const shape = validatePhaseProductsFragment(phase, products);
   if (!shape.valid || shape.skipped) return shape;
-  const required = [...new Set([...requiredProductKeys(phase, mode, products), ...extraRequired])].filter((k) =>
-    boundAt(phase, k, completedAt),
+  const required = [...new Set([...requiredProductKeys(phase, mode, products), ...extraRequired])].filter(
+    (k) => boundAt(phase, k, completedAt) && !waived.includes(k),
   );
   const issues: ProductsValidationIssue[] = [];
   for (const dotted of required) {
@@ -1575,8 +1590,12 @@ export function classifyPhaseProducts(
     phase === 'connect-setup'
       ? extraRoleKeys((parsed as any)?.phases?.['commcare-setup']?.products).flatMap(connectRoleKeys)
       : [];
+  // A run that DECLARED no chatbot (`scope.chatbot`, ace#3320) owes no
+  // chatbot-only key. Read from the declaration, never from Phase 5's status
+  // (ace#2897).
+  const waived = isChatbotIncluded(parsed) ? [] : (CHATBOT_ONLY_PRODUCT_KEYS[phase as PhaseName] ?? []);
   const r = isTerminal
-    ? validatePhaseProductsComplete(phase, products, mode, completedAt, extraRequired)
+    ? validatePhaseProductsComplete(phase, products, mode, completedAt, extraRequired, waived)
     : validatePhaseProductsFragment(phase, products);
   return {
     phase,

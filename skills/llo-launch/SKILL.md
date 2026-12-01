@@ -59,6 +59,12 @@ explicit, recorded waiver in the program context doc's Decisions.
    - `5-ocs/ocs-chatbot-eval_verdict-deep.yaml`
    - `6-qa-and-training/app-ux-eval_verdict-deep.yaml`
 
+   **No chatbot in scope** (`run_state.yaml.scope.chatbot.included: false`,
+   `lib/chatbot-scope.ts`, ace#3320): there is no bot, so the OCS verdict is
+   not required — gate on the app verdict alone and report the OCS side as
+   `n/a (chatbot not in scope)`. Only the declaration waives it; a missing OCS
+   verdict on any other run is still a halt.
+
    For each verdict, require:
 
    1. **File exists.** If missing, the operator skipped `/ace:qa-deep`

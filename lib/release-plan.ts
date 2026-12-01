@@ -30,6 +30,7 @@ import { parse as parseYaml } from 'yaml';
 import type { Memberships } from './run-surface-audit.js';
 import { isConfidentialOpp, parseConfidentialityReviewers } from './opp-confidentiality.js';
 import { missingWorkspaceLlos } from './clone-labs-rebuild.js';
+import { isChatbotIncluded } from './chatbot-scope.js';
 
 export const RELEASE_PLAN_SCHEMA_VERSION = 1 as const;
 export const ACCEPT_LINK_TOKEN = '{{ACCEPT_LINK}}';
@@ -696,7 +697,8 @@ export function buildReleasePlan(input: PlanInput): { plan: ReleasePlan; problem
   const summary = summaryUrl(input);
   const workbench = workbenchUrl(input);
   const chat = chatUrl(runState);
-  if (!chat && reviewers.length) {
+  // A run that declared no chatbot (scope.chatbot, ace#3320) has no link to miss.
+  if (!chat && reviewers.length && isChatbotIncluded(runState)) {
     problems.push(problem('plan-no-chat-link', 'warning', 'run_state records no ocs_chatbot.public_url, so the email cannot link the support chatbot', 'record products.ocs_chatbot.public_url (ocs-agent-setup)', 'The invitation email will not include the support chatbot.', 'Record the chatbot\'s public link if reviewers should try it.'));
   }
   const emails: PlannedEmail[] = [];

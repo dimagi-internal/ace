@@ -330,7 +330,9 @@ screenshot-blocked run cannot lose it.
      already carries one, otherwise with "named by your implementing organisation at onboarding" (no LLO
      contact exists before Phase 9 — a value like "your LLO manager" renders
      as "Your coordinator: your LLO manager", ace#2658), add OCS widget URL
-     from `ocs-setup_widget-handoff.md` if available
+     from `ocs-setup_widget-handoff.md` if available — never on a run that
+     declared no chatbot (`scope.chatbot.included: false`, ace#3320): then no
+     chatbot slide, link or mention
 
 8. **Resolve `ref:` module references** via `resolveModuleRefs()` from
    `lib/training-deck-spec.ts`. Any module declared with

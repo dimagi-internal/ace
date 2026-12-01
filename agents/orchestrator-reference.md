@@ -81,6 +81,26 @@ optional_steps:
   implied:                           # optional: steps turned on by an implication
     private_solicitation: <the step that forced it>
 
+# CHATBOT SCOPE (optional — absent means a chatbot IS in scope, which is how
+# every run before ace#3320 reads). Written ONCE, after Phase 1, by
+# scripts/resolve-run-scope.ts (lib/chatbot-scope.ts) from the PDD's
+# § Program Parameters `chatbot` / `chatbot_reason` rows, overridden by the
+# operator's `/ace:run --without chatbot [--reason …]`; never re-resolved.
+# Consumers read it via isChatbotIncluded(); NEVER infer it from
+# phases.ocs-setup.status == skipped (ace#2897). With included: false —
+# Phase 5 skipped (skip_reason: chatbot-not-in-scope), Phase 6 artifacts say
+# nothing about a support chatbot, Phase 7 builds no Coach (ocs_coach.* not
+# required), Phase 9 links no bot and waives the OCS deep verdict, release
+# readiness raises no chatbot finding. Distinct from
+# run_constraints.no_public_chat_link (a bot exists, no public link; ace#3222).
+# Procedure: agents/ace-orchestrator.md § Chatbot scope.
+scope:
+  chatbot:
+    included: true|false
+    reason: <why there is no chatbot; required when included is false, else null>
+    source: pdd|operator|default
+    resolved_at: <ISO timestamp>
+
 phases:
   idea-to-design:       # Phase 1
     idea-to-pdd: done|pending|error|dry-run-success|...

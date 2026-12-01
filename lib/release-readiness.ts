@@ -784,7 +784,14 @@ export function assessSurfaceAudit(
 // 6. Chatbot answers a real question; 7. apps released
 // ---------------------------------------------------------------------------
 
-export function assessChatbot(transcript: RunFile | null, now: string, maxAgeDays = 7): ReleaseFinding[] {
+/**
+ * `chatbotIncluded` is the run's declared scope (`isChatbotIncluded(runState)`,
+ * lib/chatbot-scope.ts). A run that declared no chatbot has nothing to test, so
+ * a missing transcript is not a finding (ace#3320). It defaults to `true`, and
+ * is never derived from Phase 5 being skipped (ace#2897).
+ */
+export function assessChatbot(transcript: RunFile | null, now: string, maxAgeDays = 7, chatbotIncluded = true): ReleaseFinding[] {
+  if (!chatbotIncluded) return [];
   if (!transcript) {
     return [{ id: 'chatbot-untested', area: 'chatbot', severity: 'blocker', owner: 'ocs-chatbot-qa', detail: 'no ocs-chatbot-qa transcript in the run', fix: 'run ocs-chatbot-qa --quick' }];
   }

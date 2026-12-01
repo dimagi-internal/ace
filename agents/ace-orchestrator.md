@@ -706,6 +706,51 @@ What the orchestrator does with it:
   `phases.execution-management.mode: simulated`, which exempts the real
   onboarding / UAT / launch artifacts and nothing else.
 
+### Chatbot scope
+
+Whether this run builds a support chatbot is ONE declaration (ace#3320; owner,
+2026-12-01: *"make the chatbot optional in a first class way"*): the PDD's
+`§ Program Parameters` `chatbot` row (`included` | `none`, with
+`chatbot_reason`), overridden by the operator's `/ace:run … --without chatbot
+[--reason "<why>"]`. Resolve it ONCE, after Phase 1 is `done` and before
+dispatching Phase 2 — and, on a resume, before dispatching any phase from 2 on
+when the block is still absent:
+
+```bash
+npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/resolve-run-scope.ts" --pdd <local markdown export of 1-design/idea-to-pdd.md> --run-state <local run_state.yaml> [--without chatbot] [--reason "<why>"]
+```
+
+`scope: already-resolved` → write nothing. Exit 2 (a refusal with a `code`, e.g.
+`MISSING_REASON` for a `none` without a reason, or `ALREADY_RESOLVED` for
+`--without chatbot` on a run fixed as included) → halt and show it. Anything
+else is the `scope:` block: write it at the TOP LEVEL of `run_state.yaml`
+(`update_yaml_file`, `merge: 'deep'`). From then on every consumer reads
+`scope.chatbot` through `lib/chatbot-scope.ts` (`isChatbotIncluded`); nothing
+re-derives it, and an absent block reads as `included`.
+
+**The waiver keys on the declaration only — never on
+`phases.ocs-setup.status == skipped`** (ace#2897; see Phase 6 below). A run
+whose Phase 5 was skipped without the declaration still gets full Phase 6 and
+still owes the Phase 7 Coach.
+
+With `scope.chatbot.included: false`:
+
+- **Phase 5** is not dispatched. Write `phases.ocs-setup` (`merge: 'deep'`)
+  `{status: skipped, verdict: skipped, completed_at, skip_reason:
+  chatbot-not-in-scope, skip_detail: <scope.chatbot.reason>}` —
+  `agents/ocs-setup.md § No chatbot in scope`.
+- **Phase 6** runs in full; its dispatch carries `chatbot: none — <reason>` so
+  every training artifact says nothing about a support chatbot
+  (`agents/qa-and-training.md § No chatbot in scope`).
+- **Phase 7** skips Step 1.9 and records `steps.ocs-coach-setup: {status:
+  skipped, reason: chatbot-not-in-scope}`; `ocs_coach.*` is not required
+  (`CHATBOT_ONLY_PRODUCT_KEYS`, `lib/phase-products-schema.ts`).
+- **Phase 9** `llo-onboarding` links no chatbot and `llo-launch` waives the OCS
+  deep verdict; release readiness raises no chatbot finding.
+
+This is separate from `run_constraints.no_public_chat_link` (ace#3222), which
+means a bot EXISTS but has no public link.
+
 ### Per-phase conventions (apply at every phase boundary)
 
 **Pass artifacts inline at phase handoff.** When dispatching a phase
@@ -2052,7 +2097,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 
 **Gate:** checkpoint-on-`ocs-chatbot-eval --quick` — a `[BLOCKER]` halts with `status: blocked`, no prompt, in `default`/`auto`; pauses in `review`.
 
-**Notes:** Each quality gate is a qa→eval pair — `ocs-chatbot-qa` captures a transcript, `ocs-chatbot-eval` grades it. Ends with a human-in-the-loop step to paste the widget credentials into the Connect opportunity until `update_opportunity` lands (CCC-301). After Phase 5 completes, the orchestrator refreshes `current/` shortcuts (see § Per-Phase Folder Lifecycle in reference).
+**No chatbot in scope:** when `scope.chatbot.included` is `false` (§ Chatbot scope), do not dispatch; write the declared skip instead. **Notes:** Each quality gate is a qa→eval pair — `ocs-chatbot-qa` captures a transcript, `ocs-chatbot-eval` grades it. Ends with a human-in-the-loop step to paste the widget credentials into the Connect opportunity until `update_opportunity` lands (CCC-301). After Phase 5 completes, the orchestrator refreshes `current/` shortcuts (see § Per-Phase Folder Lifecycle in reference).
 
 ### Phase 6: QA and Training
 
@@ -2064,7 +2109,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 
 **Products:** Phase-6 artifacts under `6-qa-and-training/` — screenshot bundles, 5 training docs (LLO guide, FLW guide, quick reference, FAQ, deck spec), optional training deck render, onboarding email.
 
-**Notes:** One live dispatch per run: the agent claims `phases.qa-and-training.dispatch` first and refuses while another live dispatch holds it; a re-dispatch after a returned dispatch names it in `supersedes` (§ Auto-retry silent Agent dispatches, ace#3352). Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, every training skill needs only the PDD and the built apps, and that inference silently stripped all seven partner-facing training artifacts from such a run while the phase still reported `verdict: pass` — the same field waiving the boundary fences, so nothing asked where they went. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted.
+**Notes:** One live dispatch per run: the agent claims `phases.qa-and-training.dispatch` first and refuses while another live dispatch holds it; a re-dispatch after a returned dispatch names it in `supersedes` (§ Auto-retry silent Agent dispatches, ace#3352). Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, every training skill needs only the PDD and the built apps, and that inference silently stripped all seven partner-facing training artifacts from such a run while the phase still reported `verdict: pass` — the same field waiving the boundary fences, so nothing asked where they went. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted. **When the run DECLARED no chatbot** (`scope.chatbot.included: false`, § Chatbot scope — the declaration, not Phase 5's status), Phase 6 still runs in full; add `chatbot: none — <scope.chatbot.reason>` to the dispatch so no artifact mentions a support chatbot, and `ocs-knowledge-refresh` records `status: skipped, reason: chatbot-not-in-scope`.
 
 ### Phase 7: Synthetic Data and Workflows
 
