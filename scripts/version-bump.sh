@@ -39,7 +39,9 @@
 #   scripts/version-bump.sh                 # fetch origin, compute next, write
 #   scripts/version-bump.sh --dry-run       # print the next version without writing
 #   scripts/version-bump.sh --rebase-first  # rebase onto origin/main (auto-resolving
-#                                           # the 4 version files via --ours), then bump
+#                                           # version-file conflicts; package.json is
+#                                           # 3-way merged and the lockfile regenerated,
+#                                           # so a PR's new dependency survives), then bump
 #   scripts/version-bump.sh --expect-branch <name>
 #                                           # refuse (exit 4) unless HEAD is still on
 #                                           # <name>. See § Shared-worktree guard below.
@@ -140,9 +142,9 @@ VERSION_FILE="$REPO_ROOT/VERSION"
 # while this list covered four, the all-conflicts-are-version-files test below
 # failed, and --rebase-first aborted on the exact scenario it exists to handle.
 #
-# --ours is safe here for the same reason as the other four: sync-version.sh
-# rewrites it from the recomputed VERSION immediately afterward, and it touches
-# only the two top-level version keys, never dependency versions.
+# But --ours is NOT safe for it, nor for package.json: both carry dependencies
+# as well as the version. They are resolved by content instead — see
+# _resolve_rebase_step below (ace#3548).
 VERSION_FILES=(
   "VERSION"
   "package.json"
@@ -151,43 +153,124 @@ VERSION_FILES=(
   "package-lock.json"
 )
 
+# ## package.json / package-lock.json are not version-only (ace#3548)
+#
+# They used to be resolved with `--ours` like the other three, which took main's
+# copy WHOLESALE and silently dropped any dependency the PR added (PR #3542 lost
+# `sharp` from both files on two rebases; three merge-queue runs went red on
+# heads without it). So they are resolved by content:
+#   package.json      3-way merge (scripts/merge-package-json.mjs): main's
+#                     version, the PR's dependency changes, main's other changes;
+#                     a key both sides changed differently aborts the rebase.
+#   package-lock.json start from main's copy, then — if the merged package.json
+#                     differs from main's in anything but "version" —
+#                     regenerate it with `npm install --package-lock-only
+#                     --ignore-scripts`. A failed regeneration aborts the rebase.
+# sync-version.sh still rewrites both files' version keys afterwards.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+_abort_rebase() {
+  local line
+  for line in "$@"; do echo "version-bump: $line" >&2; done
+  git rebase --abort 2>/dev/null || true
+  exit 1
+}
+
+# Does the working-tree package.json differ from <rev>'s in anything but
+# "version"? Prints "same" or "differs". During a rebase HEAD is main plus the
+# commits replayed so far — the side the lockfile was taken from.
+_pkg_differs_from() {
+  local rev="$1" tmp
+  tmp="$(mktemp "${TMPDIR:-/tmp}/version-bump-pkg.XXXXXX")"
+  git show "$rev:package.json" >"$tmp" 2>/dev/null || : >"$tmp"
+  node -e '
+    const fs = require("fs");
+    const read = (p) => { const r = fs.readFileSync(p, "utf8"); return r.trim() ? JSON.parse(r) : {}; };
+    const a = read(process.argv[1]), b = read(process.argv[2]);
+    delete a.version; delete b.version;
+    const canon = (v) => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]"
+      : (v && typeof v === "object") ? "{" + Object.keys(v).sort().map((k) => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}"
+      : JSON.stringify(v);
+    console.log(canon(a) === canon(b) ? "same" : "differs");
+  ' "$tmp" "$REPO_ROOT/package.json"
+  rm -f "$tmp"
+}
+
+# Resolve one stopped rebase step; aborts the rebase (exit 1) on anything it
+# cannot resolve safely.
+_resolve_rebase_step() {
+  local conflicted f vf match non_version="" b o t res
+  conflicted="$(git diff --name-only --diff-filter=U || true)"
+  if [ -z "$conflicted" ]; then
+    _abort_rebase "rebase failed but no conflict files reported"
+  fi
+  while IFS= read -r f; do
+    [ -z "$f" ] && continue
+    match=0
+    for vf in "${VERSION_FILES[@]}"; do
+      if [ "$f" = "$vf" ]; then match=1; break; fi
+    done
+    if [ "$match" = "0" ]; then non_version="$non_version $f"; fi
+  done <<<"$conflicted"
+  if [ -n "$non_version" ]; then
+    echo "version-bump: real conflicts outside version files — aborting rebase:" >&2
+    echo "$non_version" | tr ' ' '\n' | sed '/^$/d; s/^/  /' >&2
+    git rebase --abort
+    exit 1
+  fi
+
+  echo "version-bump: auto-resolving version-file conflicts"
+  # Version-only files: main's copy; sync-version.sh rewrites the value next.
+  for vf in VERSION .claude-plugin/plugin.json .claude-plugin/marketplace.json; do
+    if echo "$conflicted" | grep -qx "$vf"; then
+      git checkout --ours -- "$vf"
+      git add -- "$vf"
+    fi
+  done
+
+  if echo "$conflicted" | grep -qx "package.json"; then
+    b="$(mktemp)"; o="$(mktemp)"; t="$(mktemp)"
+    git show :1:package.json >"$b" 2>/dev/null || : >"$b"
+    git show :2:package.json >"$o"
+    git show :3:package.json >"$t"
+    if ! res="$(node "$SCRIPT_DIR/merge-package-json.mjs" "$b" "$o" "$t" "$REPO_ROOT/package.json" 2>&1)"; then
+      rm -f "$b" "$o" "$t"
+      _abort_rebase "package.json has a real (non-version) conflict — aborting rebase (ace#3548):" \
+        "$res" \
+        "resolve it by hand, then regenerate the lock: npm install --package-lock-only --ignore-scripts"
+    fi
+    rm -f "$b" "$o" "$t"
+    git add -- package.json
+  fi
+
+  if echo "$conflicted" | grep -qx "package-lock.json"; then
+    git checkout --ours -- package-lock.json
+    if [ "$(_pkg_differs_from HEAD)" = "differs" ]; then
+      echo "version-bump: package.json carries dependency changes — regenerating package-lock.json (ace#3548)"
+      if ! (cd "$REPO_ROOT" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund >/dev/null); then
+        _abort_rebase "could not regenerate package-lock.json (npm install --package-lock-only failed) — aborting rebase (ace#3548)." \
+          "taking main's lockfile instead would silently drop this branch's dependencies."
+      fi
+    fi
+    git add -- package-lock.json
+  fi
+}
+
 if [ "$REBASE_FIRST" = "1" ]; then
   echo "version-bump: --rebase-first set; fetching + rebasing onto origin/main"
   git fetch origin main --quiet
   if ! git rebase origin/main; then
-    # Inspect which files are in conflict. If they're all version files,
-    # auto-resolve. Otherwise abort cleanly — real conflicts need a human.
-    CONFLICTED="$(git diff --name-only --diff-filter=U || true)"
-    if [ -z "$CONFLICTED" ]; then
-      echo "version-bump: rebase failed but no conflict files reported" >&2
-      git rebase --abort 2>/dev/null || true
-      exit 1
-    fi
-    NON_VERSION=""
-    while IFS= read -r f; do
-      [ -z "$f" ] && continue
-      MATCH=0
-      for vf in "${VERSION_FILES[@]}"; do
-        if [ "$f" = "$vf" ]; then MATCH=1; break; fi
-      done
-      if [ "$MATCH" = "0" ]; then
-        NON_VERSION="$NON_VERSION $f"
-      fi
-    done <<<"$CONFLICTED"
-    if [ -n "$NON_VERSION" ]; then
-      echo "version-bump: real conflicts outside version files — aborting rebase:" >&2
-      echo "$NON_VERSION" | tr ' ' '\n' | sed 's/^/  /' >&2
-      git rebase --abort
-      exit 1
-    fi
-    echo "version-bump: auto-resolving version-file conflicts with --ours"
-    for vf in "${VERSION_FILES[@]}"; do
-      if echo "$CONFLICTED" | grep -qx "$vf"; then
-        git checkout --ours -- "$vf"
-        git add -- "$vf"
+    # Each replayed commit can stop on its own version-file conflict (a branch
+    # that bumped more than once), so resolve and continue until it completes.
+    steps=0
+    while :; do
+      _resolve_rebase_step
+      if GIT_EDITOR=true git rebase --continue; then break; fi
+      steps=$((steps + 1))
+      if [ "$steps" -ge 100 ]; then
+        _abort_rebase "rebase still stopping after $steps resolved steps — aborting"
       fi
     done
-    GIT_EDITOR=true git rebase --continue
   fi
 fi
 
