@@ -65,9 +65,30 @@ export interface AppShape {
   languages: string[];
 }
 
+/**
+ * A calculated case-list column whose if()/cond() chain ends in a literal
+ * label: every row that matches none of its conditions shows that label
+ * (ace#3341). Listed for the §3 judgment pass, never a finding: 'Low' or
+ * 'Not yet worked out' is a correct fallback, 'Farm plan' is a real category
+ * that unmatched rows are mislabelled as, and only the reader can tell which.
+ */
+export interface LabelDefault {
+  app: AppKind;
+  appId: string;
+  module: string;
+  header: string;
+  /** The literal every unmatched row shows. */
+  default: string;
+  /** Conditions tested before falling through to it. */
+  branches: number;
+  expression: string;
+}
+
 export interface AppReview {
   shapes: AppShape[];
   findings: ReviewFinding[];
+  /** §3 judgment input: calculated labels that fall through to a literal (ace#3341). */
+  labelDefaults: LabelDefault[];
   /** builder findings with no known issue: hal verifies these before anything is filed. */
   forVerification: ReviewFinding[];
 }
@@ -180,6 +201,71 @@ function caseListReads(b: NovaAppBundle): Map<string, Map<string, Set<string>>> 
     for (const c of cfg.columns ?? []) {
       if (typeof c?.field === 'string' && /^[\w-]+$/.test(c.field)) note(c.field);
       fromExpr(c?.expression);
+    }
+  }
+  return out;
+}
+
+/** `name(` … `)` spanning the whole of `s` → its top-level arguments; else null. */
+function callArgs(s: string, name: string): string[] | null {
+  const m = s.match(new RegExp(`^${name}\\s*\\(`));
+  if (!m) return null;
+  const args: string[] = [];
+  let depth = 0;
+  let quote = '';
+  let start = m[0].length;
+  for (let i = m[0].length; i < s.length; i++) {
+    const c = s[i];
+    if (quote) { if (c === quote) quote = ''; continue; }
+    if (c === "'" || c === '"') quote = c;
+    else if (c === '(') depth++;
+    else if (c === ')') {
+      if (depth === 0) {
+        if (s.slice(i + 1).trim()) return null; // the call is not the whole expression
+        args.push(s.slice(start, i).trim());
+        return args;
+      }
+      depth--;
+    } else if (c === ',' && depth === 0) {
+      args.push(s.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  return null;
+}
+
+/** Follow an if()/cond() chain through its else branches to the value unmatched rows get. */
+function resolveFallThrough(expr: string): { value: string; branches: number } {
+  let s = expr.trim();
+  let branches = 0;
+  for (;;) {
+    while (s.startsWith('(') && callArgs(`x${s}`, 'x')?.length === 1) s = s.slice(1, -1).trim();
+    const ifArgs = callArgs(s, 'if');
+    if (ifArgs?.length === 3) { branches += 1; s = ifArgs[2]; continue; }
+    const condArgs = callArgs(s, 'cond');
+    if (condArgs && condArgs.length >= 3 && condArgs.length % 2 === 1) {
+      branches += (condArgs.length - 1) / 2; s = condArgs[condArgs.length - 1]; continue;
+    }
+    return { value: s, branches };
+  }
+}
+
+/**
+ * Pure. Calculated case-list columns whose chain tests at least two conditions
+ * and then falls through to a non-empty string literal (ace#3341). A single
+ * if() is a yes/no, not a fall-through; '' shows nothing; a number or a
+ * property is not a label. LISTS them for the §3 pass and judges nothing.
+ */
+export function listLabelDefaults(b: NovaAppBundle, app: AppKind): LabelDefault[] {
+  const out: LabelDefault[] = [];
+  for (const m of b.modules as any[]) {
+    for (const c of m?.case_list_config?.columns ?? []) {
+      const expression = str(c?.expression);
+      if (!expression) continue;
+      const { value, branches } = resolveFallThrough(expression);
+      const lit = value.match(/^'([^']+)'$|^"([^"]+)"$/);
+      if (branches < 2 || !lit) continue;
+      out.push({ app, appId: b.appId, module: str(m.name), header: str(c.header), default: lit[1] ?? lit[2], branches, expression });
     }
   }
   return out;
@@ -349,13 +435,15 @@ export function reviewApp(b: NovaAppBundle, app: AppKind): ReviewFinding[] {
 export function reviewApps(apps: { learn?: NovaAppBundle; deliver?: NovaAppBundle }): AppReview {
   const shapes: AppShape[] = [];
   const findings: ReviewFinding[] = [];
+  const labelDefaults: LabelDefault[] = [];
   for (const kind of ['learn', 'deliver'] as const) {
     const b = apps[kind];
     if (!b) continue;
     shapes.push(shapeOf(b, kind));
     findings.push(...reviewApp(b, kind));
+    labelDefaults.push(...listLabelDefaults(b, kind));
   }
-  return { shapes, findings, forVerification: findings.filter((f) => f.layer === 'builder' && !f.knownIssue) };
+  return { shapes, findings, labelDefaults, forVerification: findings.filter((f) => f.layer === 'builder' && !f.knownIssue) };
 }
 
 const LAYER_TITLE: Record<Layer, string> = {
@@ -382,6 +470,14 @@ export function renderReview(r: AppReview): string {
       const tag = [f.section, f.category, f.knownIssue ? `known: ${f.knownIssue}` : layer === 'builder' ? 'needs hal §6 verification' : '']
         .filter(Boolean).join(' · ');
       lines.push(`- **${f.check}** (${tag}) — ${where}: ${f.message}${f.fields?.length ? ` Fields: \`${f.fields.join('`, `')}\`.` : ''}`);
+    }
+    lines.push('');
+  }
+  if (r.labelDefaults?.length) {
+    lines.push(`## Calculated labels with a literal default (${r.labelDefaults.length}) — judge in §3`, '',
+      'Every row matching none of the column\'s conditions shows the default. Not findings: the §3 pass decides whether each default is a neutral fallback or a real category unmatched rows are mislabelled as.', '');
+    for (const d of r.labelDefaults) {
+      lines.push(`- ${d.app} › ${d.module} › **${d.header}**: falls through to \`'${d.default}'\` after ${d.branches} condition(s).`);
     }
     lines.push('');
   }

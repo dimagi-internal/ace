@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NovaAppBundle } from '../../lib/nova-app-bundle';
-import { LONG_LABEL, renderReview, reviewApp, reviewApps } from '../../lib/nova-app-review';
+import { LONG_LABEL, listLabelDefaults, renderReview, reviewApp, reviewApps } from '../../lib/nova-app-review';
 
 const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
@@ -116,6 +116,54 @@ describe('§3 case list reads a property no form writes (ace#3329, ace#3341)', (
     const fs = unwritten(b);
     expect(fs.map((f) => f.fields)).toEqual([['assigned_coach']]);
     expect(fs[0].module).toBe('Groups');
+  });
+});
+
+// ace#3341 item 2: smallholder-seasonal/20261029-1243's Visits due "What is
+// due" column ended its if() chain in the literal 'Farm plan', so every row
+// matching none of its conditions read "Farm plan" on the device. Whether a
+// trailing literal is a neutral fallback ('Low', 'Not yet worked out') or a
+// real category is judgment, so the code only LISTS such columns for the §3
+// pass; it never makes them findings. The fixture is that run's app as saved.
+describe('§3 calculated labels that fall through to a literal (ace#3341)', () => {
+  const coach = () => fixture('smallholder-coach-deliver-0d6e37c2');
+
+  it('lists the real "What is due" column with its Farm plan default, and its legitimate siblings', () => {
+    const ds = listLabelDefaults(coach(), 'deliver');
+    const byHeader = Object.fromEntries(ds.map((d) => [d.header, d]));
+    expect(byHeader['What is due']).toMatchObject({ module: 'Visits due', default: 'Farm plan', branches: 3 });
+    expect(byHeader['Late?']).toMatchObject({ module: 'Harvest visits', default: 'On time', branches: 2 });
+    expect(byHeader['Graduation result']).toMatchObject({ module: 'All participants', default: 'Not yet worked out', branches: 3 });
+  });
+
+  it('negative controls: a single if(), an empty default, a numeric default and a property default are not listed', () => {
+    const headers = listLabelDefaults(coach(), 'deliver').map((d) => d.header).sort();
+    // Plan: one if() (a yes/no, not a fall-through). Meets today: '' default.
+    // Order: numeric default. Criteria met at midline: ends in #case/....
+    expect(headers).toEqual(['Graduation result', 'Late?', 'What is due']);
+  });
+
+  it('reads cond() as a chain too, and ignores a nested if() inside a condition', () => {
+    const b = coach() as any;
+    const cols = b.modules.find((m: any) => m.name === 'Visits due').case_list_config.columns;
+    cols.splice(0, cols.length,
+      { uuid: 'a', kind: 'calculated', header: 'Band', expression: "cond(#case/s > 10, 'High', #case/s > 5, 'Medium', 'Low')" },
+      { uuid: 'b', kind: 'calculated', header: 'Odd', expression: "if(if(#case/a = 'x', 1, 0) = 1, 'A', #case/b)" });
+    expect(listLabelDefaults(b, 'deliver').filter((d) => d.module === 'Visits due'))
+      .toEqual([expect.objectContaining({ header: 'Band', default: 'Low', branches: 2 })]);
+  });
+
+  it('flows into the review and the markdown, never into findings', () => {
+    const r = reviewApps({ deliver: coach() });
+    expect(r.labelDefaults.map((d) => d.header)).toContain('What is due');
+    expect(r.findings.map((f) => f.check)).not.toContain('label-default');
+    expect(renderReview(r)).toMatch(/What is due[^\n]*Farm plan/);
+  });
+
+  it('the skill tells the §3 pass to judge each listed default and route a mislabel to the brief', () => {
+    const skill = read('skills/app-review/SKILL.md');
+    expect(skill).toContain('labelDefaults');
+    expect(skill).toMatch(/legitimate fallback[\s\S]{0,400}\*\*brief\*\*/);
   });
 });
 
