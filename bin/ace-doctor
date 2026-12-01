@@ -1443,57 +1443,18 @@ if [ -n "$ENV_FILE" ]; then
   # Both #804 (work-order, still failing) and #805 (training-deck, since resolved)
   # are this class; the probe is the class-level preventer.
   if [ -n "$GTOKEN" ] && [ -d "$ROOT/node_modules/@googleapis/drive" ]; then
-    TPL_SA_EMAIL="${GTOKEN_ACCOUNT:-ace@dimagi-ai.com}"
-    for tpl in "WORK_ORDER_TEMPLATE_ID:work_order_template:pdd-to-work-order (docs_copy_template)" \
-               "ACE_TRAINING_DECK_TEMPLATE_ID:training_deck_template:training-deck-render (slides_copy_template)" \
-               "ACE_PARTNERSHIP_DECK_TEMPLATE_ID:partnership_deck_template:partnership-deck-build (slides_copy_template)"; do
-      TPL_VAR="${tpl%%:*}"; TPL_REST="${tpl#*:}"; TPL_LABEL="${TPL_REST%%:*}"; TPL_CONSUMER="${TPL_REST#*:}"
-      TPL_ID="$(get_env "$TPL_VAR")"
-      [ -z "$TPL_ID" ] && continue  # unset is a separate concern (skill skips / uses fallback)
-      # cd "$ROOT" — see DRIVE_ROOT_PROBE above for the module-resolution rationale.
-      TPL_PROBE="$(cd "$ROOT" && ACE_GOOGLE_TOKEN_FILE="$GTOKEN" node --input-type=module -e "
-        import { drive as makeDrive } from '@googleapis/drive';
-        import { OAuth2Client } from 'google-auth-library'; import { readFileSync } from 'node:fs';
-        const auth = new OAuth2Client(); auth.setCredentials({ access_token: JSON.parse(readFileSync(process.env.ACE_GOOGLE_TOKEN_FILE, 'utf8')).access_token });
-        const drive = makeDrive({ version: 'v3', auth });
-        try {
-          const r = await drive.files.get({ fileId: '$TPL_ID', fields: 'name, mimeType, capabilities(canCopy), copyRequiresWriterPermission', supportsAllDrives: true });
-          console.log(JSON.stringify({
-            ok: true,
-            name: r.data.name || '',
-            canCopy: r.data.capabilities?.canCopy !== false,
-            copyRestricted: r.data.copyRequiresWriterPermission === true,
-          }));
-        } catch (e) {
-          console.log(JSON.stringify({ ok: false, message: e.message }));
-        }
-      " 2>/dev/null)"
-      TPL_OK="$(printf '%s' "$TPL_PROBE" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.ok?'1':'0'); } catch { console.log('?'); }" 2>/dev/null)"
-      TPL_NAME="$(printf '%s' "$TPL_PROBE" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.name||''); } catch { console.log(''); }" 2>/dev/null)"
-      TPL_MSG="$(printf '%s' "$TPL_PROBE" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.message||''); } catch { console.log(''); }" 2>/dev/null)"
-      TPL_CANCOPY="$(printf '%s' "$TPL_PROBE" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.canCopy===false?'0':'1'); } catch { console.log('?'); }" 2>/dev/null)"
-      if [ "$TPL_OK" = "1" ]; then
-        pass "${TPL_LABEL}_access: ace@ can read $TPL_VAR (\"$TPL_NAME\")"
-        # READ IS NOT COPY, and every consumer of these templates COPIES.
-        #
-        # This is the gap that produced a plain-text work order on
-        # turmeric-market-study/20260828-1108: `docs_copy_template` failed at
-        # render time on a template-access error, the producer improvised a
-        # synthesized doc, and QA passed it 8/8. Re-probed on 2026-09-09 the
-        # template read fine AND copied fine — so the `_access` PASS above was
-        # true on both days and told us nothing about the operation that
-        # actually failed. `capabilities.canCopy` is the one Drive answers
-        # honestly without mutating anything (a real copy per doctor run would
-        # litter Drive with probe files).
-        if [ "$TPL_CANCOPY" = "0" ]; then
-          warn "${TPL_LABEL}_copyable: ace@ can READ $TPL_VAR but Drive reports canCopy=false" "ace@ needs copy rights, not just Viewer: re-share the template with $TPL_SA_EMAIL, and if the doc has 'Viewers cannot download, print, or copy' set (copyRequiresWriterPermission), turn it off or grant ace@ Writer. Otherwise $TPL_CONSUMER fails mid-run — and for the work order that used to mean a synthesized plain doc shipping as a contract"
-        else
-          pass "${TPL_LABEL}_copyable: Drive reports canCopy=true for $TPL_VAR"
-        fi
-      elif [ "$TPL_OK" = "0" ]; then
-        warn "${TPL_LABEL}_access: $TPL_VAR=$TPL_ID is set but ace@ cannot read it ($TPL_MSG)" "share the template doc with $TPL_SA_EMAIL as Viewer, or re-point $TPL_VAR to an copy ace@ can read — otherwise $TPL_CONSUMER fails mid-run with 'File not found'"
-      fi
-    done
+    # READ IS NOT COPY, and every consumer of these templates COPIES.
+    # turmeric-market-study/20260828-1108 read the work-order template fine and
+    # still failed the copy at render time; kaduna-graduation/20261112-2119 got
+    # "This file cannot be copied by the user." twice (ace#3415). So each
+    # configured *_TEMPLATE_ID gets an _access line AND a _copyable line from
+    # files.get capabilities.canCopy (read-only — a real copy per doctor run
+    # would litter Drive). Logic + tests: lib/drive-template-copy.ts,
+    # test/lib/drive-template-copy.test.ts. A missing canCopy is a WARN, not a
+    # pass (the old inline probe read `canCopy !== false`).
+    ACE_GOOGLE_TOKEN_FILE="$GTOKEN" ACE_GOOGLE_ACCOUNT="${GTOKEN_ACCOUNT:-ace@dimagi-ai.com}" CLAUDE_PLUGIN_DATA="$DATA_DIR" \
+      run_line_probe scripts/doctor-template-copyable.ts
+    emit_line_probe template_copyable
 
     # Work-order template mirror-vs-live drift (dimagi-internal/ace#2126).
     # The probe above proves ace@ can READ the template; this one proves the

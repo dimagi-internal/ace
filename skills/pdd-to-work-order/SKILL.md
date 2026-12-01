@@ -145,9 +145,11 @@ Take the approved PDD and decisions.yaml and produce a contractual Work Order dr
    > *Enforced:* `pdd-to-work-order-qa § rendered_from_template` fails the
    > artifact whether or not the fallback confesses (it also checks for
    > template-only boilerplate). *Preflight:* `/ace:doctor`'s
-   > `work_order_template_copyable` probe attempts a real copy before a run
-   > starts, so an unreachable template surfaces as a red doctor line rather
-   > than as a mid-run improvisation.
+   > `work_order_template_copyable` probe reads Drive's `canCopy` for the
+   > template as ace@ before a run starts (read-only, no copy is made), so a
+   > copy-restricted template surfaces as a doctor WARN rather than as a
+   > mid-run improvisation. A refused copy names the template id and the Drive
+   > reason (`cannotCopyFile`, `notFound`, ...) in the atom's error (ace#3415).
 
    - **Resolve-or-create the `1-design/` phase subfolder first** — `drive_create_folder({name: '1-design', parentFolderId: <run-folder file_id>, findOrCreate: true})` — and pass its id (NOT the run-folder id) as `parentFolderId` below. Passing the run-folder id lands the work order flat at the run root, which fails the Phase boundary's `verify_phase_artifacts` (it walks `1-design/`; jjackson/ace#623).
    - `docs_copy_template(templateDocId=<WORK_ORDER_TEMPLATE_ID from env>, parentFolderId=<1-design folder id>, title="pdd-to-work-order.gdoc", replacements={...})`. Pass all token replacements directly to `docs_copy_template` — it runs a single `replaceAllText` batch under the hood, no separate `docs_batch_update` needed. If the run already has a `pdd-to-work-order.gdoc`, title the new one `pdd-to-work-order-2.gdoc`, etc.
