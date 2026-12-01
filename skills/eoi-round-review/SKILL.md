@@ -83,10 +83,13 @@ record others will read: cite the organisation's answers, never a person.
      the review, not how it was done. Bottom line, one section per place (who, why them,
      what to settle before contracting, the backups), the program-wide questions the pool
      raised, what to ask every shortlisted applicant, what the next call should ask
-     differently, and the next step in labs. No criteria names, weights, scores, version
-     labels or flags.
+     differently, and the next step in labs, plus a short **How we judged** section saying
+     in plain words what the review looked for and why. No weights, scores, version labels
+     or flags.
   2. **Review details**: how it was scored (criteria, weights, `rubric_version`, outcome
-     rules), the version comparison, calibration, rubric health, pool coverage and
+     rules), **the criteria explained and defended** (why each one, the evidence it
+     separated this pool, its known weaknesses, what was considered and dropped), the
+     version comparison, calibration, rubric health, pool coverage and
      quality, the comparison with the team, the all-organisation table, and one ≤120-word
      entry per submission (outcome, role fit, cost, strengths and concerns citing the
      answer, questions to ask). Step 10 lists the sections.
@@ -395,7 +398,8 @@ record others will read: cite the organisation's answers, never a person.
      reader wants the outcome, not the method; everything about how the review was run
      goes in the second tab. No criteria ids or weights, no score numbers, no version
      labels, no flag words, no "the rubric". Numbers only where they decide something
-     (a price, a count, a budget).
+     (a price, a count, a budget). The one place the Overview names what was judged is
+     **How we judged**, below.
      - **Bottom line**: who to fund, for which place, within what budget, in two or
        three sentences, plus the biggest program-level finding in one more.
      - **One section per place** (a `###` heading naming the place and the Recommended
@@ -413,6 +417,13 @@ record others will read: cite the organisation's answers, never a person.
      - **Ask every shortlisted applicant before contracting**: the shared questions,
        numbered (each review's own `ask_next` stays in labs).
      - **What the next call should ask differently**: short bullets.
+     - **How we judged**: one short paragraph or 4-8 bullets, after the bottom line and
+       the places, saying what the review looked for in plain words (one line per
+       criterion: what it asks of an applicant and why this call needs it, e.g. "has run
+       frontline workers at scale: the work needs about 100 per partner"), and the one
+       thing a reader should know about its limits (e.g. "it reads what applicants wrote;
+       nothing was checked in the field"). Point to Review details for the full defence.
+       No weights, ids or scores here.
      - **Next step**: one or two lines on reviewing in labs, with the round page and
        its Review tab (`…/rounds/<slug>/review/`) links.
      - Notable Not recommended applicants and the Waitlist go in the second tab, unless
@@ -422,6 +433,32 @@ record others will read: cite the organisation's answers, never a person.
      - **How we scored**: the round's criteria and weights (with `rubric_version`), the
        outcome rules applied, what the criteria basis says was dropped, and, when an
        earlier version exists, the moves from `marketplace_round_scores(compare_with=…)`.
+     - **The criteria, explained and defended**: the case for judging this pool this
+       way, written for a reader who did not set the criteria and may challenge them
+       (a funder, a program lead, an applicant's advocate). One `###` section per
+       criterion, each with:
+       - *What it measures*, in one sentence, and how a score is read: what an answer
+         at the bottom, middle and top anchor contains, in plain words.
+       - *Why this call needs it*: the requirement in the call or programme it traces to
+         (the announcement, the funded proposal, the delivery model), quoted or cited. A
+         criterion with no such trace has to say why the pool alone justified it.
+       - *Why its weight*: what the weight says about its importance relative to the
+         others, and why.
+       - *Evidence it worked on this pool*: the spread it found (counts from the
+         criterion's `Separates` line), and from rubric health (step 9) its mean for the
+         shortlist against Not recommended, its AUC and its effective weight against its
+         nominal weight.
+       - *Its weaknesses*: what rubric health and calibration showed (rewards answer
+         length, overlaps another criterion, anchors read inconsistently, hard to judge
+         from the form) and the change it suggests. Never omit a weakness the numbers show:
+         a defence that hides its own soft spots is not one a reader can trust.
+       Then two short closing parts: **What we considered and did not use** (each dropped
+       candidate from the criteria basis, with the reason: everyone passed, the form never
+       asked, the grant does not fund it), and **Where these criteria could be wrong** (the
+       limits of judging from self-reported form answers, what nothing in the form could
+       test, and what people reviewing in labs should check first). Fairness belongs here
+       too: say how the criteria treat language (French and English judged alike), small
+       or young organisations, and organisations outside the priority countries.
      - **The slate in full**: the Recommended table (partner, country and site, role,
        score, condition), Recommended backup and Waitlist with one reason each, and the
        notable Not recommended with one line of reason.
@@ -839,6 +876,7 @@ platform is "Connect".
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | The internal report explains and defends its criteria: Review details gains "The criteria, explained and defended" (per criterion: what it measures and how a score is read, why the call needs it, why its weight, the evidence it separated the pool, its weaknesses; then what was dropped and where the criteria could be wrong), and the Overview gains a plain-language "How we judged". Requested by Jonathan on the Community Health RFI review (chp-rfi-2026) | ACE team |
 | 2026-11-08 | Revising a summary whose Review details changed publishes a new doc and moves the round's link (`marketplace_round_summary_set`); `--replace` broke the ULAB summary's tables and tabs (ace#3397, canopy #451) | ACE team |
 | 2026-11-08 | Claims compare with the pool, never "this batch": `check_claims.py` refuses batch talk. In the ULAB v5 run nine such claims ("the only applicant in this batch with …") reached labs past calibration, several false of the pool | ACE team |
 | 2026-11-07 | Labs' Review tab replaced the Scores page: links go to `…/review/ai-analysis/`, comparisons read the AI's reviews alone (`marketplace_round_scores(reviews="ai")`), outcome rules come from the version's `outcome_rules`, and step 12 writes the **AI Observations** on the version just scored (`marketplace_round_observations_set`), shown first on AI Analysis | ACE team |
