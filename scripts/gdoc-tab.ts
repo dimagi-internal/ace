@@ -16,10 +16,8 @@
  * lib/markdown-docs-tab.ts. Prints {documentId, tabId, title, url} as JSON.
  */
 import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
 import { google } from '../lib/google-shim.js';
-import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { markdownToTabRequests } from '../lib/markdown-docs-tab.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 
@@ -31,17 +29,16 @@ const arg = (name: string): string | undefined => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 
-function keyFile(): string {
-  const cli = arg('key');
-  if (cli && fs.existsSync(cli)) return cli;
-  const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (env && fs.existsSync(env)) return env;
-  const data = resolvePluginDataDir(import.meta.url);
-  const p = data ? path.join(data, 'gws-sa-key.json') : '';
-  if (p && fs.existsSync(p)) return p;
-  const conventional = path.join(os.homedir(), '.claude', 'plugins', 'data', 'ace-ace', 'gws-sa-key.json');
-  if (fs.existsSync(conventional)) return conventional;
-  throw new Error('no Drive service-account key (gws-sa-key.json) — run /ace:setup or pass --key');
+/**
+ * ace@'s canopy-minted Google token (lib/ace-google-auth.ts, ace#3310) — the
+ * only Google identity ACE has since the service-account key was retired.
+ * `--key <sa.json>` still works for a one-off run with a key file.
+ */
+export function docsAuth(key: string | undefined) {
+  if (key && fs.existsSync(key)) {
+    return new google.auth.GoogleAuth({ keyFile: key, scopes: ['https://www.googleapis.com/auth/documents'] });
+  }
+  return new AceGoogleAuth();
 }
 
 interface TabInfo {
@@ -62,7 +59,7 @@ async function main(): Promise<number> {
   // Fail on unsupported markdown before touching the doc.
   markdownToTabRequests(markdown, 'probe');
 
-  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/documents'] });
+  const auth = docsAuth(arg('key'));
   const docs = google.docs({ version: 'v1', auth });
 
   const readTabs = async (): Promise<TabInfo[]> => {
@@ -106,10 +103,12 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main().then(
-  (code) => process.exit(code),
-  (err) => {
-    process.stderr.write(`gdoc-tab: ${err instanceof Error ? err.message : String(err)}\n`);
-    process.exit(1);
-  },
-);
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().then(
+    (code) => process.exit(code),
+    (err) => {
+      process.stderr.write(`gdoc-tab: ${err instanceof Error ? err.message : String(err)}\n`);
+      process.exit(1);
+    },
+  );
+}

@@ -34,6 +34,7 @@
  *
  *   npx tsx scripts/labs-call.ts --list
  *   npx tsx scripts/labs-call.ts <tool-name> '<json-args>'
+ *   npx tsx scripts/labs-call.ts <tool-name> @args.json      # args from a file (bulk writes)
  *   npx tsx scripts/labs-call.ts data_describe '{"opportunity_ids":[10174],"load_missing":true}'
  *
  * Inside the installed plugin, call tsx directly — the cache's
@@ -46,6 +47,7 @@
  * prints one tool name per line.
  * Exit codes: 0 ok, 1 usage / auth / transport error, 2 labs returned an error.
  */
+import { readFileSync } from 'node:fs';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 
 // Before the first process.env read below — a Bash-invoked script inherits
@@ -71,6 +73,21 @@ export function parseRpcBody(body: string): Record<string, unknown> {
   return JSON.parse(dataLines[dataLines.length - 1]);
 }
 
+/**
+ * The tool's arguments: inline JSON, or `@<path>` to read them from a file.
+ * Linux caps one argv string at 128 KB (MAX_ARG_STRLEN), so a bulk write such
+ * as `marketplace_reviews_write` with a batch of reviews cannot be passed
+ * inline; `@file` keeps it off the command line.
+ */
+export function parseArgs(arg: string, read: (p: string) => string = (p) => readFileSync(p, 'utf8')): Record<string, unknown> {
+  const text = arg.startsWith('@') ? read(arg.slice(1)) : arg;
+  const parsed = JSON.parse(text);
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('arguments must be a JSON object');
+  }
+  return parsed as Record<string, unknown>;
+}
+
 export function buildRequest(tool: string | null, args: Record<string, unknown>): string {
   return JSON.stringify(
     tool === null
@@ -92,9 +109,9 @@ async function main() {
   let args: Record<string, unknown> = {};
   if (!list && positional[1]) {
     try {
-      args = JSON.parse(positional[1]);
+      args = parseArgs(positional[1]);
     } catch (e) {
-      die(`second argument must be JSON: ${(e as Error).message}`);
+      die(`second argument must be JSON or @<path to a JSON file>: ${(e as Error).message}`);
     }
   }
 
