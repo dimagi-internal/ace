@@ -109,7 +109,7 @@ record others will read: cite the organisation's answers, never a person.
 
 **On a connect-labs page** (the caller envelope's `site` block names `connect-labs` — the Connect Labs agent panel, whoever asked, ACE's owner included): every labs read and write below goes through canopy's `site_tools` / `site_call`, as the person who sent — never the native `connect-labs` MCP, which is unauthenticated there. See [`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
 
-**On that page, step 12 is one proposal, not a loop of `create_review` calls.** Publish the two reports first (the publishing half of step 13, so you hold the internal report's url), then call `site_call` → `workflow_edit_propose` once with `tool: "marketplace_reviews_write"` and `arguments: {round_slug, reviews: [<every calibrated out-<n>.json entry as a create_review input>], summary_url: <internal report url>}`. Nothing is written until the person confirms the card, as them, so tell them what it will write and wait. The reviews are then their AI pass (replacing their own earlier AI pass on each response; other people's reviews stay), and the 30-writes-a-minute pacing below does not apply. If labs refuses the proposal for a quote, fix it as step 12 describes and propose again. Skip the separate `marketplace_round_summary_set` call: `summary_url` does it in the same confirm.
+**On that page, step 12 is one proposal, not a loop of `create_review` calls.** Publish the two reports first (the publishing half of step 13, so you hold the internal report's url), then call `site_call` → `workflow_edit_propose` once with `tool: "marketplace_reviews_write"` and `arguments: {round_slug, reviews: [<every calibrated out-<n>.json entry as a create_review input, minus `kind` and `public_record_acknowledged`, which this tool refuses>], summary_url: <internal report url>}`. Nothing is written until the person confirms the card, as them, so tell them what it will write and wait. The reviews are then their AI pass (replacing their own earlier AI pass on each response; other people's reviews stay), and the 30-writes-a-minute pacing below does not apply. If labs refuses the proposal for a quote, fix it as step 12 describes and propose again. Skip the separate `marketplace_round_summary_set` call: `summary_url` does it in the same confirm.
 
 
 1. **Resolve the round(s).**
@@ -517,6 +517,15 @@ record others will read: cite the organisation's answers, never a person.
       `criteria_notes` either: labs fills them from the claims, and a second copy in the
       flat fields would drift from the evidence. `sources` lists only what this review
       actually used.
+    - **For a large round, write in bulk instead.** `marketplace_reviews_write(round_slug,
+      reviews=[...])` saves a batch of AI reviews in one call (a batch with any failure writes
+      nothing), so write one call per scoring batch. Its review entries take the
+      `create_review` fields **without** `kind` and `public_record_acknowledged`: labs refuses
+      both there ("has fields a review does not take", observed 2026-12-01 on
+      chp-rfi-2026). Off a labs page the payload is far above the 128 KB a single shell
+      argument can carry, so pass it from a file:
+      `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-call.ts"
+      marketplace_reviews_write @write-<n>.json`. 408 reviews went in as 24 calls of 17.
     - **Pace the writes.** The connect-labs MCP allows 30 writes per minute per user,
       counted across every session writing as that user. In the dry run, 14 of 44
       back-to-back `create_review` calls came back with "Write rate limit exceeded
