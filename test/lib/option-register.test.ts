@@ -13,6 +13,7 @@ import {
   findDuplicateLookupValues,
   findBlankLookupLabels,
   findPartiallyBlankRows,
+  findTablesOutsideRun,
   findWhitespaceLookupValues,
   verifyLookupBind,
   type BuiltOptionSource,
@@ -682,5 +683,48 @@ describe('lookup value hygiene (ace#2984, ace#2978)', () => {
       { columnId: 'a', value: id }, { columnId: 'b', value: 'x' }, { columnId: 'c', value: 'y' }, { columnId: 'note', value: note },
     ] });
     expect(findPartiallyBlankRows([r('1', ''), r('2', 'n'), r('3', ''), r('4', '')], cols)).toEqual([]);
+  });
+});
+
+/**
+ * ace#3126 — every ACE Nova build shares ONE Nova Project, and lookup tables
+ * are Project-wide, so a build sees every earlier opp's tables (56 on
+ * 2026-10-17, 88 on 2026-12-01). The brief said "only bind a table created for
+ * THIS run" in prose (ace#3124) and nothing enforced it. Tables carry no
+ * creator or creation time in `get_lookup_tables`, so the run id in the table
+ * NAME is the mark. Names below are verbatim from the live catalog:
+ * smallholder-seasonal/20261029-1243 already named its tables this way;
+ * kaduna-graduation/20261015-1411's `kgrad_*` did not.
+ */
+describe('findTablesOutsideRun (ace#3126)', () => {
+  const r1029 = { tableId: 't1', name: 'SS v0.4 20261029-1243 Areas', tag: 'r1029_areas' };
+  const kgrad = { tableId: 't2', name: 'kgrad_services', tag: 'kgrad_services' };
+
+  it('a table whose name carries the run id belongs to the run', () => {
+    expect(findTablesOutsideRun({ runId: '20261029-1243', tables: [r1029] })).toEqual([]);
+  });
+
+  it("another opp's table is reported, with its name and tag", () => {
+    expect(findTablesOutsideRun({ runId: '20261029-1243', tables: [r1029, kgrad] })).toEqual([
+      { tableId: 't2', name: 'kgrad_services', tag: 'kgrad_services' },
+    ]);
+  });
+
+  it("the SAME opp's earlier run is foreign too: run scope, not opp scope", () => {
+    expect(findTablesOutsideRun({ runId: '20261101-0900', tables: [r1029] })).toHaveLength(1);
+  });
+
+  it('accepts <opp>/<run-id> and matches on the run id', () => {
+    expect(findTablesOutsideRun({ runId: 'smallholder-seasonal/20261029-1243', tables: [r1029] })).toEqual([]);
+  });
+
+  it('a table with no name read back is reported, never assumed to belong', () => {
+    expect(findTablesOutsideRun({ runId: '20261029-1243', tables: [{ tableId: 't3' }] })).toEqual([
+      { tableId: 't3', name: '', tag: '' },
+    ]);
+  });
+
+  it('refuses an empty run id rather than matching every table', () => {
+    expect(() => findTablesOutsideRun({ runId: '  ', tables: [kgrad] })).toThrow(/run id/);
   });
 });

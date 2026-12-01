@@ -990,6 +990,38 @@ is now the whole point of this section.
   must remove the TABLE, not just the app; a leaked tag makes the next attempt
   fail in a way that reads exactly like an upstream regression. (It did, here,
   for about ten minutes.)
+- **Every ACE build shares ONE Project, so its catalog holds every earlier
+  build's tables (ace#3126).** All ACE apps are born in the API key's
+  `Personal` Project (`list_projects` returns only that one). On 2026-10-17 the
+  catalog held 56 tables; on 2026-12-01, 181, of which `get_lookup_tables`
+  returns 88 on the first page with `complete: false` + `nextCursor`. It mixes
+  other opps' registers, earlier runs of the same opp (`kgrad_*` beside
+  `kgrad_x3078_*`) and probe leaks. `get_lookup_tables` records no creator,
+  creating app or creation time, so a table's NAME is the only mark it can
+  carry. What ACE enforces:
+  - a table created for a run carries the run id in its name, and
+    `nova-app-lint --run-id` (`lookup-run-scope`) blocks a bind to any table
+    whose name lacks it (`findTablesOutsideRun` in `lib/option-register.ts`);
+  - `scripts/probe-nova-fixtures.ts` pages the catalog to the end to find its
+    table's revision, and a teardown that cannot remove something exits `4` and
+    names it instead of warning.
+
+  What it does NOT do: delete existing tables. The live catalog still holds
+  older probe leaks (`ACE fixture probe` x4, `ACE bind readback`); clearing them
+  and other unreferenced tables is a sweep (`/ace:sweep`), with a person's
+  approval, in the removal order above.
+
+  **Follow-up: a Project per program, not per run.** `create_project` exists,
+  and `begin_work({new_app: {name, project_id}})` gives an app to a Project at
+  birth (`lib/nova-work.ts` `WorkTarget.newApp.projectId`). Nova's own tool
+  description rules out per-run or per-app Projects: *"Create one Project per
+  program or team and reuse it across builds, never one per run or per app,
+  because Project deletion is disabled and every Project created is
+  permanent."* So the structural fix is one Project per opp/program, recorded
+  once (like `opp.yaml`'s `connect.program`) and passed as `project_id` by
+  every build. Unchecked before switching: how `get_hq_connection` /
+  `upload_app_to_hq` bind a non-Personal Project to the HQ space, and whether
+  Project membership changes who can see the apps.
 
 ### Where a table value can be READ — and where Nova refuses it
 
@@ -1051,6 +1083,7 @@ yet?"*; it now answers *"is a capability ACE depends on still there?"*
 | `0` | `both` | Expected. Step 4f creates, populates and binds autonomously |
 | `2` | `create-only` | **Regression** — the bind no longer lands. Step 4f must HALT on declared registers rather than degrade → `skills/upstream-regression-triage`; prior occurrence `voidcraft-labs/commcare-nova#545` |
 | `3` | `none` | The create atom regressed too → `skills/upstream-regression-triage` |
+| `4` | `both`, teardown leaked | Not a regression. The probe names what it could not remove from the shared Project; remove it by hand in the order above (ace#3126) |
 
 Run it when a Nova release lands, when `probe-nova-contract.ts` reports a new
 tool count, or when a build reports a register bind it could not verify.

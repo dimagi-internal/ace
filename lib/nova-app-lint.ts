@@ -13,6 +13,7 @@
  * | `lookup-binds` blank labels / wiped rows (ace#2978) | Deliver eval at 7.88 + a form that would not submit | a repair round, smallholder |
  * | `case-list-label-fidelity` | `app-release-qa` Step 2.8, after deploy + settings + release | the whole redo chain, kaduna |
  * | `learn-display-gating` (ace#3036) | a device + Connect at Phase 6 | Learn unlaunchable for every role, kaduna |
+ * | `lookup-run-scope` (ace#3126) | nothing — a bind to another opp's table in the shared Nova Project passes every other gate | a partner app carrying another program's codes |
  * | `registration-open-case` (ace#3383) | HQ `make_build` after deploy | a rejected build, then an HQ hand-repair after every re-upload, kaduna + smallholder |
  *
  * None of them needs judgment. A rule that lives in LLM eval prose is applied
@@ -47,6 +48,7 @@ import type { NovaAppBundle, BoundTable } from './nova-app-bundle.js';
 import {
   auditLookupBinds,
   findPartiallyBlankRows,
+  findTablesOutsideRun,
   type LookupBindSite,
 } from './option-register.js';
 import { checkCaseListEnumDrift, checkMarkdownEatenLabels, type ChoiceLabel } from './choice-label-integrity.js';
@@ -63,6 +65,7 @@ export type LintRule =
   | 'terminology'
   | 'lookup-binds'
   | 'lookup-wiped-rows'
+  | 'lookup-run-scope'
   | 'case-list-label-fidelity'
   | 'markdown-labels'
   | 'casedb-prefill'
@@ -80,6 +83,7 @@ export const LINT_RULES: readonly LintRule[] = [
   'terminology',
   'lookup-binds',
   'lookup-wiped-rows',
+  'lookup-run-scope',
   'case-list-label-fidelity',
   'markdown-labels',
   'casedb-prefill',
@@ -147,6 +151,12 @@ export interface LintOptions {
   allowPreload?: readonly string[];
   /** Module names the build summary declares, for the undeclared-module half. */
   declaredModules?: readonly string[];
+  /**
+   * The run this build belongs to (`<run-id>` or `<opp>/<run-id>`). When set,
+   * every BOUND lookup table must carry it in its name (`lookup-run-scope`,
+   * ace#3126). Unset → the rule reports `checked` with a note that it did not scope.
+   */
+  runId?: string;
 }
 
 // ─── field walking ──────────────────────────────────────────────────────────
@@ -717,6 +727,34 @@ function ruleStarterModule(bundle: NovaAppBundle, declared: readonly string[] | 
   }
   return { rule: 'starter-module', status: 'checked', findings: outcome.findings.length };
 }
+/**
+ * ace#3126. The Nova Project is shared by every ACE build, so a bind to a
+ * table another run created is possible and invisible to every other rule.
+ * Only BOUND tables are judged — the catalog itself is never walked.
+ */
+function ruleLookupRunScope(bundle: NovaAppBundle, runId: string | undefined, findings: LintFinding[]): RuleCheck {
+  const tables = Object.values(bundle.tables);
+  if (!runId?.trim()) {
+    return { rule: 'lookup-run-scope', status: 'checked', findings: 0, note: `no run id passed (--run-id); ${tables.length} bound table(s) not scoped` };
+  }
+  const unread = tables.filter((t) => t.error && !t.name);
+  if (unread.length) {
+    return { rule: 'lookup-run-scope', status: 'unable', reason: `name not read for ${unread.map((t) => t.tableId).join(', ')}` };
+  }
+  const foreign = findTablesOutsideRun({ runId, tables });
+  for (const t of foreign) {
+    findings.push({
+      rule: 'lookup-run-scope',
+      severity: 'blocker',
+      location: `lookup table "${t.name || t.tableId}"${t.tag ? ` (tag ${t.tag})` : ''}`,
+      message:
+        `a field is bound to a table whose name does not carry this run's id (${runId}). Every ACE build ` +
+        "shares one Nova Project, so this is most likely another opp's or an earlier run's table. Create a " +
+        'fresh table for this run, named with the run id, and rebind; never rename a table this run did not create.',
+    });
+  }
+  return { rule: 'lookup-run-scope', status: 'checked', findings: foreign.length, note: `${tables.length} bound table(s)` };
+}
 
 // ─── entry point ────────────────────────────────────────────────────────────
 
@@ -768,6 +806,7 @@ export function lintNovaApp(bundle: NovaAppBundle, opts: LintOptions = {}): Nova
   );
   checks.push(ruleLookupBinds(bundle, sites, findings));
   checks.push(ruleWipedRows(bundle, findings));
+  checks.push(ruleLookupRunScope(bundle, opts.runId, findings));
   checks.push(ruleCaseListFidelity(bundle, sites, findings));
   checks.push(ruleMarkdownLabels(bundle, sites, findings));
   checks.push(ruleCasedbPrefill(bundle, sites, opts.allowPreload ?? [], findings));

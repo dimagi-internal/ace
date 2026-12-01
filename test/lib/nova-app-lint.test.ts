@@ -506,3 +506,45 @@ describe('fetchNovaAppBundle', () => {
     expect(reread).toEqual(['edit_field', 'edit_field', 'edit_field']);
   });
 });
+
+/**
+ * ace#3126 — the lookup catalog is shared by every ACE build (one Nova
+ * Project), so "bind only a table created for THIS run" (ace#3124) needs a
+ * check, not prose. Negative control: the REAL kaduna-graduation/20261015-1411
+ * Deliver fixture binds four `kgrad_*` tables whose names carry no run id —
+ * exactly the tables the ace#3078 rebuild of the same opp then saw in its
+ * catalog. Linted as a later run of that opp, every one is foreign.
+ */
+describe('lookup-run-scope (ace#3126)', () => {
+  it('without a run id the rule reports checked with a note saying it did not scope', () => {
+    const r = lintNovaApp(kadDeliver(), { appType: 'deliver' });
+    const c = r.checks.find((x) => x.rule === 'lookup-run-scope')!;
+    expect(c).toMatchObject({ status: 'checked', findings: 0 });
+    expect((c as { note?: string }).note).toMatch(/no run id/);
+  });
+
+  it('a later run binding the real kaduna tables gets one blocker per foreign table', () => {
+    const r = lintNovaApp(kadDeliver(), { appType: 'deliver', runId: 'kaduna-graduation/20261017-0900' });
+    const f = byRule(r, 'lookup-run-scope');
+    expect(f).toHaveLength(4);
+    expect(f.every((x) => x.severity === 'blocker')).toBe(true);
+    expect(f.map((x) => x.location).join(' ')).toContain('kgrad_services');
+    expect(r.gateOpen).toBe(false);
+  });
+
+  it('the same tables, named for the run, pass', () => {
+    const b = kadDeliver();
+    for (const t of Object.values(b.tables)) t.name = `Kaduna 20261017-0900 ${t.name}`;
+    const r = lintNovaApp(b, { appType: 'deliver', runId: '20261017-0900' });
+    expect(byRule(r, 'lookup-run-scope')).toHaveLength(0);
+  });
+
+  it('a bound table whose read failed makes the rule unable, not a pass', () => {
+    const b = kadDeliver();
+    const t = Object.values(b.tables)[0];
+    t.name = undefined;
+    t.error = 'boom';
+    const r = lintNovaApp(b, { appType: 'deliver', runId: '20261017-0900' });
+    expect(r.checks.find((x) => x.rule === 'lookup-run-scope')).toMatchObject({ status: 'unable' });
+  });
+});

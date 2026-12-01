@@ -1437,7 +1437,11 @@ code-level phrase that stays as written.
           `.ccz` fixture XML, per the paragraph above).
        2. `create_lookup_table({work_id, request_id, name, tag, columns, rows})`
           — one call, up to 5000 rows, returns durable table and column uuids
-          in input order. Use the tag the PDD declares. **This write is NOT
+          in input order. Use the tag the PDD declares, and put this run's id
+          in the `name` (`<run-id> <register name>`): the Nova Project is
+          shared by every ACE build, and `nova-app-lint --run-id`
+          (`lookup-run-scope`, ace#3126) blocks a bind to any table whose name
+          lacks the run id. **This write is NOT
           staged**: Project data commits at call time, is visible before any
           save, and is not undone by `discard_work` (the tag stays taken). Only
           the bind in step 3 is staged.
