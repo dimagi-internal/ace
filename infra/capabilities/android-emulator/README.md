@@ -102,7 +102,7 @@ wildcard). Everything it downloads is pinned and verified:
 | Android cmdline-tools | 11076708 | sha256 |
 | platform-tools, emulator, build-tools 34.0.0, API 34 `google_apis` x86_64 | sdkmanager's current revision | sdkmanager's own checksums; the installed revisions are recorded in `/opt/ace/MANIFEST.txt` |
 | Maestro | 2.5.1 | sha256 (= Maestro's `checksums_sha256.txt`) |
-| CommCare | 2.64.0 (default state), 2.62.0 | sha256 per version **and** `apksigner verify --print-certs` = Dimagi's certificate `8955dfd8…37b03` |
+| CommCare | 2.64.0 (default state), 2.62.0, 2.65.0 | sha256 per version **and** `apksigner verify --print-certs` = Dimagi's certificate `8955dfd8…37b03` |
 
 2.63.0 is not baked: it is the crash-loop build (ace#938). There is no `apt-get
 upgrade`; security currency comes from bumping `source_ami_name`. apt-daily,
@@ -111,7 +111,7 @@ apt-daily-upgrade and unattended-upgrades are masked and snap refreshes are held
 installed (the emulator ships its own qemu). `/dev/kvm` at bake time is only
 reported (`/var/log/kvm-ok.log`); the bake never boots the emulator.
 
-The AMI is tagged `ace:states=cc-2.64.0,cc-2.62.0` (plus `source-ami`,
+The AMI is tagged `ace:states=cc-2.64.0,cc-2.62.0,cc-2.65.0` (plus `source-ami`,
 `source-ami-name`, `ace-sha`). `bake.sh` refuses to write the SSM parameter
 unless that tag equals `capability.yaml`'s `params.state.enum`, then prunes old
 images: it keeps the newest 3 (`--keep N`), the new one and the previous one
@@ -208,6 +208,74 @@ waits for `ready`; run one smoke recipe through `mobile_run_recipe` and check it
 screenshots come back. Then run two sessions at once and confirm they get
 separate machines (`mobile_diagnose` shows each lease's instance).
 
+### CommCare 2.65.0: the owner's run (ace#3404)
+
+Nova-built apps declare CommCare 2.65.0 as their minimum (`profile.ccpr`
+`requiredMinor=65`, read by `lib/ccz-min-version.ts`), and an image without it
+fails every Phase 6 device walk at CommCare's version gate. The repo now pins
+2.65.0 (`image/scripts/40-commcare-apk.sh`), bakes it
+(`variables.pkr.hcl` `commcare_versions`) and offers it
+(`capability.yaml` enum). Baking and publishing need admin on the labs
+account, which ACE does not have, so these steps are the owner's.
+
+**Pin evidence (2026-12-01).** Release `commcare_2.65.0` on
+`dimagi/commcare-android` (published 2026-10-20, not a prerelease), asset
+`app-commcare-release.apk`, 42,888,086 bytes; sha256
+`f56a075737e5eb7e207141bf5cb5637980efb71ef194fe29a9c6227aaa43bafd` (equal to
+GitHub's asset digest, re-hashed after download). The v1 signature block
+(`META-INF/CERT.RSA`) verifies over `CERT.SF` and its certificate is
+`CN=Dimagi, Inc, OU=Mobile Innovations`, SHA-256
+`8955dfd8…37b03`, the same as 2.62.0 and 2.64.0. apksigner was not available
+where this was checked, so the v2/v3 check runs in the bake
+(`apksigner verify --print-certs`, which the script requires).
+
+**Why one merge cannot break what is live.** Leases are validated against the
+manifest canopy-web holds, which only `deploy.sh` publishes, and boot the AMI
+the SSM parameter names, which only `bake.sh` writes. Until the owner runs
+them nothing changes: the default state stays `cc-2.64.0` and
+`DEFAULT_APK_VERSION` stays 2.64.0. In between, `deploy.sh` refuses before
+writing anything (the live AMI is tagged with two states, the manifest offers
+three), so it cannot publish a state no image has.
+
+**The owner runs, in order, from this directory on an up-to-date `main`:**
+
+```bash
+git switch main && git pull --ff-only
+canopy aws login --profile labs --reason "ace#3404: bake + publish CommCare 2.65.0 emulator state"
+export AWS_PROFILE=labs
+./bake.sh      # Packer build; tags the AMI ace:states=cc-2.64.0,cc-2.62.0,cc-2.65.0,
+               # writes the SSM AMI parameter, prunes to the newest 3 (prints the rollback id)
+./deploy.sh    # no-op stack update; publishes the manifest with cc-2.65.0
+```
+
+`./bake.sh` fails the bake (exit 22/23 inside Packer) if the download's
+sha256 or its Dimagi signer differ from the pin. `./deploy.sh` exits 3 if
+`canopy-runtime` is not installed (§ 0); install it and re-run. The grant
+(§ 3) is unchanged and need not be redone.
+
+**Check, as ACE or the owner:** acquire with `"params":{"state":"cc-2.65.0"}`
+(§ 4). Healthy is `ready_info.ok` with `state: "cc-2.65.0"`; `diagnose`
+lists cc-2.65.0 in `states`.
+
+**What ACE does after.** Nothing above changes the default. ACE then runs
+`skills/connect-apk-upgrade` against a cc-2.65.0 lease: resource-table diff
+2.64.0 → 2.65.0 (Step 1b), seed `mcp/mobile/selectors/connect-2.65.0.yaml`
+and calibrate it from live ui-dumps (Step 2), re-run every static recipe
+(Step 3), then flip every pin in one commit (Step 5), including
+`DEFAULT_APK_VERSION`, and moving `2.65.0` to the front of
+`commcare_versions` + the manifest default. That last move is a second
+`./bake.sh` + `./deploy.sh` by the owner.
+
+The lease client refuses a `cc-2.65.0` lease unless `ACE_CONNECT_APK_VERSION`
+is 2.65.0 (`LEASE_STATE_SELECTOR_MISMATCH`), and the resolver refuses a version
+with no map file (`selector map not found`). So the calibration session runs
+the mobile MCP from a checkout of the calibration branch that holds the
+scaffold map, with that env value set, after a full Claude Code restart.
+
+The 2.65.0 selector map is deliberately not on `main` yet:
+`app-release-qa` reads any `connect-<v>.yaml` as calibrated coverage and would
+turn the current `warn` into a Phase 3 `blocker` for every run.
+
 ---
 
 ## Rebake, roll back, tear down
@@ -218,7 +286,10 @@ separate machines (`mobile_diagnose` shows each lease's instance).
   `capability.yaml`'s `enum` updated (CI enforces all three), then `./deploy.sh`
   to republish.
 - **Roll back:** `./bake.sh --skip-build <previous-ami-id>` (refused if that
-  AMI's `ace:states` no longer matches the manifest).
+  AMI's `ace:states` no longer matches the manifest). Rolling back across a
+  state change (e.g. to an image without cc-2.65.0) therefore needs the
+  manifest from that image's commit: check out the `ace-sha` tagged on the
+  old AMI, run `./bake.sh --skip-build <old-ami>` and `./deploy.sh` from there.
 - **Prune old images:** `./teardown.sh --yes --images-only [--keep N]`. Keeps the
   newest N (default 3) and the AMI the parameter points at; refuses to run when
   the parameter cannot be read, and only ever deletes `ami-`/`snap-` shaped ids.

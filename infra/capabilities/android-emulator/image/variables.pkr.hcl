@@ -73,9 +73,12 @@ variable "commcare_versions" {
     and every version needs a pinned URL + sha256 in scripts/40-commcare-apk.sh.
 
     2.63.0 is deliberately absent: it is the crash-loop build (ace#938).
+    2.65.0 is LAST on purpose (ace#3404): it is offered as a state, but the
+    default stays 2.64.0 until a live calibration walk on a cc-2.65.0 lease
+    promotes it (skills/connect-apk-upgrade). Moving it first is that flip.
   EOT
   type        = list(string)
-  default     = ["2.64.0", "2.62.0"]
+  default     = ["2.64.0", "2.62.0", "2.65.0"]
 }
 
 variable "ssh_source_cidrs" {

@@ -25,7 +25,9 @@ FETCH="${FETCH:-curl -fsSL -o}"
 
 # Dimagi, Inc (OU=Mobile Innovations) release signing certificate. Every
 # CommCare release APK is signed with it; checked with apksigner on 2.62.0 and
-# 2.64.0 (2026-10-14).
+# 2.64.0 (2026-10-14). 2.65.0's v1 signer (META-INF/CERT.RSA) has the same
+# certificate (openssl, 2026-12-01, ace#3404); the apksigner check below is
+# the gate for its v2/v3 blocks at bake time.
 DIMAGI_CERT_SHA256=8955dfd80e666306d26d88a4a388a4d9165ac41a7ee1c6788700375593037b03
 
 declare -A APK_URL APK_SHA256
@@ -35,6 +37,13 @@ APK_SHA256[2.64.0]=77c2444bbf36df9cf08028f3720e4d580432a357ed81f722e18d35c8c9f47
 # 2.62.0: kept for runs pinned to the older selector map.
 APK_URL[2.62.0]=https://github.com/dimagi/commcare-android/releases/download/commcare_2.62.0/app-commcare-release.apk
 APK_SHA256[2.62.0]=f088e7cdb0266cbf901ab36d83df815742e04023be13f249ac87f5014afd0f6a
+# 2.65.0: Nova-built apps declare it as their minimum (profile.ccpr
+# requiredMinor=65; ace#3404). Baked as an ADDITIONAL state, not the default:
+# its selector map is not calibrated yet, so DEFAULT_APK_VERSION stays 2.64.0
+# until a live walk on a cc-2.65.0 lease (skills/connect-apk-upgrade).
+# sha256 = the GitHub release asset digest, re-hashed after download 2026-12-01.
+APK_URL[2.65.0]=https://github.com/dimagi/commcare-android/releases/download/commcare_2.65.0/app-commcare-release.apk
+APK_SHA256[2.65.0]=f56a075737e5eb7e207141bf5cb5637980efb71ef194fe29a9c6227aaa43bafd
 # 2.63.0 is deliberately NOT pinned: it is the crash-loop build (ace#938).
 
 mkdir -p "$APK_ROOT" "$(dirname "$MANIFEST")"
