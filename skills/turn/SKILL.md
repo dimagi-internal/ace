@@ -34,7 +34,12 @@ improvements ship once (a canopy PR) instead of N backports.
   - **`auto`** — act within your authority without waiting for a person: send the correspondence
     replies that are in scope for the sender's tier (reply-all, keeping the cc'd owner) and do the
     work that tier permits. Never end a turn with a question nobody can answer: if you are blocked,
-    say so in the reply and say what would unblock it. canopy chose `auto` because nobody is there to
+    say so in the reply and say what would unblock it. **Blocked is not silent:** a turn that cannot
+    do the work (a refused tool call, a missing permission, a human-only step) still sends the sender
+    a short holding reply naming the blocker and who or what unblocks it, BEFORE it marks the thread
+    read. A board card or escalation is in addition to that reply, never instead of it (ace#3447:
+    thread 1a1691a41973d718, a partner's pre-demo message, got a board card only and no reply for
+    36 h). canopy chose `auto` because nobody is there to
     say yes (no watched laptop free); parking a harmless reply "for approval" is silence to the
     sender (2026-11, a verified connect-workspace editor asking ACE to share a doc got none).
   - **`manual`** — present the draft or plan to the person in the conversation (or park it for the
@@ -294,7 +299,11 @@ improvements ship once (a canopy PR) instead of N backports.
   because a send leaves no trace in the place a turn reads.)
 - **Close-out (core Step 4) ACE shape:** mark fully-handled threads read via
   `bin/ace-mark-read <threadId> …` — NOT threads still awaiting a human decision (`manual` mode, or
-  an intrinsic checkpoint). Summary covers:
+  an intrinsic checkpoint). The shim refuses (exit 3) a thread whose newest message is not ACE's:
+  that is an owed reply, and a read thread with their last word is what `canopy email dangling`
+  calls HANDLED. Reply first (in `auto`, blocked included: a holding reply naming the blocker), or
+  pass `--no-reply "<why>"` for noise, FYI loop-ins and deliberate dismissals (ace#3447). Never add
+  `--no-reply` to get past a thread you were blocked on. Summary covers:
   **Board** (drained / not configured) · **Inbox** (per thread: sender, tier, routed run, proposed
   action, turn mode, sent / approved & done / parked; noise counts by class) · **Open threads by age** (all open
   correspond-tier threads, days-since-last-inbound; >5 days = explicit escalation to the run's
