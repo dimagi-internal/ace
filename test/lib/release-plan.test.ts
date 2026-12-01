@@ -16,6 +16,7 @@ import {
   parseReviewers,
   partitionThreadParticipants,
   planHash,
+  plannedDriveIds,
   projectedMemberships,
   renderPlan,
   type PlanInput,
@@ -46,6 +47,7 @@ const base: PlanInput = {
   options: { forward_source: false, allow_cross_workspace_forward: false, allow_shared_connect: false },
   aceWebBase: 'https://labs.connect.dimagi.com/ace',
   aceWebMembership: { members: [{ email: 'ace@dimagi-ai.com', role: 'owner', user_id: 1 }], pending_invites: [] },
+  confidentiality: null, // read: the opp has no inputs/confidentiality.yaml
 };
 
 describe('parseReviewers', () => {
@@ -486,5 +488,77 @@ describe('labs rides on the rebuilt program + the Connect grant (ace#3020)', () 
     expect(grantsFor('edith@noorahealth.org', withLabs({ status: 'done' }), false).labs).toBe(true);
     const noConnect = { ...withLabs({ status: 'done' }), clone: { ...clone.clone, connect: { status: 'skipped' }, labs: { status: 'done' } } };
     expect(grantsFor('edith@noorahealth.org', noConnect, true).labs).toBe(false);
+  });
+});
+
+// ace#3512: a confidential opp's private design docs (inputs/confidentiality.yaml
+// present, lib/opp-confidentiality.ts) are never planned anyone-with-link.
+describe('a confidential opp: private docs go to named reviewers, never the link', () => {
+  const conf = 'reviewers:\n  - Amina@spark.org\n  - bo@spark.org\n';
+
+  it('plans per-person commenter shares to the reviewers the confidentiality file names — no anyone_with_link', () => {
+    const { plan, problems } = buildReleasePlan({ ...base, confidentiality: conf });
+    expect(problems.filter((p) => p.severity === 'blocker')).toEqual([]);
+    expect(plan.actions.some((a) => a.scope === 'anyone_with_link')).toBe(false);
+    expect(plan.actions.some((a) => a.kind === 'drive_share')).toBe(false);
+    const per = plan.actions.filter((a) => a.kind === 'drive_share_person');
+    expect(per.map((a) => [a.target, a.email, a.role])).toEqual([
+      ['PRIVATEPRIV22', 'amina@spark.org', 'commenter'],
+      ['PRIVATEPRIV22', 'bo@spark.org', 'commenter'],
+    ]);
+    // the already-open doc is untouched, and the shares sit in the Drive slot of the order
+    expect(per.some((a) => a.target === 'OPENOPENOPEN1')).toBe(false);
+    const kinds = plan.actions.map((a) => a.kind);
+    expect(kinds.indexOf('drive_share_person')).toBeGreaterThan(kinds.lastIndexOf('connect_org_member'));
+    expect(kinds.lastIndexOf('drive_share_person')).toBeLessThan(kinds.indexOf('ace_web_invite'));
+    const txt = renderPlan(plan);
+    expect(txt).toContain('Drive shares (confidential opp');
+    expect(txt).toContain('Work order — https://docs.google.com/document/d/PRIVATEPRIV22/edit → amina@spark.org');
+    expect(txt).not.toContain('Drive shares (anyone with the link');
+  });
+
+  it('a release reviewer the file does not name is a blocker, never a link share', () => {
+    const { plan, problems } = buildReleasePlan({ ...base, confidentiality: 'reviewers:\n  - amina@spark.org\n' });
+    expect(plan.actions.some((a) => a.scope === 'anyone_with_link')).toBe(false);
+    expect(problems.find((p) => p.id === 'drive-confidential-reviewer-unnamed:bo@spark.org')?.severity).toBe('blocker');
+    expect(plan.actions.filter((a) => a.kind === 'drive_share_person').map((a) => a.email)).toEqual(['amina@spark.org']);
+  });
+
+  it('a confidential opp with no reviewers: listed blocks every reviewer (an empty file still marks it confidential)', () => {
+    for (const text of ['', 'llo_facing_deny_list:\n  - Funder X\n']) {
+      const { plan, problems } = buildReleasePlan({ ...base, confidentiality: text });
+      expect(plan.actions.filter((a) => a.kind === 'drive_share' || a.kind === 'drive_share_person')).toEqual([]);
+      expect(problems.filter((p) => p.id.startsWith('drive-confidential-reviewer-unnamed:')).map((p) => p.id).sort()).toEqual([
+        'drive-confidential-reviewer-unnamed:amina@spark.org',
+        'drive-confidential-reviewer-unnamed:bo@spark.org',
+      ]);
+    }
+  });
+
+  it('an unparseable confidentiality file is a blocker, never read as public', () => {
+    const { plan, problems } = buildReleasePlan({ ...base, confidentiality: 'reviewers: nope' });
+    expect(problems.map((p) => p.id)).toContain('drive-confidentiality-unreadable');
+    expect(plan.actions.some((a) => a.kind === 'drive_share' || a.kind === 'drive_share_person')).toBe(false);
+  });
+
+  it('confidentiality NOT read: a private doc is a blocker, never assumed public', () => {
+    const { confidentiality: _c, ...unread } = base;
+    void _c;
+    const { plan, problems } = buildReleasePlan(unread);
+    expect(problems.find((p) => p.id === 'drive-confidentiality-unread')?.severity).toBe('blocker');
+    expect(plan.actions.some((a) => a.kind === 'drive_share')).toBe(false);
+    // nothing private to share → nothing to check
+    expect(buildReleasePlan({ ...unread, driveDocs: [base.driveDocs![0]] }).problems.map((p) => p.id)).not.toContain('drive-confidentiality-unread');
+  });
+
+  it('a non-confidential opp still plans the anyone-with-link share', () => {
+    const { plan } = buildReleasePlan(base);
+    expect(plan.actions.filter((a) => a.kind === 'drive_share').map((a) => a.scope)).toEqual(['anyone_with_link']);
+  });
+
+  it('the audit treats a per-person-shared doc as planned', () => {
+    const audit = { findings: [{ code: 'LINK-PRIVATE-DELIVERABLE', severity: 'broken' as const, where: 'wo', detail: 'https://docs.google.com/document/d/PRIVATEPRIV22/edit — private', fix: 'f' }] };
+    const { plan } = buildReleasePlan({ ...base, confidentiality: conf });
+    expect(assessSurfaceAudit(audit, null, { plannedDriveIds: plannedDriveIds(plan) })).toEqual([]);
   });
 });

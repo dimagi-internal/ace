@@ -42,6 +42,7 @@ each run replaces the previous verdict and report.
 |---|---|
 | Arguments | the run; **reviewers (required — without them it is never READY)**; the release flags, which become plan options |
 | The run folder (Drive) | every file's path + modifiedTime; the text of each QA result, eval verdict, chatbot transcript and `decisions.yaml` (`$RC inventory`) — `decisions.yaml` feeds the plain-language gate (`assessDecisionsPlainLanguage`, one `public-summary` blocker per producing skill; `docs/decisions-contract.md § Plain-language gate`) and the required-before gate (`assessRequiredBeforeAsks`: every unanswered `review_ask: required-before` row is a blocker naming its question; an unanswered `recommended-confirmation` is not a finding — `docs/decisions-contract.md § Open asks`) |
+| `ACE/<opp>/inputs/confidentiality.yaml` (when it exists) | the opp is CONFIDENTIAL (`lib/opp-confidentiality.ts`): its private docs are shared only per person, with the release reviewers its `reviewers:` names — never anyone-with-link (ace#3512). `$RC run` reads it from Drive itself; by hand, pass `--confidentiality <copy>` (or `--no-confidentiality` when the opp has none) to `assess` and `--confidentiality` to `audit-run-surface.ts` |
 | `ACE/<opp>/inputs/decision-overrides.yaml` (when it exists) | saved rulings — download it and pass `--decision-overrides`, so an ask answered in the decisions review after its row was written counts as answered |
 | `run_state.yaml` | steps that ran, products, Phase 4's decisions, the `clone:` block (what was rebuilt into the run's own area, and the source run) |
 | The opp's tenancy (ace-web `GET /api/w/<ws>/opps/<opp>/tenancy`) | `hq_domain`, `connect_holding_org`, `connect_pm_org` — the grant targets |
@@ -146,6 +147,7 @@ release_plan:              # null unless READY
     - {step: 1, id: "hq:a@x.org", system: hq, kind: hq_invite, email, target: <hq_domain>, role: "App Editor"}
     - {step: 2, id: "connect:a@x.org:<org>", system: connect, kind: connect_org_member, email, target: <org>, role: viewer, shared: false}
     - {step: 3, id: "drive:<file id>", system: drive, kind: drive_share, target: <file id>, title, url, role: commenter, scope: anyone_with_link}
+    - {step: 3, id: "drive:<file id>:a@x.org", system: drive, kind: drive_share_person, email, target: <file id>, title, url, role: commenter}   # a CONFIDENTIAL opp only, in place of drive_share (ace#3512)
     - {step: 4, id: forward-source, system: ace-web, kind: forward_source, target: <src ws>/<opp>/<run>, cross_workspace: true}
     - {step: 5, id: "ace-web-role:v@x.org", system: ace-web, kind: ace_web_role, email, target: <workspace>, user_id: 12, from_role: viewer, role: editor}   # an existing member below editor
     - {step: 6, id: "ace-web:a@x.org", system: ace-web, kind: ace_web_invite, email, target: <workspace>, role: editor, reinvite?: true}   # always editor; never for an existing member
@@ -191,6 +193,16 @@ release_plan:              # null unless READY
   requires every document it links to be openable with the link. Sharing is
   sharing, so it is a plan action executed by the release — never done here.
   A document whose sharing cannot be read is a blocker, never assumed open.
+  **Except on a confidential opp** (`inputs/confidentiality.yaml` exists,
+  ace#3512): its private docs (the PDD, the Work Order, anything else private
+  on the page) are NEVER planned anyone-with-link. Each goes to each release
+  reviewer the file's `reviewers:` names, as a `drive_share_person` action
+  (`drive_share_with_person`, `commenter`, no Drive notification). A
+  release reviewer the file does not name is a blocker
+  (`drive-confidential-reviewer-unnamed:<email>`): add them to `reviewers:`,
+  or drop the doc from the review page. Confidentiality not read is a blocker
+  (`drive-confidentiality-unread`) whenever a private doc would be shared —
+  never read as "not confidential".
 - **`--forward-source` is an explicit plan item** and makes the SOURCE run's
   public summary redirect to this run. If the source run is in a DIFFERENT
   workspace (always the case for a clone — e.g. a Dimagi run cloned into
@@ -332,7 +344,8 @@ cause and rerun pass 2. An HQ `hq-plan-free` blocker still needs the operator
      HQ / Connect invite counts; a shared tenant does not; OCS never).
    - `scripts/audit-run-surface.ts <opp> <run> --workspace … --json --render
      --run-state … --run-files <paths json> --reviewer <email>` (once per
-     reviewer) `--memberships memberships.json [--doc-source …] > surface.json`.
+     reviewer) `--memberships memberships.json [--doc-source …]
+     [--confidentiality <inputs/confidentiality.yaml>] > surface.json`.
      This is the audit run anonymously AND as each named reviewer's access —
      it replaces the old `REVIEWERS-UNDECLARED` warning. A member-only link a
      reviewer will still not be able to open is `MEMBER-MISSING` (broken).
@@ -360,6 +373,7 @@ cause and rerun pass 2. An HQ `hq-plan-free` blocker still needs the operator
       --gaps gaps.json --postcondition postcondition.json --links links.json \
       --surface surface.json [--claims claims.json] [--looks looks.json] \
       --hq-plan hq-plan.json [--decision-overrides decision-overrides.yaml] \
+      (--confidentiality confidentiality.yaml | --no-confidentiality) \
       [--overlay overlay.json] [--read-only] --out-dir <scratch>/out
     ```
     The tenancy is read from ace-web (or pass `--tenancy <json>` from
