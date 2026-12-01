@@ -177,9 +177,11 @@ describe('url helpers', () => {
     expect(withLabsProgramContext('https://labs.connect.dimagi.com/solicitations/1/', {})).toBe('https://labs.connect.dimagi.com/solicitations/1/');
   });
 
-  it('prefers the recorded public chat url and can build it', () => {
-    expect(ocsPublicUrl({ public_url: 'https://x/start/' })).toBe('https://x/start/');
-    expect(ocsPublicUrl({ team_slug: 'connect-ace', public_id: 'p1' })).toBe('https://www.openchatstudio.com/a/connect-ace/chatbots/p1/start/');
+  it('uses only the recorded /c/<token>/ public link and never builds a /start/ URL (ace#3524)', () => {
+    expect(ocsPublicUrl({ public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' })).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
+    // OCS #4777 sunsets /start/ on 2026-12-07: neither built nor reused.
+    expect(ocsPublicUrl({ team_slug: 'connect-ace', public_id: 'p1' })).toBeNull();
+    expect(ocsPublicUrl({ public_url: 'https://www.openchatstudio.com/a/connect-ace/chatbots/p1/start/' })).toBeNull();
     expect(ocsPublicUrl({ admin_url: 'https://www.openchatstudio.com/a/t/chatbots/1/' })).toBeNull();
   });
 
@@ -234,12 +236,16 @@ describe('shot plan', () => {
 
   it('never photographs the OCS admin page for a chatbot', () => {
     const g = gap({ phase: 'ocs-setup', output_key: 'ocs_chatbot', kind: 'chatbot', url: 'https://www.openchatstudio.com/a/connect-ace/chatbots/13084/', auth: 'ocs' });
-    const p = planCapture(g, { product: { team_slug: 'connect-ace', public_id: 'pub' }, chatQuestion: 'How many days between visits?' });
+    const p = planCapture(g, { product: { team_slug: 'connect-ace', public_id: 'pub', public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' }, chatQuestion: 'How many days between visits?' });
     expect(p.strategy).toBe('ocs-chat');
-    expect(p.url).toBe('https://www.openchatstudio.com/a/connect-ace/chatbots/pub/start/');
+    expect(p.url).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
     expect(p.question).toBe('How many days between visits?');
-    expect(planCapture(g, { product: {}, chatQuestion: 'q' }).skip).toMatch(/public chat url/);
-    expect(planCapture(g, { product: { public_url: 'https://x/start/' } }).skip).toMatch(/test question/);
+    expect(planCapture(g, { product: {}, chatQuestion: 'q' }).skip).toMatch(/no public link recorded/);
+    // ace#3524: team_slug + public_id no longer yields a built /start/ URL.
+    const noLink = planCapture(g, { product: { team_slug: 'connect-ace', public_id: 'pub' }, chatQuestion: 'q' });
+    expect(noLink.url).toBeNull();
+    expect(noLink.skip).toMatch(/ocs_ensure_public_link/);
+    expect(planCapture(g, { product: { public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' } }).skip).toMatch(/test question/);
   });
 
   it('finds a program by name on the Programs page', () => {
@@ -293,10 +299,17 @@ describe('shot plan', () => {
 
   it("uses ace-web's public_url for the chatbot and solicitation when the gap carries one", () => {
     const bot = planCapture(
+      gap({ phase: 'ocs-setup', output_key: 'ocs_chatbot', kind: 'chatbot', url: 'https://www.openchatstudio.com/a/t/chatbots/1/', auth: 'ocs', public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' }),
+      { product: null, chatQuestion: 'q?' },
+    );
+    expect(bot.url).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
+    // A legacy /start/ public_url from ace-web is not opened (OCS #4777, ace#3524).
+    const legacyBot = planCapture(
       gap({ phase: 'ocs-setup', output_key: 'ocs_chatbot', kind: 'chatbot', url: 'https://www.openchatstudio.com/a/t/chatbots/1/', auth: 'ocs', public_url: 'https://www.openchatstudio.com/a/t/chatbots/pub/start/' }),
       { product: null, chatQuestion: 'q?' },
     );
-    expect(bot.url).toBe('https://www.openchatstudio.com/a/t/chatbots/pub/start/');
+    expect(legacyBot.url).toBeNull();
+    expect(legacyBot.skip).toMatch(/no public link recorded/);
     const sol = planCapture(
       gap({ phase: 'solicitation-management', output_key: 'solicitation', kind: 'solicitation', url: 'https://labs.connect.dimagi.com/solicitations/7/edit/', auth: 'labs', public_url: 'https://labs.connect.dimagi.com/solicitations/7/' }),
       { product: { labs_program_id: 3 } },
@@ -338,37 +351,37 @@ describe('shot plan', () => {
         ...over,
       });
 
-    it('opens the coach on its public chat, derived from team_slug + public_id — never the admin page', () => {
+    it('opens the coach on its recorded public link — never the admin page, never a built /start/ URL', () => {
       const p = planCapture(coach(), {
-        product: { team_slug: 'connect-ace', public_id: 'b3995fc9-0000-4000-8000-000000000001', admin_url: 'https://www.openchatstudio.com/a/connect-ace/chatbots/14131/' },
+        product: { team_slug: 'connect-ace', public_id: 'b3995fc9-0000-4000-8000-000000000001', public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/', admin_url: 'https://www.openchatstudio.com/a/connect-ace/chatbots/14131/' },
         chatQuestion: 'How many days between visits?',
       });
       expect(p.skip).toBeUndefined();
       expect(p.strategy).toBe('ocs-chat');
-      expect(p.url).toBe('https://www.openchatstudio.com/a/connect-ace/chatbots/b3995fc9-0000-4000-8000-000000000001/start/');
+      expect(p.url).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
       expect(p.question).toBe('How many days between visits?');
       expect(p.shots[0].caption).not.toMatch(/Support chatbot/);
       expect(p.folder).toBe('7-synthetic/previews/ocs-coach');
     });
 
     it("prefers ace-web's public_url when the gap carries one", () => {
-      const p = planCapture(coach({ public_url: 'https://www.openchatstudio.com/a/t/chatbots/pub/start/' }), { product: null, chatQuestion: 'q?' });
+      const p = planCapture(coach({ public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' }), { product: null, chatQuestion: 'q?' });
       expect(p.strategy).toBe('ocs-chat');
-      expect(p.url).toBe('https://www.openchatstudio.com/a/t/chatbots/pub/start/');
+      expect(p.url).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
     });
 
-    it('skips with a named reason when the product carries no public id', () => {
-      for (const product of [{ team_slug: 'connect-ace' }, {}, null]) {
+    it('skips with a named reason when the product carries no public link', () => {
+      for (const product of [{ team_slug: 'connect-ace' }, { team_slug: 'connect-ace', public_id: 'p1' }, {}, null]) {
         const p = planCapture(coach(), { product, chatQuestion: 'q?' });
         expect(p.strategy).toBe('ocs-chat');
         expect(p.shots).toEqual([]);
         expect(p.skip).toMatch(/no OCS login/);
-        expect(p.skip).toMatch(/team_slug \+ public_id/);
+        expect(p.skip).toMatch(/no public link recorded/);
       }
     });
 
     it('skips rather than shooting the login page when there is no question to ask', () => {
-      const p = planCapture(coach(), { product: { team_slug: 'connect-ace', public_id: 'p1' } });
+      const p = planCapture(coach(), { product: { public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/' } });
       expect(p.shots).toEqual([]);
       expect(p.skip).toMatch(/test question/);
     });

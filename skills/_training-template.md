@@ -107,17 +107,16 @@ per-opportunity widget field to embed the widget into (CCC-301), and a
 **The one OCS link that IS a destination** (ace#3002): the bot's public link,
 `https://www.openchatstudio.com/c/<token>/` — read it from `run_state.yaml`
 `phases.ocs-setup.products.ocs_chatbot.public_url`, never build it (OCS mints
-the token). Runs recorded before 2026-10-16 carry the legacy
+the token). You MAY give it as a link, in addition to the coordinator floor and
+never instead of it. Runs recorded before 2026-10-16 carry the legacy
 `https://www.openchatstudio.com/a/<team_slug>/chatbots/<public_id>/start/` page
-there instead; OCS is removing it (dimagi/open-chat-studio#4209), so prefer a
-re-run's public link over printing a `/start/` URL in anything that outlives the
-week. What follows describes that legacy page. It opens a live chat page — probed 2026-10-15
-with a cookie jar: `302 → /s/<session>/chat/`, `200` (a cookieless probe reads
-404 on a working bot, the ace#1021 / ace#2140 trap). An earlier version of this
-section said OCS had "no standalone chat page"; that is no longer true. You MAY
-give it as a link, in addition to the coordinator floor and never instead of
-it. **Do not quote the page's greeting**: it currently opens "ask me anything
-you want about ." with a blank topic (ace#2992).
+there instead. **Never print a `/start/` URL in a worker-facing artifact**: OCS
+sunsets that page on 2026-12-07 UTC and answers 410 Gone once a team's
+enforcement flag is on (dimagi/open-chat-studio#4777, ace#3524), and
+`checkWorkerFacingSupportChannel` refuses it (`legacy-ocs-start-url`). If that is
+all the run carries, omit the link (name the coordinator only) and have the bot
+re-linked with `ocs_ensure_public_link`. An earlier version of this section said
+OCS had "no standalone chat page"; that is no longer true.
 
 Credentials ARE correct in the **LLO-facing** artifacts (`training-llo-guide`,
 `training-onboarding-email`) — their recipient is the person doing the

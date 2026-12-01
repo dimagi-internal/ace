@@ -5,14 +5,14 @@
  *
  * | dimension                      | weight | how |
  * |--------------------------------|--------|-----|
- * | widget_url_resolves            | 0.25   | the handoff's OCS URL is the public link `/c/<token>/` (legacy `/start/` ≤ 6 — OCS is removing it, #4209; the retired `/chatbots/embed/` ≤ 3), `public_id` + `embed_key` present, and an anonymous probe answers 200 with neither "not published" banner (a 503 maintenance page is PLATFORM, never a deduction — ace#1812) |
+ * | widget_url_resolves            | 0.25   | the handoff's OCS URL is the public link `/c/<token>/` (legacy `/start/` only = WARN ≤ 6 before the 2026-12-07 OCS sunset, BLOCKER ≤ 3 on/after it — OCS #4777, ace#3524; the retired `/chatbots/embed/` ≤ 3), `public_id` + `embed_key` present, and an anonymous probe answers 200 with neither "not published" banner (a 503 maintenance page is PLATFORM, never a deduction — ace#1812) |
  * | connect_opp_binding            | 0.20   | the handoff names the opportunity run_state records; a different opportunity id = −4, none = ≤ 4 |
  * | operator_instructions_clarity  | 0.30   | three elements present (share-the-link, verify-the-bot incl. the `public_id` as the RUN check — ace#2488, what embed_key is for once CCC-301 ships), −2 each missing; a phantom Connect paste-in instruction is an auto-fail ≤ 3 (ace#1811). The ONLY judgment left: the skill may deduct up to 2 more for readability, with a reason |
  * | credential_hygiene             | 0.25   | no cross-opportunity credential in the doc (named env keys with a value, auth headers, PEM, AWS keys, or any configured secret VALUE verbatim). `link_token`, `team_slug`, `public_id`, `embed_key` are public-by-construction and never a finding (ace#1680) |
  */
 import type { AutoSurfaced, CheckRecord, Verdict } from './verdict-schema.js';
 import { SECRET_ENV_KEYS } from './redact-secrets.js';
-import { isLegacyOcsStartUrl, isOcsPublicLinkUrl } from './ocs-public-chat-url.js';
+import { isLegacyOcsStartUrl, isLegacyWebChatSunsetPast, isOcsPublicLinkUrl, LEGACY_START_URL_FIX } from './ocs-public-chat-url.js';
 import { composeVerdict, incompleteVerdict, type ScoredDimension } from './deterministic-verdict.js';
 
 export const WIDGET_WEIGHTS = {
@@ -86,6 +86,8 @@ export interface WidgetHandoffInput {
   /** Optional readability deduction from the skill's judgment pass: `{deduction: 0..2, note}`. */
   clarityResidue?: { deduction?: unknown; note?: unknown } | null;
   ranAt?: string;
+  /** Clock for the legacy-web-chat sunset (OCS #4777, ace#3524); defaults to ranAt, else now. */
+  now?: Date;
 }
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -114,13 +116,21 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
   const publicUrl = urls.find(isOcsPublicLinkUrl);
   const legacyUrl = urls.find(isLegacyOcsStartUrl);
   const retired = urls.find((u) => /\/chatbots\/embed\//.test(u));
+  const sunsetPast = isLegacyWebChatSunsetPast(input.now ?? (input.ranAt ? new Date(input.ranAt) : new Date()));
   let url = 10;
   const urlNotes: string[] = [];
   if (publicUrl) urlNotes.push(`public link ${publicUrl}`);
   else if (legacyUrl) {
-    url = 6;
-    urlNotes.push('legacy /start/ URL only');
-    auto.push({ severity: 'WARN', message: `handoff carries only the legacy /start/ URL (${legacyUrl}); OCS is removing that page (dimagi/open-chat-studio#4209) — record the /c/<token>/ public link` });
+    // OCS #4777: the legacy page is sunset on 2026-12-07 UTC and answers 410
+    // Gone wherever the team's enforcement flag is on (ace#3524).
+    url = sunsetPast ? 3 : 6;
+    urlNotes.push(sunsetPast ? 'legacy /start/ URL only (past the 2026-12-07 sunset)' : 'legacy /start/ URL only');
+    auto.push({
+      severity: sunsetPast ? 'BLOCKER' : 'WARN',
+      message: sunsetPast
+        ? `handoff carries only the legacy /start/ URL (${legacyUrl}); OCS sunset that page on 2026-12-07 and answers 410 Gone once enforced (dimagi/open-chat-studio#4777) — fix: ${LEGACY_START_URL_FIX}`
+        : `handoff carries only the legacy /start/ URL (${legacyUrl}); OCS sunsets that page on 2026-12-07 (dimagi/open-chat-studio#4777) — fix: ${LEGACY_START_URL_FIX}`,
+    });
   } else {
     url = 3;
     urlNotes.push(retired ? 'retired /chatbots/embed/ URL' : 'no OCS chat URL');
@@ -196,7 +206,7 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
     clarNotes.push('phantom paste-in instruction');
   }
   const elements: Array<[string, boolean]> = [
-    ['what to do today (share the public chat link)', !!(publicUrl || legacyUrl) && /\b(share|send|open|link)\b/i.test(body)],
+    ['what to do today (share the public chat link)', !!(publicUrl || (legacyUrl && !sunsetPast)) && /\b(share|send|open|link)\b/i.test(body)],
     ['how to verify the bot (test prompt + public_id as the run check)', /\b(test|verify|check|confirm)\b/i.test(body) && hasPublicId],
     ['what embed_key / public_id are for (the embed once CCC-301 ships)', /embed[_ ]key/i.test(body) && /(CCC-301|embed)/i.test(body.replace(/embed[_ ]key/gi, ''))],
   ];

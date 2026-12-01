@@ -292,9 +292,32 @@ describe('ocs-widget-handoff-eval (deterministic)', () => {
     expect(v.verdict).toBe('fail');
   });
 
-  it('a legacy /start/ URL only scores ≤ 6 (OCS #4209)', () => {
+  describe('a handoff whose only chat URL is the legacy /start/ page (OCS #4777, ace#3524)', () => {
     const legacy = HANDOFF.replace(/https:\/\/www\.openchatstudio\.com\/c\/\S+/, `https://www.openchatstudio.com/a/connect-ace/chatbots/${PUBLIC_ID}/start/`);
-    expect(checkWidgetHandoff({ ...wBase, handoffText: legacy }).dimensions.widget_url_resolves.score).toBe(6);
+    const before = new Date('2026-12-06T12:00:00Z');
+    const after = new Date('2026-12-07T00:00:00Z');
+
+    it('before the 2026-12-07 sunset: WARN, ≤ 6, and names the fix', () => {
+      const v = checkWidgetHandoff({ ...wBase, handoffText: legacy, now: before });
+      expect(v.dimensions.widget_url_resolves.score).toBe(6);
+      const msg = v.auto_surfaced?.find((a) => /legacy \/start\//.test(a.message));
+      expect(msg?.severity).toBe('WARN');
+      expect(msg?.message).toMatch(/ocs_ensure_public_link/);
+      expect(msg?.message).toMatch(/\/c\/<token>\//);
+    });
+
+    it('on/after the sunset: BLOCKER, ≤ 3, and the stale link no longer counts as "share the link"', () => {
+      const v = checkWidgetHandoff({ ...wBase, handoffText: legacy, now: after });
+      expect(v.dimensions.widget_url_resolves.score).toBeLessThanOrEqual(3);
+      const msg = v.auto_surfaced?.find((a) => /legacy \/start\//.test(a.message));
+      expect(msg?.severity).toBe('BLOCKER');
+      expect(msg?.message).toMatch(/410/);
+      expect(v.auto_surfaced?.some((a) => /instructions missing: what to do today \(share the public chat link\)/.test(a.message))).toBe(true);
+    });
+
+    it('a /c/<token>/ handoff is unaffected by the date', () => {
+      expect(checkWidgetHandoff({ ...wBase, now: after }).verdict).toBe('pass');
+    });
   });
 
   it('a 503 maintenance page is PLATFORM, not a deduction (ace#1812)', () => {

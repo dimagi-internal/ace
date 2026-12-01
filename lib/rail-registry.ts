@@ -195,6 +195,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/docs/device-random-seed-from-clock.test.ts': { issues: ['ace#3368'], observed: 'smallholder-seasonal/20261101-1504' },
   'test/skills/deliver-smoke-seed-preboot.test.ts': { issues: ['ace#3386'], observed: 'kaduna-graduation/20261105-1840' },
   'test/docs/setup-bootstraps-ace-web-token.test.ts': { issues: ['ace#3317'] },
+  'test/docs/ocs-legacy-start-sunset.test.ts': { issues: ['ace#3524', 'dimagi/open-chat-studio#4777'] },
   'test/docs/orchestrator-inline-handoff-fallback.test.ts': { issues: ['ace#2221', 'ace#1103'], observed: 'spark-facilitator/20260907-1120' },
   'test/docs/tracker-link-not-a-counterpart-deliverable.test.ts': { issues: ['ace#2386', 'ace#2378'] },
   'test/docs/upstream-absence-claims.test.ts': { issues: ['ace#1833', 'dimagi-internal/connect-labs#1331', 'voidcraft-labs/commcare-nova#545', 'ace#1886', 'ace#1621'] },

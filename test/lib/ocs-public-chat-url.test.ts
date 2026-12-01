@@ -41,35 +41,40 @@
  * comment used to describe was deleted upstream in #4275 (ADR-0057).
  */
 import { describe, it, expect } from 'vitest';
-import { buildOcsPublicChatUrl } from '../../lib/ocs-public-chat-url.js';
-import { isLegacyOcsStartUrl, isOcsPublicLinkUrl } from '../../lib/ocs-public-chat-url.js';
+import * as chatUrl from '../../lib/ocs-public-chat-url.js';
+import {
+  isLegacyOcsStartUrl,
+  isLegacyWebChatSunsetPast,
+  isOcsPublicLinkUrl,
+  LEGACY_WEB_CHAT_SUNSET_AT,
+  legacyStartUrlSeverity,
+} from '../../lib/ocs-public-chat-url.js';
 
-describe('buildOcsPublicChatUrl (#1021)', () => {
-  it('builds the team-scoped public start route', () => {
-    expect(
-      buildOcsPublicChatUrl({
-        teamSlug: 'connect-ace',
-        publicId: 'f92d26f3-2dbe-4c4a-a9fd-7cb0d80fc099',
-      }),
-    ).toBe(
-      'https://www.openchatstudio.com/a/connect-ace/chatbots/f92d26f3-2dbe-4c4a-a9fd-7cb0d80fc099/start/',
-    );
+/**
+ * ace#3524 — OCS #4777 sunsets the legacy web chat: `LEGACY_WEB_CHAT_SUNSET_AT
+ * = 2026-12-07 UTC` (apps/experiments/const.py:12, OCS commit 3cc3fa27); with
+ * enforcement on, `/start/` answers 410 Gone (apps/experiments/sunsets.py:85-95).
+ */
+describe('the legacy /start/ builder is retired (ace#3524)', () => {
+  it('the module no longer exports a /start/ URL builder', () => {
+    expect((chatUrl as Record<string, unknown>).buildOcsPublicChatUrl).toBeUndefined();
   });
 
-  it('is NOT the deleted embed path — that flow is a 410 stub since OCS #3540', () => {
-    const u = buildOcsPublicChatUrl({ teamSlug: 't', publicId: 'p' });
-    expect(u).not.toContain('/embed/');
+  it('pins the OCS sunset date', () => {
+    expect(LEGACY_WEB_CHAT_SUNSET_AT.toISOString()).toBe('2026-12-07T00:00:00.000Z');
   });
 
-  it('honours a non-default base URL without doubling the slash', () => {
-    expect(
-      buildOcsPublicChatUrl({ baseUrl: 'https://ocs.example.org/', teamSlug: 't', publicId: 'p' }),
-    ).toBe('https://ocs.example.org/a/t/chatbots/p/start/');
+  it('is WARN before the sunset and BLOCKER on/after it', () => {
+    expect(isLegacyWebChatSunsetPast(new Date('2026-12-06T23:59:59Z'))).toBe(false);
+    expect(legacyStartUrlSeverity(new Date('2026-12-06T23:59:59Z'))).toBe('WARN');
+    expect(isLegacyWebChatSunsetPast(new Date('2026-12-07T00:00:00Z'))).toBe(true);
+    expect(legacyStartUrlSeverity(new Date('2026-12-07T00:00:00Z'))).toBe('BLOCKER');
+    expect(legacyStartUrlSeverity(new Date('2027-03-01T00:00:00Z'))).toBe('BLOCKER');
   });
 
-  it('refuses to build a URL with a missing part rather than emitting a broken one', () => {
-    expect(() => buildOcsPublicChatUrl({ teamSlug: '', publicId: 'p' })).toThrow(/teamSlug/);
-    expect(() => buildOcsPublicChatUrl({ teamSlug: 't', publicId: '' })).toThrow(/publicId/);
+  it('recognises the experiments/e/<id>/start/ shape too (both routes start_session_public serves)', () => {
+    expect(isLegacyOcsStartUrl('https://www.openchatstudio.com/a/connect-ace/experiments/e/2b97652f-71cd-4da3-a745-15c5df7a3916/start/')).toBe(true);
+    expect(isLegacyOcsStartUrl('https://www.openchatstudio.com/a/connect-ace/experiments/e/2b97652f-71cd-4da3-a745-15c5df7a3916/')).toBe(false);
   });
 });
 

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { validatePhaseProductsFragment } from '../../lib/phase-products-schema.js';
-import { buildOcsPublicChatUrl } from '../../lib/ocs-public-chat-url.js';
+import * as chatUrl from '../../lib/ocs-public-chat-url.js';
 
 const ROOT = join(__dirname, '..', '..');
 const SKILL = join(ROOT, 'skills', 'ocs-agent-setup', 'SKILL.md');
@@ -66,10 +66,7 @@ describe('ocs-agent-setup produces the public chat URL (ace#1839)', () => {
         public_id: '2c8d5f93-8e4f-4fde-9bf8-650909255c30',
         team_slug: 'connect-ace',
         admin_url: 'https://www.openchatstudio.com/a/connect-ace/chatbots/13029/',
-        public_url: buildOcsPublicChatUrl({
-          teamSlug: 'connect-ace',
-          publicId: '2c8d5f93-8e4f-4fde-9bf8-650909255c30',
-        }),
+        public_url: 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/',
       },
     });
     expect(good.issues).toEqual([]);
@@ -82,13 +79,11 @@ describe('ocs-agent-setup produces the public chat URL (ace#1839)', () => {
     expect(bad.issues.map((i) => i.path)).toContain('products.ocs_chatbot.public_url');
   });
 
-  it('the helper still produces the anonymous `start/` route the page needs', () => {
-    // Pinned here as well as in the helper's own suite: this is the exact
-    // string the write-back contract above promises to carry, and a change to
-    // the route shape must break the producer contract, not just the builder.
-    expect(
-      buildOcsPublicChatUrl({ teamSlug: 'connect-ace', publicId: '2c8d5f93-8e4f-4fde-9bf8-650909255c30' }),
-    ).toBe('https://www.openchatstudio.com/a/connect-ace/chatbots/2c8d5f93-8e4f-4fde-9bf8-650909255c30/start/');
+  it('no helper builds a `/start/` URL any more — the public link is read, never built (ace#3524)', () => {
+    // OCS #4777 sunsets the legacy /start/ page on 2026-12-07; the /c/<token>/
+    // token is minted by OCS, so the write-back contract can only carry what
+    // ocs_ensure_public_link returned.
+    expect((chatUrl as Record<string, unknown>).buildOcsPublicChatUrl).toBeUndefined();
   });
 });
 

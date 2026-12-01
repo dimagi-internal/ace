@@ -207,52 +207,40 @@ describe('worker-facing OCS host is unconditional and path-agnostic (#1850)', ()
 });
 
 /**
- * dimagi-internal/ace#3002: the public, team-scoped start URL is a REACHABLE
- * destination. Live probe 2026-10-15 (cookie jar, as any browser has):
- *
- *   $ curl -s -L -c jar -b jar -o /dev/null -w "%{http_code} %{url_effective}\n" \
- *       https://www.openchatstudio.com/a/connect-ace/chatbots/2b97652f-71cd-4da3-a745-15c5df7a3916/start/
- *   200 https://www.openchatstudio.com/a/connect-ace/chatbots/2b97652f-.../s/b1e94604-.../chat/
- *
- * The guard used to flag it as an unreachable pointer, pushing producers to
- * drop a working channel. Positive AND negative controls below: the start URL
- * passes, while every near-miss and every other credential on the same line
- * still fires.
+ * dimagi-internal/ace#3002 let the public, team-scoped `/start/` URL pass: a
+ * live probe on 2026-10-15 reached a chat page through it. ace#3524 reverses
+ * that. OCS #4777 sets `LEGACY_WEB_CHAT_SUNSET_AT = 2026-12-07 UTC`
+ * (apps/experiments/const.py:12, OCS commit 3cc3fa27) and, with a team's
+ * enforcement flag on, `start_session_public` answers 410 Gone
+ * (apps/experiments/sunsets.py:85-95). A worker-facing doc is printed and used
+ * for months, so the guard REFUSES a `/start/` URL outright — not date-keyed —
+ * with its own kind and the specific remedy. Negative controls below keep every
+ * other rule firing on the same lines.
  */
-describe('public /start/ URL is a reachable channel (#3002)', () => {
+describe('legacy /start/ URL is refused in a worker-facing doc (ace#3524, OCS #4777)', () => {
   const START_URL =
     'https://www.openchatstudio.com/a/connect-ace/chatbots/2b97652f-71cd-4da3-a745-15c5df7a3916/start/';
 
-  it('passes the public start URL on a reader-addressed line', () => {
+  it('refuses the start URL on a reader-addressed line, as legacy-ocs-start-url', () => {
     const report = checkWorkerFacingSupportChannel(`Ask the support assistant: ${START_URL}\n`);
-    expect(report.findings).toEqual([]);
-    expect(report.ok).toBe(true);
+    expect(report.ok).toBe(false);
+    expect(report.findings.map((f) => f.kind)).toEqual(['legacy-ocs-start-url']);
   });
 
-  it('passes the public start URL alone under a heading, and the real shipped one', () => {
-    expect(checkWorkerFacingSupportChannel(`## Support\n\n${START_URL}\n`).ok).toBe(true);
-    expect(checkWorkerFacingSupportChannel(`## Support\n\n${REAL_PER_OPP_URL}\n`).ok).toBe(true);
+  it('refuses it alone under a heading, and the real shipped one', () => {
+    expect(checkWorkerFacingSupportChannel(`## Support\n\n${START_URL}\n`).findings.map((f) => f.kind)).toEqual(['legacy-ocs-start-url']);
+    expect(checkWorkerFacingSupportChannel(`## Support\n\n${REAL_PER_OPP_URL}\n`).findings.map((f) => f.kind)).toEqual(['legacy-ocs-start-url']);
   });
 
-  it('passes it as a schemeless markdown link', () => {
+  it('refuses it as a schemeless markdown link, and the experiments/e/ shape', () => {
     const md =
       'Use the [support chat](openchatstudio.com/a/connect-ace/chatbots/2b97652f-71cd-4da3-a745-15c5df7a3916/start/).\n';
-    expect(checkWorkerFacingSupportChannel(md).ok).toBe(true);
+    expect(checkWorkerFacingSupportChannel(md).findings.map((f) => f.kind)).toEqual(['legacy-ocs-start-url']);
+    const exp = 'Ask: https://www.openchatstudio.com/a/connect-ace/experiments/e/2b97652f-71cd-4da3-a745-15c5df7a3916/start/\n';
+    expect(checkWorkerFacingSupportChannel(exp).findings.map((f) => f.kind)).toEqual(['legacy-ocs-start-url']);
   });
 
-  it('still flags a bare host on the same line as an allowed start URL', () => {
-    const md = `Chat: ${START_URL} or visit https://www.openchatstudio.com\n`;
-    const report = checkWorkerFacingSupportChannel(md);
-    expect(report.findings.map((f) => f.kind)).toEqual(['unresolvable-ocs-host']);
-  });
-
-  it('still flags a separate bare UUID on the same line as an allowed start URL', () => {
-    const md = `Chat: ${START_URL} and enter id ${UUID}\n`;
-    const report = checkWorkerFacingSupportChannel(md);
-    expect(report.findings.map((f) => f.kind)).toEqual(['bare-uuid']);
-  });
-
-  it('still flags the embed path and a team-less start path', () => {
+  it('still attributes the embed path and a team-less start path to their own rules', () => {
     const embed = checkWorkerFacingSupportChannel(
       'Ask here: https://www.openchatstudio.com/chatbots/embed/2b97652f-71cd-4da3-a745-15c5df7a3916/\n',
     );
@@ -263,19 +251,20 @@ describe('public /start/ URL is a reachable channel (#3002)', () => {
     expect(noTeam.findings.map((f) => f.kind)).toEqual(['unresolvable-ocs-host']);
   });
 
-  it('report text no longer claims there is no standalone chat page', () => {
-    const report = checkWorkerFacingSupportChannel('Ask at https://www.openchatstudio.com\n');
-    const text = formatSupportChannelReport(report);
+  it('the report names the sunset and the remedy', () => {
+    const text = formatSupportChannelReport(checkWorkerFacingSupportChannel(`Chat: ${START_URL}\n`));
     expect(text).not.toMatch(/no standalone chat page/);
-    expect(text).toMatch(/\/start\//);
-    expect(text).toMatch(/ace#2992/);
+    expect(text).toMatch(/2026-12-07/);
+    expect(text).toMatch(/#4777/);
+    expect(text).toMatch(/ocs_ensure_public_link/);
+    expect(text).not.toMatch(/still tolerated/);
   });
 });
 
 /**
  * The bot's PUBLIC LINK — OCS's supported anonymous page, which new runs record
- * as `public_url` (dimagi/open-chat-studio#4792; the `/start/` page is being
- * removed, #4209). The URL below is the live one ACE created on connect-ace bot
+ * as `public_url` (dimagi/open-chat-studio#4792; the `/start/` page is sunset
+ * by #4777, ace#3524). The URL below is the live one ACE created on connect-ace bot
  * 14296 on 2026-10-16 and fetched anonymously (200, kiosk widget).
  */
 describe('public link URL is a reachable channel (OCS #4792)', () => {

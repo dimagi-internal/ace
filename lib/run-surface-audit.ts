@@ -60,7 +60,7 @@ import {
   checkArchetypeConsistency,
   type ArchetypeCheckRow,
 } from './decisions-archetype-consistency.js';
-import { buildOcsPublicChatUrl, isLegacyOcsStartUrl, isOcsPublicLinkUrl } from './ocs-public-chat-url.js';
+import { isLegacyOcsStartUrl, isLegacyWebChatSunsetPast, isOcsPublicLinkUrl, LEGACY_START_URL_FIX } from './ocs-public-chat-url.js';
 import { literalMarkdownHits } from './published-doc-render-check.js';
 
 // Re-exported: callers and tests have long imported these from here.
@@ -1781,38 +1781,17 @@ export function auditDeepQaParity(
 // ── The support assistant: an invitation the page cannot honour ────
 
 /**
- * The anonymous chat URL derivable from the assistant block ALONE (ace#1839).
+ * Does this URL point at OCS's supported anonymous chat page — the public link
+ * `/c/<token>/` — rather than the console? The legacy `/start/` page no longer
+ * counts (ace#3524): OCS sunsets it on 2026-12-07 (#4777) and answers 410 Gone
+ * once enforced, so it is flagged by `ASSISTANT-LEGACY-CHAT-URL` instead.
  *
- * The team slug is not served as its own field, but the admin URL is
- * `/a/<team_slug>/chatbots/<experiment_id>/`, so it is right there in the
- * payload every anonymous reader already receives — alongside `public_id`.
- * Nothing is acquired here; the value is reconstructed from what the page is
- * already serving. Returns `null` when it genuinely cannot be derived, which is
- * a different finding from "derivable and withheld".
- */
-export function derivePublicChatUrl(assistant: unknown): string | null {
-  if (!assistant || typeof assistant !== 'object') return null;
-  const a = assistant as Record<string, unknown>;
-  const publicId = typeof a.public_id === 'string' ? a.public_id : '';
-  const adminUrl = typeof a.ocs_url === 'string' ? a.ocs_url : '';
-  if (!publicId || !adminUrl) return null;
-  try {
-    const u = new URL(adminUrl);
-    const m = u.pathname.match(/^\/a\/([^/]+)\//);
-    if (!m) return null;
-    return buildOcsPublicChatUrl({ baseUrl: u.origin, teamSlug: m[1], publicId });
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Does this URL point at an anonymous OCS chat page rather than the console?
- * The public link (`/c/<token>/`) is the current one; the legacy `start/` page
- * still counts while OCS serves it (it is being removed, OCS #4209).
+ * (ace#1839 used to DERIVE a `/start/` URL here from `public_id` + the team slug
+ * in `ocs_url`. That derivation was retired with the builder: the `/c/<token>/`
+ * token is minted by OCS and cannot be derived, so it is read, never built.)
  */
 function isPublicChatUrl(url: string): boolean {
-  return isOcsPublicLinkUrl(url) || isLegacyOcsStartUrl(url);
+  return isOcsPublicLinkUrl(url);
 }
 
 /**
@@ -1869,21 +1848,46 @@ function isPublicChatUrl(url: string): boolean {
  * link beside a working widget would be asking the page to do the one thing the
  * owner said not to do.
  *
- * The anonymous `start/` URL still silences it too — it is a real, working
- * surface (see `lib/ocs-public-chat-url.ts`, and note a COOKIELESS probe of it
- * reads 404 on a healthy bot, which has now fooled two separate investigations:
- * ace#1021 and ace#2140). It is simply no longer the preferred remedy, because
- * it sends the reader away.
+ * The recorded public link `/c/<token>/` silences it too. It is simply not the
+ * preferred remedy, because it sends the reader away. The legacy `start/` URL
+ * no longer silences it (ace#3524): OCS sunsets that page on 2026-12-07
+ * (#4777), so a `/start/` link with no `/c/<token>/` beside it is reported as
+ * `ASSISTANT-LEGACY-CHAT-URL` — `improvement` before the date, `broken` on/after.
  *
  * What still fires: an assistant section offering ONLY an admin-tagged console,
  * with no widget credentials and no public route. That reader genuinely cannot
  * accept the invitation, which is the case this check was written for.
  */
-export function auditAssistantAccess(payload: unknown): Finding[] {
+export function auditAssistantAccess(payload: unknown, now: Date = new Date()): Finding[] {
   if (!payload || typeof payload !== 'object') return [];
   const assistant = (payload as Record<string, unknown>).assistant;
   if (!assistant || typeof assistant !== 'object') return []; // absence is auditCompleteness's job
   const a = assistant as Record<string, unknown>;
+  const urls = Object.entries(a)
+    .filter(([k, v]) => typeof v === 'string' && (k === 'url' || /(_url|_link)$/.test(k)))
+    .map(([, v]) => v as string);
+
+  // ace#3524: a legacy `/start/` link on the page with no `/c/<token>/` beside
+  // it is a link OCS sunsets on 2026-12-07 (#4777) — checked BEFORE the widget
+  // silence, because a reader can still click it even when the widget works.
+  const legacy = urls.find(isLegacyOcsStartUrl);
+  if (legacy && !urls.some(isPublicChatUrl)) {
+    const past = isLegacyWebChatSunsetPast(now);
+    return [
+      {
+        code: 'ASSISTANT-LEGACY-CHAT-URL',
+        severity: past ? 'broken' : 'improvement',
+        where: 'assistant',
+        detail:
+          `the assistant's chat link ${legacy} is OCS's legacy /start/ page, which OCS ` +
+          (past
+            ? 'sunset on 2026-12-07 and answers 410 Gone once enforced (dimagi/open-chat-studio#4777)'
+            : 'sunsets on 2026-12-07 (dimagi/open-chat-studio#4777); until then it only redirects to the public link if the bot has one and is published'),
+        fix: LEGACY_START_URL_FIX,
+        defect: '3524',
+      },
+    ];
+  }
 
   // The invitation is answerable IN PLACE: the widget is mounted from these two
   // fields, so the reader can chat without following any link. Preferred remedy.
@@ -1892,16 +1896,12 @@ export function auditAssistantAccess(payload: unknown): Finding[] {
   }
 
   // Already fixed the other way: a public chat route is on the page somewhere.
-  const urls = Object.entries(a)
-    .filter(([k, v]) => typeof v === 'string' && (k === 'url' || /(_url|_link)$/.test(k)))
-    .map(([, v]) => v as string);
   if (urls.some(isPublicChatUrl)) return [];
   if (!urls.length) return []; // nothing offered at all — MISSING-ARTIFACT's job
 
   const declared = typeof a.access === 'string' ? a.access : null;
   if (declared !== null && declared !== 'admin') return [];
 
-  const derived = derivePublicChatUrl(a);
   return [
     {
       code: 'ASSISTANT-PUBLIC-URL-WITHHELD',
@@ -1910,19 +1910,14 @@ export function auditAssistantAccess(payload: unknown): Finding[] {
       detail:
         `the page invites the reader to ask questions about this opportunity and the only link ` +
         `under that invitation is ${urls[0]}, which is ${declared === 'admin' ? 'tagged `admin`' : 'the OCS console'} ` +
-        `and redirects an outsider to /accounts/login/. ` +
-        (derived
-          ? `The run stood up an anonymous chat surface and the page is ALREADY serving everything ` +
-            `needed to name it — ${derived} is derivable from \`public_id\` plus the team slug in ` +
-            `\`ocs_url\`. The support assistant is the one artifact of this run an outsider could ` +
-            `use without being granted anything, and it is the one being withheld`
-          : `and no anonymous chat URL is derivable from the payload, so the reader has no way to ` +
-            `accept the invitation at all`),
+        `and redirects an outsider to /accounts/login/, and the payload carries no anonymous chat ` +
+        `link (the /c/<token>/ public link is minted by OCS, so it must be served; it cannot be ` +
+        `derived), so the reader has no way to accept the invitation at all`,
       fix:
         'serve `public_id` + `embed_key` in the assistant block so ace-web can mount the chat widget ' +
         'on the page (`OcsWidgetMount`) — the reader then answers the invitation in place, which is ' +
         'the intended shape: no sending anyone elsewhere on the review surface. Failing that, render ' +
-        'the anonymous chat link (`access: public`), or change the copy so the page stops inviting a ' +
+        'the recorded /c/<token>/ public link (`products.ocs_chatbot.public_url`, `access: public`), or change the copy so the page stops inviting a ' +
         'reader to use something it only shows to admins. Anonymous LLM access is CONFIRMED wanted ' +
         '(Jonathan, 2026-09-07), so this is no longer an open product question — only a wiring one',
       defect: '1839',
