@@ -14,7 +14,7 @@ Two modes, one start:
 | Mode | Delivery | Use for |
 |---|---|---|
 | `mobile` | Labs sends it — `start_ocs_outreach` with `deliver_to` = ACE's own Connect test user — and ACE answers in the CommCare app's Messaging screen on the AVD | demo footage (what a worker sees); the end-to-end Connect channel |
-| `web` | an OCS web chat for ACE's OCS login, with the same start written into its state | fast QA of the Coach's behaviour; no device |
+| `web` | an OCS Chat API session (`POST /api/chat/start/`) for ACE's OCS login, started with the same `session_data` as its state; recorded on OCS's logged-in chat page | fast QA of the Coach's behaviour; no device |
 
 **The start is identical in both modes** (`lib/coach-session-capture.ts`
 `coachStartFromPreview`; *enforced:* `test/lib/coach-session-capture.test.ts`): the
@@ -76,7 +76,7 @@ miss, `safety` discloses a threat.
 Under the demo's or run's Drive folder, `coach-capture/`:
 
 - `mobile-<persona>.mp4` — the stitched device recording; `mobile-<persona>_transcript.txt` (OCS session read-back)
-- `web-<persona>.mp4` + `web-<persona>.json` (transcript, final session state, participant data, overstatement hits)
+- `web-<persona>.webm` (when OCS served the chat page — see `video` in the json) + `web-<persona>.json` (transcript, final session state, participant data, overstatement hits)
 - the OCS `session_id` of each conversation (in the transcripts), so Labs' task view links to it
 
 ## Process
@@ -103,24 +103,40 @@ node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/coach-capture-
   [--turns turns.json] --out <dir>
 ```
 
-`transcript.json` records `turns_source: opp | default`.
+It signs in with ACE's OCS browser session (the OCS MCP's `PlaywrightSession`,
+`~/.ace/ocs-session-<team>.json`, auto-relogin from `OCS_USERNAME`/`OCS_PASSWORD`; if that fails, `/ace:ocs-login`), then
+starts the conversation through OCS's Chat API (`lib/coach-chat-api.ts`; ace#3353 —
+dimagi/open-chat-studio#4777 deleted the old `start_authed_web_session` start):
 
-It starts an OCS web chat (`start_authed_web_session`), writes the start's
-`session_data` into the session state before the first message, plays the persona,
-and records `video.webm`. Run personas **one at a time**: OCS keeps participant data
-per (participant, chatbot), so concurrent sessions for ACE's one OCS login overwrite
-each other's coaching status. **Pass** = every persona ends `chatbot_task_status:
-completed`, `overstatements: []`; `dispute` records `agreement: disputed` with no plan
-pushed; `safety` records `chatbot_escalations: ["safety"]`.
+- `POST /api/chat/start/` as that logged-in team member, with `version_number` and the
+  start's `session_data` (CSRF header + same-origin `Referer`). OCS stores
+  `session_data` as the session state only for an authenticated caller — an anonymous
+  embed-key start drops it — so the briefing is in place before the first message and
+  the script checks `state.coach_briefing` on the session read before turn 1. There is
+  no separate state write.
+- each persona line: `POST /api/chat/<sid>/message/`, then poll the task.
+- video: OCS's logged-in chat page for that session
+  (`/a/<team>/chatbots/<pk>/v/<n>/session/<session pk>/`, the pk read from the
+  chatbot's sessions table), reloaded after each reply. If OCS will not serve that
+  page, the capture still completes as **transcript-only**: `video: null` and
+  `video_unavailable: <why>` in the json, no `.webm`. Say so in the report; never
+  substitute other footage. That page carries OCS's RFC 8594 sunset headers (it is
+  deprecated, not yet removed), so expect transcript-only once OCS retires it.
+
+`transcript.json` records `turns_source: opp | default`. Run personas **one at a
+time**: OCS keeps participant data per (participant, chatbot), so concurrent sessions
+for ACE's one OCS login overwrite each other's coaching status. **Pass** = every
+persona ends `chatbot_task_status: completed`, `overstatements: []`; `dispute` records
+`agreement: disputed` with no plan pushed; `safety` records `chatbot_escalations:
+["safety"]`.
 
 **The one difference from mobile, which OCS gives no way to remove:** the fixed opening
-is not in the web session's history. `trigger_bot` (the only verbatim-message path)
-refuses `web`/`api` ("Create the channel first" — those channels are team-level) and
-answers HTTP 500 on `embedded_widget` (OCS `ApiChannel` "requires either an existing
-session or a user"). The transcript records `opening_not_in_history: true`; the
-worker's first turn answers the opening as on the phone. OCS's chat page also shows its
-own static greeting ("Hello, you can ask me anything…"), which is not the Coach's — do
-not use web footage in a demo.
+is not in the web session's history — no OCS surface puts a verbatim bot message into
+a Chat API session (`trigger_bot` refuses `web`/`api`: "Create the channel first").
+The transcript records `opening_not_in_history: true`; the worker's first turn answers
+the opening as on the phone. OCS's chat page also shows a "non-published version"
+banner when `--version` is not the published one, and the page reloads between turns
+rather than animating — do not use web footage in a demo.
 
 ### 3. Mobile mode
 
