@@ -159,9 +159,15 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
        review question guide vs. stage-1 prep)
      - Timeline and expectations — archetype-specific cadence (continuous
        fieldwork vs. N sessions over T weeks vs. staged milestones)
-     - **OCS widget** — embed link / URL derived from `public_id` + `embed_key`
-       so LLOs can chat with the ACE support bot directly. Also mention the
-       email fallback (`$ACE_GMAIL_ACCOUNT`)
+     - **OCS support bot** — the public link from
+       `phases.ocs-setup.products.ocs_chatbot.public_url` (`https://www.openchatstudio.com/c/<token>/`,
+       returned by `ocs_ensure_public_link`), so LLOs can chat with the ACE
+       support bot directly. Never a URL derived from `public_id` + `embed_key`,
+       and never a legacy `/a/<team>/chatbots/<public_id>/start/` URL: OCS
+       sunsets that page on 2026-12-07 (OCS #4777, ace#3524). If `public_url` is
+       absent or legacy, run `ocs_ensure_public_link` (the bot must be published
+       first; the link serves the latest PUBLISHED version) before sending. Also
+       mention the email fallback (`$ACE_GMAIL_ACCOUNT`)
      - Contact info for escalation
      - **The partner's opportunity link.** The Phase 6 drafts
        (`training-onboarding-email`, `training-llo-guide`) carry the verbatim

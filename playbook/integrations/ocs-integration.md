@@ -17,6 +17,19 @@ This doc is the operational reference: which atoms exist, which skills use them
 today, how to change a live bot, and how to run the MCP server. None of the atoms is
 build-only — each acts on whatever `experiment_id` / `collection_id` it is given.
 
+
+## Legacy web chat sunset (OCS #4777)
+
+ACE never builds or hands out a `/start/` chat URL (ace#3524). The facts, from OCS source at commit `3cc3fa27`:
+
+- **The date.** `LEGACY_WEB_CHAT_SUNSET_AT = 2026-12-07 UTC` (`apps/experiments/const.py:12`).
+- **What turns off.** When a team's flag `flag_sunset_legacy_web_chat_enforce` is on after that date, `start_session_public` (both `/a/<team>/chatbots/<uuid>/start/` and `/a/<team>/experiments/e/<uuid>/start/`), `verify_public_chat_token`, `start_session_from_invite` and `chatbot_chat` return **410 Gone** (`apps/experiments/sunsets.py:85-95`, `apps/utils/sunset.py:50-73`).
+- **Before enforcement.** `/start/` redirects to `/c/<token>/` only if the bot has an enabled PUBLIC channel and a published version; otherwise it does not redirect.
+- **What is supported.** The public link page `/c/<token>/` (canonical host only) and the Chat API. ACE creates the link with `ocs_ensure_public_link` and records it at `products.ocs_chatbot.public_url`.
+- **Publish before you share.** The public link always serves the latest PUBLISHED version, so a bot must be published (`ocs_publish_chatbot_version`) before its link is shared. An unpublished bot's link shows "This chatbot is not published yet."
+
+How ACE's checks treat a `/start/` URL: `ocs-widget-handoff-eval` and the run-surface audit (`ASSISTANT-LEGACY-CHAT-URL`) are date-keyed (WARN or improvement before 2026-12-07, BLOCKER or broken on/after; `lib/ocs-public-chat-url.ts` `legacyStartUrlSeverity`). `lib/support-channel-guard.ts` refuses one in a worker-facing doc outright, because a printed training doc outlives the date. `output-preview-capture` skips a bot with no `/c/<token>/` link rather than opening `/start/`.
+
 ## Running the MCP server
 
 ```bash

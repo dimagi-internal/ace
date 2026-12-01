@@ -22,9 +22,25 @@
  * Verified live 2026-10-16, connect-ace bot 14296: anonymous GET of its
  * `/c/<token>/` → 200, kiosk widget, chatbot name rendered.
  *
- * `buildOcsPublicChatUrl` below is kept ONLY to describe runs recorded before
- * this change. Do not hand a new reader a `/start/` URL: it stops working when
- * OCS deletes the page, and nothing on ACE's side would notice.
+ * ACE no longer BUILDS a `/start/` URL at all (ace#3524): the builder that
+ * lived here was retired. What remains is a recogniser (`isLegacyOcsStartUrl`)
+ * so audits can flag a legacy URL that is still recorded somewhere.
+ *
+ * ## The legacy page has a sunset date (OCS #4777, ace#3524)
+ *
+ * Verified from OCS source at commit 3cc3fa27:
+ *   - `LEGACY_WEB_CHAT_SUNSET_AT = 2026-12-07 UTC` (`apps/experiments/const.py:12`).
+ *   - With the per-team flag `flag_sunset_legacy_web_chat_enforce` on after that
+ *     date, `start_session_public` (`/a/<team>/chatbots/<uuid>/start/` AND
+ *     `/a/<team>/experiments/e/<uuid>/start/`), `verify_public_chat_token`,
+ *     `start_session_from_invite` and `chatbot_chat` answer **410 Gone**
+ *     (`apps/experiments/sunsets.py:85-95`, `apps/utils/sunset.py:50-73`).
+ *   - Before enforcement, `/start/` redirects to `/c/<token>/` ONLY when the bot
+ *     has an enabled public-link channel and a published version.
+ * The supported surfaces are the public link `/c/<token>/` (canonical host
+ * only; always the LATEST PUBLISHED version) and the Chat API. ACE's checks
+ * treat a `/start/`-only surface as WARN before the date and BLOCKER on/after
+ * it (`legacyStartUrlSeverity`).
  *
  * ## The legacy route (history)
  *
@@ -103,17 +119,6 @@
  * `chatbot-id` / `embed-key` on the program page and on 404 pages).
  */
 
-export interface PublicChatUrlParts {
-  /** OCS base, default production. */
-  baseUrl?: string;
-  /** The OCS team slug — ACE's is normally `connect-ace`. */
-  teamSlug: string;
-  /** The chatbot's `public_id` (from `ocs_get_chatbot_embed_info`). */
-  publicId: string;
-}
-
-export const OCS_DEFAULT_BASE_URL = 'https://www.openchatstudio.com';
-
 /**
  * An OCS public-link page: `https://<host>/c/<token>/`. The token is
  * `secrets.token_urlsafe(24)` — 32 URL-safe characters — so anything much
@@ -130,23 +135,38 @@ export function isOcsPublicLinkUrl(url: string): boolean {
   }
 }
 
-/** Is this the LEGACY `/a/<team>/chatbots/<public_id>/start/` page that OCS is removing (#4209)? */
+/**
+ * Is this a LEGACY `/start/` page that OCS is sunsetting (#4209, #4777)? Both
+ * route shapes `start_session_public` serves:
+ * `/a/<team>/chatbots/<public_id>/start/` and `/a/<team>/experiments/e/<public_id>/start/`.
+ * A RECOGNISER only — ACE never builds one (ace#3524).
+ */
 export function isLegacyOcsStartUrl(url: string): boolean {
   try {
-    return /^\/a\/[^/]+\/chatbots\/[^/]+\/start\/?$/.test(new URL(url).pathname);
+    return /^\/a\/[^/]+\/(?:chatbots|experiments\/e)\/[^/]+\/start\/?$/.test(new URL(url).pathname);
   } catch {
     return false;
   }
 }
 
-/**
- * LEGACY. Builds the `/start/` page OCS is removing (dimagi/open-chat-studio#4209).
- * Use only to describe a run recorded before 2026-10-16; new runs record the
- * public-link URL `ocs_ensure_public_link` returns.
- */
-export function buildOcsPublicChatUrl(parts: PublicChatUrlParts): string {
-  const { baseUrl = OCS_DEFAULT_BASE_URL, teamSlug, publicId } = parts;
-  if (!teamSlug) throw new Error('buildOcsPublicChatUrl: teamSlug is required');
-  if (!publicId) throw new Error('buildOcsPublicChatUrl: publicId is required');
-  return `${baseUrl.replace(/\/+$/, '')}/a/${teamSlug}/chatbots/${publicId}/start/`;
+/** OCS's `LEGACY_WEB_CHAT_SUNSET_AT` (`apps/experiments/const.py:12`, OCS #4777). */
+export const LEGACY_WEB_CHAT_SUNSET_AT = new Date('2026-12-07T00:00:00Z');
+
+/** Has the legacy web chat sunset date passed? `now` is injectable for tests. */
+export function isLegacyWebChatSunsetPast(now: Date = new Date()): boolean {
+  return now.getTime() >= LEGACY_WEB_CHAT_SUNSET_AT.getTime();
 }
+
+/**
+ * How serious a surface whose only chat URL is a legacy `/start/` page is:
+ * WARN before 2026-12-07 UTC (the page still redirects, if the bot has a
+ * published version and a public link), BLOCKER on/after it (OCS answers
+ * 410 Gone on any team with enforcement on).
+ */
+export function legacyStartUrlSeverity(now: Date = new Date()): 'WARN' | 'BLOCKER' {
+  return isLegacyWebChatSunsetPast(now) ? 'BLOCKER' : 'WARN';
+}
+
+/** The one remedy every check names for a legacy `/start/` URL. */
+export const LEGACY_START_URL_FIX =
+  'run ocs_ensure_public_link (after ocs_publish_chatbot_version) and use its /c/<token>/ URL, recorded at products.ocs_chatbot.public_url';

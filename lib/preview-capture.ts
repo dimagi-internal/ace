@@ -19,7 +19,7 @@
 
 import { parse as parseYaml } from 'yaml';
 import { normalizePhaseKey, phaseFolder, PHASE_DEFS, type Phase } from './artifact-manifest.js';
-import { buildOcsPublicChatUrl } from './ocs-public-chat-url.js';
+import { isLegacyOcsStartUrl } from './ocs-public-chat-url.js';
 import { normalizeDriveExport } from './drive-export.js';
 import {
   buildPreviewsIndex,
@@ -367,7 +367,7 @@ export function planCapture(gap: PreviewGap, ctx: PlanContext = {}): CapturePlan
         product,
         ctx,
         (q) => `${t} answering: "${truncate(q, 120)}"`,
-        'the capture script has no OCS login (the admin page only shows the login), and the output carries no public chat url (public_url, or team_slug + public_id)',
+        `the capture script has no OCS login (the admin page only shows the login), and ${NO_PUBLIC_LINK_REASON}`,
       );
     }
     return { ...base, strategy: 'page', url: gap.url, shots: [], skip: `the capture script has no ${auth} session to open ${gap.url}` };
@@ -419,7 +419,7 @@ export function planCapture(gap: PreviewGap, ctx: PlanContext = {}): CapturePlan
         ],
       };
     case 'chatbot':
-      return planPublicChat(base, gap, product, ctx, (q) => `Support chatbot answering: "${truncate(q, 120)}"`, 'no public chat url (products.ocs_chatbot.public_url, or team_slug + public_id)');
+      return planPublicChat(base, gap, product, ctx, (q) => `Support chatbot answering: "${truncate(q, 120)}"`, NO_PUBLIC_LINK_REASON);
     case 'solicitation':
       return {
         ...base,
@@ -478,7 +478,8 @@ function planPublicChat(
   caption: (question: string) => string,
   noUrlReason: string,
 ): CapturePlan {
-  const publicUrl = str(gap.public_url) || ocsPublicUrl(product);
+  const gapUrl = str(gap.public_url);
+  const publicUrl = (gapUrl && !isLegacyOcsStartUrl(gapUrl) ? gapUrl : null) || ocsPublicUrl(product);
   if (!publicUrl) return { ...base, strategy: 'ocs-chat', url: null, shots: [], skip: noUrlReason };
   const q = (ctx.chatQuestion ?? '').trim();
   if (!q) return { ...base, strategy: 'ocs-chat', url: publicUrl, shots: [], skip: 'no Phase 2 test question to ask (2-scenarios/pdd-to-test-prompts.md)' };
@@ -582,15 +583,21 @@ export function withLabsProgramContext(url: string, product: Record<string, unkn
   }
 }
 
-/** The anonymous chat URL: `public_url` when recorded, else built from team + public id. */
+/**
+ * The anonymous chat URL: the recorded `public_url` (the `/c/<token>/` link
+ * `ocs_ensure_public_link` returned), or null. NEVER built (ace#3524): the
+ * `/a/<team>/chatbots/<public_id>/start/` page ACE used to assemble from
+ * `team_slug` + `public_id` is sunset by OCS on 2026-12-07 (#4777) and answers
+ * 410 Gone once enforced, so a recorded legacy `/start/` URL is refused too.
+ */
 export function ocsPublicUrl(product: Record<string, unknown> | null | undefined): string | null {
   const recorded = str(product?.public_url);
-  if (recorded) return recorded;
-  const team = str(product?.team_slug);
-  const publicId = str(product?.public_id);
-  if (!team || !publicId) return null;
-  return buildOcsPublicChatUrl({ teamSlug: team, publicId });
+  return recorded && !isLegacyOcsStartUrl(recorded) ? recorded : null;
 }
+
+/** The skip reason when an OCS output has no usable public link (ace#3524). */
+export const NO_PUBLIC_LINK_REASON =
+  'no public link recorded (products.<bot>.public_url must be the /c/<token>/ URL ocs_ensure_public_link returns; a legacy /start/ URL is not used — OCS sunsets it 2026-12-07, #4777)';
 
 export function driveFileId(url: string | null | undefined): string | null {
   if (!url) return null;

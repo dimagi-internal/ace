@@ -12,7 +12,7 @@
 // What IS a destination (ace#3002, superseding this header's original "OCS
 // serves the bot only as an embedded corner widget with no standalone chat
 // page" premise): the bot's public, team-scoped start URL
-// `/a/<team>/chatbots/<public_id>/start/` (built by `lib/ocs-public-chat-url.ts`).
+// `/a/<team>/chatbots/<public_id>/start/` (no longer built by ACE, ace#3524).
 // It creates a session and 302s to `/s/<session>/chat/`, a live chat page.
 // Live probe 2026-10-15, bot 2b97652f-… on `connect-ace`, with a cookie jar
 // as any browser has:
@@ -22,9 +22,16 @@
 //   200 https://www.openchatstudio.com/a/connect-ace/chatbots/2b97652f-…/s/b1e94604-…/chat/
 //
 // (A cookieless probe reads 404 on a working bot — the ace#1021 / ace#2140
-// trap.) So that one URL shape is NOT flagged. Everything else stays flagged.
-// Producers must still not quote the page's greeting: it currently renders a
-// blank topic, "ask me anything you want about ." (ace#2992).
+// trap.) ace#3002 therefore let that one URL shape pass.
+//
+// SUPERSEDED by ace#3524: OCS #4777 sunsets the `/start/` page on 2026-12-07
+// UTC (`LEGACY_WEB_CHAT_SUNSET_AT`, apps/experiments/const.py:12) and answers
+// 410 Gone once a team's enforcement flag is on. A `/start/` URL in a
+// worker-facing doc is now REFUSED outright (`legacy-ocs-start-url`). Not
+// date-keyed, deliberately: a training artifact is printed and used for
+// months, so any doc produced now outlives the sunset; the guard's verdict
+// must not flip under a document that has not changed. The only OCS link a
+// worker may be given is the public link `/c/<token>/`.
 //
 // Two independent `-eval` skills flagged it on two artifacts in the same run
 // without coordination, and a third producer (`training-flw-guide`) reasoned
@@ -41,7 +48,8 @@ export type SupportChannelFindingKind =
   | 'unresolvable-ocs-host'
   | 'known-404-embed-path'
   | 'bare-uuid'
-  | 'unverified-in-app-control';
+  | 'unverified-in-app-control'
+  | 'legacy-ocs-start-url';
 
 export interface SupportChannelFinding {
   kind: SupportChannelFindingKind;
@@ -93,10 +101,11 @@ const EMBED_404_RE = /openchatstudio\.com\/chatbots\/embed\/[0-9a-f-]{36}/i;
  * violation. The scheme is optional because a schemeless `openchatstudio.com/...`
  * is the same disclosure.
  *
- * Since ace#3002 the one exception is the full public start URL
- * (`PUBLIC_START_URL_RE`), which is stripped from the line before this rule
- * runs: it resolves to a live chat page, so it is a destination, not a
- * credential. Any other host/path form is still the violation.
+ * The one exception is the public link (`PUBLIC_LINK_URL_RE`), which is
+ * stripped from the line before this rule runs: it resolves to a live chat
+ * page, so it is a destination, not a credential. (ace#3002 exempted the
+ * legacy `/start/` URL the same way; ace#3524 refuses it instead, as
+ * `legacy-ocs-start-url`.) Any other host/path form is still the violation.
  *
  * `ADDRESSED_TO_READER` is retained for `bare-uuid` ONLY, where the ace#1026
  * precision concern is real — see that rule below.
@@ -104,21 +113,22 @@ const EMBED_404_RE = /openchatstudio\.com\/chatbots\/embed\/[0-9a-f-]{36}/i;
 const OCS_HOST_RE = /(?:https?:\/\/)?(?:www\.)?openchatstudio\.com(?:\/\S*)?/i;
 
 /**
- * The bot's public, team-scoped start URL — a REACHABLE chat page (ace#3002).
- * Removed from the line before the host and UUID rules run, so neither the host
- * nor the `public_id` inside it is reported; any OTHER OCS host/path or UUID on
- * the same line is still caught. Requires the full shape (team slug, UUID,
- * trailing `/start/`) so a near-miss like `/chatbots/<uuid>/` stays flagged.
+ * The bot's LEGACY team-scoped start URL (`/a/<team>/chatbots/<uuid>/start/` or
+ * `/a/<team>/experiments/e/<uuid>/start/`). ace#3002 let it pass as a reachable
+ * page; OCS #4777 sunsets it on 2026-12-07 and answers 410 Gone once enforced,
+ * so it is REFUSED in a worker-facing doc (ace#3524). Recognised by its full
+ * shape so the finding names the specific remedy instead of the generic host
+ * rule.
  */
-const PUBLIC_START_URL_RE =
-  /(?:https?:\/\/)?(?:www\.)?openchatstudio\.com\/a\/[\w-]+\/chatbots\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/start\/?/gi;
+const LEGACY_START_URL_RE =
+  /(?:https?:\/\/)?(?:www\.)?openchatstudio\.com\/a\/[\w-]+\/(?:chatbots|experiments\/e)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/start\/?/i;
 
 /**
  * The bot's PUBLIC LINK — `openchatstudio.com/c/<token>/`, OCS's supported
  * anonymous chat page and the one new runs record (dimagi/open-chat-studio#4792;
- * the `/start/` page above is being removed, #4209). Equally reachable, so it is
- * stripped the same way. The token is 32 URL-safe characters; requiring 16+
- * keeps a bare `/c/` or a stub flagged.
+ * the `/start/` page above is sunset by #4777). It is the one OCS link that is
+ * stripped from the line before the host and UUID rules run. The token is 32
+ * URL-safe characters; requiring 16+ keeps a bare `/c/` or a stub flagged.
  */
 const PUBLIC_LINK_URL_RE = /(?:https?:\/\/)?(?:www\.)?openchatstudio\.com\/c\/[A-Za-z0-9_-]{16,}\/?/gi;
 
@@ -211,9 +221,17 @@ export function checkWorkerFacingSupportChannel(markdown: string): SupportChanne
       return; // one finding per line is enough to send the author back to it
     }
 
-    // ace#3002: the public start URL is a reachable destination — strip it so
-    // only what remains on the line is judged.
-    const rest = text.replace(PUBLIC_START_URL_RE, ' ').replace(PUBLIC_LINK_URL_RE, ' ');
+    // ace#3524: the legacy /start/ page is sunset by OCS #4777 — refused, with
+    // the specific remedy, before the generic host rule would catch it.
+    const legacyStart = LEGACY_START_URL_RE.exec(text);
+    if (legacyStart) {
+      findings.push({ kind: 'legacy-ocs-start-url', line, match: legacyStart[0], text: text.trim() });
+      return;
+    }
+
+    // The public link is a reachable destination — strip it so only what
+    // remains on the line is judged.
+    const rest = text.replace(PUBLIC_LINK_URL_RE, ' ');
 
     // Unconditional: NOT gated on `addressed` (ace#1850).
     const host = OCS_HOST_RE.exec(rest);
@@ -247,16 +265,17 @@ export function formatSupportChannelReport(report: SupportChannelReport): string
     'a bare OCS host or a 36-character chatbot id is not a destination a field worker can open',
     'or transcribe mid-visit, and the `/chatbots/embed/<public_id>/` path is a dead route (OCS',
     '#3540). The ONLY OCS link a worker may be given is the bot\'s public link',
-    '`openchatstudio.com/c/<token>/` (`public_url` in run_state; the legacy',
-    '`/a/<team>/chatbots/<public_id>/start/` page is still tolerated but is being removed, OCS #4209,',
-    'and greets with a blank name, ace#2992).',
+    '`openchatstudio.com/c/<token>/`, read from `products.ocs_chatbot.public_url` in run_state,',
+    'never built. The legacy `/a/<team>/chatbots/<public_id>/start/` page is REFUSED: OCS sunsets it',
+    'on 2026-12-07 and answers 410 Gone once enforced (OCS #4777) — run',
+    'ocs_ensure_public_link and use its /c/<token>/ URL (ace#3524).',
     'An in-app grievance menu is the same failure without an error page: ACE-built apps carry',
     'only the modules and forms the PDD specifies, so the worker finds nothing and stops',
     'escalating (ace#2106).',
     ...report.findings.map((f) => `  line ${f.line} [${f.kind}]: ${f.match}\n    ${f.text}`),
     'Fix: name a HUMAN channel — the LLO coordinator / Partner Trainer — as a labelled',
-    'fill-in the LLO completes at onboarding (name + phone), optionally plus the public start',
-    'URL from run_state. Name an IN-APP route only if',
+    'fill-in the LLO completes at onboarding (name + phone), optionally plus the public link',
+    '`/c/<token>/` from run_state. Name an IN-APP route only if',
     "this run's own evidence shows one (a commcare_download_ccz grep of app_strings.txt, or",
     'a Phase 6 ui-dump); otherwise omit it. Embed credentials belong ONLY in the LLO-facing',
     'artifacts, whose recipient is the person doing the embedding (dimagi-internal/ace#1303).',

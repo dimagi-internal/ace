@@ -52,7 +52,6 @@ import {
   auditAssistantAccess,
   canonicalDocUrl,
   codeSpanLedParagraphs,
-  derivePublicChatUrl,
   classifyLink,
   collectUrls,
   GATE_TEXT_MAX_CHARS,
@@ -2006,9 +2005,11 @@ const LIVE_ASSISTANT = {
   embed_key: 'BeEwldQML9Frnm43n8nR65KBt6BhsZMM',
   knowledge_sources: ['the program design document'],
 };
-/** Verified 200 with a live chat page the same day. */
-const LIVE_PUBLIC_CHAT_URL =
+/** Verified 200 with a live chat page the same day — the LEGACY `/start/` page OCS sunsets 2026-12-07 (#4777). */
+const LIVE_LEGACY_START_URL =
   'https://www.openchatstudio.com/a/connect-ace/chatbots/2c8d5f93-8e4f-4fde-9bf8-650909255c30/start/';
+/** The supported public link shape (`/c/<token>/`, minted by OCS — ace#3524). */
+const PUBLIC_LINK_URL = 'https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/';
 
 describe('ace#1839 — an admin-only link under a public-sounding invitation', () => {
   it('RESOLVED 2026-09-07 — the live payload no longer blocks, because the widget answers in place', () => {
@@ -2033,14 +2034,9 @@ describe('ace#1839 — an admin-only link under a public-sounding invitation', (
     const findings = auditAssistantAccess({ assistant: noWidget });
     expect(codes(findings)).toEqual(['ASSISTANT-PUBLIC-URL-WITHHELD']);
     expect(findings.every(isBlocking)).toBe(true);
-    expect(findings[0].detail).toContain(LIVE_PUBLIC_CHAT_URL);
-  });
-
-  it('the public URL is DERIVED from what the page already serves anonymously', () => {
-    // Nothing is acquired: `public_id` is on the payload and the team slug is
-    // in the admin URL's own path. That is the whole point — this is
-    // surfacing a value the run holds, not obtaining a new one.
-    expect(derivePublicChatUrl(LIVE_ASSISTANT)).toBe(LIVE_PUBLIC_CHAT_URL);
+    // ace#3524: the detail no longer names a built /start/ URL.
+    expect(findings[0].detail).not.toContain('/start/');
+    expect(findings[0].detail).toContain('cannot be derived');
   });
 
   it('the fix now leads with the in-page widget, not an external link', () => {
@@ -2058,19 +2054,47 @@ describe('ace#1839 — an admin-only link under a public-sounding invitation', (
     expect(fix).not.toMatch(/PRODUCT call/);
   });
 
-  it('SELF-RETIRING — a payload that carries the public route produces nothing', () => {
+  it('SELF-RETIRING — a payload that carries the public link produces nothing', () => {
+    const { embed_key: _e, ...noWidget } = LIVE_ASSISTANT;
     expect(
       auditAssistantAccess({
-        assistant: { ...LIVE_ASSISTANT, public_url: LIVE_PUBLIC_CHAT_URL },
+        assistant: { ...noWidget, public_url: PUBLIC_LINK_URL },
       }),
     ).toEqual([]);
     // …including when the console link is still there and still tagged admin,
     // which is the shape the issue actually proposes.
     expect(
       auditAssistantAccess({
-        assistant: { ...LIVE_ASSISTANT, chat_url: LIVE_PUBLIC_CHAT_URL, access: 'admin' },
+        assistant: { ...noWidget, chat_url: PUBLIC_LINK_URL, access: 'admin' },
       }),
     ).toEqual([]);
+  });
+
+  describe('a legacy /start/ chat link is flagged, date-keyed (OCS #4777, ace#3524)', () => {
+    const before = new Date('2026-12-06T12:00:00Z');
+    const after = new Date('2026-12-07T00:00:00Z');
+
+    it('before the 2026-12-07 sunset: a non-blocking improvement naming the fix', () => {
+      const f = auditAssistantAccess({ assistant: { ...LIVE_ASSISTANT, public_url: LIVE_LEGACY_START_URL } }, before);
+      expect(codes(f)).toEqual(['ASSISTANT-LEGACY-CHAT-URL']);
+      expect(f[0].severity).toBe('improvement');
+      expect(f[0].fix).toMatch(/ocs_ensure_public_link/);
+      expect(f[0].fix).toMatch(/\/c\/<token>\//);
+    });
+
+    it('on/after the sunset: broken (blocking), even with the widget mounted', () => {
+      const f = auditAssistantAccess({ assistant: { ...LIVE_ASSISTANT, public_url: LIVE_LEGACY_START_URL } }, after);
+      expect(codes(f)).toEqual(['ASSISTANT-LEGACY-CHAT-URL']);
+      expect(f[0].severity).toBe('broken');
+      expect(f.every(isBlocking)).toBe(true);
+      expect(f[0].detail).toMatch(/410/);
+    });
+
+    it('a legacy link beside the /c/<token>/ link is not flagged', () => {
+      expect(
+        auditAssistantAccess({ assistant: { ...LIVE_ASSISTANT, public_url: PUBLIC_LINK_URL, legacy_url: LIVE_LEGACY_START_URL } }, after),
+      ).toEqual([]);
+    });
   });
 
   it('BLOCKS with a different reason when no public URL is derivable at all', () => {
@@ -2080,7 +2104,7 @@ describe('ace#1839 — an admin-only link under a public-sounding invitation', (
       assistant: { ocs_url: LIVE_ASSISTANT.ocs_url, access: 'admin' },
     });
     expect(codes(findings)).toEqual(['ASSISTANT-PUBLIC-URL-WITHHELD']);
-    expect(findings[0].detail).toContain('no anonymous chat URL is derivable');
+    expect(findings[0].detail).toContain('no way to accept the invitation');
   });
 
   it('POSITIVE — an absent or not-yet-reached assistant is not this finding', () => {
@@ -2096,18 +2120,9 @@ describe('ace#1839 — an admin-only link under a public-sounding invitation', (
     expect(auditAssistantAccess({ assistant: { ...LIVE_ASSISTANT, access: 'public' } })).toEqual([]);
   });
 
-  it('derivePublicChatUrl refuses to guess rather than returning a wrong URL', () => {
-    expect(derivePublicChatUrl({ public_id: 'p' })).toBeNull(); // no admin url → no team slug
-    expect(derivePublicChatUrl({ ocs_url: LIVE_ASSISTANT.ocs_url })).toBeNull(); // no public_id
-    expect(derivePublicChatUrl({ ocs_url: 'https://www.openchatstudio.com/chatbots/13029/', public_id: 'p' })).toBeNull();
-    expect(derivePublicChatUrl({ ocs_url: 'not a url', public_id: 'p' })).toBeNull();
-    expect(derivePublicChatUrl(null)).toBeNull();
-  });
-
-  it('a non-production OCS host is honoured, not overwritten with the default', () => {
-    expect(
-      derivePublicChatUrl({ ocs_url: 'https://ocs.example.org/a/t/chatbots/1/', public_id: 'pid' }),
-    ).toBe('https://ocs.example.org/a/t/chatbots/pid/start/');
+  it('derivePublicChatUrl is retired — ACE never builds a /start/ URL (ace#3524)', async () => {
+    const mod = (await import('../../lib/run-surface-audit.js')) as Record<string, unknown>;
+    expect(mod.derivePublicChatUrl).toBeUndefined();
   });
 });
 
