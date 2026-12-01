@@ -286,6 +286,25 @@ hierarchy" from "the dump never happened."
 
 ## Gotchas (durable knowledge)
 
+- **Install apps through the Connect opportunity, not CommCare's "Enter Code"
+  tile — Enter Code is for media-free apps only (ace#3364).** Every ACE path
+  already does this: the static palette installs Learn and Deliver via
+  `connect-claim-opp.yaml` → `learn-launch.yaml` / `deliver-launch.yaml`, and
+  no recipe taps `enter_app_location`. Observed on a leased emulator
+  (`smallholder-seasonal/20261101-1504`, the released Coach Deliver app, HQ app
+  `69a73311`, build `718ec783`, v22): "Enter Code" with the anonymous
+  `…/apps/download/<app_id>/profile.ccpr?latest=release` URL stopped on
+  *"Some of your application's multimedia has not been installed … press
+  retry"* three times (RETRY, Start Over, and with "Keep trying if connection
+  is interrupted" ticked) and the app was NOT installed; the same build
+  installed and ran through the Connect opportunity on the same machine, and a
+  media-free app installed through Enter Code without error. The anonymous
+  `profile.ccpr` lists only the `suite` resource, no media suite, yet all 7
+  media files answered 200 anonymously with matching sha256 — so *why* the
+  device cannot fetch them is NOT known (no device log). Until it is, an
+  ad-hoc install of an app with images goes through a Connect opportunity;
+  "Enter Code" is acceptable only for a throwaway app with no media.
+
 - **CommCare's form-submission-to-server behaviour is NOT deterministic across
   dispatches — sometimes it auto-sends on finalize, sometimes it does not.**
   Both were observed on the SAME opportunity within 24h
