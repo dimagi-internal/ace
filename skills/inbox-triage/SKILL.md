@@ -163,6 +163,21 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
      laptop session on 2026-11-19, and on 2026-11-20 the daily turn emailed Fio a fix that was
      already superseded, because it read only the email and the card.)
 
+     **Then look for a PARKED DRAFT on this thread, before you compose anything.** Read the
+     thread's board card and the routed run's comms-log (§ parked drafts, below). If either holds
+     a parked draft dated after the thread's newest inbound message, that draft IS this turn's
+     starting point: do not redraft it and do not send anything of your own. Surface it for the
+     approval it is waiting on (in `manual`, present it; in `auto`, send it only if the tier
+     allows and its own `agent-turn-review` verdict still holds against what the thread now says,
+     otherwise present it). A parked draft OLDER than the newest inbound is superseded context,
+     not a lock: read it, then answer the new message. Run the same check again immediately
+     before `bin/ace-email` (§2e): a sibling turn may have parked or sent while you composed.
+     (Origin: ace#3444, thread `1a1691a41973d718`. A `manual` turn parked a verified reply; two
+     sibling turns, finding nothing where they looked, each sent the partner a different reply
+     within a minute of each other, one repeating a diagnosis the parked session had already
+     falsified. Process-liveness checks could not tell them apart from idle windows:
+     dimagi-internal/canopy#1268.)
+
      **A reported labs page fault:** when the thread reports "Please select an opportunity from the
      labs context" or a link losing its `&opportunity_id=`, the first remedy is to log out of labs
      and back in (`playbook/integrations/connect-labs.md` § Troubleshooting). Lead with it.
@@ -319,6 +334,10 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
        below).
      - **`manual`** — present the proposed action (for a reply, the full draft: to/subject/body) and
        get the human's yes before executing anything outbound, or park it (§ parked drafts).
+     **Pre-send parked-draft check, both modes:** immediately before `bin/ace-email`, re-read the
+     thread's board card and comms-log and the thread itself. If a parked draft (or a sent reply)
+     from another turn now postdates the newest inbound, do not send yours; surface both drafts
+     instead (ace#3444).
      Either way the deny rail guarantees sends flow through `bin/ace-email`. Per §1b,
      **decide-then-show in one coherent order**: number the asks, keep the ask/show order
      consistent, and never manufacture a decision out of a thread already classified read-only —
@@ -521,9 +540,12 @@ So, as a step and not an option:
    is corrected once rather than re-confirmed.
 2. **Park the draft where the next turn will look.** When `manual` mode (or an intrinsic checkpoint) parks a
    reply awaiting approval, write the draft VERBATIM plus its
-   `agent-turn-review` verdict to the thread's comms-log before the turn closes.
-   The next turn's first move on that thread is *read the parked draft*, not
-   redraft it. A scratchpad does not count: CLAUDE.md says turn state lives in
+   `agent-turn-review` verdict to the thread's comms-log AT THE MOMENT YOU PARK IT,
+   not at close-out: a sibling turn can start on the same thread while yours is
+   still running, and the durable copy is the only thing it can find (ace#3444).
+   Head the entry `PARKED DRAFT — thread <threadId> — <ISO timestamp>` so a sibling
+   can compare it against the newest inbound. The next turn's first move on that
+   thread is *read the parked draft*, not redraft it (§2a). A scratchpad does not count: CLAUDE.md says turn state lives in
    Drive, and a parked draft in a per-session scratchpad is exactly the state
    that dies at the boundary.
 
