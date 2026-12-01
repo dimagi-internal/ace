@@ -60,7 +60,9 @@ $TSX "$ACE_ROOT/scripts/nova-app-review.ts" \
 `lib/nova-app-review.ts` decides what a function can decide: case types created but never
 acted on, types opened but never created, follow-up case lists with no search, case lists that
 filter on or show a property no form in the app writes, question labels
-past 250 characters, inlined languages (§9-A), and the §9-B/C/E workaround signatures. Exit 3 =
+past 250 characters, inlined languages (§9-A), and the §9-B/C/E workaround signatures. It also
+lists (`labelDefaults`, not findings) calculated case-list labels that fall through to a literal,
+for the §3 pass to judge. Exit 3 =
 a snapshot is partial. Re-read it; never report it as clean. **Do not re-derive these checks by
 hand.** The script owns them, and a second copy in prose drifts.
 
@@ -101,6 +103,18 @@ it is a requirement that was never built: a **brief** defect, not a clearance (a
 smallholder-seasonal/20261028-1636). A list FILTERED on such a property is empty on the
 device until something sets it (the Market checks list on `assigned_coach`, ace#3341,
 smallholder-seasonal/20261029-1243), so check the Phase 3 seed sets it too.
+
+**Calculated labels that fall through to a literal.** The script lists, under `labelDefaults`
+(not findings), every case-list column whose value is a nested `if()`/`cond()` ending in a
+literal default. Every row that matches none of the conditions shows that literal. For each
+one, read the module's filter and decide whether the default is a **legitimate fallback**
+(`'Low'` after High/Medium, `'Not yet worked out'`, `'On time'` after Late) or a **real
+category** that unmatched rows will be mislabelled as. A specific state as the default is the
+defect: the Visits due "What is due" column ended in `'Farm plan'`, so rows the filter
+admitted for other reasons (a baseline due, another run's records) all read "Farm plan" on
+the device (ace#3341, smallholder-seasonal/20261029-1243). Flag that as a **brief** defect:
+the brief should give the category its own condition and end in a neutral fallback (`'Visit
+due'`). Clear a legitimate fallback with `cleared: <reason>`, as for the findings above.
 
 ## Step 4 — route every defect (§5)
 

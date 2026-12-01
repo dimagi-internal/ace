@@ -1,0 +1,386 @@
+{
+ "_provenance": "fetchNovaAppBundle(0d6e37c2-f616-4dd1-8433-18ab2e337998) captured 2026-12-01 via scripts/nova-app-lint.ts --bundle-out: Smallholder Seasonal v0.4 Coach Deliver app (smallholder-seasonal/20261029-1243), the app whose Visits due 'What is due' column showed 'Farm plan' for rows matching none of its conditions on the Phase 6 device walk (ace#3341). Trimmed to the five modules whose case lists carry calculated columns (Visits due, Farm plans, Harvest visits, Weekly session, All participants), case_list_config verbatim; form bodies and tables dropped (the label-default listing reads no form fields).",
+ "appId": "0d6e37c2-f616-4dd1-8433-18ab2e337998",
+ "app": {
+  "name": "Smallholder Seasonal v0.4 \u2014 Coach Deliver app 20261029-1243",
+  "modules": [
+   {
+    "uuid": "312943db-6bee-45b1-920c-97ac87f02302",
+    "name": "Visits due",
+    "caseType": "participant",
+    "forms": []
+   },
+   {
+    "uuid": "a6a819e5-8349-4d35-8357-2014f044f9dc",
+    "name": "Farm plans",
+    "caseType": "participant",
+    "forms": [
+     {
+      "uuid": "129ffdad-c07a-43c7-9bb4-6704dbc31353",
+      "name": "Farm plan",
+      "type": "followup"
+     }
+    ]
+   },
+   {
+    "uuid": "d6a6cbb4-95b2-4b03-8e12-749cd844fb11",
+    "name": "Harvest visits",
+    "caseType": "participant",
+    "forms": [
+     {
+      "uuid": "513a0cc4-1b49-4f6d-beca-6e616e458e40",
+      "name": "Harvest visit",
+      "type": "followup"
+     }
+    ]
+   },
+   {
+    "uuid": "12482cbd-4c8f-4657-af94-6e7e879e6cdb",
+    "name": "Weekly session",
+    "caseType": "group",
+    "forms": [
+     {
+      "uuid": "41085133-1026-4b91-8666-f443e9abcbc1",
+      "name": "Group session",
+      "type": "followup"
+     }
+    ]
+   },
+   {
+    "uuid": "b08fe860-f0c0-4385-a9e3-a4f6aa9269e9",
+    "name": "All participants",
+    "caseType": "participant",
+    "forms": []
+   }
+  ],
+  "languages": {
+   "source": {
+    "language": "eng"
+   },
+   "default": {
+    "language": "eng"
+   },
+   "available": [
+    {
+     "language": "eng"
+    }
+   ]
+  }
+ },
+ "modules": [
+  {
+   "uuid": "312943db-6bee-45b1-920c-97ac87f02302",
+   "name": "Visits due",
+   "case_type": "participant",
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "8da3097f-b1c1-4188-9777-2377a8fbf9ed",
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Name"
+     },
+     {
+      "uuid": "c0f549b4-bce8-4dfb-9f51-abfab99009eb",
+      "kind": "calculated",
+      "header": "What is due",
+      "expression": "if(any((#case/trigger_open = 'yes'), not(is-blank(#case/next_visit_due))), coalesce(#case/visit_reason_due, 'Home visit'), if((#case/harvest_due = 'yes'), 'Harvest visit', if(all(not(is-blank(#case/grant_sent_date)), (#case/grant_followup_done != 'yes')), 'Grant follow-up', 'Farm plan')))"
+     },
+     {
+      "uuid": "71f8316e-ded3-4342-829b-706a47b92471",
+      "kind": "plain",
+      "field": "community_name",
+      "header": "Community"
+     },
+     {
+      "uuid": "125fab52-1e92-4fce-ac01-eeadc67c0fa8",
+      "sort": {
+       "direction": "asc",
+       "priority": 0
+      },
+      "kind": "date",
+      "field": "next_visit_due",
+      "header": "Home visit due by",
+      "pattern": "%e %b %Y"
+     }
+    ],
+    "listColumnOrder": [
+     "8da3097f-b1c1-4188-9777-2377a8fbf9ed",
+     "c0f549b4-bce8-4dfb-9f51-abfab99009eb",
+     "71f8316e-ded3-4342-829b-706a47b92471",
+     "125fab52-1e92-4fce-ac01-eeadc67c0fa8"
+    ],
+    "detailColumnOrder": [
+     "8da3097f-b1c1-4188-9777-2377a8fbf9ed",
+     "c0f549b4-bce8-4dfb-9f51-abfab99009eb",
+     "71f8316e-ded3-4342-829b-706a47b92471",
+     "125fab52-1e92-4fce-ac01-eeadc67c0fa8"
+    ],
+    "filter": "all(in(#case/participant_status, 'enrolled', 'extended'), any(any(any(any((#case/trigger_open = 'yes'), not(is-blank(#case/next_visit_due))), (#case/harvest_due = 'yes')), all(not(is-blank(#case/grant_sent_date)), (#case/grant_followup_done != 'yes'))), all((#case/plan_saved != 'yes'), not(is-blank(#case/group_case_id)))))",
+    "searchInputs": []
+   },
+   "case_search_config": null
+  },
+  {
+   "uuid": "a6a819e5-8349-4d35-8357-2014f044f9dc",
+   "name": "Farm plans",
+   "case_type": "participant",
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "cf312340-0361-4455-ac7a-61400dba095c",
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Name"
+     },
+     {
+      "uuid": "ec55c49c-a64c-4806-a92c-2d6d19c29629",
+      "sort": {
+       "direction": "asc",
+       "priority": 0
+      },
+      "kind": "calculated",
+      "header": "Plan",
+      "expression": "if((#case/plan_saved = 'yes'), 'Plan saved: revise only if asked', 'Farm plan needed')"
+     },
+     {
+      "uuid": "f74ae188-8fbe-41fe-a45f-9857a28065af",
+      "kind": "plain",
+      "field": "community_name",
+      "header": "Community"
+     },
+     {
+      "uuid": "41b8514b-c80c-4bc4-9047-a9f3e000fe5f",
+      "sort": {
+       "direction": "asc",
+       "priority": 1
+      },
+      "kind": "date",
+      "field": "group_formed_date",
+      "header": "Group formed",
+      "pattern": "%e %b %Y"
+     }
+    ],
+    "listColumnOrder": [
+     "cf312340-0361-4455-ac7a-61400dba095c",
+     "ec55c49c-a64c-4806-a92c-2d6d19c29629",
+     "f74ae188-8fbe-41fe-a45f-9857a28065af",
+     "41b8514b-c80c-4bc4-9047-a9f3e000fe5f"
+    ],
+    "detailColumnOrder": [
+     "cf312340-0361-4455-ac7a-61400dba095c",
+     "ec55c49c-a64c-4806-a92c-2d6d19c29629",
+     "f74ae188-8fbe-41fe-a45f-9857a28065af",
+     "41b8514b-c80c-4bc4-9047-a9f3e000fe5f"
+    ],
+    "filter": "all(in(#case/participant_status, 'enrolled', 'extended'), not(is-blank(#case/group_case_id)), any((#case/plan_saved != 'yes'), is-blank(#case/grant_sent_date)))",
+    "searchInputs": []
+   },
+   "case_search_config": null
+  },
+  {
+   "uuid": "d6a6cbb4-95b2-4b03-8e12-749cd844fb11",
+   "name": "Harvest visits",
+   "case_type": "participant",
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "a745aaee-5361-43d9-87b3-50ea8fb54c3c",
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Name"
+     },
+     {
+      "uuid": "903839c8-9a88-4224-8ba1-5ab854724565",
+      "kind": "calculated",
+      "header": "Late?",
+      "expression": "if(is-blank(#case/harvest_due_date), 'No due date', if((#case/harvest_due_date < today()), 'Late', 'On time'))"
+     },
+     {
+      "uuid": "3daed1da-190a-442f-98ab-4be5579bffae",
+      "kind": "plain",
+      "field": "community_name",
+      "header": "Community"
+     },
+     {
+      "uuid": "046b3d0b-64bf-476d-b5a0-11fa95d426cd",
+      "sort": {
+       "direction": "asc",
+       "priority": 0
+      },
+      "kind": "date",
+      "field": "harvest_due_date",
+      "header": "Due by",
+      "pattern": "%e %b %Y"
+     }
+    ],
+    "listColumnOrder": [
+     "a745aaee-5361-43d9-87b3-50ea8fb54c3c",
+     "903839c8-9a88-4224-8ba1-5ab854724565",
+     "3daed1da-190a-442f-98ab-4be5579bffae",
+     "046b3d0b-64bf-476d-b5a0-11fa95d426cd"
+    ],
+    "detailColumnOrder": [
+     "a745aaee-5361-43d9-87b3-50ea8fb54c3c",
+     "903839c8-9a88-4224-8ba1-5ab854724565",
+     "3daed1da-190a-442f-98ab-4be5579bffae",
+     "046b3d0b-64bf-476d-b5a0-11fa95d426cd"
+    ],
+    "filter": "all(in(#case/participant_status, 'enrolled', 'extended'), (#case/harvest_due = 'yes'))",
+    "searchInputs": []
+   },
+   "case_search_config": null
+  },
+  {
+   "uuid": "12482cbd-4c8f-4657-af94-6e7e879e6cdb",
+   "name": "Weekly session",
+   "case_type": "group",
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "4235f28f-a293-4424-a3b0-22bdbef479dc",
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Group"
+     },
+     {
+      "uuid": "53a76c67-1255-410c-be97-5b582bf6d300",
+      "kind": "calculated",
+      "header": "Meets today",
+      "expression": "if((#case/meeting_day = if((format-date(today(), '%w') = '0'), 'sunday', if((format-date(today(), '%w') = '1'), 'monday', if((format-date(today(), '%w') = '2'), 'tuesday', if((format-date(today(), '%w') = '3'), 'wednesday', if((format-date(today(), '%w') = '4'), 'thursday', if((format-date(today(), '%w') = '5'), 'friday', 'saturday'))))))), 'Today', '')"
+     },
+     {
+      "uuid": "3abad200-2246-4e06-b1ed-a613e8012a7e",
+      "kind": "plain",
+      "field": "meeting_day",
+      "header": "Meeting day"
+     },
+     {
+      "uuid": "5f21f205-46b4-4579-a8ec-acb85db58f35",
+      "kind": "plain",
+      "field": "community_name",
+      "header": "Community"
+     },
+     {
+      "uuid": "5413a58e-f0ef-4003-8e7a-28e0bda594e5",
+      "sort": {
+       "direction": "asc",
+       "priority": 0
+      },
+      "visibleInList": false,
+      "visibleInDetail": false,
+      "kind": "calculated",
+      "header": "Order",
+      "expression": "if((#case/meeting_day = if((format-date(today(), '%w') = '0'), 'sunday', if((format-date(today(), '%w') = '1'), 'monday', if((format-date(today(), '%w') = '2'), 'tuesday', if((format-date(today(), '%w') = '3'), 'wednesday', if((format-date(today(), '%w') = '4'), 'thursday', if((format-date(today(), '%w') = '5'), 'friday', 'saturday'))))))), 0, 1)"
+     }
+    ],
+    "listColumnOrder": [
+     "4235f28f-a293-4424-a3b0-22bdbef479dc",
+     "53a76c67-1255-410c-be97-5b582bf6d300",
+     "3abad200-2246-4e06-b1ed-a613e8012a7e",
+     "5f21f205-46b4-4579-a8ec-acb85db58f35",
+     "5413a58e-f0ef-4003-8e7a-28e0bda594e5"
+    ],
+    "detailColumnOrder": [
+     "4235f28f-a293-4424-a3b0-22bdbef479dc",
+     "53a76c67-1255-410c-be97-5b582bf6d300",
+     "3abad200-2246-4e06-b1ed-a613e8012a7e",
+     "5f21f205-46b4-4579-a8ec-acb85db58f35",
+     "5413a58e-f0ef-4003-8e7a-28e0bda594e5"
+    ],
+    "searchInputs": []
+   },
+   "case_search_config": null
+  },
+  {
+   "uuid": "b08fe860-f0c0-4385-a9e3-a4f6aa9269e9",
+   "name": "All participants",
+   "case_type": "participant",
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "2eac634b-6596-4921-907c-ee2dcbc7df6e",
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Name"
+     },
+     {
+      "uuid": "9fb98859-8ccd-4cb3-adcf-7f74fd38793c",
+      "kind": "plain",
+      "field": "household_short_id",
+      "header": "Household ID"
+     },
+     {
+      "uuid": "31ec7c17-2344-4c52-b037-9bea39b48e1d",
+      "sort": {
+       "direction": "asc",
+       "priority": 0
+      },
+      "kind": "plain",
+      "field": "community_name",
+      "header": "Community"
+     },
+     {
+      "uuid": "6a65b6bf-3309-48e3-9921-c5f1896f3959",
+      "kind": "id-mapping",
+      "field": "participant_status",
+      "header": "Status",
+      "mapping": [
+       {
+        "value": "enrolled",
+        "label": "Enrolled"
+       },
+       {
+        "value": "extended",
+        "label": "Extended support"
+       },
+       {
+        "value": "graduated",
+        "label": "Graduated"
+       },
+       {
+        "value": "exited",
+        "label": "Exited"
+       }
+      ]
+     },
+     {
+      "uuid": "436970c3-4c28-481b-bf91-46bf0f198bc3",
+      "kind": "calculated",
+      "header": "Graduation result",
+      "expression": "if((#case/outcome = 'graduated'), 'Graduated', if((#case/outcome = 'extended_support'), 'Extended support', if((#case/outcome = 'not_graduated_at_reassessment'), 'Not graduated at reassessment', 'Not yet worked out')))"
+     },
+     {
+      "uuid": "46465d39-dfb6-441e-9e7b-4d0baf9bc485",
+      "visibleInList": false,
+      "visibleInDetail": true,
+      "kind": "calculated",
+      "header": "Criteria met at midline",
+      "expression": "if(is-blank(#case/criteria_met_midline), 'Midline not in yet', #case/criteria_met_midline)"
+     }
+    ],
+    "listColumnOrder": [
+     "2eac634b-6596-4921-907c-ee2dcbc7df6e",
+     "9fb98859-8ccd-4cb3-adcf-7f74fd38793c",
+     "31ec7c17-2344-4c52-b037-9bea39b48e1d",
+     "6a65b6bf-3309-48e3-9921-c5f1896f3959",
+     "436970c3-4c28-481b-bf91-46bf0f198bc3",
+     "46465d39-dfb6-441e-9e7b-4d0baf9bc485"
+    ],
+    "detailColumnOrder": [
+     "2eac634b-6596-4921-907c-ee2dcbc7df6e",
+     "9fb98859-8ccd-4cb3-adcf-7f74fd38793c",
+     "31ec7c17-2344-4c52-b037-9bea39b48e1d",
+     "6a65b6bf-3309-48e3-9921-c5f1896f3959",
+     "436970c3-4c28-481b-bf91-46bf0f198bc3",
+     "46465d39-dfb6-441e-9e7b-4d0baf9bc485"
+    ],
+    "searchInputs": []
+   },
+   "case_search_config": null
+  }
+ ],
+ "forms": [],
+ "tables": {},
+ "readErrors": []
+}
