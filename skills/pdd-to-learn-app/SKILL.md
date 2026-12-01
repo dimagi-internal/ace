@@ -192,6 +192,13 @@ written.
    - Open with the app's purpose and target FLW persona (1–2 sentences)
    - State the archetype framing explicitly (e.g. "this is a facilitation
      training app, not a form-walkthrough app")
+   - **REQUIRED — the opp's Nova Project (ace#3126).** Insert the
+     `REQUIRED:` Project paragraph from
+     [`skills/_nova-project.md`](../_nova-project.md) **verbatim**, in its own
+     paragraph, with the `project_id` and `project_name` Phase 3 Step 0.96
+     resolved. Without it the architect falls back to the shared `Personal`
+     Project and reads every other opp's lookup tables. After the build,
+     `list_apps` must report the new app's `project_id` equal to it.
    - **Explicitly state this is a CommCare Connect Learn app and that
      every content form needs `connect.learn_module`, and the GATING
      quiz form needs `connect.assessment`, per CommCare Connect's rules.**

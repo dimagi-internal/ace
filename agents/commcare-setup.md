@@ -447,7 +447,7 @@ all:
 
 ```ts
 import { NovaWork } from '../lib/nova-work.js';
-const work = await NovaWork.begin({ newApp: { name } });          // begin_work; app_id is null until the first save
+const work = await NovaWork.begin({ newApp: { name, projectId } }); // begin_work; projectId from Step 0.96; app_id is null until the first save
 const { moduleUuid } = await work.stage('create_module', { name: 'Training', case_type: null });
 const { formUuid } = await work.stage('create_form', { moduleUuid, name: 'Module 1', type: 'survey' }); // EMPTY form
 await work.stage('add_fields', { moduleUuid, formUuid, fields: [/* the questions */] });
@@ -578,6 +578,32 @@ to see which roles Phase 3 read.
      `steps.pdd-to-deliver-app@enumerator`) so the primary's step rows stay
      as they are. The Nova-account lease (Step 0.9) covers every role's
      build; release it once, at phase exit.
+
+### Step 0.96: Resolve the opp's Nova Project (EVERY entry, before any build)
+
+Every app this phase builds is born in the opp's OWN Nova Project, never the
+key's shared `Personal` Project, whose lookup-table catalog held every earlier
+build's tables (ace#3126). Contract: [`skills/_nova-project.md`](../skills/_nova-project.md).
+Read `opp.yaml` `nova.project_id`, then run:
+
+```bash
+node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-project.ts" \
+  --opp <opp> --workspace <run_state.workspace> [--recorded <opp.yaml nova.project_id>] --create
+```
+
+- `needs_record: true` (`adopt` or `create`) → write `opp.yaml`
+  `nova: {project_id, project_name}` with `update_yaml_file` `merge: 'deep'`
+  NOW, before Step 1. `create_project` is permanent, so the id must not live
+  only in this context.
+- Exit 2 → HALT the phase with the printed `code` and `message`. Never clear
+  the record or create another Project to get past it; Projects cannot be
+  deleted.
+
+Record `project_id` on `phases.commcare-setup.products.apps.nova_project_id`
+and hand `project_id` + `name` to `pdd-to-learn-app` and `pdd-to-deliver-app`
+(their Step 3 brief carries them) and to `app-media-coverage` (`--project-id`).
+The HQ upload is unaffected: the HQ connection is the Nova user's, not the
+Project's.
 
 ### Step 1: PDD to Apps (sequential)
 
