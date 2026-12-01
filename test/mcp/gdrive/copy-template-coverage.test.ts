@@ -144,3 +144,27 @@ describe('docs_copy_template surfaces replacement coverage (ace#2126)', () => {
     expect(out.unmatchedReplacements).toEqual(['{{b}}']);
   });
 });
+
+// ace#3415: kaduna-graduation/20261112-2119 got Drive's bare
+// "This file cannot be copied by the user." from this atom, naming neither the
+// template nor the restriction.
+describe('docs_copy_template names the template and restriction on a refused copy (ace#3415)', () => {
+  it('returns an error carrying the template id and the cannotCopyFile class', async () => {
+    const err: any = new Error('This file cannot be copied by the user.');
+    err.errors = [{ domain: 'global', reason: 'cannotCopyFile', message: err.message }];
+    const drive = { files: { copy: vi.fn(async () => { throw err; }) } };
+    const docs = { documents: { batchUpdate: vi.fn() } };
+
+    const res: any = await handleDocsCopyTemplate(
+      { templateDocId: 'TPL-3415', title: 'pdd-to-work-order.gdoc', replacements: { '{{a}}': 'b' } },
+      drive as any,
+      docs as any,
+    );
+    const text = res.content[0].text;
+    expect(text.startsWith('Error: ')).toBe(true);
+    expect(text).toContain('TPL-3415');
+    expect(text).toContain('cannotCopyFile');
+    expect(text).toContain('This file cannot be copied by the user.');
+    expect(docs.documents.batchUpdate).not.toHaveBeenCalled();
+  });
+});

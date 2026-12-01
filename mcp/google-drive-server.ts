@@ -76,6 +76,7 @@ import { classifyRunClaims } from '../lib/run-claims.js';
 import { classifyCaptionBacking, extractDeckSpecCitations } from '../lib/caption-backing.js';
 import { findBoldSpans, boldSpanRequests } from '../lib/docs-bold-spans.js';
 import { insertEmailBlocks } from '../lib/docs-email-block.js';
+import { describeTemplateCopyFailure } from '../lib/drive-template-copy.js';
 import {
   summarizeReplacementCoverage,
   summarizeBatchReplacementCoverage,
@@ -3655,12 +3656,19 @@ export async function handleDocsCopyTemplate(
     if (parentFolderId) {
       copyMetadata.parents = [parentFolderId];
     }
-    const copy = await driveClient.files.copy({
-      fileId: templateDocId,
-      requestBody: copyMetadata,
-      fields: 'id, name, webViewLink',
-      supportsAllDrives: true,
-    });
+    let copy;
+    try {
+      copy = await driveClient.files.copy({
+        fileId: templateDocId,
+        requestBody: copyMetadata,
+        fields: 'id, name, webViewLink',
+        supportsAllDrives: true,
+      });
+    } catch (e) {
+      // Drive's bare "This file cannot be copied by the user." names neither
+      // the file nor the restriction (ace#3415).
+      return error(describeTemplateCopyFailure(templateDocId, e));
+    }
     const newDocId = copy.data.id!;
 
     // A key that matches nothing is a SILENT no-op: 200, no error, and no
@@ -3991,12 +3999,17 @@ server.tool(
   async ({ templatePresentationId, title, parentFolderId, replacements }) => {
     try {
       await assertParentOnSharedDrive(parentFolderId);
-      const copy = await drive.files.copy({
-        fileId: templatePresentationId,
-        requestBody: { name: title, parents: [parentFolderId] },
-        fields: 'id, name, webViewLink',
-        supportsAllDrives: true,
-      });
+      let copy;
+      try {
+        copy = await drive.files.copy({
+          fileId: templatePresentationId,
+          requestBody: { name: title, parents: [parentFolderId] },
+          fields: 'id, name, webViewLink',
+          supportsAllDrives: true,
+        });
+      } catch (e) {
+        return error(describeTemplateCopyFailure(templatePresentationId, e));
+      }
       const presentationId = copy.data.id!;
 
       // Same silent-no-op class as docs_copy_template above (ace#2126): a
