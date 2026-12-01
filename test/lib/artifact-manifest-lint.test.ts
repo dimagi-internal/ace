@@ -425,6 +425,11 @@ const KNOWN_OPTIONAL_INPUTS_TO_REQUIRED = new Set([
   // rather than emit `mode: componentized` with no components, which is the
   // failure this lint is really guarding against.
   '1-design/component-set.yaml',
+  // Written only when a Deliver smoke selects records the app cannot create on
+  // the phone (ace#3386, kaduna-graduation/20261105-1840). Most apps' smokes
+  // create their own records and have no seed plan; when it is absent,
+  // app-screenshot-capture § Step 2.9 skips, and when present it gates the boot.
+  '3-commcare/test-seed-plan.md',
   'opp.yaml',
   'decisions.yaml',
   'decisions.gdoc',
