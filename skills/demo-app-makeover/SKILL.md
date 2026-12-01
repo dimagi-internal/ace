@@ -62,7 +62,7 @@ keep their spelling.
    inbox turn and the chat session both picked up the same build until one stood down.)
 2. **Get into the demo space.**
    - The reviewer invites `ace@dimagi-ai.com` to `demo_domain` as **Admin**.
-   - Accept from ACE's inbox: `npx tsx scripts/clone-setup-checklist.ts accept-invites --workspace <ws> --hq-domain <demo_domain> --skip-connect`. It finds the invitation on either cluster (US or EU), accepts it on the cluster the link points at, and reads back ACE's role there; add `--hq-cluster eu` to pin an EU space.
+   - Accept from ACE's inbox: `npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/clone-setup-checklist.ts" accept-invites --workspace <ws> --hq-domain <demo_domain> --skip-connect`. It finds the invitation on either cluster (US or EU), accepts it on the cluster the link points at, and reads back ACE's role there; add `--hq-cluster eu` to pin an EU space.
    - Scripts go in the session scratchpad. **Never write into the plugin cache.**
 3. **Back up before the first edit.**
    - If the app isn't in the demo space yet, bring it in. A linked copy (`commcare_linked_app_copy`) needs the two domains linked; otherwise import the app's source.
