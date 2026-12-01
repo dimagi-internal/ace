@@ -187,7 +187,7 @@ A module name appears in more places than its tile. For each rename:
   - read: `commcare_list_apps`, `commcare_get_form_source`, `commcare_get_lookup_table_rows`, `commcare_download_ccz`
   - copy and edit: `commcare_linked_app_copy`, `commcare_patch_xform`, `commcare_upload_multimedia`, `commcare_set_menu_display`. Lookup-table rows were edited in place through HQ's `api/v0.5/lookup_table_item/` endpoint (2026-10-26); `commcare_lookup_table_append_rows` only appends.
   - build and release: `commcare_make_build`, `commcare_release_build`
-  - EU: the session-based atoms can't sign in yet (ace#3299). Use a signed-in Playwright script against the same endpoints until that is fixed.
+  - EU: pass `server: "eu"` to the same atoms. They sign in to EU HQ with `ACE_HQ_EU_USERNAME` / `ACE_HQ_EU_PASSWORD` (ace#3299, #3313). If one fails saying those keys are not set, set them in ACE's Canopy vault; don't hand-write a Playwright script.
 - Nova: only when the source app is a Nova app. Then edit through Nova's private work and redeploy (`app-modify` steps 4–8), never by patching the HQ form XML.
 - Google Drive (`ace-gdrive`): `drive_upload_binary`, `drive_share_with_person`, `drive_list_permissions`
 - Publishing: `canopy gdoc publish --agent ace --project "Connect Demos"` via `skills/gdoc-writer`

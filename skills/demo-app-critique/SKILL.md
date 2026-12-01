@@ -54,7 +54,7 @@ never "CommCare Connect", and US spelling.
    - Fetch each form's source with `commcare_get_form_source(write_to_path=…)`, and read the module and form names and their order. Work from files on disk; never paste whole XForms into context.
    - Read any lookup tables the forms draw from (`commcare_get_lookup_table_rows`). A Learn test often draws its questions from a table, not the form.
    - List every image and icon each screen uses, and look at each one.
-   - **On the EU cluster** the session-based `commcare_*` atoms can't sign in yet (ace#3299). Use a signed-in Playwright script that calls the same HQ endpoints, written in the scratchpad, never in the plugin cache.
+   - **On the EU cluster** pass `server: "eu"` to the same `commcare_*` atoms. They sign in to EU HQ with `ACE_HQ_EU_USERNAME` / `ACE_HQ_EU_PASSWORD` (ace#3299, #3313). If one fails saying those keys are not set, set them in ACE's Canopy vault; don't hand-write a Playwright script.
 3. **Judge each rubric section against what you read.**
    - For every finding, write: the screen or module, what it does now, the change, and the rubric section.
    - Cover all seven sections even when a section has no findings; say "none" so the reviewer knows it was checked.

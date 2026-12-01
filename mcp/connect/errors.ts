@@ -110,6 +110,73 @@ export class ConnectLoginFailedError extends ConnectError {
   }
 }
 
+/**
+ * HQ errors for a cluster that is NOT the one Connect's OAuth signs in
+ * through (EU today). `SessionExpiredError`'s text names the US keys
+ * (`ACE_HQ_USERNAME/ACE_HQ_PASSWORD`) and says they are unset — false on a
+ * cluster whose own keys are what matter, and the remedy it gives
+ * (`/ace:setup --force-env` + restart) cannot help (dimagi-internal/ace#3313).
+ * These name the cluster's own `ACE_HQ_<SERVER>_*` keys instead.
+ */
+function clusterKeys(server: string): string {
+  const p = `ACE_HQ_${server.toUpperCase()}`;
+  return `${p}_USERNAME / ${p}_PASSWORD`;
+}
+
+/**
+ * A session-only HQ view (release, make_build, form source/patch, copy_app,
+ * multimedia, api_keys) on a cluster that has only an API key: there is no
+ * web session to sign in to, so no retry can help. Not a `SessionExpiredError`
+ * on purpose — retry wrappers must not loop on it.
+ */
+export class HqWebSessionUnavailableError extends ConnectError {
+  constructor(
+    public readonly server: string,
+    public readonly missing: string[],
+  ) {
+    super(
+      `CommCare HQ server "${server}" answered with its sign-in page: this atom drives a ` +
+        `session-only HQ view, and server "${server}" has only an API key, which those views ` +
+        `refuse. ${missing.join(' and ')} ${missing.length === 1 ? 'is' : 'are'} not set, so ACE ` +
+        `cannot sign in to it. Set ${clusterKeys(server)} in ACE's Canopy vault, run ` +
+        '`/ace:setup --force-env`, then fully restart Claude Code.',
+    );
+  }
+}
+
+/** A cluster's direct HQ sign-in (`/accounts/login/`) did not leave the login form. */
+export class HqClusterLoginFailedError extends ConnectError {
+  constructor(
+    public readonly server: string,
+    public readonly baseUrl: string,
+    public readonly username: string,
+    detail: string,
+  ) {
+    super(
+      `Sign-in to CommCare HQ server "${server}" (${baseUrl}/accounts/login/) as ${username} ` +
+        `failed (${detail}). ${clusterKeys(server)} are set; check that they are current in ` +
+        "ACE's Canopy vault (wrong, rotated or locked account), then `/ace:setup --force-env` " +
+        'and a full Claude Code restart.',
+    );
+  }
+}
+
+/** A fresh sign-in to a non-Connect cluster still landed on its login page. */
+export class HqClusterSessionExpiredError extends ConnectError {
+  constructor(
+    public readonly server: string,
+    public readonly baseUrl: string,
+    public readonly username: string,
+  ) {
+    super(
+      `CommCare HQ server "${server}" (${baseUrl}) answered with its sign-in page even after ` +
+        `a fresh sign-in as ${username} (${clusterKeys(server)} are set). The account may lack ` +
+        'access to this project space, or HQ rejected the session; check the account in ' +
+        "ACE's Canopy vault and its role in the space.",
+    );
+  }
+}
+
 export class CsrfTokenMissingError extends ConnectError {
   retryable = true;
   constructor() {

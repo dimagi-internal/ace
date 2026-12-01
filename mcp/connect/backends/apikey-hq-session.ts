@@ -1,5 +1,6 @@
 import { request as pwRequest, type APIRequestContext } from 'playwright';
 import type { CommCareSession } from './commcare.js';
+import { HqWebSessionUnavailableError } from '../errors.js';
 
 /**
  * A session-less CommCare HQ "session" authenticated purely by an API key.
@@ -20,14 +21,33 @@ import type { CommCareSession } from './commcare.js';
  * cases, CCZ download, etc.) which accept API-key auth. HTML-form web views
  * that REQUIRE a logged-in browser session + CSRF (e.g. `commcare_create_domain`,
  * `commcare_delete_app`, multimedia upload) are not reachable this way; those
- * on a non-default cluster await a real CCHQ-direct browser session (follow-up).
+ * on a non-default cluster need a CCHQ-direct cookie session: a cluster whose
+ * `ACE_HQ_<SERVER>_USERNAME/_PASSWORD` are set gets a `PasswordHqSession`
+ * instead (`hq-backends.ts`, ace#3299/#3313). This class is only used for a
+ * cluster with no password, and a login redirect from it raises
+ * `HqWebSessionUnavailableError` naming the missing keys rather than the
+ * US-only "ACE_HQ_USERNAME/ACE_HQ_PASSWORD are not set".
  */
 export class ApiKeyHqSession implements CommCareSession {
   private ctx?: APIRequestContext;
 
   constructor(
-    private readonly opts: { baseUrl: string; username: string; apiKey: string },
+    private readonly opts: {
+      baseUrl: string;
+      username: string;
+      apiKey: string;
+      /** Cluster short-name, for the error a session-only view raises. */
+      server?: string;
+      /** Env keys that would enable a web session, e.g. ['ACE_HQ_EU_PASSWORD']. */
+      missingForWebSession?: string[];
+    },
   ) {}
+
+  /** No web session exists to re-login to, so a login redirect is final. */
+  webSessionUnavailable(): Error | undefined {
+    if (!this.opts.server) return undefined;
+    return new HqWebSessionUnavailableError(this.opts.server, this.opts.missingForWebSession ?? []);
+  }
 
   private authHeader(): string {
     return `ApiKey ${this.opts.username}:${this.opts.apiKey}`;

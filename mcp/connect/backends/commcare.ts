@@ -81,6 +81,14 @@ import {
 export interface CommCareSession {
   getContext(): Promise<{ request: APIRequestContext }>;
   invalidate(): Promise<void>;
+  /**
+   * When a re-login cannot help (an API-key-only cluster has no web session
+   * to sign in to), the error to throw on a login redirect INSTEAD of
+   * retrying. Undefined → retry as usual (ace#3313).
+   */
+  webSessionUnavailable?(): Error | undefined;
+  /** The error to throw if the retry after re-login still hit the login page. */
+  loginRedirectAfterRetry?(): Error;
 }
 
 export interface CommCareBackendOptions {
@@ -1146,9 +1154,18 @@ export class CommCareBackend {
       return await fn(ctx.request);
     } catch (err) {
       if (!(err instanceof SessionExpiredError)) throw err;
+      const unavailable = this.opts.session.webSessionUnavailable?.();
+      if (unavailable) throw unavailable;
       await this.opts.session.invalidate();
       const ctx2 = await this.opts.session.getContext();
-      return await fn(ctx2.request);
+      try {
+        return await fn(ctx2.request);
+      } catch (err2) {
+        if (err2 instanceof SessionExpiredError && this.opts.session.loginRedirectAfterRetry) {
+          throw this.opts.session.loginRedirectAfterRetry();
+        }
+        throw err2;
+      }
     }
   }
 
