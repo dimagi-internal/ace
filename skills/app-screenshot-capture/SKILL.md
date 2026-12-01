@@ -579,6 +579,17 @@ deliberately testing a different build: on the lease it uploads the APK and
 same bytes is a no-op), and recipes then run against an APK the selector map
 was not calibrated for — so record that you did it.
 
+**Apps reach the device through Connect — never through CommCare's "Enter
+Code" install (ace#3364).** The Learn and Deliver apps are installed by the
+opportunity itself (`connect-claim-opp.yaml` → Start → Learn, then Deliver's
+download gate), which is what a real worker does. The first-start splash's
+"Enter Code" tile (`enter_app_location`) with a `profile.ccpr` URL is a
+media-FREE route only: an app carrying images stops on *"Some of your
+application's multimedia has not been installed"* and is not installed, while
+the same build installs through Connect on the same machine. No recipe here
+uses it; keep it that way — see `playbook/integrations/mobile-integration.md
+§ Gotchas` for the evidence and what is still unknown.
+
 `mobile_ensure_avd_running` is the single source of truth for "AVD is
 ready for Maestro" — since 0.13.165 it also probes the on-device
 Maestro driver's gRPC channel and auto-heals (force-stop + uninstall +
