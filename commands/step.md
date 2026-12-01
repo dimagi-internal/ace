@@ -61,6 +61,17 @@ Run a single skill for an opportunity without running the full lifecycle.
    paths, `ACE/<opp>/` for opp-scoped paths — the manifest's path field
    declares scope implicitly). See "Prerequisite check" below. If any
    are missing, stop with an actionable error — do not invoke the skill.
+
+   **A Phase 6 skill never runs beside a live Phase 6 dispatch (ace#3352).**
+   If the skill is one of `agents/qa-and-training.md`'s `skills:` (or the
+   target is the `qa-and-training` phase itself), read `run_state.yaml` to a
+   local file and run
+   `npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/phase-dispatch-claim.ts" plan --run-state <file> --phase qa-and-training`.
+   Exit 3 (`DISPATCH_CLAIM_HELD`) → stop and print its error: those skills
+   write fixed artifact names into `6-qa-and-training/`, and the live dispatch
+   would overwrite your output or you its. This is a read-only check for a
+   single skill; dispatching the whole phase goes through the agent, which
+   takes the claim itself (`agents/qa-and-training.md § Dispatch claim`).
 4. **Ensure `run_state.yaml` exists at the resolved run path, then update
    operator identity.** If `ACE/<opp>/runs/<runId>/run_state.yaml` is
    missing (orchestrator was bypassed — typical when an admin runs

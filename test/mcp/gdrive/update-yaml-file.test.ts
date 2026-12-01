@@ -552,3 +552,35 @@ describe('update_yaml_file: YAML 1.1-safe serialization (ace#2296)', () => {
     }
   });
 });
+
+// ace#3352 — a phase dispatch claim is a read → decide → write. Without a
+// revision guard the decision is made on a document another dispatch may
+// already have claimed, and the deep merge then silently overwrites that claim.
+describe('update_yaml_file: ifMatchRevisionId (caller-side CAS, ace#3352)', () => {
+  it('writes when the revision the caller read is still current', async () => {
+    const fake = makeFakeDriveWithDoc(YAML.stringify({ phases: {} }), '7');
+    const r = await handleUpdateYamlFile(
+      { fileId: 'f1', patch: { phases: { 'qa-and-training': { dispatch: { id: 'me' } } } }, merge: 'deep', ifMatchRevisionId: '7' },
+      fake as any,
+    );
+    expect(r.revisionVersion).toBe('8');
+    expect(YAML.parse(fake.state.content).phases['qa-and-training'].dispatch.id).toBe('me');
+  });
+
+  it('REFUSES with revision_conflict, and writes nothing, when another writer landed after the caller read', async () => {
+    // The caller read revision 7 and saw no claim; dispatch A has since
+    // written its claim (revision 8). A blind merge would replace A's claim.
+    const fake = makeFakeDriveWithDoc(
+      YAML.stringify({ phases: { 'qa-and-training': { status: 'in_progress', dispatch: { id: 'A' } } } }),
+      '8',
+    );
+    await expect(
+      handleUpdateYamlFile(
+        { fileId: 'f1', patch: { phases: { 'qa-and-training': { dispatch: { id: 'B' } } } }, merge: 'deep', ifMatchRevisionId: '7' },
+        fake as any,
+      ),
+    ).rejects.toThrow(/^revision_conflict: .*expected 7/);
+    expect(fake.files.update).not.toHaveBeenCalled();
+    expect(YAML.parse(fake.state.content).phases['qa-and-training'].dispatch.id).toBe('A');
+  });
+});

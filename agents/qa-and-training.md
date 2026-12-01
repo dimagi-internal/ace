@@ -78,6 +78,65 @@ common content is referenced by file path and only re-captured when the
 Connect APK actually updates. This keeps Phase 6 runtime predictable and
 avoids burning AVD time on screenshots that don't change.
 
+## Dispatch claim — FIRST, before the pre-flight and before anything writes
+
+**One live dispatch per run of this phase (ace#3352).** Every producer here
+writes a FIXED artifact name into `6-qa-and-training/` with find-or-update
+semantics, so two dispatches of Phase 6 on one run overwrite each other
+silently. On connect-fi/20261030-0315 two did: a 5.8 MB illustrated
+`training-flw-guide.md` was replaced by a plain one (the write reported
+`displaced.ageSeconds: 1303`), the deck spec, screenshot manifest and preview
+indexes likewise, a second test worker walked the opportunity, and the
+`phases.qa-and-training` block interleaved both dispatches' steps. So before
+the pre-flight — before the prewarm leases a machine — claim the phase. Logic
+and the staleness window's justification: `lib/phase-dispatch-claim.ts`; CLI:
+`scripts/phase-dispatch-claim.ts`.
+
+1. `drive_read_file({fileId: <run_state.yaml>, writeToPath: /tmp/ace-p6-<run-id>/run_state.yaml})`
+   — keep the returned `revisionVersion`.
+2. `npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/phase-dispatch-claim.ts" plan --run-state /tmp/ace-p6-<run-id>/run_state.yaml --phase qa-and-training --patch-out /tmp/ace-p6-<run-id>/claim.json`
+   — add `--id <id>` when resuming under a dispatch id you already hold, and
+   `--supersedes <id>` ONLY when your dispatch prompt names the dispatch you
+   replace (the orchestrator's re-dispatch of a phase whose `Agent(...)` call
+   already returned). Without `--id` it mints one: **keep `dispatch_id`** — every
+   later call passes it.
+   - exit **3** (`DISPATCH_CLAIM_HELD`) → another live dispatch holds this
+     phase. **HALT before anything else**: write nothing to Drive (not even
+     `run_state.yaml`), lease nothing, and return the error verbatim — it names
+     the holder's id, session and last sign of life.
+   - exit 0, `action: proceed` → you already hold it; skip to step 4.
+   - exit 0, `action: claim | takeover` → step 3. A `takeover` displaces a stale
+     claim: put its `note` in the phase summary.
+3. `update_yaml_file({fileId, localFilePath: /tmp/ace-p6-<run-id>/claim.json, merge: 'deep', ifMatchRevisionId: <revisionVersion from step 1>})`.
+   On `revision_conflict`, someone wrote `run_state.yaml` after your read:
+   go back to step 1 (at most 3 rounds), never retry the write blind — the
+   new document may carry another dispatch's claim.
+4. **Read back** (step 1 again), then
+   `npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/phase-dispatch-claim.ts" verify --run-state … --phase qa-and-training --id <dispatch_id>`.
+   Exit 3 (`DISPATCH_CLAIM_LOST`) → another dispatch's claim landed over yours:
+   HALT as above.
+
+**Heartbeat at every step boundary** — after Step 0, after Step 1, and after
+Step 2's parallel producers land: read `run_state.yaml` (step 1), run the CLI
+with `heartbeat --id <dispatch_id> --patch-out …`, and write the patch exactly as
+in step 3 (`merge: 'deep'` + `ifMatchRevisionId`). The heartbeat VERIFIES first:
+exit 3 means you lost the claim — stop writing artifacts immediately and halt
+with the error. The staleness window (3 h since the last heartbeat) only has to
+outlast one step because of this refresh.
+
+**Release on EVERY exit.** The Completion write-back and every halt after the
+claim (pre-flight gate, `[BLOCKER]`, `blocked` status) run the CLI with
+`release --id <dispatch_id> --outcome <done|partial|blocked|halted>` over a fresh
+read and write its patch the same way. A release that exits 3 means another
+dispatch took the phase over: do NOT write the phase block — return the error.
+A dispatch that dies without releasing is recovered by the orchestrator's
+re-dispatch naming it in `supersedes`, or after the staleness window.
+
+**Residual — Drive has no compare-and-swap.** `ifMatchRevisionId` is the
+server's own read compared against yours, so two claims whose server-side reads
+land in the same sub-second both write; the read-back or the next heartbeat
+catches the loser. Full reasoning in `lib/phase-dispatch-claim.ts`.
+
 ## Pre-flight checklist
 
 Before dispatching Step 1, verify these. Each one is a class of
@@ -378,7 +437,10 @@ agent level so it survives ad-libbed dispatcher prompts.
 ### On halt, capture diagnostic state — don't infer it
 
 When this agent halts at the pre-flight (or when `app-screenshot-capture`
-halts under us), the return summary MUST include:
+halts under us), first **release the dispatch claim** with
+`--outcome halted` (§ Dispatch claim) — unless the halt IS a
+`DISPATCH_CLAIM_HELD` / `DISPATCH_CLAIM_LOST`, where the claim is not yours to
+release. Then the return summary MUST include:
 
 1. **The failure screenshot path + read of its contents.** Maestro
    writes one on every recipe halt at `~/.maestro/tests/<timestamp>/screenshot-❌-*.png`.
@@ -773,6 +835,8 @@ After Step 2 finishes:
 1. **Write the phase summary** to `ACE/<opp-name>/runs/<run-id>/6-qa-and-training/qa-and-training_summary.md`. The summary lists the screenshot bundle, the 5 training docs (with Drive URLs from `products.training.docs.*`), the optional deck render (when `ACE_TRAINING_DECK_TEMPLATE_ID` was set), the onboarding email, and any open `phases.commcare-setup.residuals[]` entries (per the pre-flight checklist — repeated until cleared). This file is the operator-facing handoff for Phase 9.
 
 2. **Write the `phases.qa-and-training` block** per [`agents/orchestrator-reference.md § Phase Write-Back Contract`](../agents/orchestrator-reference.md#phase-write-back-contract). Set `phases.qa-and-training.status: done` + a verdict like `proceed` or `proceed-with-warn`, populate `summary_artifact:` with the file ID from step 1, and include the per-skill `steps:` map. Required top-level keys on the patch: `phases`, `last_actor`, `last_actor_at`.
+
+   **Release the dispatch claim in the same write (§ Dispatch claim, ace#3352).** Immediately before this write, read `run_state.yaml` fresh and run `phase-dispatch-claim.ts release --id <dispatch_id> --outcome <the status you are writing>`. Exit 3 (`DISPATCH_CLAIM_LOST`) → another dispatch holds the phase: write NOTHING and return the error — your block would interleave with theirs. Exit 0 → copy its `phases.qa-and-training.dispatch` object into this write-back patch, and pass `ifMatchRevisionId` from that read.
 
    **Exception — a hollow deck is not a `proceed-with-warn` (dimagi-internal/ace#856).** If `training-deck-generate` returned `severity: BLOCKER` on its visual-coverage gate (step 5b — no per-opp captures at all, or both app legs missing), then:
 

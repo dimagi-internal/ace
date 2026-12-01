@@ -990,11 +990,12 @@ server.tool(
       kind: z.literal('phase-products'),
       phase: z.string().describe('The phase whose products block this patch writes (e.g. "connect-setup", "qa-and-training").'),
     }).optional().describe('Opt-in contract guard for a phase-products write. When set, the server validates `patch.phases.<phase>.products` against the single-source schema (`lib/phase-products-schema.ts` — the same contract ace-web\'s summary page reads) BEFORE the Drive merge, and rejects the call with `INVALID_PHASE_PRODUCTS` + the offending field if the shape drifted (wrong nesting like `products.opportunity` vs `products.connect.opportunity`, a malformed URL, or an unrecognized product block). No Drive write happens on rejection. Phase agents SHOULD pass this on every `phases.<phase>.products` write-back so summary-page drift fails loud at the source (jjackson/ace#705).'),
+    ifMatchRevisionId: z.string().optional().describe('Optional caller-side compare-and-swap. The revisionVersion from YOUR prior `drive_read_file` of this doc. When supplied, the server refuses with `revision_conflict` (nothing written, NO automatic retry) if the doc has changed since that read — use it when the patch is a DECISION made from what you read, e.g. a phase dispatch claim (`lib/phase-dispatch-claim.ts`, ace#3352), where re-merging onto a newer document would overwrite another writer\'s claim. Without it the atom re-reads and merges onto whatever is current. Drive has no native compare-and-swap: the check is the server\'s own read, so a writer landing between that read and the write (one Drive round-trip, sub-second) is still not detected.'),
   },
-  async ({ fileId, patch, localFilePath, merge, validateAs }) => {
+  async ({ fileId, patch, localFilePath, merge, validateAs, ifMatchRevisionId }) => {
     try {
       const resolvedPatch = resolveYamlPatch({ patch, localFilePath });
-      const r = await handleUpdateYamlFile({ fileId, patch: resolvedPatch, merge, validateAs }, drive);
+      const r = await handleUpdateYamlFile({ fileId, patch: resolvedPatch, merge, validateAs, ifMatchRevisionId }, drive);
       return result(r);
     } catch (e: any) {
       return error(e.message);
@@ -2239,10 +2240,11 @@ export async function handleUpdateYamlFile(
     patch: Record<string, unknown>;
     merge?: 'shallow' | 'two-level' | 'deep';
     validateAs?: { kind: 'phase-products'; phase: string };
+    ifMatchRevisionId?: string;
   },
   driveClient: typeof drive = drive,
 ): Promise<{ id: string; name: string; modifiedTime: string; revisionVersion: string | undefined }> {
-  const { fileId, patch, merge = 'shallow', validateAs } = args;
+  const { fileId, patch, merge = 'shallow', validateAs, ifMatchRevisionId } = args;
 
   // Pre-write contract guard: when the caller declares the patch is a
   // phase-products write, validate the products fragment against the
@@ -2319,11 +2321,21 @@ export async function handleUpdateYamlFile(
     }
   }
 
-  const maxAttempts = 2;
+  // A caller-supplied revision means the caller DECIDED something from that
+  // revision (e.g. "no live dispatch claim" — ace#3352). Re-merging onto a
+  // newer document would act on a decision the caller never made, so there is
+  // exactly one attempt and a moved revision is refused, not retried.
+  const maxAttempts = ifMatchRevisionId ? 1 : 2;
   let lastErr: any;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const current = await handleReadFile({ fileId }, driveClient);
+    if (ifMatchRevisionId && current.revisionVersion && current.revisionVersion !== ifMatchRevisionId) {
+      throw new Error(
+        `revision_conflict: file ${fileId} revisionVersion is ${current.revisionVersion}, expected ${ifMatchRevisionId}. ` +
+          `Another writer changed it after your read; nothing was written. Re-read, re-decide, retry.`,
+      );
+    }
     // Docs text/plain upload→export is NOT identity: interior blank-line runs
     // DOUBLE per round-trip (measured live: "A\n\nB" exports as 3 breaks,
     // "A\n\n\nB" as 5), so a folded scalar with one blank line grows
