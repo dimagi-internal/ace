@@ -438,8 +438,13 @@ screenshot-blocked run cannot lose it.
     nobody described. Open each frame `report.needs_shows` names and write
     its `shows:` line into the run's shows addendum,
     `6-qa-and-training/app-screenshot-capture_shows-addendum.yaml`
-    (`shows: [{step, file_id, shows}]`). Do not write it into the capture
-    manifest, which is the producer's artifact. Then pass the addendum to
+    (`shows: [{step, file_id, shows}]`). The guides write the same file in
+    parallel, so MERGE your lines in with `scripts/merge-shows-addendum.ts`
+    (read → merge → CAS write → `--verify` read-back), per
+    `skills/_training-template.md` § Writing the addendum — never
+    `drive_upload_binary` your lines over it, which replaced the FLW guide's
+    12 entries on bednet-check-2-visit/20261018-0554 (ace#3235). Do not
+    write it into the capture manifest, which is the producer's artifact. Then pass the addendum to
     `verify_caption_backing` as `showsAddendumFileIds` (ace#2902). If the
     frame does NOT show what its slide says, re-run with
     `--reject <step>` — the slide then merges rather than shipping a wrong

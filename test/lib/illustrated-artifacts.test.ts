@@ -117,6 +117,30 @@ describe('illustrated artifacts must embed their screenshots', () => {
     expect(offenders, offenders.join('\n  ') || undefined).toEqual([]);
   });
 
+  it('every skill that writes the shows addendum MERGES into it (ace#3235)', () => {
+    // The addendum has several writers running in parallel. On
+    // bednet-check-2-visit/20261018-0554 training-deck-generate's find-or-create
+    // upload replaced training-flw-guide's 12 entries with its own 5. Every doc
+    // that names the addendum file must route its write through the merge
+    // script, so a writer can only add or replace its OWN lines.
+    const skillsDir = path.join(REPO_ROOT, 'skills');
+    const docs: string[] = [];
+    for (const entry of fs.readdirSync(skillsDir)) {
+      const full = path.join(skillsDir, entry);
+      if (fs.statSync(full).isDirectory()) {
+        const skill = path.join(full, 'SKILL.md');
+        if (fs.existsSync(skill)) docs.push(skill);
+      } else if (entry.endsWith('.md')) docs.push(full);
+    }
+    const writers = docs.filter((f) => fs.readFileSync(f, 'utf8').includes('app-screenshot-capture_shows-addendum.yaml'));
+    // Control: the three known writers plus the shared template are found.
+    expect(writers.length).toBeGreaterThanOrEqual(4);
+    const offenders = writers
+      .filter((f) => !fs.readFileSync(f, 'utf8').includes('merge-shows-addendum'))
+      .map((f) => `${path.relative(REPO_ROOT, f)}: names the shows addendum but not scripts/merge-shows-addendum.ts`);
+    expect(offenders, offenders.join('\n  ') || undefined).toEqual([]);
+  });
+
   it('no producer of an illustrated artifact treats a screenshot LINK as the finished state', () => {
     // The 2026-08-13 regression in one line: a producer was told to emit
     // `[alt](https://drive.google.com/file/d/<id>/view)` and stop. The link
