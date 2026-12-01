@@ -2,7 +2,7 @@
  * `nova-app-lint` — one call, the deterministic Phase 3 gate.
  *
  *   npx tsx "$ACE_ROOT/scripts/nova-app-lint.ts" --app <nova_app_id> --type learn|deliver \
- *     [--work <work_id>] [--allow-preload id,id] [--declared-modules "A|B"] \
+ *     [--work <work_id>] [--allow-preload id,id] [--declared-modules "A|B"] [--run-id <run-id>] \
  *     [--out <result.json>] [--snapshot-out <snapshot.json>] [--from-bundle <snapshot.json>]
  *
  * Reads `get_app`, every `get_module`, every `get_form` and every BOUND lookup
@@ -115,6 +115,7 @@ async function main(): Promise<number> {
     appType: type as AppType | undefined,
     allowPreload: (arg('allow-preload') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     declaredModules: arg('declared-modules')?.split('|').map((s) => s.trim()).filter(Boolean),
+    runId: arg('run-id'),
   });
   const out = arg('out');
   if (out) writeFileSync(out, JSON.stringify(result, null, 2));

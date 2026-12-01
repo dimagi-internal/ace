@@ -62,4 +62,18 @@ describe('Nova brief: lookup catalog is read once and scoped to this run', () =>
     expect(lib).toContain('PROJECT-WIDE');
     expect(lib.match(/never\s+(?:>\s*)?bind another opp's table/g)?.length).toBe(2);
   });
+
+  /**
+   * ace#3126: the prose rule above had no enforcement. The run id in the table
+   * NAME is the mark `nova-app-lint --run-id` (lookup-run-scope) checks, so the
+   * brief, Step 4f and the Phase 3 lint invocation must all carry it.
+   */
+  it('tables are named with the run id, and the Phase 3 lint is run with --run-id', () => {
+    expect(lib).toMatch(/Every table you create MUST\s+> carry the run id <RUN_ID> in its `name`/);
+    expect(lib).toContain('`<RUN_ID>` is the exception');
+    expect(read('skills/pdd-to-deliver-app/SKILL.md')).toMatch(/put this run's id\s+in the `name`/);
+    const setup = read('agents/commcare-setup.md');
+    expect(setup).toMatch(/nova-app-lint\.ts" \\\s+--app <nova_app_id> --type learn\|deliver --run-id <run-id>/);
+    expect(read('scripts/nova-app-lint.ts')).toContain("runId: arg('run-id')");
+  });
 });

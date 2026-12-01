@@ -955,6 +955,57 @@ export function auditLookupBinds(sites: readonly LookupBindSite[]): LookupBindAu
   return { ok: failures.length === 0, sites: results, failures };
 }
 
+/* --------------------------------------------------------------------------
+ * Run scope (ace#3126)
+ *
+ * Every ACE Nova build shares ONE Nova Project, and Nova lookup tables are
+ * Project-wide, so `get_lookup_tables` lists every earlier build's tables
+ * (56 on 2026-10-17, 88 on 2026-12-01: other opps' registers, earlier runs of
+ * the same opp, probe leaks). A build that binds one of those ships another
+ * opp's codes (or a stale copy of its own) into a partner's app, and nothing
+ * downstream notices: the bind verifies, the rows are unique, the upload passes.
+ *
+ * `get_lookup_tables` returns no creator, creating app or creation time, so
+ * the only mark a table can carry is its own NAME. The convention (the
+ * `structured-capture` brief and `pdd-to-deliver-app § Step 4f`): a table
+ * created for a run has the run id (`YYYYMMDD-HHMM`) in its display name.
+ * `smallholder-seasonal/20261029-1243` already named its tables this way
+ * (`SS v0.4 20261029-1243 Areas`). The name, not the tag: tags are capped at
+ * 32 characters and become the HQ fixture tag.
+ *
+ * This is a guard against MISTAKES, not against a build that renames another
+ * opp's table to pass it; the remedy it names is always "create a fresh table
+ * for this run".
+ * ----------------------------------------------------------------------- */
+
+export interface RunScopedTable {
+  tableId: string;
+  name?: string | null;
+  tag?: string | null;
+}
+
+export interface TableOutsideRun {
+  tableId: string;
+  name: string;
+  tag: string;
+}
+
+/**
+ * Pure. The bound tables whose name does NOT carry this run's id.
+ * `runId` may be `<run-id>` or `<opp>/<run-id>`; an empty one throws rather
+ * than matching everything. A table with no name read back is reported.
+ */
+export function findTablesOutsideRun(input: {
+  runId: string;
+  tables: readonly RunScopedTable[];
+}): TableOutsideRun[] {
+  const runId = input.runId.trim().split('/').filter(Boolean).pop() ?? '';
+  if (!runId) throw new Error('findTablesOutsideRun: a run id is required (got an empty one)');
+  return input.tables
+    .filter((t) => !(t.name ?? '').includes(runId))
+    .map((t) => ({ tableId: t.tableId, name: t.name ?? '', tag: t.tag ?? '' }));
+}
+
 /** Human-readable halt lines for the decision rows / a Step 4f halt. */
 export function describeLookupBindAudit(audit: LookupBindAudit): string[] {
   return audit.failures.map((f) => `[${f.code}] ${f.field}: ${f.message}`);

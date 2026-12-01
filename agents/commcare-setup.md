@@ -777,11 +777,15 @@ turn-0 check confirms the app is saved):
 ```bash
 ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
 node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-lint.ts" \
-  --app <nova_app_id> --type learn|deliver --out "<scratch>/nova-app-lint_<app>.json" \
+  --app <nova_app_id> --type learn|deliver --run-id <run-id> \
+  --out "<scratch>/nova-app-lint_<app>.json" \
   --snapshot-out "<scratch>/nova-app-snapshot_<app>.json"
 ```
 
-(`--work <work_id>` lints unsaved private work instead of the saved app;
+(`--run-id` is required in a run: every ACE build shares one Nova Project,
+so `lookup-run-scope` blocks a bind to any table whose name lacks this run's
+id, i.e. another opp's or an earlier run's table (ace#3126);
+`--work <work_id>` lints unsaved private work instead of the saved app;
 `--allow-preload <field_id,…>` declares a preload the brief consciously
 wants; `--declared-modules "A|B"` adds the undeclared-module check.)
 

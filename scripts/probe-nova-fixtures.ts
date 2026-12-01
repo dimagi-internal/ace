@@ -50,14 +50,19 @@
  *   --json  machine-readable
  *   --keep  do not delete the throwaway app (for filing an upstream repro)
  *
- * Requires `NOVA_API_KEY`. Creates and deletes a throwaway Nova app in the
- * caller's personal Project; writes nothing to CommCare HQ.
+ * Requires `NOVA_API_KEY`. Creates and deletes a throwaway Nova app and table
+ * in the caller's personal Project, the Project EVERY ACE build shares, so a
+ * leaked table lands in every later architect's catalog read (ace#3126). A
+ * teardown that cannot remove something exits 4 and names it. Writes nothing
+ * to CommCare HQ.
  *
  * Exit codes:
  *   0  BOTH halves work — current expected state since 2026-09-06.
  *   2  create-only — the bind regressed. Step 4f can no longer finish the
  *      register autonomously; treat as an upstream regression.
  *   3  neither — the create atom regressed too.
+ *   4  both, but the teardown LEAKED something into the shared Nova Project
+ *      (ace#3126). Not a capability regression; the leak is printed. Remove it.
  *   1  usage / transport / auth error. Says nothing about the capability.
  */
 import { NOVA_MCP_URL, resolveNovaApiKey } from './probe-nova-contract.js';
@@ -135,7 +140,7 @@ export function remedyFor(v: FixtureVerdict): string {
 export async function probeNovaFixtures(
   apiKey: string,
   opts: { keep?: boolean } = {},
-): Promise<FixtureProbeResult & { appId?: string; tableId?: string }> {
+): Promise<FixtureProbeResult & { appId?: string; tableId?: string; leaked: string[] }> {
   const call = (name: string, args: Record<string, unknown>) => novaCall(name, args, { apiKey });
   const work = await NovaWork.begin(
     { newApp: { name: `ACE fixtures probe ${new Date().toISOString()}` } },
@@ -146,6 +151,9 @@ export async function probeNovaFixtures(
   let formUuid: string | undefined;
   let createdTableId: string | undefined;
   let createdFieldUuid: string | undefined;
+  // Filled by the teardown in `finally`, which runs after the return value is
+  // built, so it is returned by reference and is complete once the call resolves.
+  const leaked: string[] = [];
 
   try {
     moduleUuid = (await work.stage('create_module', { name: 'Probe', case_type: null })).moduleUuid as string;
@@ -171,14 +179,14 @@ export async function probeNovaFixtures(
         ],
       });
     } catch (e) {
-      return { canCreateTable: false, canBindSelect: false, bindError: `create failed: ${(e as Error).message}` };
+      return { canCreateTable: false, canBindSelect: false, bindError: `create failed: ${(e as Error).message}`, leaked };
     }
 
     const tableId: string | undefined = table?.tableId;
     createdTableId = tableId;
     const canCreateTable = Boolean(tableId) && Array.isArray(table?.rows) && table.rows.length === 2;
     if (!canCreateTable) {
-      return { canCreateTable: false, canBindSelect: false, tableId };
+      return { canCreateTable: false, canBindSelect: false, tableId, leaked };
     }
 
     const [valueColumnId, labelColumnId] = table.columns.map((c: any) => c.columnId);
@@ -246,50 +254,122 @@ export async function probeNovaFixtures(
       bindError,
       appId,
       tableId,
+      leaked,
     };
   } finally {
     if (!opts.keep) {
-      // Order matters, and it is not the obvious order. The table lives on the
-      // PROJECT, so deleting the app leaves it — and its tag — behind. The
-      // bound field is a reference, and `remove_lookup_table` refuses
-      // `referenced` while any app holds one — INCLUDING a soft-deleted app for
-      // its ~30-day restore window, and including an unbind that is only
-      // STAGED (observed 2026-09-28: the refusal named the app until the
-      // remove_field was SAVED). So: remove_field → save_work →
-      // re-read the table revision → remove_lookup_table → delete_app.
-      // Measured 2026-09-06: getting this wrong leaked three Project tables.
-      const warn = (what: string, e: unknown) =>
-        process.stderr.write(
-          `probe-nova-fixtures: WARNING — ${what} (${String((e as Error)?.message ?? e).slice(0, 200)}). ` +
-            'Clean it up by hand or the next run may report a false regression.\n',
-        );
-      if (appId && createdFieldUuid) {
-        try {
-          await work.stage('remove_field', { moduleUuid, formUuid, fieldUuid: createdFieldUuid });
-          await work.save();
-        } catch (e) {
-          warn(`could not unbind field ${createdFieldUuid}`, e);
-        }
-      } else {
-        await work.discard().catch(() => undefined);
-      }
-      if (createdTableId) {
-        try {
-          const listed: any = appId
-            ? await call('get_lookup_tables', { app_id: appId })
-            : await call('get_lookup_tables', { work_id: work.workId });
-          const live = (listed?.tables ?? []).find((t: any) => t.id === createdTableId);
-          await work.stage('remove_lookup_table', {
-            tableId: createdTableId,
-            expectedTableRevision: live?.tableRevision,
-          });
-        } catch (e) {
-          warn(`could not remove table ${createdTableId}`, e);
-        }
-      }
-      if (appId) await call('delete_app', { app_id: appId }).catch((e) => warn(`could not delete app ${appId}`, e));
+      leaked.push(
+        ...(await cleanUpProbeArtifacts({
+          call,
+          work,
+          appId,
+          moduleUuid,
+          formUuid,
+          fieldUuid: createdFieldUuid,
+          tableId: createdTableId,
+        })),
+      );
     }
   }
+}
+
+/** Everything the probe created, for teardown. Any id may be absent. */
+export interface ProbeArtifacts {
+  call: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+  work: Pick<NovaWork, 'stage' | 'save' | 'discard' | 'workId'>;
+  appId?: string;
+  moduleUuid?: string;
+  formUuid?: string;
+  fieldUuid?: string;
+  tableId?: string;
+}
+
+/** Pages of `get_lookup_tables` read before giving up. */
+const MAX_TABLE_PAGES = 20;
+
+/**
+ * Find one table's current `tableRevision` in the Project catalog, PAGING TO
+ * THE END. The catalog is Project-wide and shared by every ACE build (88
+ * tables on 2026-12-01, answered as `complete: false` + `nextCursor`), so a
+ * first-page-only lookup misses a fresh table and the removal goes out with
+ * no revision (ace#3126). Returns undefined when the table is not listed.
+ */
+export async function findTableRevision(
+  call: ProbeArtifacts['call'],
+  scope: { app_id: string } | { work_id: string },
+  tableId: string,
+): Promise<string | undefined> {
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_TABLE_PAGES; page++) {
+    const p: any = await call('get_lookup_tables', { ...scope, ...(cursor ? { cursor } : {}) });
+    const hit = (p?.tables ?? []).find((t: any) => t.id === tableId);
+    if (hit) return hit.tableRevision != null ? String(hit.tableRevision) : undefined;
+    cursor = p?.nextCursor ?? undefined;
+    if (p?.complete === true || !cursor) return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Remove what the probe created and return one line per thing it could NOT
+ * remove; empty means clean. A leak is not a warning (ace#3126): four
+ * `ACE fixture probe` tables sat in the shared Project catalog that every
+ * build's architect reads, adding to every later build's context.
+ *
+ * Order matters, and it is not the obvious order. The table lives on the
+ * PROJECT, so deleting the app leaves it (and its tag) behind. The bound field
+ * is a reference, and `remove_lookup_table` refuses `referenced` while any app
+ * holds one, INCLUDING a soft-deleted app for its ~30-day restore window, and
+ * including an unbind that is only STAGED (observed 2026-09-28: the refusal
+ * named the app until the remove_field was SAVED). So: remove_field ->
+ * save_work -> re-read the table revision -> remove_lookup_table -> delete_app.
+ * Measured 2026-09-06: getting this wrong leaked three Project tables.
+ */
+export async function cleanUpProbeArtifacts(a: ProbeArtifacts): Promise<string[]> {
+  const leaked: string[] = [];
+  const why = (e: unknown) => String((e as Error)?.message ?? e).slice(0, 200);
+  let unbound = true;
+  if (a.appId && a.fieldUuid) {
+    try {
+      await a.work.stage('remove_field', { moduleUuid: a.moduleUuid, formUuid: a.formUuid, fieldUuid: a.fieldUuid });
+      await a.work.save();
+    } catch (e) {
+      unbound = false;
+      leaked.push(`field ${a.fieldUuid} still bound (${why(e)})`);
+    }
+  } else {
+    await a.work.discard().catch(() => undefined);
+  }
+  if (a.tableId) {
+    try {
+      if (!unbound) throw new Error('skipped: the field that references it could not be unbound');
+      const scope = a.appId ? { app_id: a.appId } : { work_id: a.work.workId };
+      const rev = await findTableRevision(a.call, scope, a.tableId);
+      if (!rev) throw new Error('not found in the Project catalog after paging to the end');
+      await a.work.stage('remove_lookup_table', { tableId: a.tableId, expectedTableRevision: rev });
+    } catch (e) {
+      leaked.push(`lookup table ${a.tableId} (${why(e)})`);
+    }
+  }
+  if (a.appId) {
+    try {
+      await a.call('delete_app', { app_id: a.appId });
+    } catch (e) {
+      leaked.push(`app ${a.appId} (${why(e)})`);
+    }
+  }
+  return leaked;
+}
+
+/**
+ * Pure. The process exit code. A capability regression keeps its own code
+ * (2/3); a working capability whose teardown leaked is 4, so a leak can never
+ * read as a quiet success.
+ */
+export function exitCodeFor(verdict: FixtureVerdict, leaked: readonly string[]): number {
+  if (verdict === 'create-only') return 2;
+  if (verdict === 'none') return 3;
+  return leaked.length ? 4 : 0;
 }
 
 async function main(): Promise<void> {
@@ -340,7 +420,14 @@ async function main(): Promise<void> {
     process.stdout.write(`\n${verdict.toUpperCase()} — ${remedy}\n`);
   }
 
-  process.exit(verdict === 'both' ? 0 : verdict === 'create-only' ? 2 : 3);
+  if (observed.leaked.length) {
+    process.stderr.write(
+      `probe-nova-fixtures: LEAKED ${observed.leaked.length} artifact(s) into the shared Nova Project. ` +
+        'Remove by hand, in order remove_field, save_work, re-read revision, remove_lookup_table, delete_app:\n' +
+        observed.leaked.map((l) => `  - ${l}\n`).join(''),
+    );
+  }
+  process.exit(exitCodeFor(verdict, observed.leaked));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

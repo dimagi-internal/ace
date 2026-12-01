@@ -58,7 +58,9 @@ In Step 3 (brief assembly), the build skill:
    the archetype (see each component's **Trigger**).
 2. For every triggered component, inserts its **Brief paragraph** into the
    `/nova:autobuild` brief **verbatim**, in its own paragraph, prefixed
-   `REQUIRED:`, substituting any `<PARAM>` placeholders from the PDD.
+   `REQUIRED:`, substituting any `<PARAM>` placeholders from the PDD
+   (`<RUN_ID>` is the exception: it is this run's id, `YYYYMMDD-HHMM`, from
+   the run state, not from the PDD).
 3. Skips components whose trigger doesn't fire (e.g. no GPS radius in the
    Evidence Model → no `gps-accuracy-capture`).
 
@@ -497,6 +499,11 @@ library is the only place ACE names them:
   ace#3078). Only a table created for THIS RUN qualifies (by this build, or by
   this run's Learn build); never bind another opp's table. A table you create comes back with its ids from
   `create_lookup_table`, so you never need to re-list to find it.
+  **The run id goes in the table's NAME** (`<RUN_ID> Services directory`),
+  because the catalog records no creator or creation time and the name is the
+  only mark a table can carry. `nova-app-lint --run-id` (`lookup-run-scope`,
+  ace#3126) blocks any bind to a table whose name lacks it. The remedy is a
+  fresh table for this run, never renaming one this run did not create.
 - **`create_lookup_table({work_id, request_id, name, tag, columns, rows})`** — creates the
   table AND up to 5000 rows in ONE atomic write, returning every table, column
   and row id. It takes `work_id` for authority but is **not staged**: the table
@@ -614,7 +621,9 @@ a select, record it as a decision row naming the `entity_id` you shipped.
 > this app Project's data tables and columns with their stable ids. The Project is
 > shared by every ACE build, so ignore every table not created for this run (never
 > bind another opp's table), and don't re-list to find a table you created:
-> `create_lookup_table` already returned its ids. If a table of yours
+> `create_lookup_table` already returned its ids. Every table you create MUST
+> carry the run id <RUN_ID> in its `name` (e.g. "<RUN_ID> Services directory");
+> a bind to a table whose name lacks it fails ACE's lint gate. If a table of yours
 > holds the option set, bind it with
 > `set_field_options_source({work_id, request_id, moduleUuid, formUuid, fieldUuid, source:
 > {kind: 'lookup', tableId, valueColumnId, labelColumnId}})`, then save. That call is an
