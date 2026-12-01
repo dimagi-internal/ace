@@ -81,6 +81,26 @@ export function pickResizer(available: readonly string[]): Resizer | null {
 }
 
 /**
+ * What actually shrinks an image: a system tool driven by argv, or `sharp`
+ * running in-process.
+ *
+ * `sharp` is the floor, not the preference (ace#3158). The headless Linux
+ * runners carry none of the system tools, and every generated image is over
+ * budget, so with no floor the whole generated tier was refused there. `sharp`
+ * is an npm dependency with prebuilt binaries, so `npm ci` alone provides it
+ * on every install. A system tool still wins when present, so a machine that
+ * has been resizing with `sips` keeps producing the same output.
+ */
+export type ImageEngine = Resizer | 'sharp';
+
+export function pickImageEngine(
+  availableSystemTools: readonly string[],
+  sharpLoadable: boolean,
+): ImageEngine | null {
+  return pickResizer(availableSystemTools) ?? (sharpLoadable ? 'sharp' : null);
+}
+
+/**
  * Argv that re-encodes an image as JPEG.
  *
  * Resizing alone does not always get under budget: PNG is lossless, so a

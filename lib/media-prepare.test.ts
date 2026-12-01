@@ -4,6 +4,7 @@ import {
   TARGET_LONGEST_EDGE,
   planPreparation,
   pickResizer,
+  pickImageEngine,
   resizeArgv,
   jpegArgv,
   jpegQualityToFfmpegScale,
@@ -65,6 +66,21 @@ describe('pickResizer', () => {
 
   it('ignores tools it does not know how to drive', () => {
     expect(pickResizer(['photoshop'])).toBeNull();
+  });
+});
+
+describe('pickImageEngine (ace#3158)', () => {
+  it('keeps a system tool preferred when one is present', () => {
+    expect(pickImageEngine(['sips'], true)).toBe('sips');
+    expect(pickImageEngine(['ffmpeg'], true)).toBe('ffmpeg');
+  });
+
+  it('falls back to the bundled sharp on a host with no system tool', () => {
+    expect(pickImageEngine([], true)).toBe('sharp');
+  });
+
+  it('returns null only when neither a system tool nor sharp is available', () => {
+    expect(pickImageEngine([], false)).toBeNull();
   });
 });
 
