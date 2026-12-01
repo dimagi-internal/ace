@@ -22,12 +22,23 @@
  * Grounded on live captures of labs program 10605 contract 187
  * (`test/skills/supply-chain-fulfil-qa/fixtures/labs-program-10605-contract-187.json`)
  * and the contract 323 numbers quoted in ace#3260.
+ *
+ * Partner-supplied sourcing (ace#3347, `lib/supply-chain-sourcing.ts`): there
+ * is no contract, so the plan carries `partner_receipts` instead and
+ * `partner_receipts_recorded` judges them against `supply_chain_receipt_list`
+ * (contract-less receipt 143 on labs program 10175,
+ * `test/skills/supply-chain-fulfil-qa/fixtures/labs-program-10175-receipts.json`).
+ * The contract checks then have no contracts to judge and pass vacuously.
  */
 import type { QACheck, QACheckResult } from '../../lib/qa-types';
 import { decimalCompare, decimalMul, decimalSum as sum } from '../../lib/decimal-string';
 
 export interface FulfilPlan {
   program_id: number;
+  /** `partner_supplied` = no tender, award or contract (ace#3347). Absent reads as `tender`. */
+  sourcing?: 'tender' | 'partner_supplied';
+  /** Partner deliveries to record as contract-less receipts (partner_supplied only), keyed by `reference`. */
+  partner_receipts?: Array<{ reference: string; supply_point_id: number; quantity_accepted: string }>;
   contracts: Array<{
     contract_id: number;
     /** Quantity the plan meant to reject on arrival (0 unless this is the planned partial rejection). */
@@ -66,8 +77,19 @@ export interface ContractReadback {
   };
 }
 
+export interface PartnerReceiptReadback {
+  id: number;
+  reference: string;
+  contract_id: number | null;
+  supply_point_id: number | null;
+  /** Sum of the receipt's accepted lines. */
+  accepted: string;
+}
+
 export interface FulfilReadback {
   contracts: ContractReadback[];
+  /** Every receipt on the programme (`supply_chain_receipt_list({program_id})`), partner_supplied only. */
+  partner_receipts?: PartnerReceiptReadback[];
   checks: Array<{ category: string; kind: string }>;
 }
 
@@ -133,6 +155,17 @@ export function normalizeContract(contractId: number, raw: RawContractReadback):
       advance_state: typeof m.advance_state === 'string' ? m.advance_state : null,
     },
   };
+}
+
+/** `supply_chain_receipt_list({program_id})`'s reply, every receipt with its contract (null when there is none). */
+export function normalizePartnerReceipts(raw: { value?: unknown } | undefined): PartnerReceiptReadback[] {
+  return arr(raw?.value).map((r) => ({
+    id: num(r.id) as number,
+    reference: str(r.reference),
+    contract_id: num(r.contract_id),
+    supply_point_id: num(r.supply_point_id),
+    accepted: sum(arr(r.lines).map((l) => str(l.quantity_accepted) || '0')),
+  }));
 }
 
 export function normalizeChecks(raw: { checks?: Array<Record<string, unknown>> } | undefined): FulfilReadback['checks'] {
@@ -333,6 +366,42 @@ export function checkNoFulfilmentFindings(artifact: string): QACheckResult {
   });
 }
 
+/**
+ * Partner-supplied sourcing only: every planned partner delivery is a goods
+ * received note with NO contract, at the planned store, for the planned
+ * accepted quantity; and no contract exists in the plan or the read-back
+ * (the mode has no tender, award or contract, ace#3347).
+ */
+export function checkPartnerReceiptsRecorded(artifact: string): QACheckResult {
+  return withDoc(artifact, ({ plan, readback }) => {
+    if (plan.sourcing !== 'partner_supplied') return { pass: true, detail: 'tender sourcing: stock arrives against contracts, judged by the contract checks' };
+    const bad: string[] = [];
+    if (plan.contracts.length > 0) bad.push(`plan names ${plan.contracts.length} contract(s); partner_supplied has none`);
+    if (readback.contracts.length > 0) bad.push(`read back ${readback.contracts.length} contract(s); partner_supplied has none`);
+    const planned = plan.partner_receipts ?? [];
+    if (planned.length === 0) bad.push('plan has no partner_receipts: nothing would enter stock');
+    const got = readback.partner_receipts ?? [];
+    for (const p of planned) {
+      const r = got.find((x) => x.reference === p.reference);
+      if (!r) {
+        bad.push(`partner receipt ${p.reference}: not in labs`);
+        continue;
+      }
+      if (r.contract_id !== null) bad.push(`receipt ${r.id} (${p.reference}) names contract ${r.contract_id}`);
+      if (r.supply_point_id !== p.supply_point_id) bad.push(`receipt ${r.id} (${p.reference}) is at supply point ${r.supply_point_id}, planned ${p.supply_point_id}`);
+      if (decimalCompare(r.accepted, p.quantity_accepted) !== 0) bad.push(`receipt ${r.id} (${p.reference}) accepts ${r.accepted}, planned ${p.quantity_accepted}`);
+    }
+    return bad.length === 0
+      ? { pass: true }
+      : {
+          pass: false,
+          detail: bad.join('; '),
+          auto_fix_hint:
+            'Record each partner delivery with supply_chain_receipt_record and NO contract_id: commodity_slug set, reference = the delivery note, source partner_reported (planPartnerReceipt, lib/supply-chain-sourcing.ts). Never shipment_record (it needs a contract). A receipt cannot be deleted: correct a wrong one with a stock movement.',
+        };
+  });
+}
+
 export const CHECKS: QACheck[] = [
   { id: 'received_equals_accepted', type: 'static', description: "Each contract's received quantity (three-way match) equals its receipts' accepted lines", run: checkReceivedEqualsAccepted },
   { id: 'rejections_as_planned', type: 'static', description: 'Rejected quantity is what the plan meant to reject, each with a reason', run: checkRejectionsAsPlanned },
@@ -341,5 +410,6 @@ export const CHECKS: QACheck[] = [
   { id: 'not_over_invoiced', type: 'static', description: 'No contract is invoiced for more than arrived', run: checkNotOverInvoiced },
   { id: 'paid_within_arrived', type: 'static', description: 'No contract is paid more than the value that arrived (received x contract unit_price)', run: checkPaidWithinArrived },
   { id: 'advances_matched', type: 'static', description: 'A planned advance is recorded on an advance-terms contract', run: checkAdvancesMatched },
+  { id: 'partner_receipts_recorded', type: 'static', description: 'partner_supplied only: every planned partner delivery is a receipt with no contract, at the planned store and quantity', run: checkPartnerReceiptsRecorded },
   { id: 'no_fulfilment_findings', type: 'static', description: 'checks_list shows no conflict and no payment_unconfirmed', run: checkNoFulfilmentFindings },
 ];

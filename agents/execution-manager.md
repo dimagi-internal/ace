@@ -91,10 +91,14 @@ labs-only programme names no labs-only org) and the winner as the buyer; stores 
 coordinates, worker points carrying the visit opportunity.
 
 ### S2: `supply-chain-procure` (+ `-qa`, `-eval`)
-Week 0: tender, quotes, award, contract.
+Week 0: tender, quotes, award, contract. **With `optional_steps.partner_supplied`** (ace#3347)
+there is none: record `steps.supply-chain-procure` as `{status: skipped, reason}`
+(`planProcureStep`, `lib/supply-chain-sourcing.ts`), dispatch neither its QA nor its eval, and go
+to S3.
 
 ### S3: `supply-chain-fulfil` (+ `-qa`)
-Week 0: shipment, receipt, invoice, payment.
+Week 0: shipment, receipt, invoice, payment. With `partner_supplied`: the partner's deliveries as
+receipts with no contract (`supply-chain-fulfil` § Partner-supplied sourcing).
 
 ### S4: `simulated-execution` Steps 4-9 (+ `-qa`)
 Weeks 1..N on the visits S0b generated: issue events and float top-ups, the programme, partner

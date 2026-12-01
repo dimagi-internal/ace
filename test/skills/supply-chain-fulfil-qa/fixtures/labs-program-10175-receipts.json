@@ -1,0 +1,10 @@
+{
+  "_provenance": {
+    "captured": "2026-12-01",
+    "by": "ace@dimagi-ai.com via the connect-labs MCP, READ-ONLY call only",
+    "program_id": 10175,
+    "calls": ["supply_chain_receipt_list({program_id: 10175})"],
+    "note": "The chlorine sandbox (ace#3347). Receipt 143 is a partner delivery recorded with NO contract (the commodity_slug path of supply_chain_receipt_record); receipt 146 is a later demo receipt against contract 332. Verbatim reply."
+  },
+  "receipt_list": {"value":[{"id":146,"contract_id":332,"shipment_id":null,"supply_point_id":499,"reference":"GRN-0412","received_on":"2026-11-04","lines":[{"item_id":279,"batch":"CL-DEMO-NOV","expiry":"2026-12-04","quantity_accepted":"11","quantity_rejected":"1","rejection_reason":"one jerrycan leaked in transit","quantity_unit":"jerrycan"}],"document_ids":[],"source":"partner_reported","recorded_by_org_id":389,"witnessed":false,"note":""},{"id":143,"contract_id":null,"shipment_id":null,"supply_point_id":499,"reference":"SBX-GRN-001","received_on":"2026-10-20","lines":[{"item_id":279,"batch":"B-2026-10-A","expiry":"2026-11-30","quantity_accepted":"30","quantity_rejected":"0","rejection_reason":"","quantity_unit":"jerrycan"}],"document_ids":[],"source":"we_recorded","recorded_by_org_id":2,"witnessed":true,"note":"Simulated partner delivery, no contract"}]}
+}

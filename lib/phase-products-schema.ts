@@ -889,6 +889,13 @@ const ExecutionProducts = z
           .passthrough()
           .optional(),
         suppliers: z.array(z.union([z.string(), z.number()])).optional(),
+        /**
+         * How stock enters the programme (`lib/supply-chain-sourcing.ts`, ace#3347):
+         * `tender` (procure → contract → receipt) or `partner_supplied` (no tender,
+         * award or contract; partner deliveries are receipts with no contract_id).
+         * Absent reads as `tender`.
+         */
+        sourcing: z.enum(['tender', 'partner_supplied']).optional(),
         tender_id: z.union([z.string(), z.number()]).optional(),
         /** skills/supply-chain-procure Step 10. */
         quote_ids: z.array(z.union([z.string(), z.number()])).optional(),

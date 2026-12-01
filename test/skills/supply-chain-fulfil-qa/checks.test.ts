@@ -9,11 +9,17 @@
  * shapes the live tool SCHEMAS declare; that is a named residual.
  *
  * Commissioned by the optional labs track spec + plan (ace#3152, § F4).
+ *
+ * partner_receipts_recorded (ace#3347) is grounded on a LIVE read-only capture
+ * of labs program 10175, the chlorine sandbox (2026-12-01): receipt 143 is a
+ * partner delivery with contract_id null; receipt 146 names contract 332.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   CHECKS,
+  checkPartnerReceiptsRecorded,
+  normalizePartnerReceipts,
   checkAdvancesMatched,
   checkDisputesResolved,
   checkNoFulfilmentFindings,
@@ -145,6 +151,7 @@ describe('supply-chain-fulfil-qa checks, grounded on program 10605 contract 187'
     const allBad = doc(LIVE, (p, rb) => {
       p.contracts[0].planned_rejected = '3';
       p.contracts[0].advance = true;
+      p.sourcing = 'partner_supplied'; // with a contract: partner_receipts_recorded fails too
       const c = rb.contracts[0];
       c.match.received = '25';
       c.match.over_invoiced = '4';
@@ -220,5 +227,55 @@ describe('checkPaidWithinArrived on contract 323 (payable_now is net of payments
     expect(r.pass).toBe(true);
     expect(r.detail).toMatch(/value arrived unavailable for contract 323/);
     expect(checkPaidWithinArrived(c323('33781000', '-249000', { withContract: false })).pass).toBe(false);
+  });
+});
+
+describe('partner_receipts_recorded (partner_supplied sourcing, ace#3347) on labs program 10175', () => {
+  const RAW = JSON.parse(readFileSync(new URL('./fixtures/labs-program-10175-receipts.json', import.meta.url), 'utf-8')) as {
+    receipt_list: { value: unknown };
+  };
+  const receipts = normalizePartnerReceipts(RAW.receipt_list);
+  const partnerPlan = (over: Partial<FulfilPlan> = {}): FulfilPlan => ({
+    program_id: 10175,
+    sourcing: 'partner_supplied',
+    contracts: [],
+    partner_receipts: [{ reference: 'SBX-GRN-001', supply_point_id: 499, quantity_accepted: '30' }],
+    ...over,
+  });
+  const art = (p: FulfilPlan, rb: Partial<FulfilReadback> = {}) =>
+    JSON.stringify({ plan: p, readback: { contracts: [], checks: [], partner_receipts: receipts, ...rb } });
+
+  it('normalises the live receipts, keeping the null contract', () => {
+    expect(receipts.find((r) => r.id === 143)).toEqual({ id: 143, reference: 'SBX-GRN-001', contract_id: null, supply_point_id: 499, accepted: '30' });
+    expect(receipts.find((r) => r.id === 146)?.contract_id).toBe(332);
+  });
+
+  it('the live contract-less receipt passes, and every contract check is vacuous', () => {
+    const a = art(partnerPlan());
+    for (const c of CHECKS) {
+      const r = c.run(a) as { pass: boolean; detail?: string };
+      expect(r.pass, `${c.id}: ${r.detail}`).toBe(true);
+    }
+  });
+
+  it('a planned delivery that names a contract fails (the live receipt 146)', () => {
+    const r = checkPartnerReceiptsRecorded(art(partnerPlan({ partner_receipts: [{ reference: 'GRN-0412', supply_point_id: 499, quantity_accepted: '11' }] })));
+    expect(r.pass).toBe(false);
+    expect(r.detail).toContain('names contract 332');
+  });
+
+  it('a missing receipt, a wrong quantity or a wrong store fails', () => {
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ partner_receipts: [{ reference: 'NOPE', supply_point_id: 499, quantity_accepted: '1' }] }))).pass).toBe(false);
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ partner_receipts: [{ reference: 'SBX-GRN-001', supply_point_id: 499, quantity_accepted: '31' }] }))).detail).toContain('accepts 30, planned 31');
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ partner_receipts: [{ reference: 'SBX-GRN-001', supply_point_id: 500, quantity_accepted: '30' }] }))).pass).toBe(false);
+  });
+
+  it('a contract in the plan, or no planned deliveries, fails in partner mode', () => {
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ contracts: [{ contract_id: 332, planned_rejected: '0', advance: false }] }))).pass).toBe(false);
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ partner_receipts: [] }))).pass).toBe(false);
+  });
+
+  it('tender sourcing passes it through to the contract checks', () => {
+    expect(checkPartnerReceiptsRecorded(art(partnerPlan({ sourcing: undefined, partner_receipts: [] }))).pass).toBe(true);
   });
 });

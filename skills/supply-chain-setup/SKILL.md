@@ -27,6 +27,7 @@ simulated mode.
 | `geography` | store coordinates for Map | explicit arg; default: the `geography` block of `simulated-execution`'s plan (PDD-cited coordinates) |
 | `pm_org` | the Connect org that manages the program | explicit arg; default: run_state `products.connect.pm_org_slug`, else `connect_orgs.pm_org` (`lib/connect-orgs.ts`) |
 | `llo_org` | the ACE-owned winner org, on the `ace_winner` path only | explicit arg; default: run_state `phases.solicitation-management.products.selected_llo.org_slug` when `synthetic_winner: true`, else `connect_orgs.llo_org` |
+| `sourcing` | how stock enters: `tender` (ACE runs sourcing) or `partner_supplied` (a partner already buys and delivers the commodity; no tender, award or contract, ace#3347) | explicit arg; default: `resolveSupplyChainSourcing({runState})` (`lib/supply-chain-sourcing.ts`), which reads run_state `optional_steps.partner_supplied` (`/ace:run --with supply_chain,partner_supplied`, or `opp.yaml.optional_steps`) and otherwise is `tender` |
 | `ace_winner` | whether the winner runs procurement | explicit arg; default: `isOptionalStepEnabled(run_state, 'ace_winner')` (`lib/optional-steps.ts`) |
 | `commodity_needs` | what the programme distributes, with quantities | explicit arg (a list of `{commodity, unit, quantity, basis, issue_event, count_form?}`); default: derived in Step 2 from the PDD (run_state `phases.idea-to-design.products.pdd`) |
 | `flw_usernames` | the field workers who will hold stock | explicit arg; default: the synthetic FLWs of run_state `phases.execution-management.products.simulation.synthetic_opportunity_id` (`synthetic_local_records_count` / the generation manifest); outside simulation, the opportunity's workers |
@@ -37,6 +38,25 @@ simulated mode.
 No `run_state.yaml` is needed when every parameter is passed. Run-state write-back (Step 9) happens
 only when a run is bound.
 
+## Partner-supplied sourcing
+
+When `sourcing` is `partner_supplied` (ace#3347; e.g. a chlorine dispenser programme whose
+partner buys and delivers the chlorine), setup still builds the network and the commodity:
+runner, team, commodities, items, the stores and one `user_held` point per worker (Steps 1-7).
+What changes:
+
+- **Step 3** writes `sourcing: partner_supplied` into the plan, and the plan names the partner
+  that delivers (`delivering_partner`: its labs org id once registered, or its name) instead of
+  suppliers.
+- **Step 8 is skipped.** There are no suppliers to register and nothing to tender, so the plan's
+  `suppliers` list is empty and `supply-chain-setup-qa`'s supplier checks pass with nothing to
+  judge. Never invent a supplier to fill the slot.
+- **Step 9** records `sourcing: partner_supplied` in `products.supply_chain`, which is what tells
+  `supply-chain-procure` to record itself as skipped and `supply-chain-fulfil` to record partner
+  deliveries as contract-less receipts.
+- Stock does not enter here: it enters when the partner delivers, in `supply-chain-fulfil`
+  § Partner-supplied sourcing.
+
 ## Products
 
 - `9-execution-manager/supply-chain-setup_manifest.yaml`: what this run means to create, written in
@@ -46,7 +66,7 @@ only when a run is bound.
   standing as read back, and the labs page links for the programme.
 - run_state `phases.execution-management.products.supply_chain` (inside a run): `program_id`,
   `runner {org_id, role, buyer_of_record, fallback_reason?}`, `labs_org_ids {pm, llo}`,
-  `commodities`, `items`, `supply_points {central, regional, flw}`, `suppliers`. This skill is the
+  `commodities`, `items`, `supply_points {central, regional, flw}`, `suppliers`, `sourcing`. This skill is the
   block's first writer; later supply-chain skills add their own keys under it.
 
 ## Process
@@ -215,6 +235,7 @@ When `--dry-run` is active, run Step 1's read (not the setter), Steps 2-3, and t
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | `sourcing` input and § Partner-supplied sourcing: the network and commodity are built, suppliers are skipped, and `products.supply_chain.sourcing` tells procure and fulfil (ace#3347) | ACE |
 | 2026-10-21 | Simulated track builds on the visits' labs-only programme (`products.simulation.program_id`), declares Dimagi as runner there, gives stores coordinates and worker points the visit `opportunity_id` (owner audit of connect-fi/20261018-1440, ace#3265) | ACE |
 | 2026-10-20 | Step 4 reads `supply_chain_org_list` first and skips the upsert when the row already matches: labs refuses even an identical upsert of an org that runs a programme, and a mismatched running org is a halt (ace#3261) | ACE |
 | 2026-10-19 | Step 2 declares each commodity's `issue_event` (form + field + issue answers + eligibility share, or `per_enrolment` when the PDD says so) and optional `count_form` (ace#3216) | ACE |

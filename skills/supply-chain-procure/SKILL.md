@@ -23,6 +23,7 @@ simulated mode, in week 0 of the backdated calendar.
 | `program_id` | the labs programme | explicit arg; default: run_state `phases.execution-management.products.supply_chain.program_id` |
 | `setup_plan` | commodities, quantities with their PDD citation, items, the central store, suppliers, runner | explicit arg (a file id or path); default: `9-execution-manager/supply-chain-setup_manifest.yaml` |
 | `runner` | who buys: `{org_id, role, buyer_of_record}` | explicit arg; default: run_state `products.supply_chain.runner` (written by setup Step 1) |
+| `sourcing` | how stock enters: `tender` (ACE runs sourcing) or `partner_supplied` (a partner already buys and delivers the commodity; no tender, award or contract, ace#3347) | explicit arg; default: run_state `products.supply_chain.sourcing` (written by setup), else `resolveSupplyChainSourcing({runState})` (`lib/supply-chain-sourcing.ts`), which reads run_state `optional_steps.partner_supplied` (`/ace:run --with supply_chain,partner_supplied`, or `opp.yaml.optional_steps`) and otherwise is `tender` |
 | `quote_spread` | the invented offers to record, on the simulated track | explicit arg; default: built in Step 2 |
 | `scope` | the `source.ref` scope | the run id inside `/ace:run`; outside one, `programScope(program_id)` (`lib/supply-chain-ref.ts`) |
 | `simulated` | label every write as simulated and backdate it | `true` when Phase 9 `mode: simulated`; explicit arg otherwise |
@@ -34,6 +35,23 @@ happens only when a run is bound.
 **Pipeline-only in one respect:** on the simulated track the quotes are invented (Step 2). Outside
 a simulation this skill records quotes that real suppliers sent, as they stated them, and Step 2
 does not apply.
+
+## Partner-supplied sourcing: this skill is skipped
+
+When `sourcing` is `partner_supplied` (ace#3347), the partner already buys and delivers the
+commodity, so there is no tender, quote, award or contract to record. **Do not run Steps 1-11,
+and do not half-run them** (no draft tender "to have one", no contract to make
+`shipment_record` accept a write). Instead:
+
+1. `planProcureStep('partner_supplied')` (`lib/supply-chain-sourcing.ts`) returns
+   `{run: false, status: 'skipped', reason}`.
+2. Inside a run, write `phases.execution-management.steps.supply-chain-procure` as
+   `{status: skipped, reason: <PROCURE_SKIPPED_REASON>}` with `update_yaml_file` and
+   `merge: 'deep'`, and write no `tender_id`, `quote_ids`, `award_ids` or `contract_ids`.
+3. Dispatch neither `supply-chain-procure-qa` nor `supply-chain-procure-eval`: there is nothing
+   to judge, and each says so if called. `simulated-execution-qa`'s `week0_supply_chain` reads
+   `procure_qa: skipped` as the correct week-0 state in this mode, and `pass` as a failure.
+4. Hand straight to `supply-chain-fulfil`, which records the partner's deliveries.
 
 ## Products
 
@@ -166,5 +184,6 @@ When `--dry-run` is active, run Step 1's reads and Steps 2-3. Write the plan. Ma
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | § Partner-supplied sourcing: the skill is recorded as skipped with a reason, never half-run, and its QA and eval are not dispatched (ace#3347) | ACE |
 | 2026-10-20 | Step 5 records `fx_rate_to_usd` (from the PDD budget rate) on every non-USD quote, without which `tender_compare` ranks nothing, and names the two shapes labs accepts for "price plus freight" (DAP + freight excluded is refused as double-charging) (ace#3262) | ACE |
 | 2026-10-18 | Initial version (optional-track PR7): tender → quotes as stated → compare → award with rationale → close → contract under the runner's buyer of record | ACE |

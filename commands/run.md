@@ -68,11 +68,13 @@ Run the full ACE lifecycle for a Connect opportunity.
   | `ace_winner` | The award goes to ACE's own winner org (`ACE_CONNECT_LLO_ORG`), never a real LLO. |
   | `supply_chain` | Phase 9 (simulated) runs the labs supply-chain flow: setup → procure → fulfil. |
   | `simulate_weeks[=N]` | Phase 9 (simulated) runs N backdated delivery weeks (default 4) with a weekly review. |
-  | `labs_e2e` | Alias for all six, with `simulate_weeks=4`. |
+  | `partner_supplied` | The partner already buys and delivers the commodity: no tender, award or contract. `supply-chain-procure` is recorded as skipped and partner deliveries enter stock as contract-less receipts (ace#3347). |
+  | `labs_e2e` | Alias for the first six, with `simulate_weeks=4` (not `partner_supplied`). |
 
   Resolution rules (`lib/optional-steps.ts`):
   - `seed_responses`, `ace_winner` and `supply_chain` force `private_solicitation`.
   - `supply_chain` and `simulate_weeks` require `ace_winner`.
+  - `partner_supplied` requires `supply_chain`.
   - `seed_responses` together with `--invite-candidates` is refused.
   - An unknown name halts Pre-flight.
 
