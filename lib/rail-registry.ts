@@ -249,6 +249,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/doc-gaps-3168-3410-3384.test.ts': { issues: ['ace#3168', 'ace#3410', 'ace#3384'], observed: 'kaduna-graduation/20261105-1840' },
   'test/skills/deploy-summary-owns-no-release-state.test.ts': { issues: ['ace#1636', 'ace#1010', 'ace#1439', 'ace#1567'], observed: 'bednet-check-2-visit/20260820-0832' },
   'test/skills/entity-state-taxonomy-component.test.ts': { issues: ['ace#1564'] },
+  'test/skills/eoi-report-defends-criteria.test.ts': { issues: ['ace#3539'] },
   'test/skills/eval-calibration-anchors.test.ts': { issues: ['ace#1212'] },
   'test/skills/eval-gate-artifact-ownership.test.ts': { issues: ['ace#1010', 'ace#1439', 'ace#1567'] },
   'test/skills/eval-checks-published-render.test.ts': { issues: ['ace#2213'], observed: 'poverty-graduation/20260905-1345' },
