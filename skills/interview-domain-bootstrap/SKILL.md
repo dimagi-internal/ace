@@ -64,7 +64,7 @@ The skill walks the per_domain section of `checklist-schema.yaml` top to bottom.
 
 For each of `master_domain` and `downstream_domain`:
 
-1. Check if it exists by attempting `commcare_list_apps({domain})`. If 401 with "Authorization Required" → domain doesn't exist or no access; create it.
+1. Check if it exists by attempting `commcare_list_apps({domain})`. A 404 `"The domain … was not found."` (session auth, observed 2026-12-01, ace#3131) → the domain does not exist; create it. Any other 4xx → no access; stop and say so.
 2. `commcare_create_domain({hr_name: <slug>})`. Slug must be ≤25 chars.
 3. **Manual step (prompt operator) — set each space to Test or Demo Project:** `commcare_get_subscription({domain})` on each space. A new space reads `edition: Free`. Ask a Dimagi HQ superuser (ace@ is not one) to open `https://www.commcarehq.org/a/<domain>/settings/project/internal_subscription_management/`, choose **Test or Demo Project**, and press **Update**. That puts the space on HQ's Enterprise plan, not invoiced, and Enterprise carries the Pro privileges this flow needs (DATA_FORWARDING, linked spaces). See `playbook/integrations/commcare-api.md § New project spaces`. The skill blocks until `commcare_get_subscription` reads `is_paid_edition: true` AND `commcare_list_connections({domain})` returns 200 (not 404, which is the DATA_FORWARDING privilege gate). Do not email accounts@ for a per-space Pro subscription. The old path left this flow blocked from 2026-05-21 (`docs/connect-interviews/v1-acceptance.md`).
 

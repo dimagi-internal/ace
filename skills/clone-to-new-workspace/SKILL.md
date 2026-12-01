@@ -211,8 +211,10 @@ Skip any part that already holds.
    nothing downstream needs it (ace#3014). Then the MCP read-backs:
    - `commcare_get_subscription(domain: <hq>)` → `is_paid_edition: true`
      (demo mode on — item 1a);
-   - `commcare_list_apps(domain: <hq>)` → 200 (`HQ_API_NOT_IN_PLAN` = still on
-     Free — item 1a);
+   - `commcare_list_apps(domain: <hq>)` → 200 (ace@ can list the space). Since
+     ace#3131 this reads HQ's brief `list_apps` view, not the plan-gated REST
+     resource, so it no longer proves API access: that is the
+     `is_paid_edition` read above;
    - `connect_list_programs(organization_slug: <pm>)` and
      `connect_list_opportunities(organization_slug: <nm>)` succeed.
 

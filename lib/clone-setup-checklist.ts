@@ -183,7 +183,7 @@ export function cloneSetupVerifyChecks(input: CloneSetupSlugs): VerifyCheck[] {
   const checks: VerifyCheck[] = [
     { id: 'hq-admin', system: 'hq', by: 'session', fixItem: 'create-space', how: `GET ${withSlug(hqMyRoleUrl, s.hqDomain, PH.hq)}`, pass: '200 with is_domain_admin: true (the space exists and ace@ is an Admin; 404 = no such space — ACE creates it with commcare_create_domain)' },
     { id: 'hq-plan', system: 'hq', by: 'tool', fixItem: '1a', how: `commcare_get_subscription(domain: ${hq})`, pass: 'is_paid_edition: true (demo mode is on)' },
-    { id: 'hq-api', system: 'hq', by: 'tool', fixItem: '1a', how: `commcare_list_apps(domain: ${hq})`, pass: '200 (the REST API is open; HQ_API_NOT_IN_PLAN = still on Free)' },
+    { id: 'hq-api', system: 'hq', by: 'tool', fixItem: '1a', how: `commcare_list_apps(domain: ${hq})`, pass: '200 (ace@ can list the space; 404 = no such space). Not a plan check since ace#3131: it reads HQ\'s brief list_apps view, not the plan-gated REST resource, so API access is hq-plan\'s is_paid_edition' },
   ];
   if (s.skipConnect) return checks;
   const pm = s.pmOrg as string;

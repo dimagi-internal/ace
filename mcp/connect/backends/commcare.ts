@@ -28,6 +28,7 @@ import {
 // truncated error hid a real validation failure during Connect Interviews
 // live testing.
 import { parseFormErrors } from './html-scrape.js';
+import { withTransientRetry } from '../../../lib/transient-retry.js';
 import {
   apiParentCode,
   buildLocationAssignment,
@@ -1104,6 +1105,9 @@ export class CommCareBackend {
    * fresh `hqOAuthLogin`, and retry once. Subsequent failures bubble to the
    * caller unchanged.
    */
+  /** Per-request bound for `listApps` (ace#3131). The brief view answers in well under 1s. */
+  static readonly LIST_APPS_TIMEOUT_MS = 60_000;
+
   private async runWithSessionRetry<T>(
     fn: (request: APIRequestContext) => Promise<T>,
   ): Promise<T> {
@@ -2433,8 +2437,9 @@ export class CommCareBackend {
    * won't contain the new app.
    *
    * TIMEOUT SEMANTICS, learned the hard way: the `listApps` recovery below is
-   * a SECOND request, and on a domain with a few hundred apps it regularly
-   * exceeds the 30s Playwright timeout. The caller then sees a timeout for a
+   * a SECOND request; on the old v0.4 resource it regularly exceeded the 30s
+   * Playwright timeout (it is a brief view since ace#3131, but any failure
+   * there still lands AFTER the copy). The caller then sees a timeout for a
    * copy that ALREADY SUCCEEDED. A blind retry creates a second app with the
    * same name and breaks the name-based id recovery for both. Callers must
    * re-list before retrying.
@@ -3817,27 +3822,38 @@ export class CommCareBackend {
   /**
    * List CommCare HQ applications in a domain.
    *
-   * Uses CCHQ's REST API at GET /a/<domain>/api/v0.4/application/ (the
-   * endpoint is domain-scoped; the unscoped /api/v0.4/application/?domain=
-   * form returns 404 even though the TaskPie resource accepts a `domain`
-   * query param — Django's URL routing requires the /a/<domain>/ prefix).
-   * The endpoint accepts session cookies (LoginAndDomainAuthentication with
-   * allow_session_auth=True), so we reuse the existing PlaywrightSession
-   * cookie jar — no separate API key needed.
+   * Uses HQ's brief `list_apps` view at GET /a/<domain>/apps/api/list_apps/
+   * (corehq/apps/app_manager/views/cli.py; `@api_auth()`, so the existing
+   * PlaywrightSession cookie jar authenticates — no API key needed). It
+   * returns `{status: 'success', applications: [{name, version, app_id,
+   * download_url}]}` built from `get_brief_apps_in_domain`.
    *
-   * Returns only the fields ACE's sweep needs: `id` (app_id), `name`, plus
-   * the `doc_type` so callers can spot soft-deleted apps (those have
-   * doc_type ending in `-Deleted`; the live listing already filters them
-   * out server-side, but the field is preserved for any caller that
-   * cross-checks against `commcare_delete_app`'s soft-delete behavior).
+   * NOT the v0.4 REST resource (/a/<domain>/api/v0.4/application/), which
+   * this used until ace#3131: that one dehydrates every app's modules,
+   * forms, questions and build history, and cannot be paged
+   * (`paginator_class = DoesNothingPaginatorCompat` — `limit`/`offset` are
+   * ignored). On connect-ace-prod it grew to 15 MB / 277 apps and then
+   * 28 MB in 90s, past Playwright's 30s default, so `/ace:sweep hq` could
+   * not list inventory. The brief view returned the same 201 ids + names
+   * in 48 KB / 0.23s (measured 2026-12-01, API key and session cookies).
+   *
+   * Returns `{id, name}` per app. `doc_type` stays in the type for
+   * compatibility but is never set: the v0.4 resource never exposed it
+   * either (no such field without `?extras=true`), and soft-deleted apps
+   * are excluded by HQ in both views.
    *
    * Used by `/ace:sweep hq` to enumerate the universe of apps in the
    * ACE-owned domain before diffing against the live-set.
    */
   async listApps(args: { domain: string }): Promise<{ apps: Array<{ id: string; name: string; doc_type?: string }> }> {
     return this.runWithSessionRetry(async (request) => {
-      const path = `/a/${encodeURIComponent(args.domain)}/api/v0.4/application/`;
-      const res = await request.get(`${this.opts.baseUrl}${path}`, { maxRedirects: 0 });
+      const path = `/a/${encodeURIComponent(args.domain)}/apps/api/list_apps/`;
+      // Idempotent read: retry transient network failures/timeouts, with an
+      // explicit bound rather than Playwright's implicit 30s (ace#3131).
+      const res = await withTransientRetry(
+        () => request.get(`${this.opts.baseUrl}${path}`, { maxRedirects: 0, timeout: CommCareBackend.LIST_APPS_TIMEOUT_MS }),
+        { maxAttempts: 2 },
+      );
       if (res.status() === 302) {
         CommCareBackend.assertNotLoginRedirect(res, `commcare_list_apps GET ${path}`);
       }
@@ -3857,13 +3873,19 @@ export class CommCareBackend {
         throw new Error(`commcare_list_apps GET ${path} returned ${res.status()}: ` + body);
       }
       const parsed = JSON.parse(await res.text()) as {
-        objects?: Array<{ id?: string; _id?: string; name?: string; doc_type?: string }>;
+        status?: string;
+        message?: string;
+        applications?: Array<{ app_id?: string; name?: string }>;
       };
-      const apps = (parsed.objects ?? []).map((o) => ({
-        id: o.id ?? o._id ?? '',
-        name: o.name ?? '',
-        doc_type: o.doc_type,
-      })).filter((a) => a.id);
+      if (parsed.status !== 'success' || !Array.isArray(parsed.applications)) {
+        throw new Error(
+          `commcare_list_apps GET ${path} returned 200 without a success listing: ` +
+            JSON.stringify(parsed).slice(0, 300),
+        );
+      }
+      const apps: Array<{ id: string; name: string; doc_type?: string }> = parsed.applications
+        .map((o) => ({ id: o.app_id ?? '', name: o.name ?? '' }))
+        .filter((a) => a.id);
       return { apps };
     });
   }
