@@ -276,3 +276,33 @@ export class DeviceUserStateError extends MobileError {
     );
   }
 }
+
+/**
+ * A lease registration (`ace-mobile register-test-user`) that failed part-way
+ * (`LEASE_CLI_REGISTER_PART_A_FAILED` / `_PART_B_FAILED`) leaves its machine
+ * in a state the same recipes cannot recover from. Observed
+ * smallholder-seasonal/20261029-1243: an interrupted part B left the device on
+ * an Android PIN lock screen, and part A then failed on every retry (ace#3344).
+ */
+export function isLeaseRegistrationPartFailure(e: unknown): e is MobileError {
+  return e instanceof MobileError && /^LEASE_CLI_REGISTER_PART_[A-Z]+_FAILED$/.test(e.code);
+}
+
+/**
+ * Thrown by `MobileClient.ensureAvdRunning` (lease backend) when registration
+ * failed part-way on every fresh machine it was allowed to try. Each of those
+ * machines was released, so none is left for the next call to reuse (ace#3344).
+ */
+export class LeaseRegistrationExhaustedError extends MobileError {
+  constructor(attempts: number, leaseIds: string[], last: MobileError) {
+    super(
+      'LEASE_REGISTRATION_EXHAUSTED',
+      `test-user registration failed on ${attempts} fresh leased machine(s) (${leaseIds.join(', ')}); ` +
+        `last: ${last.code}: ${last.message}`,
+      'Every machine tried was released. The same failure on fresh machines is not machine state: read the ' +
+        'registration artifacts (register-parts.json, maestro logs) and the selector map for ' +
+        "ACE_CONNECT_APK_VERSION, and check the test user's server-side invite.",
+      { ...(last.diagnostics ?? {}), attempts, lease_ids: leaseIds, last_code: last.code },
+    );
+  }
+}
