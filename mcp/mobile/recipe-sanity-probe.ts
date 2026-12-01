@@ -49,6 +49,7 @@ export type SanityFailureClass =
   | 'inputtext-geopoint-as-string'
   | 'markdown-eaten-option-matcher'
   | 'option-matcher-misses-label-suffix'
+  | 'case-name-wildcard'
   | 'unguarded-option-tap-below-long-label'
   | 'input-anchor-skips-hint'
   | 'input-focus-scroll-is-guarded'
@@ -764,6 +765,23 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
       });
     }
 
+    // 7.8 case-name-wildcard → a `CASE_NAME` bound to a pattern with no
+    // literal text (`".+"`, `".*"`), which picks whichever case-list row comes
+    // first (ace#3341). The Phase 6 test worker shares an HQ location with
+    // other runs, so its case lists carry their seeded cases too
+    // (`TEST v0.4 - Dorcas`, …) and a positional pick can submit a form
+    // against another run's case. CASE_NAME must name THIS run's seeded case.
+    for (const hit of findWildcardCaseNames(recipe.text)) {
+      failures.push({
+        class: 'case-name-wildcard',
+        detail: `recipe ${recipe.name} binds CASE_NAME "${hit.value}" (line ${hit.line}), a pattern with no literal text — it matches the first row of the case list, and the shared test worker's lists also hold other runs' seeded cases, so the walk can submit against a case this run never created (ace#3341)`,
+        remediation: `bind CASE_NAME to the case_name this run typed or seeded, as a literal prefix plus ".*" (e.g. "Test Zainab Musa.*"), per skills/app-test-cases/SKILL.md § CASE_NAME; re-author via /ace:step app-test-cases`,
+        recipe: recipe.name,
+        parameter: 'CASE_NAME',
+        value: hit.value,
+      });
+    }
+
     // 1. module-name == form-name → the intermediate-list edge case
     // PR #331 handled in v0.13.255. Recipes authored before that fix
     // are flagged so the operator knows to re-run with a current
@@ -979,6 +997,20 @@ export function probeRecipeSanity(inputs: ProbeInputs): SanityVerdict {
       hint_data_supplied: hintDataSupplied,
     },
   };
+}
+
+/** `CASE_NAME:` bindings whose value has no literal character — only regex
+ * wildcards/quantifiers — so they match any case-list row (ace#3341). */
+export function findWildcardCaseNames(text: string): Array<{ value: string; line: number }> {
+  const out: Array<{ value: string; line: number }> = [];
+  text.split('\n').forEach((raw, i) => {
+    const m = raw.match(/^\s*-?\s*CASE_NAME:\s*(?:"([^"]*)"|'([^']*)'|([^\s#][^#\n]*?))\s*(?:#.*)?$/);
+    if (!m) return;
+    const value = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+    if (!value || value.startsWith('${')) return; // unbound, or passed through from a caller's env
+    if (!/[^.*+?^$()[\]{}|\\\s]/.test(value)) out.push({ value, line: i + 1 });
+  });
+  return out;
 }
 
 /** Extract the MODULE_NAME / FORM_NAME values a recipe binds — from the

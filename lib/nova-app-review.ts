@@ -134,6 +134,57 @@ export function shapeOf(b: NovaAppBundle, app: AppKind): AppShape {
   };
 }
 
+/** Properties every case carries without a form writing them. */
+const CASE_BUILTINS = new Set(['case_name', 'name', 'case_id', '@case_id', 'owner_id', '@owner_id', 'external_id',
+  'date_opened', 'opened_on', 'modified_on', 'last_modified', 'server_modified_on', 'status', '@status', 'case_type', '@case_type']);
+
+/** Expressions that address ANOTHER case (`children(...)`, `parent(...)`) read that case's
+ *  `#case/…`, not the listed one; their references are not attributable, so skip them. */
+const CROSS_CASE = /\b(children|parent|ancestor|instance)\s*\(/;
+
+/** caseType → every property some form in this app writes to it. */
+function writtenProperties(b: NovaAppBundle): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const add = (t: unknown, p: unknown) => {
+    if (typeof t !== 'string' || typeof p !== 'string' || !t || !p) return;
+    if (!out.has(t)) out.set(t, new Set());
+    out.get(t)!.add(p);
+  };
+  for (const fr of b.forms as any[]) {
+    for (const l of leaves(fr?.form?.fields)) add(l.field?.caseWrite?.caseType, l.field?.caseWrite?.property);
+    for (const op of fr?.form?.caseOperations ?? []) for (const w of op?.writes ?? []) add(op?.caseType, w?.property);
+    for (const aw of fr?.answerWrites ?? []) for (const a of aw?.answers ?? []) add(aw?.caseType, a?.property);
+  }
+  return out;
+}
+
+/** caseType → property → names of the modules whose case list filters on or shows it. */
+function caseListReads(b: NovaAppBundle): Map<string, Map<string, Set<string>>> {
+  const out = new Map<string, Map<string, Set<string>>>();
+  for (const m of b.modules as any[]) {
+    const t = m?.case_type;
+    const cfg = m?.case_list_config;
+    if (typeof t !== 'string' || !t || !cfg) continue;
+    const props = out.get(t) ?? new Map<string, Set<string>>();
+    out.set(t, props);
+    const note = (p: string) => {
+      if (!props.has(p)) props.set(p, new Set());
+      props.get(p)!.add(str(m.name) || '?');
+    };
+    const fromExpr = (e: unknown) => {
+      const s = str(e);
+      if (!s || CROSS_CASE.test(s)) return;
+      for (const [, p] of s.matchAll(/#case\/([\w-]+)/g)) note(p);
+    };
+    fromExpr(cfg.filter);
+    for (const c of cfg.columns ?? []) {
+      if (typeof c?.field === 'string' && /^[\w-]+$/.test(c.field)) note(c.field);
+      fromExpr(c?.expression);
+    }
+  }
+  return out;
+}
+
 /** Pure. The code-decidable part of the review for ONE app. */
 export function reviewApp(b: NovaAppBundle, app: AppKind): ReviewFinding[] {
   const out: ReviewFinding[] = [];
@@ -188,6 +239,30 @@ export function reviewApp(b: NovaAppBundle, app: AppKind): ReviewFinding[] {
       ...base, check: 'case-list-no-search', section: '§3', layer: 'brief',
       module: unsearchable.map((m) => m.name).join(', '),
       message: `${unsearchable.length} follow-up case list(s) have no search inputs. With more than a handful of cases per worker, they scroll or give up. Either the brief sizes the caseload as small, or it should ask for search.`,
+    });
+  }
+
+  // §3: a case list that reads a property no form in this app writes
+  // (ace#3329, ace#3341). The list's filter or a column depends on a value the
+  // app itself can never set, so it holds only what an import or another app
+  // put there. Two live shapes: an Enroll-households list showing a
+  // `replacement` mark the PDD said the app sets when an enrollment ends Not
+  // enrolled, which no form wrote (PDD 6.4 never built); and a Market-checks
+  // list filtered on `assigned_coach = session('userid')`, which nothing wrote,
+  // so the list was empty on the device. Correct by design when the brief
+  // names the import or app that sets it; the §3 judgment pass decides which.
+  const written = writtenProperties(b);
+  for (const [caseType, props] of caseListReads(b)) {
+    const unwritten = [...props.entries()].filter(([p]) => !written.get(caseType)?.has(p) && !CASE_BUILTINS.has(p));
+    if (!unwritten.length) continue;
+    const names = unwritten.map(([p]) => p).sort();
+    const modulesReading = [...new Set(unwritten.flatMap(([, ms]) => [...ms]))].sort();
+    out.push({
+      ...base, check: 'case-list-reads-unwritten-property', section: '§3', layer: 'brief',
+      module: modulesReading.join(', '), fields: names,
+      message: `Case list(s) on "${caseType}" filter on or show ${names.map((n) => `\`${n}\``).join(', ')}, which no form in this app writes. `
+        + 'Those rows then show or match only what an import or another app set: a list filtered on one is empty, and a mark that should follow a worker\'s action never appears. '
+        + 'Correct only if the brief names the import or app that sets it; if the PDD says the app moves the case into this list, a form must write it.',
     });
   }
 

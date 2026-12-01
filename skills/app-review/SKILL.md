@@ -58,7 +58,8 @@ $TSX "$ACE_ROOT/scripts/nova-app-review.ts" \
 ```
 
 `lib/nova-app-review.ts` decides what a function can decide: case types created but never
-acted on, types opened but never created, follow-up case lists with no search, question labels
+acted on, types opened but never created, follow-up case lists with no search, case lists that
+filter on or show a property no form in the app writes, question labels
 past 250 characters, inlined languages (§9-A), and the §9-B/C/E workaround signatures. Exit 3 =
 a snapshot is partial. Re-read it; never report it as clean. **Do not re-derive these checks by
 hand.** The script owns them, and a second copy in prose drifts.
@@ -87,10 +88,19 @@ phone, standing at a door, on a 5-inch screen:
   app actually has?
 
 **§3 What the script flagged.** For each `case-type-never-opened` / `-never-created` /
-`case-list-no-search` finding, read the PDD's data model once and say whether it is **correct
+`case-list-no-search` / `case-list-reads-unwritten-property` finding, read the PDD's data model once and say whether it is **correct
 by design** (a record type a Labs report reads; participants imported from a census) or a real
 defect. A finding you clear stays in the report, marked `cleared: <reason>`. Silently dropping
 it hides the reasoning.
+
+For `case-list-reads-unwritten-property`, the question is who sets each named property. If an
+import, the seed or another role's app sets it, name that source and clear it. **If the PDD
+says a worker's action moves the case into the list or marks it** (an enrollment ending Not
+enrolled brings the next waiting-list household in as a Replacement, PDD 6.4), no form doing
+it is a requirement that was never built: a **brief** defect, not a clearance (ace#3329,
+smallholder-seasonal/20261028-1636). A list FILTERED on such a property is empty on the
+device until something sets it (the Market checks list on `assigned_coach`, ace#3341,
+smallholder-seasonal/20261029-1243), so check the Phase 3 seed sets it too.
 
 ## Step 4 — route every defect (§5)
 

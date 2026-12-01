@@ -33,7 +33,7 @@ function bundle(fields: any[], opts: { caseType?: string; type?: string; caseOpe
 describe('real fixtures', () => {
   it('Kaduna Deliver: write-only child types, imported types, no search, other-twins', () => {
     const fs = reviewApp(fixture('kaduna-deliver-6dc21bc3'), 'deliver');
-    expect(checks(fs)).toEqual(['case-list-no-search', 'case-type-never-created', 'case-type-never-opened', 'other-paired-text']);
+    expect(checks(fs)).toEqual(['case-list-no-search', 'case-list-reads-unwritten-property', 'case-type-never-created', 'case-type-never-opened', 'other-paired-text']);
     const neverOpened = fs.filter((f) => f.check === 'case-type-never-opened').map((f) => f.message.match(/"(\w+)"/)![1]).sort();
     expect(neverOpened).toEqual(['escalation', 'home_visit', 'round']);
   });
@@ -67,6 +67,55 @@ describe('real fixtures', () => {
     const md = renderReview(reviewApps({ learn: fixture('kaduna-learn-56057841'), deliver: fixture('kaduna-deliver-6dc21bc3') }));
     expect(md).toContain('| deliver | Kaduna Graduation Deliver app | 7 | 7 |');
     expect(md.indexOf('### Builder (Nova)')).toBeLessThan(md.indexOf('### Brief (ACE)'));
+  });
+});
+
+// ace#3329 / ace#3341: a case list that filters on or shows a property no form
+// in the app writes. Negative controls re-apply the two recorded shapes onto
+// the real Smallholder fixture: smallholder-seasonal/20261028-1636's Enroll
+// households list showing `replacement` (PDD 6.4: the app marks the next
+// waiting-list household when an enrollment ends Not enrolled; no form wrote
+// it), and smallholder-seasonal/20261029-1243's Market checks list filtered on
+// `assigned_coach = session('userid')`, which nothing wrote (empty on device).
+describe('§3 case list reads a property no form writes (ace#3329, ace#3341)', () => {
+  const unwritten = (b: NovaAppBundle) => reviewApp(b, 'deliver').filter((f) => f.check === 'case-list-reads-unwritten-property');
+  const smallholder = () => fixture('smallholder-deliver-199d63dc') as any;
+
+  it('positive control: every property Smallholder\'s lists read is written by a form', () => {
+    expect(unwritten(smallholder())).toEqual([]);
+  });
+
+  it('Kaduna: the census-imported household properties surface for the §3 judgment pass', () => {
+    const fs = unwritten(fixture('kaduna-deliver-6dc21bc3'));
+    const hh = fs.find((f) => f.message.includes('"household"'));
+    expect(hh?.fields).toEqual(['register_id', 'selected']);
+    expect(hh?.layer).toBe('brief');
+    // `children('trigger', 'parent')` reads the CHILD's #case/trigger_status — never attributed to the list.
+    expect(fs.flatMap((f) => f.fields ?? [])).not.toContain('trigger_status');
+  });
+
+  it('ace#3329 shape: a shown mark no form writes fires; a form that writes it clears it', () => {
+    const b = smallholder();
+    const groups = b.modules.find((m: any) => m.name === 'Groups');
+    groups.case_list_config.columns.push({ uuid: 'c-r', kind: 'id-mapping', field: 'replacement', header: 'Replacement', mapping: [{ value: 'yes', label: 'Replacement' }] });
+    expect(unwritten(b).map((f) => f.fields)).toEqual([['replacement']]);
+    const op = b.forms.flatMap((fr: any) => fr.form.caseOperations ?? []).find((o: any) => o.caseType === 'group');
+    op.writes.push({ property: 'replacement', value: "'yes'" });
+    expect(unwritten(b)).toEqual([]);
+  });
+
+  it('the skill tells the §3 pass a PDD-stated transition with no writer is a brief defect, not a clearance', () => {
+    const skill = read('skills/app-review/SKILL.md');
+    expect(skill).toContain('case-list-reads-unwritten-property');
+    expect(skill).toMatch(/requirement that was never built[\s\S]{0,40}\*\*brief\*\* defect/);
+  });
+
+  it('ace#3341 shape: a filter clause on an unwritten property fires', () => {
+    const b = smallholder();
+    b.modules.find((m: any) => m.name === 'Groups').case_list_config.filter = "(#case/meeting_day = 'monday' and #case/assigned_coach = session('userid'))";
+    const fs = unwritten(b);
+    expect(fs.map((f) => f.fields)).toEqual([['assigned_coach']]);
+    expect(fs[0].module).toBe('Groups');
   });
 });
 
