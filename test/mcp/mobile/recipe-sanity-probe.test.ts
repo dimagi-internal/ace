@@ -3373,3 +3373,47 @@ describe('markdown-eaten-option-matcher (ace#2876 / ace#1689)', () => {
     expect(hits(v)).toEqual([]);
   });
 });
+
+// ace#3341: smallholder-seasonal/20261029-1243's composed journey-deliver.yaml
+// bound `CASE_NAME: ".+"`. The shared test worker's case lists also hold other
+// runs' seeded cases (`TEST v0.4 - Dorcas`, …), so a row-agnostic pattern can
+// submit a form against a case this run never created. Positive control is a
+// real composed recipe (kaduna-graduation/20261105-1840) binding this run's
+// seeded name; the negative control re-applies the #3341 binding to it.
+describe('case-name-wildcard (ace#3341)', () => {
+  const live = readFileSync(
+    join(__dirname, '../../fixtures/nested-group-pages/kaduna-graduation-20261105-1840-journey-deliver.yaml'),
+    'utf8',
+  );
+  const SEEDED = '"Kaduna graduation v0.2 TEST HH 1A-5.*"';
+  const run = (text: string) =>
+    probeRecipeSanity({
+      recipes: [{ name: 'journey-deliver.yaml', text }],
+      novaApps: [],
+      connectOpp: { display_name: 'x' },
+      recipeOppName: null,
+    }).failures.filter((f) => f.class === 'case-name-wildcard');
+
+  it("passes a CASE_NAME bound to this run's seeded name", () => {
+    expect(live).toContain(`CASE_NAME: ${SEEDED}`);
+    expect(run(live)).toEqual([]);
+  });
+
+  it('fails the recorded ".+" binding and the other no-literal shapes', () => {
+    for (const wild of ['".+"', '".*"', "'.*'", '.+']) {
+      const hits = run(live.replace(SEEDED, wild));
+      expect(hits.map((h) => h.parameter), wild).toEqual(['CASE_NAME']);
+      expect(hits[0].remediation).toContain('literal prefix');
+    }
+  });
+
+  it('the authoring and remediation docs name the rule', () => {
+    const root = join(__dirname, '../../..');
+    expect(readFileSync(join(root, 'skills/app-test-cases/SKILL.md'), 'utf8')).toMatch(/Never bind it to a pattern with no literal text[\s\S]{0,400}case-name-wildcard/);
+    expect(readFileSync(join(root, 'skills/app-screenshot-capture/SKILL.md'), 'utf8')).toContain('| `case-name-wildcard` |');
+  });
+
+  it('leaves a caller-passed ${CASE_NAME} alone', () => {
+    expect(run(live.replace(SEEDED, '"${CASE_NAME}"'))).toEqual([]);
+  });
+});
