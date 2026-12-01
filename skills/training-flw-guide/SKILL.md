@@ -304,7 +304,11 @@ from PDD's Evidence Model.>
       `shows: [{step, file_id, shows}]`. **Never write into the capture
       manifest.** It is the producer's artifact, and a session write
       classifier rightly refuses a consumer overwriting it. The addendum is
-      the consumer's write path, and the gate reads it.
+      the consumer's write path, and the gate reads it. Other Phase 6
+      producers write the same file in parallel, so MERGE your lines in with
+      `scripts/merge-shows-addendum.ts` (read → merge → CAS write → `--verify`
+      read-back), per `skills/_training-template.md` § Writing the addendum.
+      A plain upload replaces every other writer's lines (ace#3235).
    3. If a frame does NOT show what your caption says (on the turmeric run,
       4 of 21 reads contradicted the step name), fix the caption or drop the
       image. Do not describe the frame to fit the caption.

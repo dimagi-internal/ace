@@ -382,8 +382,12 @@ response time.
    2. For each `no-shows` finding, download and LOOK at the frame. Write one
       line saying what it actually shows into
       `6-qa-and-training/app-screenshot-capture_shows-addendum.yaml`, using
-      `shows: [{step, file_id, shows}]`. Append to the file if the FLW guide
-      already started it. **Never write into the capture manifest.** It is
+      `shows: [{step, file_id, shows}]`. Other Phase 6 producers write the
+      same file in parallel, so MERGE your lines in with
+      `scripts/merge-shows-addendum.ts` (read → merge → CAS write → `--verify`
+      read-back), per `skills/_training-template.md` § Writing the addendum;
+      a plain upload replaces every other writer's lines (ace#3235).
+      **Never write into the capture manifest.** It is
       the producer's artifact, and the addendum is the consumer's write path,
       which the gate reads.
    3. If a frame does NOT show what your caption says, fix the caption or

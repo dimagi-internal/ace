@@ -244,6 +244,30 @@ An addendum line fills only a MISSING `shows:`: it cannot make an alias
 distinct or an unknown id known, and an entry matching no frame comes back in
 `addendum_unmatched`.
 
+**Writing the addendum: merge, never replace (ace#3235).** The addendum has
+several writers (every illustrated producer) and Phase 6 runs them in
+parallel. A whole-file upload REPLACES it: on
+`bednet-check-2-visit/20261018-0554` the deck's 5 entries overwrote the FLW
+guide's 12. Put only YOUR lines in a local file (`shows: [{step, file_id,
+shows}]`), then:
+
+1. Find the addendum in `6-qa-and-training/` (`drive_list_folder`). If it
+   exists, `drive_read_file({fileId, writeToPath: <existing.yaml>})` and keep
+   its `revisionVersion`.
+2. `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs"
+   "$ACE_ROOT/scripts/merge-shows-addendum.ts" --existing <existing.yaml> --add
+   <mine.yaml> --out <merged.yaml>` (`ACE_ROOT` resolved as in § Illustrated
+   guides below; omit `--existing` when the file is absent). It keeps every other writer's line and adds or replaces only yours.
+3. Exists: `drive_update_file({fileId, localFilePath: <merged.yaml>,
+   ifMatchRevisionId: <revisionVersion>})`; on `revision_conflict`, go back to
+   step 1. Absent: `drive_upload_binary({name:
+   "app-screenshot-capture_shows-addendum.yaml", localFilePath: <merged.yaml>,
+   mimeType: "text/yaml", parentFolderId: <6-qa-and-training>})`.
+4. Re-read it (`drive_read_file` with `writeToPath`) and run
+   the same script with `--verify --current <reread.yaml> --add <mine.yaml>`. Exit 1 means another writer replaced the file after
+   you (two writers both found it absent): go back to step 1. Never hand-write
+   the addendum, and never upload your own lines over it.
+
 It reads the PUBLISHED artifact, extracts every Drive fileId a reader can see,
 and fails on `no-shows` (cited but nobody recorded what it shows),
 `duplicate-cited` (an alias presented as its own moment) or `unknown-id`. **A
