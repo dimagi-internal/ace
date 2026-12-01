@@ -33,8 +33,11 @@ export interface HistoryRun {
 export interface SimulationDoc {
   calendar: SimCalendar;
   /** From run_state `optional_steps`. */
-  enabled: { supply_chain: boolean; simulate_weeks: number };
-  /** Week 0's QA verdicts (`supply-chain-procure-qa`, `supply-chain-fulfil-qa`), when supply_chain is on. */
+  enabled: { supply_chain: boolean; simulate_weeks: number; partner_supplied?: boolean };
+  /**
+   * Week 0's QA verdicts (`supply-chain-procure-qa`, `supply-chain-fulfil-qa`), when supply_chain is on.
+   * With `partner_supplied` (ace#3347) procurement does not run: `procure_qa` must read `skipped`.
+   */
   week0: { procure_qa: string | null; fulfil_qa: string | null };
   /** One entry per delivery week 1..N. */
   weeks: Array<{ w: number; operate_qa: string | null; review_file_id: string | null }>;
@@ -136,7 +139,12 @@ export function checkWeek0SupplyChain(artifact: string): QACheckResult {
   return withDoc(artifact, (doc) => {
     if (!doc.enabled.supply_chain) return { pass: true, detail: 'supply_chain not enabled: no week-0 procurement expected' };
     const bad: string[] = [];
-    if (doc.week0.procure_qa !== 'pass') bad.push(`supply-chain-procure-qa is ${doc.week0.procure_qa ?? 'missing'}`);
+    if (doc.enabled.partner_supplied) {
+      // No tender, award or contract in this mode: procure is recorded as skipped, never half-run.
+      if (doc.week0.procure_qa !== 'skipped') {
+        bad.push(`supply-chain-procure-qa is ${doc.week0.procure_qa ?? 'missing'}; partner_supplied records procurement as skipped`);
+      }
+    } else if (doc.week0.procure_qa !== 'pass') bad.push(`supply-chain-procure-qa is ${doc.week0.procure_qa ?? 'missing'}`);
     if (doc.week0.fulfil_qa !== 'pass') bad.push(`supply-chain-fulfil-qa is ${doc.week0.fulfil_qa ?? 'missing'}`);
     return bad.length === 0
       ? { pass: true }

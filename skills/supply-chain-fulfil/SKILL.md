@@ -22,6 +22,8 @@ backdated calendar, after procurement.
 |---|---|---|
 | `program_id` | the labs programme | explicit arg; default: run_state `phases.execution-management.products.supply_chain.program_id` |
 | `contract_ids` | the orders to fulfil | explicit arg; default: run_state `products.supply_chain.contract_ids` |
+| `sourcing` | how stock enters: `tender` (ACE runs sourcing) or `partner_supplied` (a partner already buys and delivers the commodity; no tender, award or contract, ace#3347) | explicit arg; default: run_state `products.supply_chain.sourcing` (written by setup), else `resolveSupplyChainSourcing({runState})` (`lib/supply-chain-sourcing.ts`), which reads run_state `optional_steps.partner_supplied` (`/ace:run --with supply_chain,partner_supplied`, or `opp.yaml.optional_steps`) and otherwise is `tender` |
+| `partner_deliveries` | partner_supplied only: each delivery the partner reports (`{reference, commodity_slug, received_on, lines}`, the delivery note) | explicit arg; on the simulated track, planned in § Partner-supplied sourcing step 1 |
 | `central_supply_point_id` | where goods arrive | explicit arg; default: run_state `products.supply_chain.supply_points.central` |
 | `scope` | the `source.ref` scope | the run id inside `/ace:run`; outside one, `programScope(program_id)` (`lib/supply-chain-ref.ts`) |
 | `simulated` | invent the supplier's side, label every write, backdate | `true` when Phase 9 `mode: simulated`; explicit arg otherwise |
@@ -34,6 +36,42 @@ only when a run is bound.
 invoice (including one deliberate over-billing) and its payment confirmation. Outside a simulation
 each of those is recorded only when the supplier actually sends it, with `source` set to who told
 you.
+
+## Partner-supplied sourcing
+
+When `sourcing` is `partner_supplied` (ace#3347) there is no contract, so Steps 1-8 do not
+apply: no shipment, invoice, dispute, payment or three-way match. Stock enters the programme as
+goods received notes with **no contract**:
+
+1. **Plan** (Products, first file): `sourcing: partner_supplied`, `contracts: []`, and one
+   `partner_receipts` entry per delivery: `{reference, supply_point_id, quantity_accepted}`,
+   `reference` being the partner's delivery note. On the simulated track, plan one opening
+   delivery to the central store, sized from the setup plan's PDD-cited quantities (never
+   invented; a `quantity: null` need is not delivered), plus one small rejected quantity with a
+   `rejection_reason` to exercise the loss path.
+2. **Receive.** Per delivery,
+   `supply_chain_receipt_record({program_id, data: planPartnerReceipt({commodity_slug, supply_point_id: central, received_on, reference, lines, recorded_by_org_id?}), source})`
+   (`lib/supply-chain-sourcing.ts`). The data carries `commodity_slug` and no `contract_id`:
+   labs takes the commodity from it "when there is no contract to take it from". Its
+   `data.source` is `partner_reported` (the partner told us what arrived); `we_recorded` only
+   when the store counted it in itself. Each accepted line posts a movement; a rejected quantity
+   stays on the line.
+   **Never `supply_chain_shipment_record`:** it refuses a write with no `contract_id`
+   ("'contract_id' is a required property", program 10175, 2026-10-30; connect-labs#2788). Until
+   labs accepts a contract-less shipment, in-transit stock and overdue-delivery checks are
+   unavailable in this mode; say so in the record rather than inventing a contract.
+   A contract-less receipt reads back live with `contract_id: null` (labs program 10175,
+   receipt 143).
+3. **Record** (Products, second file): the receipt ids, each delivery's accepted and rejected
+   quantities as labs returned them. Inside a run, write `receipt_ids` into
+   `products.supply_chain` (`update_yaml_file`, `merge: 'deep'`, the whole array), and no
+   `shipment_ids`, `invoice_ids` or `payment_ids`.
+4. **Hand to QA.** `supply-chain-fulfil-qa` reads `supply_chain_receipt_list({program_id})` and
+   judges the deliveries with `partner_receipts_recorded`; its contract checks have no contract
+   to judge.
+
+Later partner deliveries (a resupply mid-programme) are the same receipt, keyed by the new
+delivery note. Moving stock on from the central store is `supply-chain-operate`, unchanged.
 
 ## Products
 
@@ -135,5 +173,6 @@ When `--dry-run` is active, run Step 1's reads and Step 2. Write the plan. Make 
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | § Partner-supplied sourcing: partner deliveries are contract-less receipts (`planPartnerReceipt`), with no shipment, invoice or payment (ace#3347) | ACE |
 | 2026-10-20 | Step 7 pays `payable_now` as returned: it is already net of the advance and every payment recorded (ace#3260) | ACE |
 | 2026-10-18 | Initial version (optional-track PR8): advance, shipment, receipt (stock), invoice with dispute and correction, payment of what arrived, confirmation | ACE |

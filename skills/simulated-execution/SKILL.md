@@ -85,7 +85,9 @@ procurement and fulfilment.
 1. **Preconditions.** Calendar present and valid (`assertSimCalendar`); `selected_llo.synthetic_winner: true`.
    Any miss halts with `[BLOCKER]` naming it. (At S4, additionally, with `supply_chain`,
    `supply-chain-procure-qa` and `supply-chain-fulfil-qa` both `pass`: never start week 1 on a
-   broken week 0.)
+   broken week 0. With `optional_steps.partner_supplied`, procurement is `skipped` instead, and
+   `simulated-execution-qa`'s `week0_supply_chain` requires exactly that (`enabled.partner_supplied`,
+   ace#3347).)
 2. **Plan** (first Products file). The manifest's `timeline` is `deliveryWindow(calendar)`, and
    visit cadence follows the PDD's enrolment target spread over N weeks. Plant one under-performing
    worker so the reviews have something to act on. Three things the viewer depends on, each

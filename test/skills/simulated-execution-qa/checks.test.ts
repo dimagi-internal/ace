@@ -182,6 +182,26 @@ describe('negative controls', () => {
     expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(false);
   });
 
+  it('week0_supply_chain: partner_supplied requires procurement recorded as skipped, not passed (ace#3347)', () => {
+    const d = good();
+    d.enabled.partner_supplied = true;
+    d.week0.procure_qa = 'skipped';
+    expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(true);
+    d.week0.procure_qa = 'pass';
+    expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(false);
+    d.week0.procure_qa = null;
+    expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(false);
+    d.week0.procure_qa = 'skipped';
+    d.week0.fulfil_qa = 'fail';
+    expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(false);
+  });
+
+  it('week0_supply_chain: tender sourcing still refuses a skipped procurement', () => {
+    const d = good();
+    d.week0.procure_qa = 'skipped';
+    expect(checkWeek0SupplyChain(JSON.stringify(d)).pass).toBe(false);
+  });
+
   it('week0_supply_chain / every_week_operated: not required without supply_chain', () => {
     const d = good();
     d.enabled.supply_chain = false;

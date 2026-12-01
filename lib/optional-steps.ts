@@ -27,6 +27,12 @@
  *     still have a public form).
  *   - `--invite-candidates` together with `seed_responses` is refused, so real
  *     candidates are never invited to a call full of fabricated responses (§ A3).
+ *   - `partner_supplied` REQUIRES `supply_chain` (ace#3347). It switches the
+ *     supply chain's sourcing, not the track: the partner already holds the
+ *     commodity, so there is no tender, award or contract. `supply-chain-procure`
+ *     is recorded as skipped and partner deliveries enter stock as goods
+ *     received notes with no contract (`lib/supply-chain-sourcing.ts`). It is
+ *     NOT part of `labs_e2e`, whose point is to exercise procurement.
  *   - An unknown step name is an error, never ignored: a typo must not silently
  *     drop the privacy rule a step was meant to bring with it.
  */
@@ -38,6 +44,7 @@ export const OPTIONAL_STEP_NAMES = [
   'ace_winner',
   'supply_chain',
   'simulate_weeks',
+  'partner_supplied',
 ] as const;
 export type OptionalStepName = (typeof OPTIONAL_STEP_NAMES)[number];
 
@@ -62,6 +69,8 @@ const SIMULATE_WEEKS_RANGE = [1, 12] as const;
 const FORCES_PRIVATE: readonly OptionalStepName[] = ['seed_responses', 'ace_winner', 'supply_chain'];
 /** The steps that require the ACE-owned winner. */
 const REQUIRES_ACE_WINNER: readonly OptionalStepName[] = ['supply_chain', 'simulate_weeks'];
+/** The steps that only change how the supply chain sources stock, so need `supply_chain` on. */
+const REQUIRES_SUPPLY_CHAIN: readonly OptionalStepName[] = ['partner_supplied'];
 
 /** The persisted `run_state.yaml.optional_steps` block. Every key is always present. */
 export interface OptionalSteps {
@@ -73,6 +82,11 @@ export interface OptionalSteps {
   ace_winner: boolean;
   supply_chain: boolean;
   simulate_weeks: false | number;
+  /**
+   * The partner supplies the commodity: no tender, award or contract (ace#3347).
+   * Optional on READ: a block persisted before this key existed reads as false.
+   */
+  partner_supplied: boolean;
   /** Steps turned on by an implication rather than by name, and the step that forced each. */
   implied?: Partial<Record<OptionalStepName, OptionalStepName>>;
 }
@@ -81,6 +95,7 @@ export type OptionalStepsErrorCode =
   | 'UNKNOWN_STEP'
   | 'BAD_VALUE'
   | 'REQUIRES_ACE_WINNER'
+  | 'REQUIRES_SUPPLY_CHAIN'
   | 'INVITE_CANDIDATES_CONFLICT'
   | 'BAD_OPP_YAML';
 
@@ -215,6 +230,14 @@ export function resolveOptionalSteps(input: ResolveOptionalStepsInput): Optional
       );
     }
   }
+  for (const s of REQUIRES_SUPPLY_CHAIN) {
+    if (steps.has(s) && !steps.has('supply_chain')) {
+      throw new OptionalStepsError(
+        'REQUIRES_SUPPLY_CHAIN',
+        `\`${s}\` needs \`supply_chain\`: it changes how the supply chain gets its stock, and with no supply chain there is nothing to stock. Add \`supply_chain\`.`,
+      );
+    }
+  }
   if (steps.has('seed_responses') && input.inviteCandidates) {
     throw new OptionalStepsError(
       'INVITE_CANDIDATES_CONFLICT',
@@ -242,6 +265,7 @@ export function resolveOptionalSteps(input: ResolveOptionalStepsInput): Optional
     ace_winner: steps.has('ace_winner'),
     supply_chain: steps.has('supply_chain'),
     simulate_weeks: steps.has('simulate_weeks') ? weeks : false,
+    partner_supplied: steps.has('partner_supplied'),
   };
   if (Object.keys(implied).length > 0) out.implied = implied;
   return out;
@@ -279,6 +303,10 @@ export function validateOptionalStepsBlock(value: unknown): string[] {
   for (const k of ['private_solicitation', 'google_form', 'ace_winner', 'supply_chain'] as const) {
     if (typeof b[k] !== 'boolean') issues.push(`optional_steps.${k} must be a boolean`);
   }
+  // Absent on a block persisted before ace#3347: reads as false, so not an issue.
+  if (b.partner_supplied !== undefined && typeof b.partner_supplied !== 'boolean') {
+    issues.push('optional_steps.partner_supplied must be a boolean');
+  }
   const seed = b.seed_responses;
   if (!(seed === false || (typeof seed === 'object' && seed !== null && Number.isInteger((seed as { count?: unknown }).count)))) {
     issues.push('optional_steps.seed_responses must be false or {count: <int>}');
@@ -296,6 +324,9 @@ export function validateOptionalStepsBlock(value: unknown): string[] {
   for (const s of REQUIRES_ACE_WINNER) {
     if (on(s) && b.ace_winner !== true) issues.push(`optional_steps.${s} is on but ace_winner is not`);
   }
+  for (const s of REQUIRES_SUPPLY_CHAIN) {
+    if (on(s) && b.supply_chain !== true) issues.push(`optional_steps.${s} is on but supply_chain is not`);
+  }
   return issues;
 }
 
@@ -311,6 +342,7 @@ export function renderOptionalStepsYaml(steps: OptionalSteps): string {
     `  ace_winner: ${steps.ace_winner}`,
     `  supply_chain: ${steps.supply_chain}`,
     `  simulate_weeks: ${steps.simulate_weeks}`,
+    `  partner_supplied: ${steps.partner_supplied === true}`,
   ];
   if (steps.implied) {
     lines.push('  implied:');

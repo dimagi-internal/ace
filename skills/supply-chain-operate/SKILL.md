@@ -38,6 +38,24 @@ receipt and one zero count (a stockout) across the weeks, so the reads and the w
 something real to show. Outside a simulation every movement and count is what was reported, with
 `source` set to who reported it.
 
+## Partner-supplied sourcing
+
+Unchanged in `partner_supplied` mode (ace#3347): the week starts from stock the partner's
+contract-less receipts put in the central store (`supply-chain-fulfil` § Partner-supplied
+sourcing), and the transfers, distributions, counts and the week's reads are the same. Two
+differences:
+
+- **A partner delivery during the week** is a receipt (`supply-chain-fulfil` § Partner-supplied
+  sourcing step 2, keyed by its delivery note), recorded before the week's transfers, never a
+  `consignment_dispatch` from a store the stock was never in.
+- **The weekly review reads the partner's action thresholds** (e.g. the Aquaya thresholds for a
+  chlorine dispenser programme) from the PDD or the program-context doc and applies them to the
+  week's `stock_position`, `checks_list` variance and below-minimum findings. A store's
+  `min_months_of_stock` is set from them in `supply-chain-setup` Step 7 only when the source
+  states it. `resupply_plan` figures on a new programme are extrapolated (connect-labs#2790):
+  quote them as unreliable for the first weeks. The quality leg (a measured value against the
+  commodity's specification over time) waits on quality-test history (connect-labs#2789).
+
 ## Products
 
 - `9-execution-manager/supply-chain-operate_week-<w>_plan.yaml`: the week's consignments (each with
@@ -166,6 +184,7 @@ When `--dry-run` is active, run Step 1, Step 2 and Step 6's reads. Write both fi
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | § Partner-supplied sourcing: the week runs on stock from partner receipts; partner deliveries mid-week are receipts; thresholds come from the partner's source (ace#3347) | ACE |
 | 2026-10-21 | Built on the visits' labs-only programme; distribution is the planned float top-up (`planWorkerTopUps`); `mode: write / read`; labs' dispensing rule reads the handovers off the visits instead of manual consumption postings (owner audit of connect-fi/20261018-1440, ace#3265) | ACE |
 | 2026-10-19 | Distribution follows each commodity's declared issue event, not enrolments x allocation; `week_activity` carries issue events and their source; counts reference the stock-count form (ace#3216, connect-fi/20261018-1440) | ACE |
 | 2026-10-18 | Initial version (optional-track PR9): one week of transfers, distributions driven by enrolments, counts (with a planted short receipt and stockout), and the week's as-of reads | ACE |

@@ -14,6 +14,14 @@ not carry its award is caught before goods and money move against it.
 
 See `skills/_qa-template.md` for the shared QA contract.
 
+**Partner-supplied sourcing (ace#3347).** When run_state `products.supply_chain.sourcing` (or an
+explicit `sourcing` argument) is `partner_supplied`, the partner already buys and delivers the
+commodity and `supply-chain-procure` is recorded as `skipped`: there is no tender, award or
+contract to judge. Do not fail, and do not grade, an absent tender, award or contract in that
+mode: write the result as `verdict: skipped` with `PROCURE_SKIPPED_REASON`
+(`lib/supply-chain-sourcing.ts`) and stop. The orchestrator does not dispatch this skill in that
+mode; this is the answer if it is called anyway.
+
 ## Inputs
 
 | Parameter | Used for | Resolver |
@@ -70,4 +78,5 @@ quantities are realistic, is `supply-chain-procure-eval`'s judgement.
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | Partner-supplied sourcing: `verdict: skipped`, never a failure for an absent tender, award or contract (ace#3347) | ACE |
 | 2026-10-18 | Initial version (optional-track PR7): 9 static checks over a fresh labs read, grounded on a live capture of labs program 10605 tender 60 | ACE |

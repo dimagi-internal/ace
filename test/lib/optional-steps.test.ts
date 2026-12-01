@@ -38,7 +38,19 @@ describe('resolveOptionalSteps', () => {
       ace_winner: true,
       supply_chain: true,
       simulate_weeks: 4,
+      partner_supplied: false,
     });
+  });
+
+  it('partner_supplied (ace#3347) needs supply_chain, is not part of labs_e2e, and adds to it', () => {
+    expect(refusal(() => resolveOptionalSteps({ withFlag: 'partner_supplied', now })).code).toBe('REQUIRES_SUPPLY_CHAIN');
+    expect(refusal(() => resolveOptionalSteps({ withFlag: 'ace_winner,partner_supplied', now })).code).toBe('REQUIRES_SUPPLY_CHAIN');
+    const r = resolveOptionalSteps({ withFlag: 'labs_e2e,partner_supplied', now })!;
+    expect(r.partner_supplied).toBe(true);
+    expect(r.supply_chain).toBe(true);
+    const opp = resolveOptionalSteps({ oppYamlSteps: { ace_winner: true, supply_chain: true, partner_supplied: true }, now })!;
+    expect(opp.partner_supplied).toBe(true);
+    expect(refusal(() => resolveOptionalSteps({ withFlag: 'partner_supplied=1,labs_e2e', now })).code).toBe('BAD_VALUE');
   });
 
   it('seed_responses forces private_solicitation and records which step forced it', () => {
@@ -131,6 +143,17 @@ describe('the persisted block', () => {
     expect(validateOptionalStepsBlock({ ...r, ace_winner: false }).join('\n')).toMatch(/ace_winner is not/);
     expect(validateOptionalStepsBlock({ ...r, bogus: true }).join('\n')).toMatch(/unknown key/);
     expect(validateOptionalStepsBlock(['labs_e2e'])).toEqual(['optional_steps must be a mapping']);
+  });
+
+  it('validator: a block persisted before partner_supplied existed is still valid; a hand-edited one without supply_chain is not', () => {
+    const r = resolveOptionalSteps({ withFlag: 'labs_e2e', now })!;
+    const { partner_supplied: _drop, ...legacy } = r;
+    expect(validateOptionalStepsBlock(legacy)).toEqual([]);
+    expect(isOptionalStepEnabled({ optional_steps: legacy }, 'partner_supplied')).toBe(false);
+    expect(validateOptionalStepsBlock({ ...r, partner_supplied: 'yes' }).join('\n')).toMatch(/partner_supplied must be a boolean/);
+    expect(validateOptionalStepsBlock({ ...r, partner_supplied: true, supply_chain: false }).join('\n')).toMatch(/supply_chain is not/);
+    const on = resolveOptionalSteps({ withFlag: 'labs_e2e,partner_supplied', now })!;
+    expect(YAML.parse(renderOptionalStepsYaml(on)).optional_steps).toEqual(on);
   });
 
   it('isOptionalStepEnabled reads only the persisted block', () => {

@@ -208,6 +208,9 @@ that decides is often not the one that buys".
   (`'contract_id' is a required property`, program 10175, 2026-10-30; connect-labs#2788), but
   `receipt_record` accepts `commodity_slug` and no contract. Record partner deliveries as receipts
   until the shipment request lands; in-transit stock and overdue checks are unavailable meanwhile.
+  ACE's procedure for this is the `partner_supplied` sourcing mode (ace#3347;
+  `lib/supply-chain-sourcing.ts` `planPartnerReceipt`, `supply-chain-fulfil` § Partner-supplied
+  sourcing). Such a receipt reads back with `contract_id: null` (program 10175, receipt 143).
 - Reads: `supply_chain_shipment_list`, `supply_chain_receipt_list`,
   `supply_chain_consignment_list`.
 
