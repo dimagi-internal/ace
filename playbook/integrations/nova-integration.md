@@ -1011,17 +1011,22 @@ is now the whole point of this section.
   and other unreferenced tables is a sweep (`/ace:sweep`), with a person's
   approval, in the removal order above.
 
-  **Follow-up: a Project per program, not per run.** `create_project` exists,
-  and `begin_work({new_app: {name, project_id}})` gives an app to a Project at
-  birth (`lib/nova-work.ts` `WorkTarget.newApp.projectId`). Nova's own tool
-  description rules out per-run or per-app Projects: *"Create one Project per
-  program or team and reuse it across builds, never one per run or per app,
-  because Project deletion is disabled and every Project created is
-  permanent."* So the structural fix is one Project per opp/program, recorded
-  once (like `opp.yaml`'s `connect.program`) and passed as `project_id` by
-  every build. Unchecked before switching: how `get_hq_connection` /
-  `upload_app_to_hq` bind a non-Personal Project to the HQ space, and whether
-  Project membership changes who can see the apps.
+  **Since ace#3126: one Project per opp.** `create_project` exists, and
+  `begin_work({new_app: {name, project_id}})` gives an app to a Project at
+  birth. Nova's own tool description rules out per-run or per-app Projects:
+  *"Create one Project per program or team and reuse it across builds, never
+  one per run or per app, because Project deletion is disabled and every
+  Project created is permanent."* So Phase 3 Step 0.96 resolves the opp's
+  Project once (`scripts/nova-project.ts`, `lib/nova-project.ts`), records it
+  in `opp.yaml` `nova.project_id`, and every build passes it as `project_id`.
+  Contract: `skills/_nova-project.md`. Checked before switching: the HQ
+  connection is the Nova USER's, not the Project's — `get_hq_connection` takes
+  no Project, and `upload_app_to_hq` resolves its target with
+  `resolveHqTarget(ctx.userId, …)` after a Project edit-access gate
+  (voidcraft-labs/commcare-nova `lib/mcp/tools/uploadAppToHq.ts`, read
+  2026-12-01). Membership: ACE's key owns each Project it creates and no one
+  else is a member, so who sees the apps is unchanged. Media is Project-scoped
+  too, so `app-media-coverage` uploads with `--project-id`.
 
 ### Where a table value can be READ — and where Nova refuses it
 

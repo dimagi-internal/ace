@@ -98,8 +98,8 @@ export const ACE_OWNED_OPP_ROOT: OppRootEntry[] = [
   {
     label: 'opp.yaml',
     kind: 'file',
-    owner: 'connect-program-setup (the only skill that mutates it)',
-    why: 'opp identity plus the durable Connect program reference every run reuses',
+    owner: 'connect-program-setup (connect.program) and commcare-setup Step 0.96 (nova.project_id, ace#3126)',
+    why: 'opp identity plus the durable Connect program and Nova Project references every run reuses',
     match: exact('opp.yaml'),
   },
   {

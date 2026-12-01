@@ -1737,7 +1737,7 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
 
      | Entry | Owner | Moving it breaks |
      |---|---|---|
-     | `opp.yaml` | connect-program-setup | the durable Connect program reference every run reuses |
+     | `opp.yaml` | connect-program-setup, commcare-setup Step 0.96 | the durable Connect program and Nova Project (`nova.project_id`, ace#3126) references every run reuses |
      | `open-questions.md` / `open-questions.archived.md` / `open-asks.yaml` — the **retired open-questions files** | nobody (quarantine, ace#2757) | nothing — no run reads them. Listed ONLY so 5b never moves ACE's own former prose into `inputs/`, where Phase 1 would read it as curated source evidence (#1325). Never read them, never pass them to a phase |
      | `iterate-state.yaml` (and `iterate-state-legacy-*.yaml`) | `/ace:iterate` | the campaign: golden pointer, pass streak and kill switch all reset (#1282) |
      | `*parked outbound draft*` | inbox-triage / email-communicator | ACE reads its OWN unsent email back as curated Phase 1 source evidence (ace#2112). Matches a name containing `parked` … `draft`, or `outbound draft` |

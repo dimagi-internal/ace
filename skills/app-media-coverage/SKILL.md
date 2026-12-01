@@ -269,8 +269,14 @@ not get there — surface the message; do not attach an oversized asset.
 Then upload, and record the returned `asset_id` into the plan row:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-nova-media-upload.ts" <prepared-file> --filename <name>
+node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-nova-media-upload.ts" <prepared-file> --filename <name> --project-id <the app's project_id>
 ```
+
+**Upload into the app's own Nova Project** (ace#3126, [`skills/_nova-project.md`](../_nova-project.md)):
+media is Project-scoped, so an asset uploaded elsewhere cannot be attached. Take
+`project_id` from the app's `list_apps` row (for a Phase 3 build it equals
+`opp.yaml` `nova.project_id`); omit `--project-id` only when that row says the
+app is in the Personal Project (`personal: true` in `list_projects`).
 
 **Use this script, never the `upload_media_asset` MCP tool directly.** The tool
 takes inline base64, and base64 costs about one token per character — a 60 KB

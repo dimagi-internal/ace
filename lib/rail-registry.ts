@@ -291,6 +291,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/no-per-location-cap.test.ts': { issues: [], observed: 'turmeric-market-study/20260916-1650' },
   'test/skills/nova-app-test-economy.test.ts': { issues: ['ace#3126'], observed: 'kaduna-graduation/20261015-1411' }, // upstream ask voidcraft-labs/nova-plugin#71 — two digits, below ISSUE's 3-digit floor
   'test/skills/nova-authoring-rules-brief.test.ts': { issues: ['ace#3300'] },
+  'test/skills/nova-project-per-opp.test.ts': { issues: ['ace#3126', 'ace#3078'], note: 'catalog measured on the ace#3078 arm-A architect transcript, 2026-10-17, and live list_projects/get_lookup_tables 2026-12-01' },
   'test/skills/nova-contracts.test.ts': { issues: [], unknown: 'no issue or run id in the file; predates the convention (added 2026-04, the oldest rail here)' },
   'test/skills/nova-uuid-addressing.test.ts': { issues: ['ace#1132', 'ace#1151'] },
   'test/skills/ocs-deep-suite-contract.test.ts': { issues: ['ace#1956'] },

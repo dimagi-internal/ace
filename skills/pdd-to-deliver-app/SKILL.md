@@ -55,6 +55,13 @@ code-level phrase that stays as written.
      (1–2 sentences)
    - State the archetype framing explicitly (atomic-visit vs.
      focus-group session vs. multi-stage)
+   - **REQUIRED — the opp's Nova Project (ace#3126).** Insert the
+     `REQUIRED:` Project paragraph from
+     [`skills/_nova-project.md`](../_nova-project.md) **verbatim**, in its own
+     paragraph, with the `project_id` and `project_name` Phase 3 Step 0.96
+     resolved. Without it the architect falls back to the shared `Personal`
+     Project and reads every other opp's lookup tables. After the build,
+     `list_apps` must report the new app's `project_id` equal to it.
    - **Explicitly state this is a CommCare Connect Deliver app and
      that every form needs the appropriate `connect.deliver_unit`
      (or `task`) block per CommCare Connect's rules.** This is
