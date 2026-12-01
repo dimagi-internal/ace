@@ -484,12 +484,23 @@ const OcsProducts = z
          * (dimagi/open-chat-studio#4209, #4792).
          */
         public_url: z.string().url().optional(),
+        /**
+         * The run withholds a public chat link, and why (ace#3222). Set by
+         * `ocs-agent-setup` Step 10 when `run_constraints.no_public_chat_link`
+         * declares it; the reason is copied verbatim. Exclusive with
+         * `public_url`: a run either has a public link or says why it has none.
+         */
+        public_link_withheld: z.string().min(1).optional(),
         experiment_id: z.union([z.string(), z.number()]).optional(),
         team_slug: z.string().optional(),
         collection_id: z.union([z.string(), z.number()]).optional(),
         version_number: z.union([z.string(), z.number()]).optional(),
       })
       .passthrough()
+      .refine((b) => !(b.public_url && b.public_link_withheld), {
+        message: 'ocs_chatbot carries both public_url and public_link_withheld; a run withholding its public chat link records no public_url (ace#3222)',
+        path: ['public_link_withheld'],
+      })
       .optional(),
   })
   .strict();

@@ -18,9 +18,14 @@
  *
  *   … ocs-widget-handoff --handoff <local ocs-setup_widget-handoff.md> --run-state <local run_state.yaml>
  *       [--no-probe] [--clarity-residue <JSON {deduction:0..2, note}>]
+ *       [--no-public-link "<reason>"]
  *       --target <opp>/<run> --out <local ocs-widget-handoff-eval_verdict.yaml>
  *     Probes the public chat URL anonymously itself, and scans the doc for every
  *     configured secret VALUE from the plugin .env, not just secret-shaped strings.
+ *     A run that withholds a public chat link (run_state `run_constraints.no_public_chat_link`
+ *     or `products.ocs_chatbot.public_link_withheld`, or `--no-public-link`) is graded
+ *     in the no-public-link mode: embed credentials + the non-public route, and a
+ *     public URL is the defect (ace#3222).
  *
  * Why (ACE run-efficiency audit, 2026-10-16): each of these evals was an Opus
  * subagent re-reading API payloads to grade facts a comparison states exactly.
@@ -34,7 +39,7 @@ import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { checkAppRelease, type CczRead } from '../lib/app-release-check.js';
 import { checkConnectOppSetup, checkOppConfigFacts, type OppConfigInput } from '../lib/connect-opp-config-check.js';
-import { checkWidgetHandoff, ocsUrlsIn, type ProbeResult } from '../lib/ocs-widget-handoff-check.js';
+import { checkWidgetHandoff, ocsUrlsIn, resolvePublicLinkWithheld, type ProbeResult } from '../lib/ocs-widget-handoff-check.js';
 import { isLegacyOcsStartUrl, isOcsPublicLinkUrl } from '../lib/ocs-public-chat-url.js';
 import { SECRET_ENV_KEYS } from '../lib/redact-secrets.js';
 
@@ -125,9 +130,13 @@ async function main(): Promise<void> {
     const rs = runState();
     const chatbot = rs?.phases?.['ocs-setup']?.products?.ocs_chatbot ?? null;
     const conn = rs?.phases?.['connect-setup']?.products?.connect?.opportunity ?? rs?.connect_opportunity ?? null;
+    const flagged = args.includes('--no-public-link') ? need('no-public-link').trim() : null;
+    const publicLinkWithheld = flagged || resolvePublicLinkWithheld(rs);
     let probe: ProbeResult | null | undefined;
     const url = handoffText ? ocsUrlsIn(handoffText).find((u) => isOcsPublicLinkUrl(u) || isLegacyOcsStartUrl(u)) : undefined;
-    if (!args.includes('--no-probe') && url) {
+    // On a no-public-link run there is nothing to open anonymously; a public URL
+    // in the handoff is graded as the defect without being fetched.
+    if (!args.includes('--no-probe') && url && !publicLinkWithheld) {
       try {
         const res = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': 'ace-fact-check-eval' } });
         probe = { status: res.status, body: (await res.text()).slice(0, 20000) };
@@ -148,6 +157,7 @@ async function main(): Promise<void> {
       probe,
       secretValues,
       clarityResidue: readJsonArg('clarity-residue') ?? null,
+      publicLinkWithheld,
     });
     write(v as Record<string, unknown>);
     return;

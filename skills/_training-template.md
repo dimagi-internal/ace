@@ -118,6 +118,15 @@ all the run carries, omit the link (name the coordinator only) and have the bot
 re-linked with `ocs_ensure_public_link`. An earlier version of this section said
 OCS had "no standalone chat page"; that is no longer true.
 
+**A run with no public chat link (ace#3222).** When
+`phases.ocs-setup.products.ocs_chatbot.public_link_withheld` is set, the run
+forbade a public link and none exists. Worker-facing artifacts then name the
+coordinator only, with no OCS link and no promise of one (never re-link such a
+bot with `ocs_ensure_public_link`). The LLO-facing artifacts use the verbatim
+`[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]`
+(`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER`, `lib/ocs-widget-handoff-check.ts`) where
+they would give the widget link.
+
 Credentials ARE correct in the **LLO-facing** artifacts (`training-llo-guide`,
 `training-onboarding-email`) — their recipient is the person doing the
 embedding.

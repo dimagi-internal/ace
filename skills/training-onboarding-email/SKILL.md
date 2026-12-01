@@ -141,10 +141,24 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
   `LLO_ORG`. Don't introduce new tokens without coordinating a
   Phase-7-side update.
 - **Every URL is a real URL** — no `<insert link here>` placeholders.
-  The ONE exception is the partner-opportunity placeholder in § The
+  The exceptions are the partner-opportunity placeholder in § The
   partner's opportunity link, which must appear verbatim when
-  `selected_llo.opportunity_url` is not yet set; every other input is
+  `selected_llo.opportunity_url` is not yet set, and the support-assistant
+  placeholder below on a no-public-link run; every other input is
   available at the time this skill runs.
+- **A run with no public chat link (ace#3222).** When
+  `phases.ocs-setup.products.ocs_chatbot.public_link_withheld` is set (or
+  `run_constraints.no_public_chat_link`; `resolvePublicLinkWithheld` in
+  `lib/ocs-widget-handoff-check.ts` reads both), there is no widget URL to
+  give. In § Where to ask questions, put this labelled placeholder in place of
+  `<widget_url>`, verbatim (`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER`):
+
+  `[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]`
+
+  Never promise a link, never print the OCS console URL or the embed
+  credentials as a route the LLO can open, and never invent an ad-hoc line
+  (connect-fi/20261018-1440's "Your supervisor will share…" read oddly to an
+  LLO admin). Drop "ping the widget" from § Next 48 hours too.
 - **One paragraph per section.** This is an email, not a manual; LLOs
   scan and click.
 - **Subject line on the first line, prefixed `Subject:`** so Phase 9
@@ -196,7 +210,8 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
 5. **Self-check before write.** Verify:
    - Subject line is present and ≤ 78 chars
    - Every URL is a real URL (no `<...>` placeholders, no `TODO`) — except
-     the verbatim partner-opportunity placeholder
+     the verbatim partner-opportunity placeholder and, on a no-public-link
+     run, the verbatim support-assistant placeholder
    - The CTA link is `selected_llo.opportunity_url` or the verbatim
      placeholder, and **no URL in the body is under an ACE Connect org**
      (`connect_orgs.pm_org` / `connect_orgs.nm_org`) — in particular not the
@@ -207,7 +222,9 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
      <artifacts this email encloses>)`. On an unscoped send this is the previous
      behaviour: all sibling docs linked.
    - Widget URL is the actual `widget_url` from
-     `5-ocs/ocs-setup_widget-handoff.md`
+     `5-ocs/ocs-setup_widget-handoff.md` — or, on a no-public-link run
+     (`public_link_withheld` set), the verbatim support-assistant
+     placeholder from § Format rules and no OCS URL at all (ace#3222)
    - The three personalization tokens are used (none more, none
      fewer)
    - Exactly one primary CTA, and it carries a deadline, a time

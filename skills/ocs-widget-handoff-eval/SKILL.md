@@ -61,6 +61,20 @@ code implements; do not re-grade them by hand.
    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/fact-check-eval.ts" ocs-widget-handoff \
      --handoff <handoff.md> --run-state <run_state.yaml> --target <opp>/<run-id> --out <local verdict.yaml>
    ```
+   **No-public-link mode (ace#3222).** When the run withholds a public chat
+   link (`run_state.yaml` → `run_constraints.no_public_chat_link`, or
+   `products.ocs_chatbot.public_link_withheld`), the script picks the mode up
+   from `--run-state` by itself; `--no-public-link "<reason>"` sets it when
+   the run state does not carry the key. In that mode `widget_url_resolves` is
+   graded on the embed credentials (`public_id` + `embed_key`, each missing
+   one −3, matched to run_state) and nothing is probed; a `/c/<token>/` or
+   `/start/` URL in the handoff, or a `public_url` in run_state, is a
+   `[BLOCKER]`. Element (a) of the instructions becomes "says no public chat
+   link was made and names the authorised non-public route (the OCS console
+   or the embed widget)" instead of "share the public chat link". Without the
+   mode such a run failed by construction (`connect-fi/20261018-1440`,
+   `connect-fi/20261030-0315`: score 3, "handoff carries no OCS public chat
+   URL").
 3. Optional: if the handoff would confuse a non-technical reader in a way the
    element checks cannot see, re-run with `--clarity-residue <json>`
    (`{"deduction": 0..2, "note": "<why>"}`).
