@@ -417,6 +417,41 @@ entry's `recipe: deferred` instead (see § Products and Step 4). The
 composition rules below apply to the smoke recipes; `/ace:qa-deep` reuses
 these exact rules to generate the deferred deep recipes on demand.
 
+#### Typed values are training content — realistic, neutral, never "ACE" or "Test"
+
+**Every value a recipe types is captured, published and shown to partners**
+(ace#3336). The walks are screenshotted by `app-screenshot-capture`, and
+those frames are cited by the training deck and guides; a form's later
+screens (a closing note, a confirmation, a case list) echo what was typed.
+The record the walk creates also stays in the project space, where real
+users later see it in their lists. Observed on
+`smallholder-seasonal/20261028-1636`: `journey-deliver.yaml` typed
+`ACE Test Community` into the Community walk, and the closing note
+`Done. ACE Test Community will now appear under Find households ...`
+went onto a frame cited by the coach guide and training-deck slide 38.
+
+So every `inputText` value (and so every `CASE_NAME` that repeats one) is a
+**realistic, neutral sample value** a partner could read on a training
+slide:
+
+- **Never** the strings `ACE`, `Test`, `QA`, `Dummy`, `Sample`, `Demo`,
+  `foo`/`asdf`, or a run id, opp slug, internal team, org or person name.
+  The platform name follows `skills/_terminology.md`.
+- A **name** field gets a plausible, locally appropriate name for the
+  program's setting (`Thandiwe Banda` for a person). A **place or group**
+  name (community, village, school, group) gets a neutral practice
+  placeholder: `Practice Community`, `Practice Village`, `Practice Group`.
+  Never a real place name the PDD lists, since a training frame would then
+  show a fake record against a real community.
+- A **number** gets a value inside the field's constraint that a real visit
+  could produce, never `0`, `999` or `123456`.
+
+Name every record the walk creates in the recipe's header comment (for
+example `# creates: community "Practice Community"`), so whoever cleans
+up the project space can find it. *Enforced:* the skill text is pinned by
+`test/skills/journey-typed-values-neutral.test.ts`, which also refuses an
+`ACE`/`Test` literal inside any `inputText` example in this file.
+
 **Groups are field-lists — one screen, NOT one screen per question.**
 (This is true of an INNERMOST group, one with no group among its children.
 A group that holds another group is paginated — see § Nested groups are
@@ -1955,7 +1990,8 @@ For each form-walk segment of a recipe:
    (`camera-take-photo` → `camera-shutter-button` → `camera-save-photo`)
    before advance.
 4. For `kind: text` / `kind: decimal` required fields, emit `inputText`
-   with a plausible sample value before advance. **On a field-list
+   with a plausible sample value before advance — realistic and neutral, per
+   § Typed values are training content (ace#3336). **On a field-list
    (`kind: group`) screen a bare `inputText` only lands for the FIRST
    input** — CommCare autofocuses that one and nothing else. Every later
    input needs the calibrated focus sequence of § Step 3 item 3:
@@ -2449,6 +2485,7 @@ already maps the producer to `3-commcare/` (see
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | **Typed values are training content — realistic, neutral, never "ACE" or "Test" (closes dimagi-internal/ace#3336).** `smallholder-seasonal/20261028-1636` typed `ACE Test Community` into the Community walk; the closing note echoed it onto a frame the coach guide and training deck (slide 38) cite, and the record stayed in the project space where real coaches list households. Step 3 gains § Typed values are training content: no ACE/Test/internal strings in any `inputText`, `Practice <Place>` placeholders for place/group names, in-constraint numbers, and every record the walk creates named in the recipe header. *Enforced:* `test/skills/journey-typed-values-neutral.test.ts`. | ACE team |
 | 2026-10-01 | **`content-form-finish*` loops are bounded — pre-advance the excess (closes dimagi-internal/ace#2574).** § Multi-screen content forms claimed both finalize recipes "subsume the single-screen and the multi-screen cases"; they are unrolled loops of 12 / 14 guarded `nav_btn_next` slots, and Nova now builds lessons as one top-level label per screen. spark-facilitator/20261001-2208's Learn app had lessons of 20 and 15 label screens against the 14-slot `-to-suite` loop, so composed as prescribed they could never finalize (Learn <100%, Deliver locked). The section now states the slot table and prescribes `S - N` bare `form-advance` steps before the call. *Enforced:* `recipe-sanity-probe` class `content-form-finish-overrun` + the slot-count lock in `test/mcp/mobile/recipe-sanity-probe.test.ts`. | ACE team |
 | 2026-09-27 | **The ace#1081 next-cell tap is a no-op on APK 2.64.0 — drive the date picker with a one-row fling (dimagi-internal/ace#2518).** spark-facilitator/20260926-1413 Phase 6: Maestro reported the relational tap `COMPLETED`, the picker stayed on today, and `. > today()` refused FINISH. Of four candidates probed on the same form (ui-dump read-back), only a one-row upward swipe on the day column (529,968 → 529,818, 600 ms) moved 27 → 28. § `kind: date` questions now carries a per-APK drive table; the fling is emitted from `lib/date-picker-drive.ts` `dayStepFlingYaml()` (element-relative derivation from the day column's cell bounds — Maestro 2.5.1 cannot anchor a bounded swipe on an element). *Enforced:* `recipe-lint` rule `date-picker-next-cell-tap-noop` rejects the relational tap for 2.64.0 (`test/mcp/mobile/recipe-lint.test.ts`), and `test/lib/date-picker-drive.test.ts` pins the helper to the observed pixels. | ACE team |
 | 2026-09-05 | **A case-bound date field does NOT default to today on a repeat visit (closes dimagi-internal/ace#1982).** The Step 5 date-default gate's premise — "the date widget defaults to today" — holds only on a FIRST visit. Nova preloads a `kind: date` field that is also a case property, so on a follow-up journey it arrives holding the previous visit's date, and a recipe that advances past it files the old date as the new meeting's. Live on `spark-facilitator/20260828-0703`: `journey-deliver-followup-preload` declared the date "Not driven", and three meetings walked on 01 Sep each submitted `date_of_meeting = 2026-08-29` with a correct device clock. Because `last_meeting_date` is calculated from it, the case's Last-meeting column never moved and the deep app-UX verdict opened with a BLOCKER blaming the product's case-write path — which was working correctly throughout. A journey returning to an existing case must now drive or assert a case-bound date field explicitly. | ACE team |
