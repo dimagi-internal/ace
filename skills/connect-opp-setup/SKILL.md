@@ -264,6 +264,46 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
       operator can audit the state mutation. This is the only Phase 4
       step that mutates Connect state outside the opp itself.
 
+3.5. **Connect-ready HQ space preflight — BEFORE the opportunity is created
+   or activated (ace#3315).** A space is Connect-ready only when three things
+   hold, and missing any one of them fails silently while every read-back in
+   Steps 4–7 stays green:
+   1. the `commcare_connect` feature flag: without it every worker's Start
+      shows only "Failed to start learning";
+   2. the Data Forwarding privilege (Pro, Advanced or Enterprise): without it
+      HQ forwards no forms;
+   3. a Connect form forwarder, meaning a connection to
+      `https://connect.dimagi.com/api/receiver/` that Data Forwarding uses:
+      without it no Learn or Deliver form reaches Connect, so progress stays
+      at 0%.
+
+   Observed on EU `connect-demo` (opportunity
+   `73985c73-08b9-40e8-a2b7-3f2e550ca2f1`): the flag was off first; once it
+   was on, Start worked but no form reached Connect, because there was no
+   forwarder. Call, once per distinct Learn/Deliver space:
+   ```
+   commcare_preflight_connect_ready_space({
+     server: <hq_server>,    # "eu" for an EU space; the HQ cluster registry supplies URL + key
+     domain: <hq_domain>,    # learn_app.cc_domain, then deliver_app.cc_domain if different
+   })
+   ```
+   - `ready: true` → log `[OK]` with each check's `evidence` (the forwarder's
+     `connection_id`) to `comms-log/observations.md` and go on to Step 4.
+   - `ready: false` → **halt** with `[BLOCKER]` and surface `blocker`
+     verbatim. It names every check in `not_ready` and the fix for each.
+     Do NOT create the opportunity: no ACE atom can turn on the flag, change
+     the edition, or create the forwarder's connection (that needs the HQ
+     server's Connect OAuth2 client, which ACE does not hold), so a person
+     with HQ access has to fix the space first. `unknown` is a halt too,
+     never a pass.
+
+   ACE's own spaces pass this on every run; it exists for a space ACE did not
+   set up (a partner's, a demo space, a fresh `create_domain` space).
+   `app-deploy` confirms 2 and 3 only for the space it uploads to, at upload
+   time (ace#3164). Residual: no atom reads repeaters, so check 3 accepts a
+   Data-Forwarding-used connection to the receiver without confirming it is a
+   `ConnectFormRepeater`.
+
 4. **Create the opportunity** via `connect_create_opportunity`.
 
    **⚠️ Single-active-opp check (per-program, per-application) — an
@@ -1475,14 +1515,20 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 
 7.5. **Learn-app CCHQ pre-flight (Phase 6 prerequisite, idempotent).**
 
-   Call `connect_preflight_learn_app_user` against CCHQ before the
+   The space itself (flag, Data Forwarding, forwarder) was already checked
+   at Step 3.5, before the opportunity existed. This step checks the API key
+   the opportunity holds and the test user. Call
+   `connect_preflight_learn_app_user` against CCHQ before the
    Phase 6 mobile recipe triggers `start_learn_app` from the Android
    client. Defense-in-depth probe for the auth / domain / user-conflict
    failure modes — surfaces them as a structured `{ok, action, reason}`
    outcome before Phase 6 boots the AVD.
 
-   The probe is read-only — it hits `GET /a/<domain>/api/v0.5/user/`
-   with the same `ACE_HQ_API_KEY` Phase 6 will eventually use.
+   The probe creates nothing: it hits `GET /a/<domain>/api/v0.5/user/`
+   with the same `ACE_HQ_API_KEY` Phase 6 will eventually use, and re-reads
+   the `commcare_connect` flag with a `POST` HQ refuses before creating a
+   user (ace#3040). For an EU space pass `base_url` (e.g.
+   `https://eu.commcarehq.org`); it defaults to the US server.
 
    Args:
    ```
@@ -1914,6 +1960,10 @@ govern:
     verify-after-create — this is the canary that catches PU
     malformation before it cascades to Phase 8 invites)
   - `connect_send_flw_invite` — REST `POST /api/opportunities/<id>/invite_users/`
+  - `commcare_preflight_connect_ready_space` — Step 3.5: the flag, Data
+    Forwarding and Connect-forwarder checks on each app space, before create
+    (ace#3315)
+  - `connect_preflight_learn_app_user` — Step 7.5: API key + test-user checks
 
 ## Mode Behavior
 - **Auto:** Create + configure end-to-end, proceed

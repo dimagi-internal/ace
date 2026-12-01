@@ -135,6 +135,16 @@ the opportunity.
    - **An opportunity's holding org is create-time only.** `target_organization_slug` cannot
      be changed (`connect_update_opportunity` has no org field). A wrong org means a new
      opportunity, which is a build, not a change.
+   - **The apps' HQ space must be Connect-ready, and a space ACE did not set up may not be**
+     (ace#3315). Three checks: the `commcare_connect` feature flag (without it every worker's
+     Start shows "Failed to start learning"), the Data Forwarding privilege (without it HQ
+     forwards no forms), and a Connect form forwarder, meaning a connection to
+     `https://connect.dimagi.com/api/receiver/` that Data Forwarding uses (without it no Learn
+     or Deliver form reaches Connect). Before wiring apps in a new space to an opportunity,
+     moving them to another space, or diagnosing "workers can't start" or "progress stays at
+     0%", run `commcare_preflight_connect_ready_space({server, domain})` (`server: "eu"` for
+     an EU space) and name each `not_ready` item in the proposal. Fixing any of them needs a
+     person with HQ access; no ACE atom can.
    - **An app edit only reaches workers once it is released.** The path is a Nova edit
      (`nova:edit`, or the private-work atoms), upload to the **same** HQ app ID, re-apply the
      HQ settings, rebuild and release, then confirm the opportunity sees the new deliver units.
