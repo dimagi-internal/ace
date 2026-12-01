@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Jonathan, 2026-12-01 (chp-rfi-2026): the internal report must explain and
+// ace#3539 — Jonathan, 2026-12-01 (chp-rfi-2026): the internal report must explain and
 // defend its judging criteria, not only list them. Pin the parts so a later
 // edit cannot quietly drop the defence or its honesty about weaknesses.
 const skill = readFileSync('skills/eoi-round-review/SKILL.md', 'utf8');
