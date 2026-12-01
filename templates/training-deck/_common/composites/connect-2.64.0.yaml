@@ -51,6 +51,21 @@ frames:
 
   claim-opp:
     base: { recipe: "01-claim-opp.yaml", step: "claim-opp", sha256: "f511aec2f5a0cc5f96aba3f7b9688ec4e60a7d2b3e8da9d33b10ffbccd082ff9" }
+    # NOT SHAREABLE (dimagi-internal/ace#3236). These kept elements are the
+    # source opportunity's own terms, not chrome: the published frame (Drive
+    # 1_ySIjXQJUyjeBhUHo7AF9PjDYYH1Jxet) shows "Complete Project by Nov 7,
+    # 2026", "400 maximum Visits", "23 Days to complete" and "Maximum visits
+    # per day 25". A non-empty list keeps the alias in
+    # PROGRAM_SPECIFIC_POOL_ALIASES (lib/training-deck-frames.ts), so no deck
+    # binds this frame. To make it shareable: move these ids to `replace` with
+    # generic values, re-render from the _base capture with
+    # scripts/composite-pool-frame.ts, republish, then empty this list and drop
+    # the alias there.
+    program_specific:
+      - tv_end_date
+      - connect_delivery_total_visits_text
+      - connect_delivery_days_text
+      - connect_delivery_max_daily_text
     keep:
       - { id: "", text: "Connect|Learn Details|Complete the following learn modules and assessment to earn a certificate" }
       - { id: tv_end_date, text: "Complete Project by .*" }

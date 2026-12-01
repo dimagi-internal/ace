@@ -93,6 +93,11 @@ Single file: `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-deck-spec.yaml`
        every other common alias fall through to the template/placeholder path;
      - do not halt. The opp-specific content is still worth shipping. The fix is
        `common-screenshot-capture`, which runs outside the run.
+     A pool alias in `PROGRAM_SPECIFIC_POOL_ALIASES` (`lib/training-deck-frames.ts`;
+     today `claim-opp`, whose 2.64.0 composite still shows its source
+     opportunity's end date and delivery limits, ace#3236) is never bound:
+     step 9b puts the run's own capture of that screen (`claim-opp-detail`) on
+     the slide, or folds the slide away. Don't cite it by hand either.
    - Per-opp aliases from
      `ACE/<opp>/runs/<run-id>/6-qa-and-training/app-screenshot-capture_manifest.yaml`.
      Format: each entry has `alias:`, `journey_id:`, `step_name:`,

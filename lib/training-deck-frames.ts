@@ -155,6 +155,12 @@ export interface PoolFrame {
    * surface. Absent for the deck's own frames and for shared/template art.
    */
   fork_source?: true;
+  /**
+   * A shared-pool frame whose pixels still show ONE program's terms
+   * (`PROGRAM_SPECIFIC_POOL_ALIASES`, ace#3236). Never bound to a deck; a
+   * run's own capture of the same step displaces it from the pool.
+   */
+  program_specific?: true;
   surface: Surface;
   /** Capture order across the pool — the recipe's order. */
   order: number;
@@ -170,6 +176,36 @@ export interface FrameSource {
   manifest?: CaptureManifestLike | null;
   previews?: readonly PreviewsIndexLike[];
 }
+
+/**
+ * Shared-pool aliases whose frame shows one program's terms, so it may not
+ * illustrate any other program's deck (ace#3236).
+ *
+ * The 2.64.0 `claim-opp` composite replaces the opportunity's title,
+ * description and Learn list, but its end date ("Complete Project by Nov 7,
+ * 2026") and delivery details ("400 maximum Visits", "23 Days to complete",
+ * "Maximum visits per day 25") are the source opportunity's device pixels
+ * (bednet-check-2-visit/20261018-0554, whose Pay slide said 6 per day and 90
+ * in total). The binder treats such a frame as unusable: the slide takes the
+ * run's own capture of that screen, or loses its screen.
+ *
+ * Each alias maps to the per-run capture steps that show the SAME screen
+ * (`mcp/mobile/recipes/static/connect-claim-opp.yaml`), tried in order before
+ * the binder's word match: `claim-opp-detail` is the opportunity page a fresh
+ * claim lands on, `claim-opp-resume-detail` the same page on a resumed claim.
+ * The 20261018-0554 run rebound this slide to its `claim-opp-detail` by hand,
+ * and the slide's words ("Claiming Your Opportunity") share no step-name word
+ * with it, so the word match alone cannot find it.
+ *
+ * Mirrors the `program_specific:` lists in
+ * `templates/training-deck/_common/composites/*.yaml`; the two are pinned
+ * equal by `test/templates/training-deck-common-claims.test.ts`. Drop an
+ * alias here only after its frame is re-composited with those values replaced
+ * too (`scripts/composite-pool-frame.ts`) and its spec's list is emptied.
+ */
+export const PROGRAM_SPECIFIC_POOL_ALIASES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['claim-opp', ['claim-opp-detail', 'claim-opp-resume-detail']],
+]);
 
 /**
  * Merge every citable frame. Precedence for a step seen twice: the deck's own
@@ -192,6 +228,12 @@ export function buildFramePool(args: {
   let order = 0;
   const add = (f: Omit<PoolFrame, 'order' | 'surface'> & { surface?: Surface }) => {
     const prior = byStep.get(f.alias);
+    if (prior?.program_specific && !f.program_specific) {
+      // A run's own capture of the step outranks a pool frame that shows
+      // another program's terms (ace#3236).
+      byStep.set(f.alias, { ...f, surface: f.surface ?? frameSurface(f.step), order: prior.order });
+      return;
+    }
     if (prior) {
       if (!prior.file_id && f.file_id) prior.file_id = f.file_id;
       if (!prior.shows && f.shows) prior.shows = f.shows;
@@ -208,7 +250,10 @@ export function buildFramePool(args: {
       const id = extractDriveFileId(value);
       if (!id) continue;
       // The shared pool IS the Connect onboarding flow — that is what it is for.
-      add({ alias, step: alias, file_id: id, kind, surface: 'platform' });
+      add({
+        alias, step: alias, file_id: id, kind, surface: 'platform',
+        ...(kind === 'common' && PROGRAM_SPECIFIC_POOL_ALIASES.has(alias) ? { program_specific: true as const } : {}),
+      });
     }
   }
 
@@ -650,7 +695,7 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
 
   /** Is `f` an acceptable frame for a slide of this kind? */
   const usable = (f: PoolFrame, kind: ScreenPromise | null): boolean => {
-    if (f.duplicate_of || reject.has(f.step)) return false;
+    if (f.duplicate_of || f.program_specific || reject.has(f.step)) return false;
     const d = defectsOf(f);
     if (d.includes('near-empty')) return false;
     if (d.includes('navigation') && kind === 'learn-module') return false;
@@ -697,6 +742,15 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
     return scored[0];
   };
 
+  /** The run's own capture of the screen a program-specific pool frame shows (ace#3236). */
+  const sameScreenOwnFrame = (alias: string): { f: PoolFrame; score: number } | undefined => {
+    for (const step of PROGRAM_SPECIFIC_POOL_ALIASES.get(alias) ?? []) {
+      const f = opts.pool.find((x) => x.step === step && !cited.has(x.file_id) && usable(x, null));
+      if (f) return { f, score: 1 };
+    }
+    return undefined;
+  };
+
   const bindTo = (f: PoolFrame) => {
     cited.add(f.file_id);
     if (f.kind === 'opp' || f.kind === 'preview') {
@@ -730,7 +784,7 @@ export function bindDeckFrames(input: TrainingDeckSpec, opts: BindOptions): { sp
         cited.delete(current.file_id);
         // Replacing: match on the WHOLE slide, not just its promising sentence.
         const asked: ScreenPromise = kind ?? 'step';
-        const alt = choose(slide, section, asked);
+        const alt = (current.program_specific && sameScreenOwnFrame(current.alias)) || choose(slide, section, asked);
         // A merely WEAK frame (keyboard up) is only swapped for one that
         // matches the slide at least as well and has no keyboard itself —
         // a clean picture of the wrong screen is worse than a crowded picture
@@ -1019,6 +1073,13 @@ export function checkDeckScreenBacking(
       for (const ref of refs) {
         const f = frameForRef(ref, spec, idx);
         if (!f) continue;
+        if (f.program_specific) {
+          findings.push({
+            slide: slide.id, reason: 'unusable-frame',
+            detail: `${f.alias}: shared-pool frame shows one program's terms (PROGRAM_SPECIFIC_POOL_ALIASES, ace#3236)`,
+          });
+          continue;
+        }
         const d = assessFrame(f, opts.stats?.get(f.file_id));
         if (d.includes('near-empty') || (d.includes('navigation') && kind === 'learn-module')) {
           findings.push({ slide: slide.id, reason: 'unusable-frame', detail: `${f.alias}: ${d.join(', ')}` });
