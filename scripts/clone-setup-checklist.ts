@@ -27,7 +27,7 @@
  *     connect_list_programs, connect_list_opportunities) are the skill's to run.
  *
  *   npx tsx scripts/clone-setup-checklist.ts accept-invites --hq-domain <slug> \
- *       [--pm-org <slug>] [--nm-org <slug>] [--days 30]
+ *       [--pm-org <slug>] [--nm-org <slug>] [--days 30] [--hq-cluster us|eu]
  *     Then runs the live checks. Normally there is nothing to accept: ACE
  *     created the HQ space and both orgs, so it is already their Admin and the
  *     script looks for no invitation. Only for a space or org someone else
@@ -36,15 +36,23 @@
  *     accept it with ACE's own HQ / Connect session. A missing invitation is
  *     reported, never guessed around; an already-accepted one is fine (the
  *     read-back is the authority).
+ *     HQ is multi-cluster (ace#3297): the search covers every cluster's
+ *     noreply sender (`HQ_INVITE_SENDERS`), and the invitation is accepted and
+ *     read back on the cluster its link points at — US through the Connect
+ *     session, any other cluster (EU) through its own sign-in with
+ *     `ACE_HQ_<SERVER>_USERNAME/PASSWORD` (`mcp/connect/hq-clusters.ts`).
+ *     `--hq-cluster eu` pins the cluster (also for `verify --live`).
  *
  * Auth is reused, never reimplemented: HQ and Connect both go through the
  * Connect `PlaywrightSession` (its OAuth-via-HQ flow leaves valid HQ cookies in
- * the same jar). HTTP only — no click-driving.
+ * the same jar). HTTP only — no click-driving — except the one sign-in form a
+ * non-US HQ cluster needs (`HqClusters.request`), which fills the same fields
+ * `hqOAuthLogin` does.
  */
 import { spawnSync } from 'node:child_process';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { APIRequestContext } from 'playwright';
+import { chromium, type APIRequestContext, type Browser } from 'playwright';
 import { PlaywrightSession } from '../mcp/connect/auth/playwright-session.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { resolveGogIdentity } from '../lib/gog-identity.js';
@@ -59,7 +67,9 @@ import {
   connectOrgMembersUrl,
   connectProgramInitUrl,
   extractConnectInviteUrl,
-  extractHqInviteUrl,
+  extractHqInvite,
+  hqInviteSearchQuery,
+  HQ_INVITE_SENDERS,
   hqMyRoleUrl,
   renderCloneSetupChecklist,
   renderVerifyChecks,
@@ -69,6 +79,7 @@ import {
   type ProbeResult,
 } from '../lib/clone-setup-checklist.js';
 import { HQ_BASE_URL } from '../lib/hq-enterprise-flip.js';
+import { buildHqClusterRegistry, inferServerFromBaseUrl, type HqServer } from '../mcp/connect/hq-clusters.js';
 
 loadPluginEnv(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,11 +109,68 @@ function session(): PlaywrightSession {
   });
 }
 
-async function liveChecks(request: APIRequestContext, s: CloneSetupSlugs): Promise<ProbeResult[]> {
+/** The cluster the Connect session's OAuth-via-HQ cookies are valid on (US). */
+const CONNECT_HQ_SERVER = inferServerFromBaseUrl(HQ_BASE_URL);
+
+/**
+ * HQ request contexts, one per cluster (ace#3297). The cluster Connect's OAuth
+ * runs through (US) reuses the Connect session's cookie jar; any other cluster
+ * gets its own browser, signed in to that HQ directly with its
+ * `ACE_HQ_<SERVER>_USERNAME/PASSWORD` from `buildHqClusterRegistry` — the
+ * same login form `hqOAuthLogin` fills (auth-username / auth-password / Sign In).
+ */
+class HqClusters {
+  private readonly registry = buildHqClusterRegistry(process.env);
+  private readonly others = new Map<HqServer, { browser: Browser; request: APIRequestContext }>();
+  constructor(private readonly connect: APIRequestContext) {}
+
+  baseUrl(server: HqServer): string {
+    return server === CONNECT_HQ_SERVER ? HQ_BASE_URL : this.registry.get(server).baseUrl;
+  }
+
+  async request(server: HqServer): Promise<APIRequestContext> {
+    if (server === CONNECT_HQ_SERVER) return this.connect;
+    const open = this.others.get(server);
+    if (open) return open.request;
+    const cfg = this.registry.get(server);
+    const key = `ACE_HQ_${server.toUpperCase()}`;
+    if (!cfg.username || !cfg.password) throw new Error(`HQ ${server}: ${key}_USERNAME / ${key}_PASSWORD are not set (ACE's Canopy vault, then /ace:setup --force-env)`);
+    const browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({ baseURL: cfg.baseUrl });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${cfg.baseUrl}/accounts/login/`);
+      await page.fill('input[name="auth-username"]', cfg.username);
+      await page.fill('input[name="auth-password"]', cfg.password);
+      await Promise.all([
+        page.waitForURL((u) => !new URL(u).pathname.startsWith('/accounts/login'), { timeout: 30_000 }),
+        page.locator('button:has-text("Sign In"):visible').first().click(),
+      ]);
+    } catch (e) {
+      await browser.close();
+      throw new Error(`HQ ${server}: sign-in to ${cfg.baseUrl} as ${cfg.username} failed (${(e as Error).message.split('\n')[0]})`);
+    } finally {
+      await page.close().catch(() => {});
+    }
+    this.others.set(server, { browser, request: context.request });
+    return context.request;
+  }
+
+  async close(): Promise<void> {
+    for (const { browser } of this.others.values()) await browser.close().catch(() => {});
+  }
+}
+
+async function hqMyRole(hq: HqClusters, server: HqServer, domain: string): Promise<ProbeResult> {
+  const r = await (await hq.request(server)).get(hqMyRoleUrl(domain, hq.baseUrl(server)), { maxRedirects: 0 });
+  const res = classifyHqMyRole(r.status(), await r.text());
+  return server === CONNECT_HQ_SERVER ? res : { ...res, detail: `[${server}] ${res.detail}` };
+}
+
+async function liveChecks(request: APIRequestContext, s: CloneSetupSlugs, hq: HqClusters, hqServer: HqServer): Promise<ProbeResult[]> {
   const out: ProbeResult[] = [];
   if (s.hqDomain) {
-    const r = await request.get(hqMyRoleUrl(s.hqDomain), { maxRedirects: 0 });
-    out.push(classifyHqMyRole(r.status(), await r.text()));
+    out.push(await hqMyRole(hq, hqServer, s.hqDomain));
   } else {
     out.push({ id: 'hq-admin', ok: false, detail: 'no --hq-domain: the operator has not sent the HQ space slug yet' });
   }
@@ -146,11 +214,11 @@ function gog(args: string[]): string {
 }
 
 /** Newest invitation link for `slug` among threads matching `query`, or null. */
-function findInvite(query: string, extract: (text: string) => string | null): string | null {
+function findInvite<T>(query: string, extract: (text: string) => T | null): T | null {
   const found = JSON.parse(gog(['gmail', 'search', query, '--max', '10', '-j'])) as { threads?: Array<{ id: string }> };
   for (const t of found.threads ?? []) {
-    const url = extract(gog(['gmail', 'thread', 'get', t.id, '--full']));
-    if (url) return url;
+    const hit = extract(gog(['gmail', 'thread', 'get', t.id, '--full']));
+    if (hit) return hit;
   }
   return null;
 }
@@ -162,12 +230,21 @@ interface AcceptResult {
   detail: string;
 }
 
-async function acceptHq(request: APIRequestContext, domain: string, days: number): Promise<AcceptResult> {
-  const url = findInvite(
-    `from:commcarehq-noreply-production@dimagi.com subject:"to join CommCareHQ" newer_than:${days}d`,
-    (t) => extractHqInviteUrl(t, domain),
-  );
-  if (!url) return { system: 'hq', slug: domain, status: 'no-invitation', detail: `no HQ invitation for ${domain} in the last ${days} days, and ace@ is not its Admin — did ACE create it (commcare_create_domain)?` };
+/**
+ * Find the HQ invitation for `domain` from any cluster's noreply sender and
+ * accept it ON THE CLUSTER ITS LINK POINTS AT (ace#3297: an EU space's
+ * invitation comes from commcarehq-noreply-eu@ with an eu.commcarehq.org link).
+ * `only` restricts to one cluster (`--hq-cluster`). Returns the cluster used,
+ * so the my_role read-back runs there too.
+ */
+async function acceptHq(hq: HqClusters, domain: string, days: number, only?: HqServer): Promise<AcceptResult & { server?: HqServer }> {
+  const invite = findInvite(hqInviteSearchQuery(days), (t) => {
+    const i = extractHqInvite(t, domain);
+    return i && (!only || i.server === only) ? i : null;
+  });
+  if (!invite) return { system: 'hq', slug: domain, status: 'no-invitation', detail: `no HQ invitation for ${domain}${only ? ` on ${only}` : ''} in the last ${days} days (senders: ${Object.values(HQ_INVITE_SENDERS).join(', ')}), and ace@ is not its Admin — did ACE create it (commcare_create_domain)?` };
+  const { url, server } = invite;
+  const request = await hq.request(server);
   // UserInvitationView: GET renders the accept page; an authenticated POST by
   // the invited user accepts. An already-accepted invitation redirects to login,
   // which is fine — the my_role read-back decides.
@@ -175,7 +252,7 @@ async function acceptHq(request: APIRequestContext, domain: string, days: number
   if (g.status() !== 200) {
     const loc = g.headers()['location'] ?? '';
     const used = g.status() === 302 && /login|no_permissions/.test(loc);
-    return { system: 'hq', slug: domain, status: used ? 'already-used' : 'error', detail: `GET ${url} → ${g.status()} ${loc}`.trim() };
+    return { system: 'hq', slug: domain, server, status: used ? 'already-used' : 'error', detail: `GET ${url} → ${g.status()} ${loc}`.trim() };
   }
   const csrf = csrfFromHtml(await g.text()) ?? '';
   const p = await request.post(url, {
@@ -183,7 +260,7 @@ async function acceptHq(request: APIRequestContext, domain: string, days: number
     headers: { Referer: url, 'X-CSRFToken': csrf },
     maxRedirects: 0,
   });
-  return { system: 'hq', slug: domain, status: p.status() === 302 ? 'accepted' : 'error', detail: `POST ${url} → ${p.status()}` };
+  return { system: 'hq', slug: domain, server, status: p.status() === 302 ? 'accepted' : 'error', detail: `POST ${url} → ${p.status()}` };
 }
 
 async function acceptConnect(request: APIRequestContext, org: string, days: number, item: string): Promise<AcceptResult> {
@@ -233,19 +310,25 @@ async function main(): Promise<void> {
 
   if (cmd === 'verify' || cmd === 'accept-invites') {
     const sess = session();
+    let hq: HqClusters | undefined;
+    // --hq-cluster names the cluster the space is on (default: US, or the
+    // cluster an accepted invitation's link points at).
+    const pinned = arg('hq-cluster')?.toLowerCase();
+    let hqServer: HqServer = pinned ?? CONNECT_HQ_SERVER;
     try {
       const request = (await sess.getContext()).request;
+      hq = new HqClusters(request);
       let accepted: AcceptResult[] = [];
       if (cmd === 'accept-invites') {
         const days = Number(arg('days') ?? 30);
         // A space ACE created (commcare_create_domain, the normal path since
         // ace#3014) has no invitation: ace@ is its Admin already. Look for one
         // only when the my_role read-back says ace@ is not.
-        const hqNeedsInvite = async (d: string) => {
-          const r = await request.get(hqMyRoleUrl(d), { maxRedirects: 0 });
-          return !classifyHqMyRole(r.status(), await r.text()).ok;
-        };
-        if (s.hqDomain && (await hqNeedsInvite(s.hqDomain))) accepted.push(await acceptHq(request, s.hqDomain, days));
+        if (s.hqDomain && !(await hqMyRole(hq, hqServer, s.hqDomain)).ok) {
+          const a = await acceptHq(hq, s.hqDomain, days, pinned);
+          if (a.server) hqServer = a.server;
+          accepted.push(a);
+        }
         // Connect orgs are ACE's own since #1580 (create-orgs): there is no invitation
         // to accept for them. One the operator created by hand and invited ace@ to
         // (an explicit --pm-org/--nm-org) is still accepted here.
@@ -253,17 +336,18 @@ async function main(): Promise<void> {
         if (!s.skipConnect && (await hasInvite(s.pmOrg as string))) accepted.push(await acceptConnect(request, s.pmOrg as string, days, 'create-orgs'));
         if (!s.skipConnect && (await hasInvite(s.nmOrg as string))) accepted.push(await acceptConnect(request, s.nmOrg as string, days, 'create-orgs'));
       }
-      const results = await liveChecks(request, s);
+      const results = await liveChecks(request, s, hq, hqServer);
       const ok = results.every((r) => r.ok);
       process.stdout.write(JSON.stringify({ ok, ...(cmd === 'accept-invites' ? { accepted } : {}), results }, null, 2) + '\n');
       if (!ok) process.exitCode = 1;
     } finally {
+      await hq?.close();
       await sess.close();
     }
     return;
   }
 
-  process.stderr.write('usage: clone-setup-checklist.ts [print|create-orgs|verify [--live]|accept-invites] --workspace <ws> [--hq-domain d] [--pm-org o] [--nm-org o] [--skip-connect]\n');
+  process.stderr.write('usage: clone-setup-checklist.ts [print|create-orgs|verify [--live]|accept-invites] --workspace <ws> [--hq-domain d] [--pm-org o] [--nm-org o] [--skip-connect] [--hq-cluster us|eu]\n');
   process.exit(2);
 }
 

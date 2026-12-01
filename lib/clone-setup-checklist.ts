@@ -40,6 +40,8 @@
 //                      (corehq/apps/users/views/web.py). The emailed link has exactly this
 //                      shape (ace@ mailbox, "Invitation from … to join CommCareHQ", 2026-10-02).
 //                      Only for a space someone else created; one ACE created needs none.
+//                      An EU space's invitation has the same path on eu.commcarehq.org, from
+//                      commcarehq-noreply-eu@dimagi.com (ace#3297, connect-demo, 2026-10-26).
 //   HQ  read-back      /a/<d>/settings/users/my_role/         corehq/apps/users/views/my_role.py →
 //                      {role, is_domain_admin, …}; 404 for a space that does not exist
 //                      (live, 2026-10-02: connect-ace-prod 200 Admin, made-up slug 404).
@@ -65,6 +67,7 @@
 //                      configured PM org 200, the NM org 404).
 
 import { hqEnterpriseFlipUrl, HQ_BASE_URL } from './hq-enterprise-flip.js';
+import { KNOWN_HQ_BASE_URLS, type HqServer } from '../mcp/connect/hq-clusters.js';
 
 export const CONNECT_BASE_URL = 'https://connect.dimagi.com';
 export const ACE_EMAIL = 'ace@dimagi-ai.com';
@@ -93,7 +96,9 @@ function withSlug(build: (slug: string) => string, slug: string | undefined, pla
   return build(SENTINEL).replace(SENTINEL, placeholder);
 }
 
-export const hqMyRoleUrl = (d: string) => `${HQ_BASE_URL}/a/${encodeURIComponent(d)}/settings/users/my_role/`;
+/** my_role read-back on the cluster the space lives on (`baseUrl` from `buildHqClusterRegistry`; default US). */
+export const hqMyRoleUrl = (d: string, baseUrl: string = HQ_BASE_URL) =>
+  `${baseUrl.replace(/\/+$/, '')}/a/${encodeURIComponent(d)}/settings/users/my_role/`;
 export const connectOrgHomeUrl = (o: string) => `${CONNECT_BASE_URL}/a/${encodeURIComponent(o)}/organization/`;
 export const connectOrgMembersUrl = (o: string) => `${CONNECT_BASE_URL}/a/${encodeURIComponent(o)}/organization/member_table`;
 export const connectProgramInitUrl = (o: string) => `${CONNECT_BASE_URL}/a/${encodeURIComponent(o)}/program/init/`;
@@ -208,10 +213,39 @@ export function renderVerifyChecks(s: CloneSetupSlugs): string {
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** The HQ join link for `domain` in an invitation email body, or null. */
+/**
+ * The sender of HQ's invitation mail, per cluster. US is the sender ACE has
+ * always searched; EU is the one an EU invitation came from (ace#3297,
+ * `connect-demo`, 2026-10-26). A cluster with no sender listed here is not
+ * searched — add it when an invitation from it has been seen, never guessed.
+ */
+export const HQ_INVITE_SENDERS: Readonly<Record<HqServer, string>> = {
+  us: 'commcarehq-noreply-production@dimagi.com',
+  eu: 'commcarehq-noreply-eu@dimagi.com',
+};
+
+/** Gmail query for HQ invitations from every cluster in `HQ_INVITE_SENDERS`. */
+export function hqInviteSearchQuery(days: number): string {
+  return `from:(${Object.values(HQ_INVITE_SENDERS).join(' OR ')}) subject:"to join CommCareHQ" newer_than:${days}d`;
+}
+
+/**
+ * The HQ join link for `domain` in an invitation email body, and the cluster
+ * it is on (the link's host matched against `KNOWN_HQ_BASE_URLS`), or null.
+ * The invitation is accepted, and the space read back, on THAT cluster.
+ */
+export function extractHqInvite(text: string, domain: string): { url: string; server: HqServer } | null {
+  for (const [server, base] of Object.entries(KNOWN_HQ_BASE_URLS)) {
+    const re = new RegExp(`${esc(base)}/a/${esc(domain)}/settings/users/join/[0-9a-fA-F-]{20,}/`);
+    const m = re.exec(text);
+    if (m) return { url: m[0], server };
+  }
+  return null;
+}
+
+/** The HQ join link for `domain` in an invitation email body (any known cluster), or null. */
 export function extractHqInviteUrl(text: string, domain: string): string | null {
-  const re = new RegExp(`https://www\\.commcarehq\\.org/a/${esc(domain)}/settings/users/join/[0-9a-fA-F-]{20,}/`);
-  return re.exec(text)?.[0] ?? null;
+  return extractHqInvite(text, domain)?.url ?? null;
 }
 
 /** The Connect accept link for `org` in an invitation email body, or null. */

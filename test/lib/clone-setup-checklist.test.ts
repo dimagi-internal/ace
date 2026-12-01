@@ -19,12 +19,18 @@ import {
   cloneSetupVerifyChecks,
   connectOrgNames,
   extractConnectInviteUrl,
+  extractHqInvite,
   extractHqInviteUrl,
+  hqInviteSearchQuery,
+  hqMyRoleUrl,
+  HQ_INVITE_SENDERS,
   renderCloneSetupChecklist,
   renderVerifyChecks,
   suggestedHqDomain,
 } from '../../lib/clone-setup-checklist';
 import { hqEnterpriseFlipUrl } from '../../lib/hq-enterprise-flip';
+import { readFileSync } from 'node:fs';
+import { buildHqClusterRegistry } from '../../mcp/connect/hq-clusters';
 
 const ALL = { workspace: 'spark', hqDomain: 'connect-ace-spark', pmOrg: 'spark-pm-test', nmOrg: 'spark-nm-test' };
 
@@ -156,6 +162,51 @@ describe('invitation links in ace@ mail', () => {
     expect(extractConnectInviteUrl(cxBody, 'ace-pm-org')).toBe('https://connect.dimagi.com/a/ace-pm-org/organization/invite/7QG66zsMMKVbd4Bef0e2kfcUBii0QwCupaCYDTBeSU0/');
     expect(extractConnectInviteUrl(cxBody, 'ace-nm-org')).toBeNull();
     expect(extractConnectInviteUrl(cxBody, 'ace')).toBeNull();
+  });
+});
+
+describe('HQ invitations on any cluster (ace#3297)', () => {
+  // The EU invitation as it reached ace@ (ace#3297, 2026-10-26): sent from
+  // commcarehq-noreply-eu@dimagi.com, join link on eu.commcarehq.org.
+  const euBody = 'Jonathan Jackson has invited you to join the connect-demo project on CommCare.\nhttps://eu.commcarehq.org/a/connect-demo/settings/users/join/0b6c2f4e-9a1d-4c3e-8f7a-2d5e6b7c8a90/\n';
+
+  it('finds an EU join link and names its cluster', () => {
+    expect(extractHqInvite(euBody, 'connect-demo')).toEqual({
+      url: 'https://eu.commcarehq.org/a/connect-demo/settings/users/join/0b6c2f4e-9a1d-4c3e-8f7a-2d5e6b7c8a90/',
+      server: 'eu',
+    });
+    expect(extractHqInviteUrl(euBody, 'connect-demo')).toMatch(/^https:\/\/eu\.commcarehq\.org\//);
+    expect(extractHqInvite(euBody, 'connect')).toBeNull();
+  });
+
+  it('still names a US join link as us', () => {
+    const us = 'https://www.commcarehq.org/a/ace-enterprise/settings/users/join/4e44e8ae-2807-4105-ac82-7187484add78/';
+    expect(extractHqInvite(`x ${us} y`, 'ace-enterprise')).toEqual({ url: us, server: 'us' });
+  });
+
+  it('refuses a look-alike host', () => {
+    expect(extractHqInvite('https://eu.commcarehq.org.evil.example/a/connect-demo/settings/users/join/0b6c2f4e-9a1d-4c3e-8f7a-2d5e6b7c8a90/', 'connect-demo')).toBeNull();
+  });
+
+  it('searches both the US and the EU noreply senders', () => {
+    expect(HQ_INVITE_SENDERS.us).toBe('commcarehq-noreply-production@dimagi.com');
+    expect(HQ_INVITE_SENDERS.eu).toBe('commcarehq-noreply-eu@dimagi.com');
+    const q = hqInviteSearchQuery(30);
+    expect(q).toContain('commcarehq-noreply-production@dimagi.com');
+    expect(q).toContain('commcarehq-noreply-eu@dimagi.com');
+    expect(q).toContain('newer_than:30d');
+  });
+
+  it('reads my_role back on the cluster the space lives on, base URL from the cluster registry', () => {
+    const eu = buildHqClusterRegistry({ ACE_HQ_EU_USERNAME: 'ace@dimagi-ai.com' }).get('eu');
+    expect(hqMyRoleUrl('connect-demo', eu.baseUrl)).toBe('https://eu.commcarehq.org/a/connect-demo/settings/users/my_role/');
+    expect(hqMyRoleUrl('connect-demo')).toBe('https://www.commcarehq.org/a/connect-demo/settings/users/my_role/');
+  });
+
+  it('demo-app-makeover no longer routes EU acceptance around the script', () => {
+    const skill = readFileSync('skills/demo-app-makeover/SKILL.md', 'utf8');
+    expect(skill).not.toMatch(/covers US only/);
+    expect(skill).toMatch(/accept-invites/);
   });
 });
 
