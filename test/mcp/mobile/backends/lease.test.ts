@@ -1599,3 +1599,71 @@ describe('LeaseBackend against CLI 1.1.0 / dimagi-canopy v0.9.0', () => {
     expect(err.remediation).toMatch(/LeaseObjectScope/);
   });
 });
+
+// ace#3343: on 2026-10-29 (smallholder-seasonal/20261029-1243), 12 of 15
+// android-emulator leases ended `failed` ~1.8 s after creation with the broker's
+// own reason "instance i-… is gone before it was ready", while the leases that
+// did launch booted healthy on the same AMI in 75 s. canopy-web's check_ready
+// reads a DescribeInstances InvalidInstanceID.NotFound as "gone", so this is a
+// launch-side failure, not the image's: the acquire is retried on a fresh lease,
+// bounded, and only for that reason.
+describe('LeaseBackend retries an instance that is gone before it was ready (ace#3343)', () => {
+  const gone = (id: string): Json => ({ status: 'failed', reason: `instance ${id} is gone before it was ready` });
+
+  /** Script each successive lease's status sequence. */
+  function perLease(b: FakeBroker, scripts: Json[][]) {
+    let n = 0;
+    b.onAcquire = () => {
+      b.leaseStates = scripts[Math.min(n++, scripts.length - 1)];
+    };
+  }
+
+  it('releases the failed lease and acquires a fresh one, which is returned', async () => {
+    const b = new FakeBroker();
+    perLease(b, [[gone('i-01')], [gone('i-02')], [{ status: 'provisioning' }, { status: 'ready' }]]);
+    const info = await backend(b).ensureAvdRunning('cc-2.63.0');
+    expect(info.status).toBe('booted');
+    expect(info.lease?.lease_id).toBe('lease-3');
+    expect(b.callsTo('POST', /^\/api\/capabilities\/leases$/)).toHaveLength(3);
+    expect(b.released).toEqual(['lease-1', 'lease-2']);
+    // Backoff between acquires, not a hot loop.
+    expect(b.clock.sleeps.filter((ms) => ms >= 5_000)).toHaveLength(2);
+  });
+
+  it('is bounded: exhaustion is typed, names every lease and the attempt count, and every lease is released', async () => {
+    const b = new FakeBroker();
+    perLease(b, [[gone('i-01')]]);
+    const err = await backend(b).ensureAvdRunning('cc-2.63.0').catch((e) => e);
+    expect(err).toBeInstanceOf(MobileError);
+    expect(err.code).toBe('LEASE_LAUNCH_EXHAUSTED');
+    expect(err.diagnostics).toMatchObject({
+      attempts: 3,
+      lease_ids: ['lease-1', 'lease-2', 'lease-3'],
+      last_code: 'LEASE_READINESS_INSTANCE_GONE',
+    });
+    expect(err.message).toMatch(/3 fresh lease/);
+    expect(err.remediation).not.toMatch(/bake\.sh/);
+    expect(b.callsTo('POST', /^\/api\/capabilities\/leases$/)).toHaveLength(3);
+    expect(b.released).toEqual(['lease-1', 'lease-2', 'lease-3']);
+  });
+
+  it('a genuine readiness failure is NOT retried', async () => {
+    const b = new FakeBroker();
+    b.leaseStates = [
+      { status: 'provisioning' },
+      { status: 'failed', reason: 'the machine reported it is not ready: no-kvm', ready_info: { ok: false, reason: 'no-kvm' } },
+    ];
+    const err = await backend(b).ensureAvdRunning('cc-2.63.0').catch((e) => e);
+    expect(err.code).toBe('LEASE_READINESS_NO_KVM');
+    expect(b.callsTo('POST', /^\/api\/capabilities\/leases$/)).toHaveLength(1);
+  });
+
+  it('a genuine failure on a retried lease ends the loop at once', async () => {
+    const b = new FakeBroker();
+    perLease(b, [[gone('i-01')], [{ status: 'failed', reason: 'boot hook died' }]]);
+    const err = await backend(b).ensureAvdRunning('cc-2.63.0').catch((e) => e);
+    expect(err.code).toBe('LEASE_READINESS_FAILED');
+    expect(b.callsTo('POST', /^\/api\/capabilities\/leases$/)).toHaveLength(2);
+    expect(b.released).toEqual(['lease-1', 'lease-2']);
+  });
+});

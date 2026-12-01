@@ -46,7 +46,14 @@ export { LEASE_RESTORE_HINT, leaseHttpError } from './broker-http.js';
 import { classifyMaestroFailure } from '../../../lib/maestro-failure-class.js';
 import { countRecipeSteps, resolveChunkTimeout } from '../../../lib/maestro-chunk-timeout.js';
 import { ENVIRONMENT_BASELINE_FINGERPRINT } from '../environment-baseline.js';
-import { AvdBootError, MobileError, RecipeValidationError } from '../errors.js';
+import {
+  AvdBootError,
+  INSTANCE_GONE_BEFORE_READY,
+  LeaseLaunchExhaustedError,
+  MobileError,
+  RecipeValidationError,
+  isInstanceGoneBeforeReady,
+} from '../errors.js';
 import { logInfo } from '../logging.js';
 import { splitRecipeAtScreenshots } from '../recipe-splitter.js';
 import { emitProgress, type RecipeProgressListener } from '../recipe-progress.js';
@@ -241,6 +248,13 @@ const LONG_POLL_HELD_MS = 3_000;
 const SSM_PENDING = new Set(['pending', 'delayed']);
 /** Recipe chunk run-names are `<tag>--chunk-NN.yaml`. */
 const UPLOAD_BATCH = 50;
+/**
+ * Fresh leases one ensure may try when each ends "instance … is gone before it
+ * was ready" (ace#3343), and the wait before each re-acquire. Only that
+ * launch-side reason is retried; every other readiness failure throws at once.
+ */
+const MAX_LAUNCH_ATTEMPTS = 3;
+const LAUNCH_RETRY_BACKOFF_MS = [5_000, 15_000];
 
 /**
  * The boot hook's own failure codes (ready.json `reason`, written by the
@@ -451,7 +465,32 @@ export class LeaseBackend {
       }
       await this.release().catch(() => {});
     }
-    return this.acquire(state);
+    return this.acquireRetryingLaunch(state);
+  }
+
+  /**
+   * `acquire`, retried on a FRESH lease while the broker reports the instance
+   * gone before it was ready (ace#3343) — a launch-side failure, so a new
+   * machine is the restore. `acquire` has already released each failed lease.
+   * Bounded; exhaustion names every lease tried and the attempt count.
+   */
+  private async acquireRetryingLaunch(state: string): Promise<AvdInfo> {
+    const tried: string[] = [];
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await this.acquire(state);
+      } catch (e) {
+        if (!isInstanceGoneBeforeReady(e)) throw e;
+        tried.push(String(e.diagnostics?.lease_id ?? '?'));
+        if (attempt >= MAX_LAUNCH_ATTEMPTS) throw new LeaseLaunchExhaustedError(attempt, tried, e);
+        const waitMs = LAUNCH_RETRY_BACKOFF_MS[Math.min(attempt - 1, LAUNCH_RETRY_BACKOFF_MS.length - 1)];
+        logInfo(
+          `lease: ${e.message.split('\n')[0]} (attempt ${attempt}/${MAX_LAUNCH_ATTEMPTS}) — released it; ` +
+            `acquiring a fresh lease in ${Math.round(waitMs / 1000)}s (ace#3343)`,
+        );
+        await this.sleep(waitMs);
+      }
+    }
   }
 
   /**
@@ -709,15 +748,25 @@ export class LeaseBackend {
   private readinessFailed(id: string, lease: LeaseOut, reason?: string): MobileError {
     const marker = lease.ready_info && typeof lease.ready_info === 'object' ? (lease.ready_info as Record<string, unknown>) : {};
     const why = reason || lease.reason || 'no reason given';
-    const known = READINESS_REASONS[why];
     const detail = typeof marker.detail === 'string' && marker.detail ? marker.detail : null;
+    if (INSTANCE_GONE_BEFORE_READY.test(why)) {
+      // The broker's own words, not the machine's: the launch side lost it (ace#3343).
+      return new MobileError(
+        'LEASE_READINESS_INSTANCE_GONE',
+        `lease ${id} failed before readiness: ${why}`,
+        'The lease is released. This is the launch side (capacity/quota, or EC2 losing a just-launched ' +
+          'instance), not the image — a machine that launches boots on the same AMI. Acquire a fresh lease.',
+        { readiness_reason: why, lease_id: id, ...(lease.instance_id ? { instance_id: lease.instance_id } : {}) },
+      );
+    }
+    const known = READINESS_REASONS[why];
     return new MobileError(
       known ? `LEASE_READINESS_${why.toUpperCase().replace(/-/g, '_')}` : 'LEASE_READINESS_FAILED',
       `lease ${id} failed readiness on instance ${lease.instance_id ?? '?'}: ${why}` +
         (known ? ` — ${known.what}` : '') +
         (detail ? `\n${detail.slice(-1500)}` : ''),
       `The machine is released. ${known?.fix ?? 'Re-run mobile_ensure_avd_running for a fresh one; if it fails the same way, the image is the defect — see infra/capabilities/android-emulator/README.md (bake.sh).'}`,
-      { readiness_reason: why, ...(detail ? { detail } : {}), ...(lease.instance_id ? { instance_id: lease.instance_id } : {}) },
+      { readiness_reason: why, lease_id: id, ...(detail ? { detail } : {}), ...(lease.instance_id ? { instance_id: lease.instance_id } : {}) },
     );
   }
 
