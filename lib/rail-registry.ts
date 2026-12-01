@@ -394,6 +394,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/learn-put-in-root-home.test.ts': { issues: ['ace#3332'], observed: 'smallholder-seasonal/20261028-1636' },
   'test/skills/connect-ready-space-preflight.test.ts': { issues: ['ace#3315'] },
   'test/skills/worker-facing-no-widget-url.test.ts': { issues: ['ace#1669', 'ace#1303', 'ace#1026'], observed: 'hh-poverty-targeting/20260824-1404' },
+  'test/skills/phase6-dispatch-claim-wiring.test.ts': { issues: ['ace#3352'], observed: 'connect-fi/20261030-0315' },
 };
 
 /**

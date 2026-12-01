@@ -909,6 +909,18 @@ returning. The orchestrator verifies via
 'in_progress', or 'malformed' result is treated as a silent failure.**
 ```
 
+**Phase 6 holds a dispatch claim (ace#3352).** `qa-and-training` claims
+`phases.qa-and-training.dispatch` before it writes anything and refuses
+(`DISPATCH_CLAIM_HELD`) while another live dispatch holds it — two concurrent
+Phase 6 dispatches overwrote each other's artifacts on
+connect-fi/20261030-0315. A dispatch that returned without releasing leaves its
+claim fresh, so when you re-dispatch Phase 6, read
+`phases.qa-and-training.dispatch.id` from `run_state.yaml` and append
+`supersedes: <that id>` to the `## Your task` block. Only for a dispatch whose
+`Agent(...)` call has RETURNED — never for one still running, and never instead
+of the `stream-watchdog` resume above. A `DISPATCH_CLAIM_HELD` return is not a
+silent failure: report the holder it names and do not re-dispatch over it.
+
 If the second dispatch also fails (classifier returns one of the
 silent-failure dispositions again), STOP and surface to the human —
 do not loop indefinitely. Cap at 2 attempts total per phase per
@@ -2052,7 +2064,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 
 **Products:** Phase-6 artifacts under `6-qa-and-training/` — screenshot bundles, 5 training docs (LLO guide, FLW guide, quick reference, FAQ, deck spec), optional training deck render, onboarding email.
 
-**Notes:** Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, every training skill needs only the PDD and the built apps, and that inference silently stripped all seven partner-facing training artifacts from such a run while the phase still reported `verdict: pass` — the same field waiving the boundary fences, so nothing asked where they went. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted.
+**Notes:** One live dispatch per run: the agent claims `phases.qa-and-training.dispatch` first and refuses while another live dispatch holds it; a re-dispatch after a returned dispatch names it in `supersedes` (§ Auto-retry silent Agent dispatches, ace#3352). Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, every training skill needs only the PDD and the built apps, and that inference silently stripped all seven partner-facing training artifacts from such a run while the phase still reported `verdict: pass` — the same field waiving the boundary fences, so nothing asked where they went. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted.
 
 ### Phase 7: Synthetic Data and Workflows
 
