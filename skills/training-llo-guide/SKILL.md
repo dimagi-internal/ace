@@ -105,7 +105,11 @@ consequence for the worker. Cite the verification-panel frame from
 
 ## Where to get help
 - The OCS support widget at <widget_url> answers questions about
-  this opportunity in particular
+  this opportunity in particular. On a run with no public chat link
+  (`products.ocs_chatbot.public_link_withheld` set, ace#3222) there is no
+  `<widget_url>`: write the verbatim
+  `[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]`
+  (`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER`) instead, never the OCS console URL
 - For Connect platform issues: <support contact>
 - ACE program team: <ACE_GMAIL_ACCOUNT>
 - <partner/funder escalation contact. Name a person only if the run's

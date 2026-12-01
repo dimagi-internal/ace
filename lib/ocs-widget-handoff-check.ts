@@ -9,6 +9,25 @@
  * | connect_opp_binding            | 0.20   | the handoff names the opportunity run_state records; a different opportunity id = −4, none = ≤ 4 |
  * | operator_instructions_clarity  | 0.30   | three elements present (share-the-link, verify-the-bot incl. the `public_id` as the RUN check — ace#2488, what embed_key is for once CCC-301 ships), −2 each missing; a phantom Connect paste-in instruction is an auto-fail ≤ 3 (ace#1811). The ONLY judgment left: the skill may deduct up to 2 more for readability, with a reason |
  * | credential_hygiene             | 0.25   | no cross-opportunity credential in the doc (named env keys with a value, auth headers, PEM, AWS keys, or any configured secret VALUE verbatim). `link_token`, `team_slug`, `public_id`, `embed_key` are public-by-construction and never a finding (ace#1680) |
+ *
+ * ## The no-public-link mode (ace#3222)
+ *
+ * A run may forbid a public chat link (connect-fi/20261018-1440: "Nothing ACE
+ * creates is public except the per-run Google Form"). It DECLARES that in
+ * `run_state.yaml` → `run_constraints.no_public_chat_link: "<reason>"`;
+ * `ocs-agent-setup` then skips `ocs_ensure_public_link` and records
+ * `products.ocs_chatbot.public_link_withheld: "<reason>"` with no `public_url`.
+ * `resolvePublicLinkWithheld` reads either. In that mode the grading flips:
+ * `widget_url_resolves` is graded on the embed credentials (`public_id` +
+ * `embed_key`, matched to run_state, which `ocs-agent-setup` Step 11.5
+ * round-tripped live) and on the ABSENCE of any public chat URL — a
+ * `/c/<token>/` or legacy `/start/` URL in the handoff, or a `public_url` in
+ * run_state, is the BLOCKER — and instruction element (a) becomes "names the
+ * authorised non-public route (the OCS console for team members, or the embed
+ * widget) and says no public link was made" instead of "share the link".
+ * Before this mode such a run failed by construction (score 3, "handoff
+ * carries no OCS public chat URL"; connect-fi/20261018-1440 and
+ * connect-fi/20261030-0315).
  */
 import type { AutoSurfaced, CheckRecord, Verdict } from './verdict-schema.js';
 import { SECRET_ENV_KEYS } from './redact-secrets.js';
@@ -88,6 +107,55 @@ export interface WidgetHandoffInput {
   ranAt?: string;
   /** Clock for the legacy-web-chat sunset (OCS #4777, ace#3524); defaults to ranAt, else now. */
   now?: Date;
+  /**
+   * The run withholds a public chat link — the reason, from
+   * `resolvePublicLinkWithheld(runState)` or `--no-public-link "<reason>"`
+   * (ace#3222). null / absent = the default public-link mode.
+   */
+  publicLinkWithheld?: string | null;
+}
+
+/**
+ * The one sanctioned stand-in for the support-assistant route in an
+ * LLO-facing training artifact (`training-onboarding-email`,
+ * `training-llo-guide`) on a run that withholds a public chat link (ace#3222).
+ * Audience-neutral on purpose: connect-fi/20261018-1440's ad-hoc "Your
+ * supervisor will share how to reach the support assistant" read oddly to an
+ * LLO admin.
+ */
+export const NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER =
+  '[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]';
+
+/**
+ * Does this run withhold a public chat link, and why? Reads the declaration
+ * (`run_constraints.no_public_chat_link`) first, then the record
+ * `ocs-agent-setup` writes (`phases.ocs-setup.products.ocs_chatbot.public_link_withheld`).
+ * Returns the reason, or null for the default public-link mode. A declaration
+ * that is not a non-empty string throws: the reason is what the handoff and
+ * every downstream reader repeat, and a bare `true` would withhold the link
+ * without saying why.
+ */
+export function resolvePublicLinkWithheld(runState: unknown): string | null {
+  const rs = (runState ?? {}) as Record<string, any>;
+  const declared = rs.run_constraints?.no_public_chat_link;
+  if (declared !== undefined && declared !== null && declared !== false) {
+    if (typeof declared !== 'string' || !declared.trim()) {
+      throw new Error('run_constraints.no_public_chat_link must be the reason, as a non-empty string (ace#3222)');
+    }
+    return declared.trim();
+  }
+  const recorded = rs.phases?.['ocs-setup']?.products?.ocs_chatbot?.public_link_withheld;
+  if (typeof recorded === 'string' && recorded.trim()) return recorded.trim();
+  return null;
+}
+
+/** The handoff says, in words, that no public chat link was made. */
+const STATES_NO_PUBLIC_LINK = /\bno\s+public\s+(?:chat\s+)?link\b|public\s+(?:chat\s+)?link\s+(?:is\s+|was\s+)?(?:withheld|not\s+(?:created|made|published))/i;
+
+/** The handoff names an authorised non-public route: the OCS console (team login) or the embed widget. */
+function namesNonPublicRoute(body: string): boolean {
+  if (ocsUrlsIn(body).some((u) => /\/a\/[^/]+\/chatbots\/[^/]+\/?$/.test(u))) return true;
+  return /\b(?:widget|embed)\b/i.test(body.replace(/embed[_ ]key/gi, ''));
 }
 
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
@@ -112,6 +180,7 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
   let live = true;
 
   // ── widget_url_resolves ───────────────────────────────────────────────
+  const withheld = input.publicLinkWithheld?.trim() || null;
   const urls = ocsUrlsIn(body);
   const publicUrl = urls.find(isOcsPublicLinkUrl);
   const legacyUrl = urls.find(isLegacyOcsStartUrl);
@@ -119,7 +188,23 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
   const sunsetPast = isLegacyWebChatSunsetPast(input.now ?? (input.ranAt ? new Date(input.ranAt) : new Date()));
   let url = 10;
   const urlNotes: string[] = [];
-  if (publicUrl) urlNotes.push(`public link ${publicUrl}`);
+  if (withheld) {
+    // No-public-link mode (ace#3222): a public URL is the DEFECT, not the requirement.
+    urlNotes.push(`no-public-link mode: ${withheld}`);
+    const leaked = publicUrl ?? legacyUrl;
+    if (leaked) {
+      url = 3;
+      auto.push({ severity: 'BLOCKER', message: `run withholds a public chat link (${withheld}) but the handoff carries one: ${leaked}` });
+    }
+    if (input.chatbot?.public_url) {
+      url = Math.min(url, 3);
+      auto.push({ severity: 'BLOCKER', message: `run withholds a public chat link (${withheld}) but run_state products.ocs_chatbot.public_url is set (${input.chatbot.public_url})` });
+    }
+    if (retired) {
+      url = Math.min(url, 3);
+      auto.push({ severity: 'BLOCKER', message: `handoff names the retired embed path ${retired} (a 410 stub since OCS #3540)` });
+    }
+  } else if (publicUrl) urlNotes.push(`public link ${publicUrl}`);
   else if (legacyUrl) {
     // OCS #4777: the legacy page is sunset on 2026-12-07 UTC and answers 410
     // Gone wherever the team's enforcement flag is on (ace#3524).
@@ -136,17 +221,28 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
     urlNotes.push(retired ? 'retired /chatbots/embed/ URL' : 'no OCS chat URL');
     auto.push({ severity: 'BLOCKER', message: retired ? `handoff names the retired embed path ${retired} (a 410 stub since OCS #3540)` : 'handoff carries no OCS public chat URL' });
   }
-  if (input.chatbot?.public_url && publicUrl && input.chatbot.public_url.replace(/\/+$/, '') !== publicUrl.replace(/\/+$/, '')) {
+  if (!withheld && input.chatbot?.public_url && publicUrl && input.chatbot.public_url.replace(/\/+$/, '') !== publicUrl.replace(/\/+$/, '')) {
     auto.push({ severity: 'DRIFT', message: `handoff URL ${publicUrl} ≠ run_state public_url ${input.chatbot.public_url}` });
   }
   const publicId = input.chatbot?.public_id;
   const embedKey = input.chatbot?.embed_key;
   const hasPublicId = publicId ? body.includes(publicId) : /public[_ ]id/i.test(body);
   const hasEmbedKey = embedKey ? body.includes(embedKey) : /embed[_ ]key\W+\S{6,}/i.test(body);
-  if (!hasPublicId) { url -= 2; auto.push({ severity: 'WARN', message: 'handoff does not carry the bot\'s public_id' }); }
-  if (!hasEmbedKey) { url -= 2; auto.push({ severity: 'WARN', message: 'handoff does not carry a non-empty embed_key' }); }
+  // With no public link the embed credentials ARE the route, so they weigh more.
+  const credPenalty = withheld ? 3 : 2;
+  if (!hasPublicId) { url -= credPenalty; auto.push({ severity: 'WARN', message: 'handoff does not carry the bot\'s public_id' }); }
+  if (!hasEmbedKey) { url -= credPenalty; auto.push({ severity: 'WARN', message: 'handoff does not carry a non-empty embed_key' }); }
+  if (withheld && (!publicId || !embedKey)) {
+    url = Math.min(url, 6);
+    auto.push({ severity: 'WARN', message: 'run_state products.ocs_chatbot carries no public_id/embed_key to match the handoff against; on a no-public-link run the embed credentials are the only route' });
+  }
   const probeTarget = publicUrl ?? legacyUrl;
-  if (input.probe === undefined) {
+  if (withheld) {
+    // Nothing public to probe, by design. The credentials were matched to
+    // run_state above, which ocs-agent-setup Step 11.5 round-tripped live.
+    checks.push({ name: 'public-url-probe', status: 'checked' });
+    urlNotes.push('no public URL to probe (withheld by the run)');
+  } else if (input.probe === undefined) {
     live = false;
     checks.push({ name: 'public-url-probe', status: 'unable', reason: 'probe skipped (offline / dry-run)' });
     auto.push({ severity: 'INFO-SKIPPED', message: 'live HTTP probe of the public chat URL skipped' });
@@ -206,7 +302,9 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
     clarNotes.push('phantom paste-in instruction');
   }
   const elements: Array<[string, boolean]> = [
-    ['what to do today (share the public chat link)', !!(publicUrl || (legacyUrl && !sunsetPast)) && /\b(share|send|open|link)\b/i.test(body)],
+    withheld
+      ? ['what to do today (the authorised non-public route, and that no public chat link was made)', STATES_NO_PUBLIC_LINK.test(body) && namesNonPublicRoute(body)]
+      : ['what to do today (share the public chat link)', !!(publicUrl || (legacyUrl && !sunsetPast)) && /\b(share|send|open|link)\b/i.test(body)],
     ['how to verify the bot (test prompt + public_id as the run check)', /\b(test|verify|check|confirm)\b/i.test(body) && hasPublicId],
     ['what embed_key / public_id are for (the embed once CCC-301 ships)', /embed[_ ]key/i.test(body) && /(CCC-301|embed)/i.test(body.replace(/embed[_ ]key/gi, ''))],
   ];
@@ -235,7 +333,12 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
   for (const l of leaks) auto.push({ severity: 'BLOCKER', message: `cross-opportunity credential in an LLO-facing doc (${l.rule}: ${l.excerpt})` });
   if (leaks.length) hyg = 1;
   auto.push({ severity: 'INFO', message: 'embed_key is opp-specific (OCS bot-level), not a cross-opportunity credential; team_slug/public_id/link_token are public-by-construction.' });
-  auto.push({ severity: 'PLATFORM', message: 'No Connect paste-in exists yet: connect_update_opportunity carries no widget parameter (CCC-301), so the public chat URL is the working route.' });
+  auto.push({
+    severity: 'PLATFORM',
+    message: withheld
+      ? 'No Connect paste-in exists yet: connect_update_opportunity carries no widget parameter (CCC-301), and this run withholds a public chat link, so the OCS console (team members) and the held embed credentials are the routes.'
+      : 'No Connect paste-in exists yet: connect_update_opportunity carries no widget parameter (CCC-301), so the public chat URL is the working route.',
+  });
   checks.push({ name: 'credential-scan', status: 'checked' });
 
   const dims: Record<string, ScoredDimension> = {

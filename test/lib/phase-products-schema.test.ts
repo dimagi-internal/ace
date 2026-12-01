@@ -368,3 +368,16 @@ describe('connect-setup products.connect.opportunity.verification (ace#2296)', (
     ).toBe(true);
   });
 });
+
+describe('ocs-setup products.ocs_chatbot no-public-link record (ace#3222)', () => {
+  const base = { public_id: 'p', embed_key: 'k', experiment_id: 14329 };
+  it('accepts public_link_withheld with no public_url (connect-fi/20261018-1440 shape)', () => {
+    expect(validatePhaseProductsFragment('ocs-setup', { ocs_chatbot: { ...base, public_link_withheld: 'operator brief: no public links' } }).valid).toBe(true);
+  });
+  it('refuses public_link_withheld alongside a public_url', () => {
+    const res = validatePhaseProductsFragment('ocs-setup', {
+      ocs_chatbot: { ...base, public_url: 'https://www.openchatstudio.com/c/abc123/', public_link_withheld: 'why' },
+    });
+    expect(res.valid).toBe(false);
+  });
+});

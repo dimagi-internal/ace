@@ -1252,6 +1252,22 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
       the page serves the PUBLISHED version only, and an unpublished bot shows
       "This chatbot is not published yet." Idempotent — OCS allows one public
       link per chatbot, so a re-run returns the existing link (`created: false`).
+    - **No-public-link mode (ace#3222).** When the run's `run_state.yaml` →
+      `run_constraints.no_public_chat_link` holds a reason (read it with
+      `resolvePublicLinkWithheld` from `lib/ocs-widget-handoff-check.ts`), do
+      **NOT** call `ocs_ensure_public_link`. Capture `{public_id, embed_key}`
+      as above and carry the reason forward: Step 12 records it as
+      `public_link_withheld` with no `public_url`. The declaration is a
+      reason string, never `true`. A run whose constraint lives only in prose
+      (an operator brief saying nothing ACE creates is public, as on
+      `connect-fi/20261018-1440`) gets the key written into
+      `run_constraints` by whoever dispatched the phase, before Step 10, so
+      every later reader can branch on it. **Skipping the link does not make
+      the bot private.** The team-wide legacy WEB channel still serves
+      `/a/<team>/chatbots/<public_id>/start/` anonymously until OCS removes it
+      (dimagi/open-chat-studio#4209), and the cloned `embedded_widget` channel
+      allows every domain. ACE has no atom that restricts either per bot, so
+      record that as a residual on the run, not as done.
 
 11. **Write state file:** `ACE/<opp-name>/runs/<run-id>/5-ocs/ocs-agent-setup.md`
     - Fields: `experiment_id`, `public_id`, `embed_key`, `collection_id`, `pipeline_id`, `version_number`, `created_at`, optional `last_prompt_patched_at` (set by `--prompt-patch` re-runs), optional `last_reindexed_at` + refreshed `version_number` (written by `ocs-knowledge-refresh` in Phase 6; ABSENCE on a run whose Phase 6 completed means the chatbot never received the training docs)
@@ -1353,7 +1369,9 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     `This chatbot is temporarily unavailable.` — those are the two banners
     OCS serves instead of the chat (`apps/chatbots/views/public_link.py`
     `_page_state`). A banner means the link Step 12 would record does not
-    chat; fail the phase rather than write it.
+    chat; fail the phase rather than write it. In the no-public-link mode
+    (Step 10) there is no public link to open: skip this probe. The
+    `public_id` / `embed_key` round-trip above is the whole gate.
 
     Only on a clean round-trip proceed to Step 12.
 
@@ -1383,7 +1401,12 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     chatbot home page (auth-gated; useful for ACE operators with OCS
     access).
 
-    **`public_url` is REQUIRED, and it goes in the block above — not
+    **In the no-public-link mode (Step 10, ace#3222)** write
+    `public_link_withheld: <the run_constraints.no_public_chat_link reason,
+    verbatim>` in place of `public_url`, and no `public_url` at all. The
+    products schema refuses a block that carries both.
+
+    **Otherwise `public_url` is REQUIRED, and it goes in the block above — not
     only in the handoff markdown.** It is exactly the URL
     `ocs_ensure_public_link` returned in Step 10 — the chatbot's **Public
     link** channel, `https://www.openchatstudio.com/c/<token>/`. Never
@@ -1508,6 +1531,7 @@ Each row this skill writes uses `phase: 5-ocs` and
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-01 | **Steps 10 / 11.5 / 12 gain a no-public-link mode (dimagi-internal/ace#3222).** A run whose constraints forbade a public chat link (`connect-fi/20261018-1440`, chatbot 14329; again `connect-fi/20261030-0315`, chatbot 14609) had to skip `ocs_ensure_public_link` against this recipe, and `ocs-widget-handoff-eval` then failed it by construction (`widget_url_resolves` 3, BLOCKER "handoff carries no OCS public chat URL"). The run now declares it in `run_constraints.no_public_chat_link: "<reason>"`; Step 10 skips the link, Step 11.5 skips the anonymous probe, Step 12 records `public_link_withheld` (schema-exclusive with `public_url`), and the eval grades the embed credentials and the non-public route instead. Skipping the link does not make the bot private (legacy WEB channel, all-domains widget); that stays a named residual. *Enforced:* `test/lib/fact-check-evals.test.ts`, `test/skills/ocs-no-public-link-mode.test.ts`. | ACE team |
 | 2026-10-19 | **Step 5: fifth upload constraint — never index a deny-listed party (closes dimagi-internal/ace#3223).** The recipe indexed the PDD plus every `inputs/` file and never read `inputs/confidentiality.yaml`. On `connect-fi/20261018-1440` (chatbot 14329, collection 617) the list named the confidential funder, the PDD opened by naming it as INTERNAL, and all five `inputs/` files were funder-named internal notes; the phase avoided the leak only by deviating from the recipe by hand. With a confidentiality.yaml, Step 5 now indexes neither `inputs/` wholesale nor an internal PDD (only its `[LLO-facing source]` sections), and every downloaded file goes through `scripts/screen-kb-deny-list.ts` (helpers `lib/llo-facing-deny-list.ts`, sibling of ace#3190), which exits 1 on a hit — do not upload. `ocs-knowledge-refresh` runs it too. *Enforced:* `test/scripts/screen-kb-deny-list.test.ts`. | ACE team |
 | 2026-10-18 | **Create vs derive split in `## Inputs` (ace#3148).** The create half (clone, collection, upload, patch, publish, embed) takes `bot_name`, `content_files[]`, `system_prompt`, `description` and, for `--prompt-patch`, `experiment_id` as parameters; the PDD/app-summary reads are the derive half's run defaults. Live-program mode records identifiers in the program context doc. New `## Existing objects`: a published patch is live for every embedder, never re-clone to update a live bot. | ACE (build-vs-maintain audit) |
 | 2026-10-15 | **The contacts page's opportunity row reads the partner's opportunity, not Phase 4's (ace#3000).** The Phase 4 opportunity is held by ACE's NM org (ace#2419) and is unreachable to the LLOs and workers the bot answers; the row now sources `selected_llo.opportunity_url` and is omitted, like the other LLO rows, until Phase 9 records it. | ACE team |

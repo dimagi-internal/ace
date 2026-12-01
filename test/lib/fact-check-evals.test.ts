@@ -19,7 +19,7 @@ import { validateVerdict } from '../../lib/verdict-schema';
 import { composeVerdict, parseResidue } from '../../lib/deterministic-verdict';
 import { checkAppRelease } from '../../lib/app-release-check';
 import { checkConnectOppSetup, checkOppConfigFacts, expectedPaymentUnitCount, parsePerUnitValues } from '../../lib/connect-opp-config-check';
-import { checkWidgetHandoff, findCredentialLeaks } from '../../lib/ocs-widget-handoff-check';
+import { checkWidgetHandoff, findCredentialLeaks, resolvePublicLinkWithheld, NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER } from '../../lib/ocs-widget-handoff-check';
 
 const SUMMARY = `---
 apps:
@@ -345,6 +345,94 @@ describe('ocs-widget-handoff-eval (deterministic)', () => {
   it('the readability residue may deduct at most 2, with a reason', () => {
     expect(checkWidgetHandoff({ ...wBase, clarityResidue: { deduction: 1.5, note: 'jargon-heavy' } }).dimensions.operator_instructions_clarity.score).toBe(8.5);
     expect(() => checkWidgetHandoff({ ...wBase, clarityResidue: { deduction: 4, note: 'x' } })).toThrow();
+  });
+});
+
+// ── ace#3222: the no-public-link mode ─────────────────────────────────────
+// Shape of the connect-fi/20261018-1440 handoff (chatbot 14329) and
+// connect-fi/20261030-0315 (chatbot 14609): the operator brief forbade any
+// public chat link, so the handoff names the console + embed credentials.
+const NO_PUBLIC_REASON = 'operator brief: nothing ACE creates is public except the per-run Google Form (Phase 8)';
+const NO_PUBLIC_HANDOFF = `# OCS chatbot handoff
+
+**No public chat link was made for this run** — ${NO_PUBLIC_REASON}.
+
+**What to do today:** team members open the bot in the OCS console (team login):
+https://www.openchatstudio.com/a/connect-ace/chatbots/42/
+The embed widget uses the credentials below once CCC-301 ships.
+
+**Bound opportunity:** https://connect.dimagi.com/a/ace-nm/opportunity/${OPP_ID}/ (an identity reference, not a paste target).
+
+**Verify you have the right bot:** ask "How much am I paid per verified visit?" — the answer is opportunity-specific. The run check is the public_id ${PUBLIC_ID}.
+
+**Held for CCC-301:** public_id ${PUBLIC_ID}, embed_key ${EMBED_KEY} — the widget embed becomes possible when CCC-301 ships.
+`;
+const npBase = {
+  ...wBase,
+  handoffText: NO_PUBLIC_HANDOFF,
+  chatbot: { public_id: PUBLIC_ID, embed_key: EMBED_KEY },
+  probe: undefined,
+  publicLinkWithheld: NO_PUBLIC_REASON,
+};
+
+describe('ocs-widget-handoff-eval no-public-link mode (ace#3222)', () => {
+  it('positive control: a console + embed-credential handoff passes when the run withholds the link', () => {
+    const v = checkWidgetHandoff(npBase);
+    expect(v.dimensions.widget_url_resolves.score).toBe(10);
+    expect(v.dimensions.operator_instructions_clarity.score).toBe(10);
+    expect(v.auto_surfaced?.some((a) => a.severity === 'BLOCKER')).toBe(false);
+    expect(v.verdict).toBe('pass');
+    expect(validateVerdict(v).ok).toBe(true);
+  });
+
+  it('negative control: the same handoff in the default mode still fails (no public chat URL)', () => {
+    const v = checkWidgetHandoff({ ...npBase, publicLinkWithheld: null });
+    expect(v.dimensions.widget_url_resolves.score).toBe(3);
+    expect(v.auto_surfaced?.some((a) => a.message === 'handoff carries no OCS public chat URL')).toBe(true);
+    expect(v.verdict).toBe('fail');
+  });
+
+  it('a public /c/ link in the handoff is the BLOCKER when the run withholds it', () => {
+    const leaked = NO_PUBLIC_HANDOFF + '\nhttps://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/\n';
+    const v = checkWidgetHandoff({ ...npBase, handoffText: leaked });
+    expect(v.dimensions.widget_url_resolves.score).toBeLessThanOrEqual(3);
+    expect(v.verdict).toBe('fail');
+  });
+
+  it('a legacy /start/ URL counts as public too', () => {
+    const leaked = NO_PUBLIC_HANDOFF + `\nhttps://www.openchatstudio.com/a/connect-ace/chatbots/${PUBLIC_ID}/start/\n`;
+    expect(checkWidgetHandoff({ ...npBase, handoffText: leaked }).verdict).toBe('fail');
+  });
+
+  it('run_state carrying a public_url contradicts the mode', () => {
+    const v = checkWidgetHandoff({ ...npBase, chatbot: { ...npBase.chatbot, public_url: 'https://www.openchatstudio.com/c/abc123def456/' } });
+    expect(v.auto_surfaced?.some((a) => a.severity === 'BLOCKER' && /public_url is set/.test(a.message))).toBe(true);
+  });
+
+  it('missing embed credentials deduct harder — they are the only route', () => {
+    const noKey = NO_PUBLIC_HANDOFF.replace(`, embed_key ${EMBED_KEY}`, '');
+    expect(checkWidgetHandoff({ ...npBase, handoffText: noKey }).dimensions.widget_url_resolves.score).toBe(7);
+  });
+
+  it('element (a) wants the non-public route AND the statement that no link was made', () => {
+    const silent = NO_PUBLIC_HANDOFF.replace(/\*\*No public chat link was made.*\n/, '');
+    const v = checkWidgetHandoff({ ...npBase, handoffText: silent });
+    expect(v.dimensions.operator_instructions_clarity.score).toBe(8);
+    expect(v.auto_surfaced?.some((a) => /authorised non-public route/.test(a.message))).toBe(true);
+  });
+
+  it('resolvePublicLinkWithheld reads the declaration, then the record; refuses a reasonless flag', () => {
+    expect(resolvePublicLinkWithheld({})).toBeNull();
+    expect(resolvePublicLinkWithheld(null)).toBeNull();
+    expect(resolvePublicLinkWithheld({ run_constraints: { no_public_chat_link: ' why ' } })).toBe('why');
+    expect(resolvePublicLinkWithheld({ phases: { 'ocs-setup': { products: { ocs_chatbot: { public_link_withheld: 'recorded' } } } } })).toBe('recorded');
+    expect(() => resolvePublicLinkWithheld({ run_constraints: { no_public_chat_link: true } })).toThrow(/reason/);
+    expect(() => resolvePublicLinkWithheld({ run_constraints: { no_public_chat_link: '' } })).toThrow(/reason/);
+  });
+
+  it('the LLO-facing placeholder is labelled and carries no audience-specific "supervisor"', () => {
+    expect(NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER).toMatch(/^\[PLACEHOLDER — /);
+    expect(NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER).not.toMatch(/supervisor/i);
   });
 });
 

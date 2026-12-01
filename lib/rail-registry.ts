@@ -228,6 +228,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/connect-opp-setup-plain-value.test.ts': { issues: ['ace#2654'], observed: 'spark-facilitator/20261004-1706' },
   'test/skills/connect-opp-setup-seat-budget.test.ts': { issues: ['ace#3403'], observed: 'kaduna-graduation/20261105-1840' },
   'test/skills/connect-terminology.test.ts': { issues: [], unknown: 'no issue or run id in the file; CLAUDE.md cites this rail as the enforcement of the terminology rule but names no incident either' },
+  'test/skills/ocs-no-public-link-mode.test.ts': { issues: ['ace#3222'], observed: 'connect-fi/20261018-1440' },
   'test/skills/credential-hygiene-vs-widget-url.test.ts': { issues: ['ace#1680', 'ace#1021'], observed: 'spark-facilitator/20260820-0817' },
   'test/skills/date-field-two-sided-bounds.test.ts': { issues: ['ace#1788'], observed: 'bednet-check-2-visit/20260828-0629' },
   'test/skills/date-picker-refusal-settle.test.ts': { issues: ['ace#2693', 'ace#2518'], observed: 'spark-facilitator/20261004-1706' },

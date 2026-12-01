@@ -95,6 +95,17 @@ possible when CCC-301 ships.
   is the only discriminator a reader holding the link can actually see; name it
   as such (ace#2488)
 
+**No-public-link variant (ace#3222).** When `run_state.yaml` →
+`run_constraints.no_public_chat_link` holds a reason, `ocs-agent-setup` made no
+public link and recorded `products.ocs_chatbot.public_link_withheld`. The
+handoff then says so in words ("No public chat link was made for this run",
+with the reason), leads with the authorised non-public route (the OCS console
+for team members, `admin_url`, and the embed widget once CCC-301 ships), and
+carries `public_id` + `embed_key`. It carries **no** `/c/<token>/` or
+`/start/` URL; Step 4 grades one as the defect. If the constraint exists only
+in prose (an operator brief), write the key into `run_constraints` before
+dispatching `ocs-agent-setup`.
+
 **Do NOT instruct anyone to paste the credentials into a Connect field.** There
 is no per-opportunity widget field: `connect_update_opportunity` carries no
 widget parameter and `mcp/connect/` has no widget or embed surface at all, and
