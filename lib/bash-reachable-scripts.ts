@@ -83,9 +83,8 @@ export const EXTRA_GUARDED_VARS: Record<string, string> = {
   // ace#1969 closed the `ACE_WEB_BASE` residual this list used to carry: every
   // reader now uses the declared `ACE_WEB_BASE_URL`, which the vault supplies,
   // so it needs no entry here. `RETIRED_ENV_SPELLINGS` below keeps it retired.
-  // The Google SA key path. ACE installs the key beside `.env` in plugin data,
-  // and every Drive-touching script honours an override from the environment.
-  GOOGLE_APPLICATION_CREDENTIALS: 'Google SA key path override',
+  // (`GOOGLE_APPLICATION_CREDENTIALS`, the old SA key path, is gone: ACE has no
+  // service-account key since ace#3310, and no script reads it — ace#3535.)
 };
 
 /**

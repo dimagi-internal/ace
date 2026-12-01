@@ -32,26 +32,9 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import yaml from 'yaml';
 import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LEGACY_KEY_PATH = path.join(PROJECT_ROOT, '.gws-sa-key.json');
-
-function resolveKeyPath(): string {
-  const envPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (envPath && fs.existsSync(envPath)) return envPath;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  if (dataDir) {
-    const dataKey = path.join(dataDir, 'gws-sa-key.json');
-    if (fs.existsSync(dataKey)) return dataKey;
-  }
-  const homeDataKey = path.join(
-    process.env.HOME || '',
-    '.claude', 'plugins', 'data', 'ace-ace', 'gws-sa-key.json',
-  );
-  if (fs.existsSync(homeDataKey)) return homeDataKey;
-  if (fs.existsSync(LEGACY_KEY_PATH)) return LEGACY_KEY_PATH;
-  throw new Error('No Google service-account key found.');
-}
 
 function loadEnv() {
   const dataDir = resolvePluginDataDir(import.meta.url);
@@ -256,10 +239,7 @@ async function main() {
     process.exit(2);
   }
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: resolveKeyPath(),
-    scopes: ['https://www.googleapis.com/auth/drive'],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
 
   const oppFolder = await findChild(drive, aceRootId, opp);

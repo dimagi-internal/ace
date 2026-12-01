@@ -88,8 +88,8 @@ access on every doc, and it leaves the index math to you.
 
 Compiled MCP code only takes effect after a full Claude restart. To exercise
 `lib/docs-email-block.ts` against a live doc before that, run the script below. It uses the
-same code as the atom and reads ACE's SA key from the plugin-data dir (or from
-`GOOGLE_APPLICATION_CREDENTIALS`).
+same code as the atom and signs in as ace@ with canopy's Google token
+(`lib/ace-google-auth.ts`), the identity the MCP uses.
 
 ```bash
 ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"

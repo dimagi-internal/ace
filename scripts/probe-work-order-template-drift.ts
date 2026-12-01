@@ -18,8 +18,8 @@
  * Usage:
  *   npx tsx scripts/probe-work-order-template-drift.ts
  *
- * Reads WORK_ORDER_TEMPLATE_ID and GOOGLE_APPLICATION_CREDENTIALS from the
- * environment via `loadPluginEnv`, falling back to the plugin-data SA key.
+ * Reads WORK_ORDER_TEMPLATE_ID from the environment via `loadPluginEnv` and
+ * signs in as ace@ with canopy's token (lib/ace-google-auth.ts, ace#3310).
  * From a DEV CHECKOUT `loadPluginEnv` cannot derive the data dir from the
  * module path (it is not under `plugins/cache/`) and falls back to `<cwd>/.env`,
  * so point it at the real one:

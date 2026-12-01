@@ -18,13 +18,11 @@
  */
 
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const KEY_FILE =
-  process.env.GOOGLE_APPLICATION_CREDENTIALS ??
-  `${process.env.HOME}/.claude/plugins/data/ace-ace/gws-sa-key.json`;
 
 const TEMPLATE_NAME =
   process.env.WORK_ORDER_TEMPLATE_NAME ?? 'ACE Work Order Template';
@@ -73,13 +71,7 @@ async function main() {
   const templatePath = path.resolve(scriptDir, '..', 'templates', 'work-order-template.md');
   const body = fs.readFileSync(templatePath, 'utf8');
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: KEY_FILE,
-    scopes: [
-      'https://www.googleapis.com/auth/drive',
-      'https://www.googleapis.com/auth/documents',
-    ],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
 
   const existing = await findExistingTemplate(drive, parentFolderId, TEMPLATE_NAME);

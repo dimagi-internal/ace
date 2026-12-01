@@ -21,7 +21,7 @@ import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
 import { checkRenderedDeck, slidesToJudge, type PresentationJson } from '../lib/deck-visual-checks.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 
-// Before the first credential read (GOOGLE_APPLICATION_CREDENTIALS) — ace#1957.
+// Before the first credential read — ace#1957.
 loadPluginEnv(import.meta.url);
 
 const args = process.argv.slice(2);

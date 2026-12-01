@@ -59,6 +59,7 @@ import { join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
 import { collectDriveInputRefs, type DriveInputsReader } from '../lib/upstream-asks-drive.js';
@@ -122,8 +123,8 @@ const FOLDER = 'application/vnd.google-apps.folder';
 const GDOC = 'application/vnd.google-apps.document';
 
 /**
- * The real Drive reader behind `--drive`. Same key/env resolution as
- * `scripts/check-deep-qa-freshness.ts`. Everything that decides WHAT is
+ * The real Drive reader behind `--drive`. Signs in as ace@ with canopy's
+ * token (lib/ace-google-auth.ts, ace#3310). Everything that decides WHAT is
  * scanned lives in `lib/upstream-asks-drive.ts`, where it is unit-tested.
  */
 function driveReader(): DriveInputsReader {
@@ -132,19 +133,12 @@ function driveReader(): DriveInputsReader {
   for (const env of [dataDir && join(dataDir, '.env'), join(home, '.env'), join(REPO, '.env')]) {
     if (env && existsSync(env)) dotenv.config({ path: env, override: false });
   }
-  const keyFile = [
-    process.env.GOOGLE_APPLICATION_CREDENTIALS,
-    dataDir && join(dataDir, 'gws-sa-key.json'),
-    join(home, 'gws-sa-key.json'),
-    join(REPO, '.gws-sa-key.json'),
-  ].find((p): p is string => !!p && existsSync(p));
-  if (!keyFile) die('--drive needs the GWS service-account key (run /ace:setup).');
   const root = process.env.ACE_DRIVE_ROOT_FOLDER_ID;
   if (!root) die('--drive needs ACE_DRIVE_ROOT_FOLDER_ID in the installed .env.');
 
   const drive = google.drive({
     version: 'v3',
-    auth: new google.auth.GoogleAuth({ keyFile, scopes: ['https://www.googleapis.com/auth/drive.readonly'] }),
+    auth: new AceGoogleAuth(),
   });
   const list = async (parent: string) =>
     (

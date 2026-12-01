@@ -1,24 +1,16 @@
 /**
- * Smoke-test the new slides_* atoms by hitting Slides directly via the same
- * service-account auth path the MCP server uses. Proves the ACE plugin
- * gws-sa-key has the new presentations scope and that create-then-move-to-
- * Shared-Drive works.
+ * Smoke-test the slides_* atoms by hitting Slides directly via the same
+ * auth the MCP server uses (ace@'s canopy-minted token, lib/ace-google-auth.ts;
+ * ace#3310). Proves the token carries the presentations scope and that
+ * create-then-move-to-Shared-Drive works.
  */
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 
-const KEY_FILE = `${process.env.HOME}/.claude/plugins/data/ace-ace/gws-sa-key.json`;
 const SHARED_DRIVE_FOLDER = '1HThsA_0Lr5p1OdI5r-aQ446HlNBaySLz';
 
 async function main() {
-  const auth = new google.auth.GoogleAuth({
-    keyFile: KEY_FILE,
-    scopes: [
-      'https://www.googleapis.com/auth/spreadsheets',
-      'https://www.googleapis.com/auth/drive',
-      'https://www.googleapis.com/auth/documents',
-      'https://www.googleapis.com/auth/presentations',
-    ],
-  });
+  const auth = new AceGoogleAuth();
   const slides = google.slides({ version: 'v1', auth });
   const drive = google.drive({ version: 'v3', auth });
 

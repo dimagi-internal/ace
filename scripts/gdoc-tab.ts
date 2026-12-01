@@ -1,10 +1,10 @@
 #!/usr/bin/env npx tsx
 /**
- * Write a markdown file into one TAB of an existing Google Doc, as ACE's
- * service account.
+ * Write a markdown file into one TAB of an existing Google Doc, as ace@
+ * (canopy's token, lib/ace-google-auth.ts; ace#3310).
  *
  *   npx tsx scripts/gdoc-tab.ts --doc <docId> --md <file.md> --title "Overview" \
- *     [--index 0] [--rename-tab "<old title>=<new title>"] [--key <sa.json>]
+ *     [--index 0] [--rename-tab "<old title>=<new title>"]
  *
  * If a tab titled --title already exists it is deleted and re-added at the
  * same position, so a re-run replaces the tab in place (same doc, same link,
@@ -32,12 +32,9 @@ const arg = (name: string): string | undefined => {
 /**
  * ace@'s canopy-minted Google token (lib/ace-google-auth.ts, ace#3310) — the
  * only Google identity ACE has since the service-account key was retired.
- * `--key <sa.json>` still works for a one-off run with a key file.
+ * There is no key-file override: no machine holds one (ace#3535).
  */
-export function docsAuth(key: string | undefined) {
-  if (key && fs.existsSync(key)) {
-    return new google.auth.GoogleAuth({ keyFile: key, scopes: ['https://www.googleapis.com/auth/documents'] });
-  }
+export function docsAuth() {
   return new AceGoogleAuth();
 }
 
@@ -59,7 +56,8 @@ async function main(): Promise<number> {
   // Fail on unsupported markdown before touching the doc.
   markdownToTabRequests(markdown, 'probe');
 
-  const auth = docsAuth(arg('key'));
+  if (arg('key')) process.stderr.write('gdoc-tab: --key is retired and ignored; signing in as ace@ (ace#3535)\n');
+  const auth = docsAuth();
   const docs = google.docs({ version: 'v1', auth });
 
   const readTabs = async (): Promise<TabInfo[]> => {

@@ -26,10 +26,10 @@ import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { google } from '../lib/google-shim.js';
 import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { isOppFolder } from '../lib/doctor-drive-layout.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LEGACY_KEY_PATH = path.join(PROJECT_ROOT, '.gws-sa-key.json');
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 
 // ── Types ──────────────────────────────────────────────────────────
@@ -754,23 +754,6 @@ function pass(msg: string) { console.log(`PASS ${msg}`); }
 function info(msg: string) { console.log(`INFO ${msg}`); }
 function warn(msg: string) { console.log(`WARN ${msg}`); }
 
-function resolveKeyPath(): string | null {
-  const envPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (envPath && fs.existsSync(envPath)) return envPath;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  if (dataDir) {
-    const dataKey = path.join(dataDir, 'gws-sa-key.json');
-    if (fs.existsSync(dataKey)) return dataKey;
-  }
-  const homeDataKey = path.join(
-    process.env.HOME || '',
-    '.claude', 'plugins', 'data', 'ace-ace', 'gws-sa-key.json',
-  );
-  if (fs.existsSync(homeDataKey)) return homeDataKey;
-  if (fs.existsSync(LEGACY_KEY_PATH)) return LEGACY_KEY_PATH;
-  return null;
-}
-
 function loadEnv() {
   const dataDir = resolvePluginDataDir(import.meta.url);
   if (dataDir) {
@@ -850,16 +833,7 @@ async function main() {
     info('migrate-drive-layout: ACE_DRIVE_ROOT_FOLDER_ID not set — skipping');
     process.exit(1);
   }
-  const keyPath = resolveKeyPath();
-  if (!keyPath) {
-    info('migrate-drive-layout: GWS service-account key not found — skipping');
-    process.exit(1);
-  }
-
-  const auth = new google.auth.GoogleAuth({
-    keyFile: keyPath,
-    scopes: ['https://www.googleapis.com/auth/drive'],
-  });
+  const auth = new AceGoogleAuth();
   const driveClient = google.drive({ version: 'v3', auth });
   const drive: DriveLike = { list: (id) => listFolder(driveClient, id) };
 

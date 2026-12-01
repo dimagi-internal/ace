@@ -11,9 +11,9 @@
  * + MCP atom.
  */
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import * as fs from 'node:fs';
 
-const KEY_FILE = `${process.env.HOME}/.claude/plugins/data/ace-ace/gws-sa-key.json`;
 
 function loadEnvFile(envPath: string): void {
   if (!fs.existsSync(envPath)) return;
@@ -26,13 +26,7 @@ function loadEnvFile(envPath: string): void {
 async function main() {
   loadEnvFile(`${process.env.HOME}/.claude/plugins/data/ace-ace/.env`);
   const parentFolderId = process.env.ACE_DRIVE_ROOT_FOLDER_ID!;
-  const auth = new google.auth.GoogleAuth({
-    keyFile: KEY_FILE,
-    scopes: [
-      'https://www.googleapis.com/auth/drive',
-      'https://www.googleapis.com/auth/presentations',
-    ],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const slides = google.slides({ version: 'v1', auth });
 

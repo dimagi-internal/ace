@@ -243,6 +243,7 @@ Summarize the top entry in 3-5 bullets.
   respawns the MCP subprocesses. `/reload-plugins` does NOT respawn them. See
   CLAUDE.md § *MCP changes need a full Claude restart*.
 - `node_modules/` is deliberately excluded from the rsync so it's reinstalled
-  fresh against the new `package.json`. The service-account key lives in
-  `$CLAUDE_PLUGIN_DATA` (outside the versioned cache dir) so it automatically
-  survives updates without any explicit copy-forward.
+  fresh against the new `package.json`. The `.env` lives in
+  `$CLAUDE_PLUGIN_DATA` (outside the versioned cache dir) and ace@'s Google
+  token in `~/.canopy/google-token/`, so both survive updates without any
+  explicit copy-forward.

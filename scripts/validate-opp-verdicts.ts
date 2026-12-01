@@ -20,36 +20,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { parseVerdictYaml } from '../lib/parse-verdict.js';
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LEGACY_KEY_PATH = path.join(PROJECT_ROOT, '.gws-sa-key.json');
-
-function resolveKeyPath(): string {
-  const envPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (envPath && fs.existsSync(envPath)) return envPath;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  if (dataDir) {
-    const dataKey = path.join(dataDir, 'gws-sa-key.json');
-    if (fs.existsSync(dataKey)) return dataKey;
-  }
-  // Worktree fallback (mirrors loadEnv's homeDataEnv).
-  const homeDataKey = path.join(
-    process.env.HOME || '',
-    '.claude',
-    'plugins',
-    'data',
-    'ace-ace',
-    'gws-sa-key.json',
-  );
-  if (fs.existsSync(homeDataKey)) return homeDataKey;
-  if (fs.existsSync(LEGACY_KEY_PATH)) return LEGACY_KEY_PATH;
-  throw new Error(
-    'No Google service-account key found. Set GOOGLE_APPLICATION_CREDENTIALS, ' +
-      'place the key at $CLAUDE_PLUGIN_DATA/gws-sa-key.json, ' +
-      `or at ${LEGACY_KEY_PATH}. Run /ace:setup for help.`,
-  );
-}
 
 function loadEnv() {
   // Load .env from plugin-data-dir, then a known canonical fallback (so
@@ -134,10 +108,7 @@ async function main() {
     process.exit(2);
   }
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: resolveKeyPath(),
-    scopes: ['https://www.googleapis.com/auth/drive'],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
 
   console.log(`INFO opp=${opp} ace_root=${aceRootId}`);
