@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
+import { parse as parseYaml } from 'yaml';
+import { PROGRAM_SPECIFIC_POOL_ALIASES } from '../../lib/training-deck-frames';
 
 /**
  * dimagi-internal/ace#2494. The common training-deck modules are included
@@ -73,6 +75,50 @@ describe('common training-deck modules make no false worker-facing claims (ace#2
     const composite = readFileSync(join(ROOT, 'composites/connect-2.64.0.yaml'), 'utf8');
     const home = composite.split(/\n  connect-home:\n/)[1].split(/\n  [a-z-]+:\n/)[0];
     for (const kept of ['Last synced', 'In Progress', 'Resume', 'View Info']) expect(home).toContain(kept);
+  });
+
+  it('declares the claim-opp composite program-specific, and the binder honours exactly that list (ace#3236)', () => {
+    // bednet-check-2-visit/20261018-0554: the 2.64.0 `claim-opp` composite
+    // (Drive 1_ySIjXQJUyjeBhUHo7AF9PjDYYH1Jxet) keeps the source opportunity's
+    // end date and delivery numbers as device pixels. A `keep` rule on one of
+    // the ids below keeps ONE program's terms, so the frame must say so.
+    const OPP_TERMS = [
+      'tv_end_date',
+      'connect_delivery_total_visits_text',
+      'connect_delivery_days_text',
+      'connect_delivery_max_daily_text',
+    ];
+    const dir = join(ROOT, 'composites');
+    const declared = new Set<string>();
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.yaml'))) {
+      const doc = parseYaml(readFileSync(join(dir, file), 'utf8')) as {
+        frames: Record<string, { keep: Array<{ id: string }>; program_specific?: string[] }>;
+      };
+      for (const [alias, frame] of Object.entries(doc.frames)) {
+        const keptTerms = frame.keep.map((k) => k.id).filter((id) => OPP_TERMS.includes(id));
+        expect([...(frame.program_specific ?? [])].sort(), `${file} ${alias}`).toEqual(expect.arrayContaining(keptTerms));
+        for (const id of frame.program_specific ?? []) {
+          expect(frame.keep.map((k) => k.id), `${file} ${alias}: program_specific names a kept id`).toContain(id);
+        }
+        if (frame.program_specific?.length) declared.add(alias);
+      }
+    }
+    expect(declared.has('claim-opp')).toBe(true);
+    // The same-screen fallbacks are real capture steps, not guesses.
+    const recipe = readFileSync(join(__dirname, '../../mcp/mobile/recipes/static/connect-claim-opp.yaml'), 'utf8');
+    for (const steps of PROGRAM_SPECIFIC_POOL_ALIASES.values()) {
+      for (const step of steps) expect(recipe).toContain(`takeScreenshot: "${step}"`);
+    }
+    expect([...PROGRAM_SPECIFIC_POOL_ALIASES.keys()].sort()).toEqual([...declared].sort());
+  });
+
+  it("does not caption the claim-opp slide with an opportunity's delivery terms (ace#3236)", () => {
+    const slide = platform.split(/\n  - id: /).find((s) => s.startsWith('claim-opportunity\n'))!;
+    const body = slide.split(/\n    body: \|\n/)[1];
+    expect(body).toBeTruthy();
+    const prose = body.replace(/^\s*\d+\.\s/gm, '');
+    expect(prose).not.toMatch(/\d/);
+    expect(prose).not.toMatch(/maximum visits|days to complete|per day|complete project by/i);
   });
 
   it('does not promise an unverified sync indicator', () => {

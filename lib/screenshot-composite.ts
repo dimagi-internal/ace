@@ -63,6 +63,13 @@ export interface CompositeFrameSpec {
   base: { recipe: string; step: string; sha256: string };
   keep: KeepRule[];
   replace: ReplaceRule[];
+  /**
+   * Kept element ids that still show ONE program's values (an end date,
+   * delivery limits). Non-empty = the frame is not shareable across decks;
+   * the alias must then be in `PROGRAM_SPECIFIC_POOL_ALIASES`
+   * (lib/training-deck-frames.ts, ace#3236). Not read by the renderer.
+   */
+  program_specific?: string[];
 }
 
 export interface PaintOp {

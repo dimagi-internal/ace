@@ -31,6 +31,7 @@ import {
   forkParentRunId,
   learnModuleBase,
   learnModuleNumber,
+  PROGRAM_SPECIFIC_POOL_ALIASES,
   promisesScreen,
   screenPromise,
   walkForkLineage,
@@ -629,5 +630,67 @@ describe('install-learn does not bind the CommCare install-method page on a gene
     expect(image).not.toBe('@connect-login-first-start');
     expect(['@claim-opp-handoff-learn-home', '@learn-launch-home-tiles']).toContain(image);
     expect(report.needs_shows).not.toContain('connect-login-first-start');
+  });
+});
+
+describe("a shared-pool frame that shows one program's terms is never bound to another program's deck (ace#3236)", () => {
+  // bednet-check-2-visit/20261018-0554: the 2.64.0 composited `claim-opp` pool
+  // frame (Drive 1_ySIjXQJUyjeBhUHo7AF9PjDYYH1Jxet) replaces only the title,
+  // description and Learn list; its "Complete Project by Nov 7, 2026",
+  // "400 maximum Visits", "23 Days to complete" and "Maximum visits per day 25"
+  // are the source opportunity's pixels. That run's Pay slide said 6 per day
+  // and 90 in total. The run rebound the slide to its own `claim-opp-detail`.
+  const POOL_ID = '1_ySIjXQJUyjeBhUHo7AF9PjDYYH1Jxet';
+  const common = { 'claim-opp': `https://drive.google.com/uc?export=view&id=${POOL_ID}` };
+  const stock = yaml.load(
+    readFileSync(join(__dirname, '../../templates/training-deck/_common/platform-setup.yaml'), 'utf8'),
+  ) as { slides: Array<{ id: string }> };
+  const claimSlide = stock.slides.find((s) => s.id === 'claim-opportunity');
+  const neighbour = stock.slides.find((s) => s.id === 'connect-home');
+  const deck = (manifestCommon: Record<string, string>) =>
+    ({
+      ...SPEC,
+      manifest: { common: manifestCommon, opp: {} },
+      modules: [{ id: 'platform-setup', title: 'Platform setup', slides: [neighbour, claimSlide] }],
+    }) as unknown as TrainingDeckSpec;
+
+  it('the fixture is the stock template slide citing the pool alias', () => {
+    expect(claimSlide).toMatchObject({ image: '@claim-opp' });
+    expect(PROGRAM_SPECIFIC_POOL_ALIASES.has('claim-opp')).toBe(true);
+  });
+
+  it("marks the pool frame program-specific, and the run's own capture of the same step displaces it", () => {
+    const onlyPool = buildFramePool({ specManifest: { common, opp: {} }, sources: [] });
+    expect(onlyPool.find((f) => f.alias === 'claim-opp')).toMatchObject({ kind: 'common', program_specific: true });
+    const withOwn = buildFramePool({
+      specManifest: { common, opp: {} },
+      sources: [{ run_id: '20261018-0554', manifest: { captures: [{ step: 'claim-opp', file_id: 'BEDNET_OWN_CLAIM_OPP_01' }] } }],
+    });
+    const f = withOwn.find((x) => x.alias === 'claim-opp')!;
+    expect(f).toMatchObject({ kind: 'opp', file_id: 'BEDNET_OWN_CLAIM_OPP_01' });
+    expect(f.program_specific).toBeUndefined();
+  });
+
+  it("binds the run's own opportunity-detail frame instead of the pool frame", () => {
+    const pool = buildFramePool({
+      specManifest: { common, opp: {} },
+      sources: [{ run_id: '20261018-0554', manifest: { captures: [{ step: 'claim-opp-detail', file_id: 'BEDNET_OWN_DETAIL_0001' }] } }],
+    });
+    const { spec: bound, report } = bindDeckFrames(deck(common), { pool });
+    expect((byId(bound, 'claim-opportunity') as { image?: string }).image).toBe('@claim-opp-detail');
+    expect(report.actions).toContainEqual(expect.objectContaining({ kind: 'replaced', slide: 'claim-opportunity', from: 'claim-opp' }));
+  });
+
+  it('with no frame of its own, the deck never shows the pool frame', () => {
+    const pool = buildFramePool({ specManifest: { common, opp: {} }, sources: [] });
+    const { spec: bound } = bindDeckFrames(deck(common), { pool });
+    const cites = slides(bound).flatMap((s) => imageRefsOnSlide(s));
+    expect(cites).not.toContain('@claim-opp');
+  });
+
+  it('the screen-backing gate refuses a slide that still cites it', () => {
+    const r = checkDeckScreenBacking(deck(common));
+    expect(r.pass).toBe(false);
+    expect(r.findings).toContainEqual(expect.objectContaining({ slide: 'claim-opportunity', reason: 'unusable-frame' }));
   });
 });
