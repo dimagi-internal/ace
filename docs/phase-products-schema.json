@@ -935,6 +935,10 @@
                     "type": "string",
                     "format": "uri"
                   },
+                  "public_link_withheld": {
+                    "type": "string",
+                    "minLength": 1
+                  },
                   "experiment_id": {
                     "type": [
                       "string",
