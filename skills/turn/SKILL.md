@@ -142,6 +142,16 @@ improvements ship once (a canopy PR) instead of N backports.
   (`--account`). `config/agent.json`'s `gog_client` is the declared preference that `canopy email client` reconciles; setting
   it to `ace` kills every read/send, because no `credentials-ace.json` exists and the remedy it
   prints is an interactive browser OAuth a headless turn can't run (jjackson/ace#1147).
+- **MCP binding preflight — run it with the doctor, in the same message as the inbox pull**
+  (ace#3437). The doctor's MCP probes prove each server is reachable, never that THIS session
+  bound its tools, and a shell cannot see the session's tool list. So issue the one `ToolSearch`
+  in [`skills/_mcp-binding-preflight.md`](../_mcp-binding-preflight.md) (one probe atom per
+  declared MCP: `drive_list_folder`, `connect_list_programs`, `ocs_get_me`, `mobile_diagnose`,
+  `decisions_open_asks`, `labs_context`) and, for every server whose atom does not come back,
+  print its `[TURN-BLOCKING] mcp_binding: <server> …` line with the fallback that file names
+  (`scripts/labs-call.ts` for labs reads; a full Claude Code restart otherwise). A miss blocks
+  every thread that needs that server: use the fallback or say in the reply that the server is
+  unbound this session, never answer as if you had read it.
 - **Board drain is config-gated and best-effort by design** — its absence NEVER blocks a turn (the
   ace-web vs canopy-web question is deliberately open; see `config/agent.json` `_doc`). If
   `canopy agent --help` works and a workbench token exists, drain per `skills/task-tracker`;

@@ -2017,6 +2017,12 @@ fi
 
 echo ""
 echo "[Auth liveness]"
+# REACHABILITY, NOT BINDING (ace#3437, a recurrence of ace#738). Every probe
+# in this block asks a SERVER over HTTP. None can see which tools the Claude
+# Code session bound: on 2026-11-18 five MCPs passed here and in `claude mcp
+# list` while not one of their tools was callable. That check is an agent
+# step (one ToolSearch), skills/_mcp-binding-preflight.md.
+info "mcp_probes_scope: these probes prove each MCP server is reachable and authenticated, NOT that this Claude Code session bound its tools — run the ToolSearch in skills/_mcp-binding-preflight.md for that (ace#3437)"
 # Single-screen view of "which MCPs can actually authenticate right now?"
 # Each probe issues ONE cheap, idempotent HTTP call against the live system
 # the MCP talks to. PASS = the cred works today. WARN = expired/missing —
@@ -3794,6 +3800,7 @@ echo "ACE Doctor Summary"
 echo "================================================================"
 printf "  PASS: %s   WARN: %s   FAIL: %s\n" "$_DOCTOR_PASS" "$_DOCTOR_WARN" "$_DOCTOR_FAIL"
 echo "  Verdict: $_DOCTOR_VERDICT"
+echo "  MCP checks prove reachability, not binding: confirm tools are callable in-session per skills/_mcp-binding-preflight.md"
 echo "================================================================"
 
 if [ "$_DOCTOR_TURNBLOCK" -gt 0 ]; then
