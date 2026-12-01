@@ -519,6 +519,50 @@ the skip*). It exists only to avoid a doomed boot; it must never be the thing
 that decides a walk doesn't happen. Every ambiguous read fails open by
 construction — see the fail-open cases in `test/lib/opp-consumption.test.ts`.
 
+### Step 2.9: Seed the smoke's cases, then verify them before any boot (ace#3386)
+
+**Runs before `mobile_ensure_avd_running`, after Step 2.8. Headless.**
+
+A Deliver smoke can select records the app cannot create on the phone (the
+household a mentor enrolls into, the woman an enumerator baselines).
+`app-test-cases` lists those in `3-commcare/test-seed-plan.md`. On
+kaduna-graduation/20261105-1840 nothing loaded that plan, Phase 6 booted a
+device anyway, and the Deliver leg died on the household list looking for
+`… TEST HH 1A-5` — a healthy app with no seed.
+
+1. Look for `3-commcare/test-seed-plan.md` in the run folder. **None → skip
+   this step** (no smoke depends on a seed).
+2. Copy it locally: `drive_read_file` with `writeToPath`
+   (e.g. `/tmp/<run-id>/test-seed-plan.md`).
+3. **Restore:** `commcare_seed_cases` with the run's HQ `domain` and
+   `seed_plan_path`. It is idempotent by external_id (a case already in HQ is
+   left alone), creates parents before children, and returns `created`,
+   `existing`, `blocked` (a child whose parent is neither in HQ nor a creation
+   row of the plan) and `update_blocks_not_applied`. Record all four in the
+   capture summary. If the atom errors, keep its message and go on to the
+   verify; do not retry it in a loop.
+4. **Verify:** `commcare_find_cases_by_external_id` with the same `domain`
+   and `seed_plan_path`. It reads HQ's case database by external_id, which
+   does not lag a write.
+5. Classify with `resolveSeedPresence` from `lib/test-seed-plan.ts`
+   (`parseTestSeedPlan` the local copy; pass the `found[].external_id` list).
+
+| status | action |
+|---|---|
+| `ok` | proceed to Step 3 |
+| `incomplete` | **halt before Step 3's boot.** If Step 0 prewarmed a lease, `mobile_stop_avd` to release it. Write `verdict: incomplete`, reason `seed-missing`, the `missing` cases (external_id, case type, name) and the classifier's `remediation`, plus any seeding error and the `blocked` reasons from step 3 |
+
+This is a correctness gate, not a cost-skip. A Deliver smoke without its seed
+cannot pass, so booting would only spend a lease to rediscover that. The
+update-only blocks (flags, account details, payment reports) are not applied
+by ACE. A journey that depends on one of them still needs a person to load it.
+Say so in the summary rather than treating it as seeded.
+
+The seeded cases reach the phone only when the test worker is assigned to the
+place that owns them (`commcare_assign_user_locations`, or Nova's
+`provision_workers`) and the phone syncs after the seed. The seed step
+cannot do that assignment for a worker whose HQ user does not exist yet.
+
 ### Step 3: Boot AVD + ensure apps installed
 
 Call `mobile_ensure_avd_running` (blocking — no `prewarm`). It joins

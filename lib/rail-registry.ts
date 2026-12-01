@@ -193,6 +193,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/docs/playbook-index.test.ts': { issues: ['ace#3153'] },
   'test/docs/qa-opp-start-date-never-future.test.ts': { issues: ['ace#3345', 'ace#2187'], observed: 'smallholder-seasonal/20261029-1243' },
   'test/docs/device-random-seed-from-clock.test.ts': { issues: ['ace#3368'], observed: 'smallholder-seasonal/20261101-1504' },
+  'test/skills/deliver-smoke-seed-preboot.test.ts': { issues: ['ace#3386'], observed: 'kaduna-graduation/20261105-1840' },
   'test/docs/setup-bootstraps-ace-web-token.test.ts': { issues: ['ace#3317'] },
   'test/docs/orchestrator-inline-handoff-fallback.test.ts': { issues: ['ace#2221', 'ace#1103'], observed: 'spark-facilitator/20260907-1120' },
   'test/docs/tracker-link-not-a-counterpart-deliverable.test.ts': { issues: ['ace#2386', 'ace#2378'] },

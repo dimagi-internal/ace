@@ -39,6 +39,14 @@ import {
   type PageLevel,
   type WantedLevel,
 } from '../../../lib/hq-location-types.js';
+import { resolveHqKeyRef } from '../../../lib/hq-api-key-store.js';
+import {
+  buildCaseV2Create,
+  parseTestSeedPlan,
+  planSeedWaves,
+  type CaseV2CreateItem,
+  type SeedCase,
+} from '../../../lib/test-seed-plan.js';
 
 /**
  * CommCare HQ atoms — release apps that Nova uploaded as drafts.
@@ -162,6 +170,28 @@ export function parseSubscriptionPage(html: string, domain: string): Subscriptio
     date_end: str(plan.date_end),
     is_paid_edition: !!edition && !/^(free|community|paused)$/i.test(edition) && !isPaused,
   };
+}
+
+/** HQ's `CASEBLOCK_CHUNKSIZE` — the Case API v2 refuses a longer bulk list. */
+export const CASE_API_V2_MAX_ITEMS = 100;
+
+export interface FoundCase {
+  external_id: string;
+  case_id: string;
+  case_type: string;
+  case_name: string;
+  owner_id: string;
+  closed: boolean;
+}
+
+export interface SeedCasesResult {
+  created: Array<{ external_id: string; case_id: string }>;
+  existing: Array<{ external_id: string; case_id: string }>;
+  blocked: Array<{ external_id: string; reason: string }>;
+  form_ids: string[];
+  /** Update-only blocks in the plan; ACE does not apply them. */
+  update_blocks_not_applied: Array<{ section: string; rows: number }>;
+  dry_run: boolean;
 }
 
 export interface CreateApiKeyArgs {
@@ -2952,6 +2982,176 @@ export class CommCareBackend {
         },
       };
     });
+  }
+
+  /**
+   * `Authorization` for the Case API v2 atoms: a caller-supplied key (an
+   * `hq-key:<name>` reference from commcare_create_api_key, owned by ACE's HQ
+   * user) when given, else ACE's configured key.
+   */
+  private caseApiAuthHeader(label: string, apiKey?: string): string {
+    if (!apiKey) return this.apiKeyAuthHeader(label);
+    const u = this.opts.hqUsername;
+    if (!u) throw new Error(`${label}: ACE_HQ_USERNAME is not set — an HQ key is sent as <username>:<key>.`);
+    return `ApiKey ${u}:${resolveHqKeyRef(apiKey)}`;
+  }
+
+  /**
+   * Look cases up by external_id. GET /a/<domain>/api/case/v2/ext/<external_id>/
+   * once per id — the one Case API v2 read backed by the case DB
+   * (`CommCareCase.objects.get_case_by_external_id`, dimagi/commcare-hq
+   * corehq/apps/hqcase/views.py `_handle_ext_get`), so it does not lag a
+   * write the way the list / bulk-fetch reads (Elasticsearch) do (ace#3386).
+   * 404 → missing; anything else non-200 throws.
+   */
+  async findCasesByExternalId(args: { domain: string; external_ids: string[]; api_key?: string }): Promise<{
+    found: FoundCase[];
+    missing: string[];
+  }> {
+    const label = 'commcare_find_cases_by_external_id';
+    const auth = this.caseApiAuthHeader(label, args.api_key);
+    return this.runWithSessionRetry(async (request) => {
+      const found: FoundCase[] = [];
+      const missing: string[] = [];
+      for (const ext of [...new Set(args.external_ids)]) {
+        const path = `/a/${encodeURIComponent(args.domain)}/api/case/v2/ext/${encodeURIComponent(ext)}/`;
+        const res = await request.get(`${this.opts.baseUrl}${path}`, { maxRedirects: 0, headers: { Authorization: auth } });
+        if (res.status() === 404) {
+          missing.push(ext);
+          continue;
+        }
+        if (res.status() !== 200) {
+          throw new Error(`${label} GET ${path} returned ${res.status()}: ${(await res.text()).slice(0, 300)}`);
+        }
+        const c = JSON.parse(await res.text()) as Record<string, unknown>;
+        found.push({
+          external_id: String(c.external_id ?? ext),
+          case_id: String(c.case_id ?? ''),
+          case_type: String(c.case_type ?? ''),
+          case_name: String(c.case_name ?? ''),
+          owner_id: String(c.owner_id ?? ''),
+          closed: !!c.closed,
+        });
+      }
+      return { found, missing };
+    });
+  }
+
+  /**
+   * Seed cases over HQ's Case API v2 (ace#3386). Idempotent by external_id:
+   * every case already in HQ is left untouched and reported `existing`; the
+   * rest are created with `POST /a/<domain>/api/case/v2/` (a JSON list of
+   * `{create: true, case_type, case_name, owner_id, external_id, properties,
+   * indices}`, at most 100 per request), parents first so a child's index
+   * carries its parent's real case_id. A child whose parent is neither in HQ
+   * nor created by this call is `blocked`, never sent.
+   */
+  async seedCases(args: {
+    domain: string;
+    cases?: Array<Omit<SeedCase, 'section' | 'properties'> & { section?: string; properties?: Record<string, string> }>;
+    seed_plan_path?: string;
+    api_key?: string;
+    dry_run?: boolean;
+  }): Promise<SeedCasesResult> {
+    const label = 'commcare_seed_cases';
+    if (!!args.cases === !!args.seed_plan_path) {
+      throw new Error(`${label}: pass exactly one of \`cases\` or \`seed_plan_path\`.`);
+    }
+    const plan = args.seed_plan_path
+      ? parseTestSeedPlan(fs.readFileSync(args.seed_plan_path, 'utf8'))
+      : {
+          cases: args.cases!.map((c) => ({ ...c, properties: c.properties ?? {}, section: c.section ?? 'cases' })),
+          update_blocks: [],
+        };
+    if (plan.cases.length === 0) throw new Error(`${label}: the plan has no cases to seed.`);
+    const waves = planSeedWaves(plan.cases);
+    const inPlan = new Set(plan.cases.map((c) => c.external_id));
+    const outsideParents = plan.cases
+      .map((c) => c.parent_external_id)
+      .filter((p): p is string => !!p && !inPlan.has(p));
+
+    const lookup = await this.findCasesByExternalId({
+      domain: args.domain,
+      external_ids: [...plan.cases.map((c) => c.external_id), ...outsideParents],
+      api_key: args.api_key,
+    });
+    const known = new Map(lookup.found.map((f) => [f.external_id, { case_id: f.case_id, case_type: f.case_type }]));
+    const existing = plan.cases
+      .filter((c) => known.has(c.external_id))
+      .map((c) => ({ external_id: c.external_id, case_id: known.get(c.external_id)!.case_id }));
+    const created: Array<{ external_id: string; case_id: string }> = [];
+    const blocked: Array<{ external_id: string; reason: string }> = [];
+    const form_ids: string[] = [];
+    const blockedIds = new Set<string>();
+    const auth = this.caseApiAuthHeader(label, args.api_key);
+    const path = `/a/${encodeURIComponent(args.domain)}/api/case/v2/`;
+
+    for (const wave of waves) {
+      const items: CaseV2CreateItem[] = [];
+      for (const c of wave) {
+        if (known.has(c.external_id)) continue;
+        if (c.parent_external_id) {
+          const parent = known.get(c.parent_external_id);
+          if (!parent) {
+            blocked.push({
+              external_id: c.external_id,
+              reason: blockedIds.has(c.parent_external_id)
+                ? `parent ${c.parent_external_id} is itself blocked`
+                : `parent ${c.parent_external_id} is not in HQ and is not a creation row in the plan`,
+            });
+            blockedIds.add(c.external_id);
+            continue;
+          }
+          items.push(buildCaseV2Create(c, parent));
+        } else items.push(buildCaseV2Create(c));
+      }
+      if (args.dry_run) {
+        // Treat the wave as landed so its children are planned, not blocked.
+        for (const it of items) {
+          known.set(it.external_id, { case_id: `(dry-run:${it.external_id})`, case_type: it.case_type });
+          created.push({ external_id: it.external_id, case_id: `(dry-run:${it.external_id})` });
+        }
+        continue;
+      }
+      for (let i = 0; i < items.length; i += CASE_API_V2_MAX_ITEMS) {
+        const chunk = items.slice(i, i + CASE_API_V2_MAX_ITEMS);
+        const reply = await this.runWithSessionRetry(async (request) => {
+          const res = await request.post(`${this.opts.baseUrl}${path}`, {
+            data: JSON.stringify(chunk),
+            headers: { 'Content-Type': 'application/json', Authorization: auth },
+            maxRedirects: 0,
+          });
+          if (res.status() !== 200 && res.status() !== 201) {
+            const already = created.length
+              ? ` (created earlier in this call: ${created.map((c) => c.external_id).join(', ')} — a re-run is safe, they will read as existing)`
+              : '';
+            throw new Error(`${label} POST ${path} returned ${res.status()}: ${(await res.text()).slice(0, 400)}${already}`);
+          }
+          return JSON.parse(await res.text()) as {
+            form_id?: string;
+            cases?: Array<{ case_id?: string; external_id?: string }>;
+          };
+        });
+        if (reply.form_id) form_ids.push(reply.form_id);
+        const back = new Map((reply.cases ?? []).map((c) => [String(c.external_id ?? ''), c]));
+        for (const it of chunk) {
+          const c = back.get(it.external_id);
+          if (!c?.case_id) {
+            throw new Error(`${label}: HQ accepted the create but returned no case for ${it.external_id} — refusing to report it created.`);
+          }
+          known.set(it.external_id, { case_id: c.case_id, case_type: it.case_type });
+          created.push({ external_id: it.external_id, case_id: c.case_id });
+        }
+      }
+    }
+    return {
+      created,
+      existing,
+      blocked,
+      form_ids,
+      update_blocks_not_applied: plan.update_blocks.map(({ section, rows }) => ({ section, rows })),
+      dry_run: !!args.dry_run,
+    };
   }
 
   /**
