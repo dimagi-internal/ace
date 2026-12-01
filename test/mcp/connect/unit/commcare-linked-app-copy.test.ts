@@ -66,9 +66,9 @@ describe('CommCareBackend.createLinkedAppCopy', () => {
 
   it('falls back to the re-list when the redirect is not a copy into the downstream domain', async () => {
     const { be, calls } = backend(`/a/connect-ace-prod/apps/view/${SRC}/settings/`, 200,
-      JSON.stringify({ objects: [{ id: NEW, name: ARGS.name }] }));
+      JSON.stringify({ status: 'success', applications: [{ app_id: NEW, name: ARGS.name }] }));
     await expect(be.createLinkedAppCopy(ARGS)).resolves.toEqual({ id: NEW, name: ARGS.name });
-    expect(calls[1]).toBe('GET https://www.commcarehq.org/a/connect-ace-spark/api/v0.4/application/');
+    expect(calls[1]).toBe('GET https://www.commcarehq.org/a/connect-ace-spark/apps/api/list_apps/');
   });
 });
 

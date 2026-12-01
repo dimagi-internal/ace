@@ -27,7 +27,7 @@ Find CommCare HQ applications in the ACE-owned domain (`connect-ace-prod`) that 
 ## Process
 
 1. **Read the live-set** via `drive_read_file`.
-2. **List HQ inventory:** `commcare_list_apps({ domain: ACE_HQ_DOMAIN })`. Returns `[{ id, name, doc_type }]` for every Application in the domain (soft-deleted apps are filtered server-side).
+2. **List HQ inventory:** `commcare_list_apps({ domain: ACE_HQ_DOMAIN })`. Returns `[{ id, name }]` for every application in the domain from HQ's brief `list_apps` view (soft-deleted apps are excluded by HQ; ~48 KB for 201 apps — ace#3131).
 3. **Diff:** for each app whose `id` is NOT in `liveSet.identifiers.commcareAppIds`, mark as orphan candidate.
 4. **Score:** call `scoreHqApp(item, ACE_HQ_DOMAIN)` from `lib/sweep-fingerprint.ts`. Returns high if the domain matches and name has Learn/Deliver/CRISPR pattern; medium for unrecognized names in the ACE domain; low for apps in a different domain (defensive — caller shouldn't normally pass these in).
 5. **Build the `OrphanReport`** with `system: 'hq'`. Single Actionable section — orphan apps are soft-deletable.
@@ -52,7 +52,7 @@ HQ apps are restorable for 90 days after soft-delete via the admin UI's deleted-
 ## Implementation notes for agents
 
 - HQ apps soft-delete is at `POST /a/<domain>/apps/delete_app/<app_id>/`. The view is CSRF-protected (`@no_conflict_require_POST` + `@require_can_edit_apps`); the `commcare_delete_app` atom handles the CSRF dance via the existing PlaywrightSession cookie jar.
-- API key auth is sufficient for `commcare_list_apps` (CCHQ's TaskPie resource has `allow_session_auth=True`, so session cookies work too — we use session cookies to keep the auth path uniform with `commcare_delete_app`).
+- Session cookies authenticate `commcare_list_apps` (HQ's `list_apps` view is `@api_auth()`, which accepts session, API key and basic auth) — we use session cookies to keep the auth path uniform with `commcare_delete_app`.
 - HQ builds and multimedia have **no upstream delete API**. They are NOT surfaced in this skill's report; the human is expected to know that builds accumulate per release-build cycle and aren't cleanable from ACE.
 
 ## Related skills

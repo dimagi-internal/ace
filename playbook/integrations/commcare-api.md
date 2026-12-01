@@ -109,8 +109,9 @@ space-restricted HQ key, linked spaces and data forwarding do not.
    Internal Test Account for Project <space>"* (`DimagiOnlyEnterpriseForm`,
    `corehq/apps/domain/forms.py`). Nothing is billed and nothing else is needed.
 3. Read it back: `commcare_get_subscription(domain)` → `edition` no longer
-   `Free`, `is_paid_edition: true`. Then `commcare_list_apps(domain)` answers
-   200.
+   `Free`, `is_paid_edition: true`. (`commcare_list_apps` is no proof of
+   this since ace#3131: it reads HQ's brief `list_apps` view, not the
+   plan-gated REST resource.)
 
 **The `ace-enterprise` project space is NOT part of this.** The switch does not
 attach the space to `ace-enterprise` or its billing account. Grouping a space

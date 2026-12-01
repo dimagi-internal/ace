@@ -75,47 +75,82 @@ function makeBackend(request: unknown): CommCareBackend {
   return new CommCareBackend({ baseUrl: 'https://www.commcarehq.org', session: session as never });
 }
 
+/**
+ * ace#3131: the atom used `GET /a/<domain>/api/v0.4/application/`, which
+ * dehydrates EVERY app's modules, forms, questions and build history and
+ * cannot be paged — HQ's `BaseApplicationResource.Meta` sets
+ * `paginator_class = DoesNothingPaginatorCompat`, so `limit`/`offset` are
+ * ignored (measured in the issue: `?limit=20` → meta.limit None, all 277 apps,
+ * 15.3 MB). On connect-ace-prod 2026-12-01 it was 28 MB in 90.7s for 201 apps,
+ * against Playwright's 30s default. HQ's `list_apps` view
+ * (`corehq/apps/app_manager/views/cli.py`, url `^api/list_apps/$` under
+ * `/a/<domain>/apps/`, `@api_auth()` so session cookies are accepted) returns
+ * `get_brief_apps_in_domain` as `{status, applications: [{name, version,
+ * app_id, download_url}]}`: the same 201 ids and names, 48 KB in 0.23s,
+ * measured the same day with both the API key and the atom's own session
+ * cookies.
+ */
+const LIST_APPS_BODY = JSON.stringify({
+  status: 'success',
+  applications: [
+    { name: 'Turmeric Learn', version: 3, app_id: 'app-1', download_url: 'https://x/ccz?app_id=app-1' },
+    { name: 'Turmeric Deliver', version: 1, app_id: 'app-2', download_url: 'https://x/ccz?app_id=app-2' },
+  ],
+});
+
 describe('CommCareBackend.listApps', () => {
-  it('GETs /a/<domain>/api/v0.4/application/ and parses the objects array', async () => {
-    const fake = makeFakeRequest({
-      listJsonBody: JSON.stringify({
-        objects: [
-          { id: 'app-1', name: 'Turmeric Learn', doc_type: 'Application' },
-          { id: 'app-2', name: 'Turmeric Deliver', doc_type: 'Application' },
-        ],
-      }),
-    });
+  it('GETs the brief /a/<domain>/apps/api/list_apps/ view, never the unpageable v0.4 resource', async () => {
+    const fake = makeFakeRequest({ listJsonBody: LIST_APPS_BODY });
     const backend = makeBackend(fake.request);
     const out = await backend.listApps({ domain: 'connect-ace-prod' });
     expect(out.apps).toEqual([
-      { id: 'app-1', name: 'Turmeric Learn', doc_type: 'Application' },
-      { id: 'app-2', name: 'Turmeric Deliver', doc_type: 'Application' },
+      { id: 'app-1', name: 'Turmeric Learn' },
+      { id: 'app-2', name: 'Turmeric Deliver' },
     ]);
     expect(fake.calls).toHaveLength(1);
     expect(fake.calls[0].method).toBe('GET');
-    expect(fake.calls[0].url).toContain('/a/connect-ace-prod/api/v0.4/application/');
+    expect(fake.calls[0].url).toBe('https://www.commcarehq.org/a/connect-ace-prod/apps/api/list_apps/');
+    expect(fake.calls[0].url).not.toContain('v0.4/application');
   });
 
-  it('falls back to _id when id field is absent (CCHQ alternate shape)', async () => {
-    const fake = makeFakeRequest({
-      listJsonBody: JSON.stringify({
-        objects: [{ _id: 'app-3', name: 'Legacy' }],
-      }),
-    });
-    const backend = makeBackend(fake.request);
-    const out = await backend.listApps({ domain: 'd' });
-    expect(out.apps).toEqual([{ id: 'app-3', name: 'Legacy', doc_type: undefined }]);
+  it('passes an explicit per-request timeout instead of inheriting the 30s default', async () => {
+    const fake = makeFakeRequest({ listJsonBody: LIST_APPS_BODY });
+    await makeBackend(fake.request).listApps({ domain: 'd' });
+    const opts = fake.calls[0].options as { timeout?: number; maxRedirects?: number };
+    expect(opts.maxRedirects).toBe(0);
+    expect(typeof opts.timeout).toBe('number');
+    expect(opts.timeout!).toBeGreaterThan(30_000);
   });
 
-  it('filters out entries missing both id and _id', async () => {
+  it('retries a transient timeout on the idempotent GET, then succeeds', async () => {
+    let n = 0;
+    const request = {
+      get: vi.fn(async () => {
+        n += 1;
+        if (n === 1) throw new Error('apiRequestContext.get: Timeout 60000ms exceeded.');
+        return { status: () => 200, text: async () => LIST_APPS_BODY, headers: () => ({}) };
+      }),
+      storageState: vi.fn(async () => ({ cookies: [] })),
+    };
+    const out = await makeBackend(request).listApps({ domain: 'd' });
+    expect(out.apps.map((a) => a.id)).toEqual(['app-1', 'app-2']);
+    expect(request.get).toHaveBeenCalledTimes(2);
+  });
+
+  it('filters out entries missing app_id', async () => {
     const fake = makeFakeRequest({
       listJsonBody: JSON.stringify({
-        objects: [{ name: 'orphan-no-id' }, { id: 'app-4', name: 'ok' }],
+        status: 'success',
+        applications: [{ name: 'orphan-no-id' }, { app_id: 'app-4', name: 'ok' }],
       }),
     });
-    const backend = makeBackend(fake.request);
-    const out = await backend.listApps({ domain: 'd' });
-    expect(out.apps).toEqual([{ id: 'app-4', name: 'ok', doc_type: undefined }]);
+    const out = await makeBackend(fake.request).listApps({ domain: 'd' });
+    expect(out.apps).toEqual([{ id: 'app-4', name: 'ok' }]);
+  });
+
+  it('throws when HQ answers 200 with a non-success status (json_error shape)', async () => {
+    const fake = makeFakeRequest({ listJsonBody: JSON.stringify({ status: 'error', message: 'boom' }) });
+    await expect(makeBackend(fake.request).listApps({ domain: 'd' })).rejects.toThrow(/boom/);
   });
 
   it('throws on non-200 status', async () => {
