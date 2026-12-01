@@ -85,7 +85,7 @@ The link's `submission_count` read 3 at the end. What differs from the local bac
 - **Sign-in race.** `mobile_register_test_user` called while the baseline is still applying fails with `Failed to install
   apk ... Broken pipe` and leaves the device on a PIN lock screen; `mobile_ensure_avd_running` can fail the same way. Restore
   is `mobile_stop_avd` and a fresh lease, not adapting. Seen on 10-30 and again 11-01, and a lease can also fail with
-  `LEASE_READINESS_FAILED: instance ... is gone before it was ready`. When canopy-web's lease API returned 500 on every
+  `instance ... is gone before it was ready` (now `LEASE_READINESS_INSTANCE_GONE`, retried on a fresh lease inside the ensure; `LEASE_LAUNCH_EXHAUSTED` after 3 — ace#3343). When canopy-web's lease API returned 500 on every
   call (2026-11-01), nothing helped; the broker frees an idle lease after 900 s.
 - **Which worker you get.** `mobile_checkout_test_workers(n)` hands out the lowest free slots, so release the ones you do
   not want (`mobile_release_test_workers`) before `mobile_ensure_avd_running`, which signs in as the lowest held. worker-3 is

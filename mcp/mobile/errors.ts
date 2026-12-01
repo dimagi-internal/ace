@@ -293,16 +293,65 @@ export function isLeaseRegistrationPartFailure(e: unknown): e is MobileError {
  * failed part-way on every fresh machine it was allowed to try. Each of those
  * machines was released, so none is left for the next call to reuse (ace#3344).
  */
-export class LeaseRegistrationExhaustedError extends MobileError {
+/**
+ * The one shape every bounded fresh-lease retry gives up with: how many
+ * leases it tried, which, and the last failure (its code and diagnostics
+ * carried through). Every lease named was released before this is thrown.
+ */
+export class LeaseRetryExhaustedError extends MobileError {
+  constructor(code: string, what: string, attempts: number, leaseIds: string[], last: MobileError, remediation: string) {
+    super(
+      code,
+      `${what} on ${attempts} fresh leased machine(s) (${leaseIds.join(', ')}); last: ${last.code}: ${last.message}`,
+      remediation,
+      { ...(last.diagnostics ?? {}), attempts, lease_ids: leaseIds, last_code: last.code },
+    );
+  }
+}
+
+export class LeaseRegistrationExhaustedError extends LeaseRetryExhaustedError {
   constructor(attempts: number, leaseIds: string[], last: MobileError) {
     super(
       'LEASE_REGISTRATION_EXHAUSTED',
-      `test-user registration failed on ${attempts} fresh leased machine(s) (${leaseIds.join(', ')}); ` +
-        `last: ${last.code}: ${last.message}`,
+      'test-user registration failed',
+      attempts,
+      leaseIds,
+      last,
       'Every machine tried was released. The same failure on fresh machines is not machine state: read the ' +
         'registration artifacts (register-parts.json, maestro logs) and the selector map for ' +
         "ACE_CONNECT_APK_VERSION, and check the test user's server-side invite.",
-      { ...(last.diagnostics ?? {}), attempts, lease_ids: leaseIds, last_code: last.code },
+    );
+  }
+}
+
+/**
+ * canopy-web ends a lease `failed` with "instance <id> is gone before it was
+ * ready" when its DescribeInstances no longer finds the machine (or finds it
+ * shutting-down/terminated) before ready.json exists. That is the LAUNCH side
+ * (capacity, quota, or DescribeInstances' eventual consistency right after
+ * RunInstances), not the image: on 2026-10-29 12 of 15 leases ended this way
+ * ~1.8 s after creation while the rest booted healthy on the same AMI (ace#3343;
+ * root cause tracked in dimagi-internal/canopy-web#3065).
+ */
+export const INSTANCE_GONE_BEFORE_READY = /^instance \S+ is (?:gone|shutting-down|terminated) before it was ready$/;
+
+export function isInstanceGoneBeforeReady(e: unknown): e is MobileError {
+  return e instanceof MobileError && e.code === 'LEASE_READINESS_INSTANCE_GONE';
+}
+
+/** Thrown by `LeaseBackend` when every fresh lease it may try ended gone before ready (ace#3343). */
+export class LeaseLaunchExhaustedError extends LeaseRetryExhaustedError {
+  constructor(attempts: number, leaseIds: string[], last: MobileError) {
+    super(
+      'LEASE_LAUNCH_EXHAUSTED',
+      'the instance was gone before it was ready',
+      attempts,
+      leaseIds,
+      last,
+      'Every lease tried was released. This is the launch side, not the image (a machine that launches boots ' +
+        'on the same AMI): canopy-web\'s capability broker lost the instance right after RunInstances. Check the ' +
+        'leases in canopy-web (list_capability_leases) and EC2 capacity/quota for the launch template, retry later, ' +
+        'or use the local AVD (/ace:mobile-backend local).',
     );
   }
 }
