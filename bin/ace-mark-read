@@ -9,6 +9,18 @@ inbox-triage calls it after a thread is fully handled or dismissed. Identity com
 THIS repo's config/agent.json via --repo.
 
 Usage: bin/ace-mark-read <threadId> [<threadId> ...]
+       bin/ace-mark-read --no-reply "<why no reply is owed>" <threadId> [...]
+
+Owed-reply guard (ace#3447): before marking, the shim reads each thread through the
+engine (`canopy email read`) and REFUSES (exit 3, nothing marked) while the newest
+message is not ACE's own. A read inbound-last thread is what `canopy email dangling`
+treats as HANDLED, so marking one read without replying makes the silence invisible
+to the next turn's owed-reply sweep (thread 1a1691a41973d718: a blocked auto turn
+escalated to the board only, the partner got nothing before his demo, and the sweep
+then called the thread HANDLED). Reply first, or pass `--no-reply "<why>"` for noise,
+FYI loop-ins and deliberate dismissals. The engine's mark-read has no such check, so
+this is a pre-flight in the shim, not a reimplementation: the read and the mark both
+stay engine-side.
 NOTE (zsh): unquoted `$IDS` does NOT word-split in zsh — pipe ids through
 xargs instead: `... | xargs bin/ace-mark-read`.
 """
@@ -60,12 +72,123 @@ def _exec_via_canopy_runtime(args):
         return
 
 
+def _own_addresses():
+    """ACE's own mailbox addresses, from config/agent.json (the single identity source)."""
+    with open(os.path.join(REPO, "config", "agent.json")) as f:
+        cfg = json.load(f)
+    own = {cfg.get("email", ""), cfg.get("google_account", ""), *cfg.get("addresses", [])}
+    return {a.strip().lower() for a in own if a and a.strip()}
+
+
+def _split_no_reply(argv):
+    """Pull `--no-reply <why>` / `--no-reply=<why>` out of argv (it is ours, not canopy's).
+    Returns (reason or None, remaining argv). Exits 2 on a missing or blank reason."""
+    reason, rest, i = None, [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--no-reply":
+            if i + 1 >= len(argv):
+                reason, i = "", i + 1
+                continue
+            reason, i = argv[i + 1], i + 2
+            continue
+        if a.startswith("--no-reply="):
+            reason, i = a.split("=", 1)[1], i + 1
+            continue
+        rest.append(a)
+        i += 1
+    if reason is not None and not reason.strip():
+        print('ace-mark-read: --no-reply needs a non-empty reason: --no-reply "<why no reply is owed>"',
+              file=sys.stderr)
+        sys.exit(2)
+    return reason, rest
+
+
+def _thread_ids(argv):
+    """Positional thread ids. Every canopy mark-read option but --help takes a value."""
+    ids, i = [], 0
+    while i < len(argv):
+        a = argv[i]
+        if a.startswith("-"):
+            i += 1 if ("=" in a or a == "--help") else 2
+            continue
+        ids.append(a)
+        i += 1
+    return ids
+
+
+def _canopy_prefix():
+    """argv prefix that runs the canopy CLI: `canopy` on PATH, else uv over the plugin runtime."""
+    if shutil.which("canopy"):
+        return ["canopy"]
+    try:
+        if shutil.which("uv") is None:
+            return None
+        registry = os.path.expanduser("~/.claude/plugins/installed_plugins.json")
+        with open(registry) as f:
+            install_path = json.load(f)["plugins"]["canopy@canopy"][0]["installPath"]
+        resolver = os.path.join(install_path, "scripts", "canopy-runtime.sh")
+        proc = subprocess.run(["bash", resolver], capture_output=True, text=True, timeout=60)
+        root = proc.stdout.strip()
+        if proc.returncode != 0 or not root:
+            return None
+        return ["uv", "run", "--project", root, "canopy"]
+    except Exception:
+        return None
+
+
+def _owed_reason(prefix, thread_id, own):
+    """None when ACE holds the last word; else why this thread is owed a reply, or why it
+    could not be checked (fail closed)."""
+    from email.utils import getaddresses
+    try:
+        proc = subprocess.run([*prefix, "email", "read", "--repo", REPO, thread_id],
+                              capture_output=True, text=True, timeout=120)
+    except Exception as e:  # noqa: BLE001
+        return f"could not read it to check ({e})"
+    if proc.returncode != 0:
+        return f"could not read it to check ({(proc.stderr or proc.stdout).strip()[:200]})"
+    try:
+        messages = json.loads(proc.stdout).get("messages") or []
+    except (ValueError, AttributeError):
+        return "could not read it to check (unparseable `canopy email read` output)"
+    if not messages:
+        return None
+    sender = messages[-1].get("from", "")
+    if any(e.lower() in own for _, e in getaddresses([sender]) if e):
+        return None
+    return f"its newest message is from {sender or '(unknown sender)'}, not ACE"
+
+
 _load_keyring_env()
 
+_no_reply, _argv = _split_no_reply(sys.argv[1:])
+_ids = _thread_ids(_argv)
+if _ids and _no_reply is None:
+    _prefix = _canopy_prefix()
+    if _prefix is not None:
+        _own = _own_addresses()
+        _owed = [(t, r) for t in _ids for r in [_owed_reason(_prefix, t, _own)] if r]
+        if _owed:
+            for t, r in _owed:
+                print(f"REFUSED: thread {t}: {r}.", file=sys.stderr)
+            print(
+                "Nothing was marked read. A read thread whose last word is theirs is what the\n"
+                "owed-reply sweep (`canopy email dangling`) calls HANDLED, so this would hide an\n"
+                "unanswered message (ace#3447). Reply first (in auto mode a blocked turn sends a\n"
+                "short holding reply naming the blocker), or, if no reply is owed (noise, an FYI\n"
+                'loop-in, a deliberate dismissal), re-run with --no-reply "<why>".',
+                file=sys.stderr,
+            )
+            sys.exit(3)
+elif _ids:
+    print(f"ace-mark-read: marking without reply ({_no_reply.strip()}): {' '.join(_ids)}",
+          file=sys.stderr)
+
 try:
-    os.execvp("canopy", ["canopy", "email", "mark-read", "--repo", REPO, *sys.argv[1:]])
+    os.execvp("canopy", ["canopy", "email", "mark-read", "--repo", REPO, *_argv])
 except FileNotFoundError:
-    _exec_via_canopy_runtime(["email", "mark-read", "--repo", REPO, *sys.argv[1:]])
+    _exec_via_canopy_runtime(["email", "mark-read", "--repo", REPO, *_argv])
     sys.exit(
         "canopy CLI not on PATH — the shared email engine lives there (canopy ≥ 0.2.255).\n"
         "Install it (`uv tool install canopy` from the canopy checkout). See /canopy:setup."

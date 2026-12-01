@@ -104,7 +104,7 @@ membership.)
 The governing line (Jon, 2026-07-03): **act on what a human or another AI is *directly telling* you; a
 system *notification* is auto-handled.** A notification is a machine-addressed alert about state
 (something was created, shared, is ending, someone signed in) — it carries no ask directed at ACE.
-Auto-dismiss it: mark read, count it in the close-out, spend zero per-thread reasoning. A message
+Auto-dismiss it: mark read (`bin/ace-mark-read --no-reply "noise: <class>" <id>` — § 3), count it in the close-out, spend zero per-thread reasoning. A message
 where a person (or agent) addresses ACE with words and an ask is direct communication — that always
 gets full treatment, even from an automated-looking address. The first live turn triaged 170+ threads
 of which ~97% were notifications — and the noise buried a real LLO counterpart for 23 days
@@ -291,7 +291,7 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
        action owned by ACE. **Do NOT send an acknowledgment reply just to be responsive** — a "got
        it, standing by" email is noise, and it makes a post-send promise the turn can't keep
        anyway (the turn ends when the send goes; nothing auto-resumes when the other party
-       replies). Mark it read and move on; assume the named party does their job — their reply
+       replies). Mark it read (`--no-reply "no-op: <why>"`, § 3) and move on; assume the named party does their job — their reply
        lands as a genuinely-new inbound that triggers the real work then. Only reply when ACE is
        actually doing work in this turn or answering a real question the sender asked ACE *now*.
        (Jon, 2026-07-22: "when you aren't doing any work and no one asked you for anything, you
@@ -302,7 +302,8 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
          welcome/orientation reply.** A "thanks, adding <name>", "looping in <name>", or bare
          new-`Cc` message is an FYI, not an ask. Do **not** reply to greet the new person, re-share
          links they can already see, or orient them — the whole thread is right above them and they
-         can read it; if they have a question they'll ask it. Mark read and name it in the close-out.
+         can read it; if they have a question they'll ask it. Mark read (`--no-reply "FYI: <name> added"`)
+         and name it in the close-out.
          (Jon, 2026-07-23: "when someone is simply being added to a thread, there is no need to
          respond / do anything." Fleet-general → candidate for promotion into `canopy`
          `agent-core/turn.md` Step 2.)
@@ -311,7 +312,9 @@ against `date: 2026-09-14 12:26`; message 0 was Neal's, on 21 July, and the 14 S
      - **`auto`** — no person is there to say yes, so do not wait for one. Send the reply the
        sender's tier allows (`--reply-all`, keeping the cc'd owner) after `skills/agent-turn-review`,
        and do the work the tier permits. Never end the turn on a question nobody can answer: if
-       blocked, say so in the reply and what would unblock it. Park only what the tier or an
+       blocked, say so in the reply and what would unblock it. Blocked still means a reply: a
+       short holding reply naming the blocker goes out before the thread is marked read, and a
+       board card is in addition to it, never instead (ace#3447). Park only what the tier or an
        intrinsic checkpoint forbids you to do yet (see "A member asks for a shared-state change"
        below).
      - **`manual`** — present the proposed action (for a reply, the full draft: to/subject/body) and
@@ -443,7 +446,16 @@ arriving.
 
 ### 3. Mark handled threads read
 `bin/ace-mark-read <threadId> …` once fully handled or dismissed — NOT if still awaiting a human
-decision. (Reading via the API does not clear the unread flag. In zsh, pipe ids through `xargs` —
+decision. The shim reads the thread first and **refuses (exit 3, nothing marked) while the newest
+message is not ACE's**: a read thread with their last word is what the owed-reply sweep (`canopy
+email dangling`) calls HANDLED, so marking it read without a reply hides the silence (ace#3447).
+- **Handled with a reply** → ACE now has the last word; plain `bin/ace-mark-read <id>`.
+- **Noise, FYI/loop-in no-op, deliberate dismissal** → `bin/ace-mark-read --no-reply "<why>" <id>`
+  (e.g. `--no-reply "noise: connect-devops notification"`, `--no-reply "no-op: gated on Sarvesh"`).
+- **Blocked in `auto`** → send a short holding reply naming the blocker and what unblocks it
+  (`--reply-all`, owner cc'd), THEN mark read. A board card or escalation alone is not a reply;
+  `--no-reply` is never the way past a thread you were blocked on.
+(Reading via the API does not clear the unread flag. In zsh, pipe ids through `xargs` —
 unquoted `$IDS` does not word-split.)
 
 ### 4. Open-thread aging (standing state, every turn — jjackson/ace#818)

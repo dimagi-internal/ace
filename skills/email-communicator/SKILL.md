@@ -124,7 +124,9 @@ interactive browser OAuth that a headless turn cannot run (jjackson/ace#1147).
    A send without a logged `thread_id` produces an unroutable reply.
 
 8. **Mark-read** (turn housekeeping, not part of normal skill sends): `bin/ace-mark-read <threadId> …`
-   removes the UNREAD label after a turn fully handles a thread.
+   removes the UNREAD label after a turn fully handles a thread. It refuses a thread whose newest
+   message is not ACE's (an owed reply) unless `--no-reply "<why>"` says why none is owed —
+   `skills/inbox-triage` § 3 (ace#3447).
 
 9. **Forward** — when asked to *forward* a message (a receipt, an invoice, someone's mail),
    forward it: `bin/ace-email forward <thread-id> --to <addr> [--note-file note.txt] [--dry-run]`.
