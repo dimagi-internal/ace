@@ -1,6 +1,6 @@
 {
   "name": "ace",
-  "version": "0.13.2472",
+  "version": "0.13.2477",
   "engines": {
     "node": ">=22"
   },
@@ -37,6 +37,7 @@
     "google-auth-library": "^10.6.2",
     "js-yaml": "^4.3.0",
     "playwright": "^1.59.1",
+    "sharp": "^0.34.5",
     "tsx": "^4.21.0",
     "undici": "^8.9.0",
     "yaml": "^2.8.3",

@@ -363,7 +363,7 @@ with status and the counts above (only when run-bound; there is no run to update
 | Guidance names a field that does not exist | Operator wrote against an older app | Record the conflict in the report; attach what does resolve. Do not halt. |
 | Unsupported input file (`.m4a`, `.svg`, …) | CommCare HQ cannot ingest it | Name it in the report with the re-encode instruction. Continue. |
 | `run-media-prepare.ts` exit 2 | Asset cannot reach the size budget | Skip that asset, name it, continue. Never attach an oversized file. |
-| No resizer installed | No sips/ImageMagick/ffmpeg | Only affects oversized files; small ones still attach. Name the remediation. |
+| No resizer found | The bundled `sharp` dependency failed to load AND no sips/ImageMagick/ffmpeg is on PATH | Should not happen on an `npm ci` install: `sharp` is the floor where no system tool exists, e.g. Linux runners (ace#3158). Every generated image is oversized, so this refuses the whole generated tier. Re-run `npm ci` in the ACE install and name it. |
 | `run-nova-media-upload.ts` exit 1 (401) | `NOVA_API_KEY` missing or stale | Halt — refresh the plugin-data `.env` with `/ace:setup --force-env`, then re-run. The script loads that file itself; the error names the exact path it read. |
 | Nova rejects an attach batch | A wrong slot, tier-crossed icon, or stale UUID | Nothing was attached. Fix the named row, re-send the batch. |
 | Content Generator 5xx / auth | Service or key | One retry is built in; then halt generation. Supplied files and icons still apply. |

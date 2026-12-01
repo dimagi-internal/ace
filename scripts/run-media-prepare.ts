@@ -30,12 +30,14 @@ import { copyFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
 import {
   ASSET_BUDGET_BYTES,
-  pickResizer,
+  pickImageEngine,
   planPreparation,
   resizeArgv,
   jpegArgv,
+  type ImageEngine,
   type MediaKind,
 } from '../lib/media-prepare.js';
+import { loadSharp, sharpJpeg, sharpResize } from '../lib/media-resize-sharp.js';
 
 /**
  * JPEG qualities tried in order when a resized image is still over budget.
@@ -76,6 +78,19 @@ function which(tool: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Shrink with whichever engine was picked: argv for a system tool, in-process for sharp. */
+async function runResize(tool: ImageEngine, src: string, dest: string, edge: number): Promise<void> {
+  if (tool === 'sharp') return sharpResize(src, dest, edge);
+  const [cmd, ...args] = resizeArgv(tool, src, dest, edge);
+  execFileSync(cmd, args, { stdio: 'ignore' });
+}
+
+async function runJpeg(tool: ImageEngine, src: string, dest: string, quality: number): Promise<void> {
+  if (tool === 'sharp') return sharpJpeg(src, dest, quality);
+  const [cmd, ...args] = jpegArgv(tool, src, dest, quality);
+  execFileSync(cmd, args, { stdio: 'ignore' });
 }
 
 const argv = process.argv.slice(2);
@@ -128,11 +143,18 @@ if (plan.action === 'pass_through') {
 }
 
 if (plan.action === 'resize') {
-  const tool = pickResizer(['sips', 'magick', 'convert', 'ffmpeg'].filter(which));
+  // System tools first (unchanged output where they exist); the bundled
+  // `sharp` dependency is the floor for hosts with none, e.g. Linux runners
+  // (ace#3158).
+  const tool = pickImageEngine(
+    ['sips', 'magick', 'convert', 'ffmpeg'].filter(which),
+    (await loadSharp()) !== null,
+  );
   if (!tool) {
     die(
-      `${plan.reason} No resizer found — install one of sips (macOS), ` +
-        `ImageMagick (magick/convert), or ffmpeg, or supply a smaller file.`,
+      `${plan.reason} No resizer found — the bundled sharp dependency failed to ` +
+        `load (re-run \`npm ci\` in the ACE install), and none of sips (macOS), ` +
+        `ImageMagick (magick/convert) or ffmpeg is on PATH. Or supply a smaller file.`,
       2,
     );
   }
@@ -140,9 +162,8 @@ if (plan.action === 'resize') {
   // Always emit PNG/JPEG under the original extension so the mime stays true.
   finalPath = join(outDir, basename(input));
   if (finalPath === input) finalPath = join(outDir, `resized-${basename(input)}`);
-  const [cmd, ...args] = resizeArgv(tool, input, finalPath, plan.longestEdge);
   try {
-    execFileSync(cmd, args, { stdio: 'ignore' });
+    await runResize(tool, input, finalPath, plan.longestEdge);
   } catch (e) {
     die(`${tool} failed to resize ${input}: ${(e as Error).message}`, 1);
   }
@@ -165,9 +186,8 @@ if (plan.action === 'resize') {
     // a tight one, and stopping there would refuse a file that q60 carries
     // perfectly well at this size.
     for (const quality of JPEG_QUALITY_LADDER) {
-      const [jcmd, ...jargs] = jpegArgv(tool, sourceForJpeg, jpegPath, quality);
       try {
-        execFileSync(jcmd, jargs, { stdio: 'ignore' });
+        await runJpeg(tool, sourceForJpeg, jpegPath, quality);
       } catch (e) {
         die(`${note}; JPEG fallback via ${tool} failed: ${(e as Error).message}`, 1);
       }
