@@ -28,6 +28,7 @@
 import { createHash } from 'node:crypto';
 import { parse as parseYaml } from 'yaml';
 import type { Memberships } from './run-surface-audit.js';
+import { isConfidentialOpp, parseConfidentialityReviewers } from './opp-confidentiality.js';
 import { missingWorkspaceLlos } from './clone-labs-rebuild.js';
 
 export const RELEASE_PLAN_SCHEMA_VERSION = 1 as const;
@@ -214,7 +215,11 @@ export interface ReleaseAction {
   step: number;
   id: string;
   system: 'hq' | 'connect' | 'drive' | 'ace-web' | 'email';
-  kind: 'hq_invite' | 'connect_org_member' | 'drive_share' | 'forward_source' | 'ace_web_invite' | 'ace_web_role' | 'email';
+  /**
+   * `drive_share` = anyone-with-link (`scope`); `drive_share_person` = one named
+   * reviewer (`email`), the only Drive share a CONFIDENTIAL opp ever gets (ace#3512).
+   */
+  kind: 'hq_invite' | 'connect_org_member' | 'drive_share' | 'drive_share_person' | 'forward_source' | 'ace_web_invite' | 'ace_web_role' | 'email';
   email?: string;
   /** `ace_web_role`: the member's ace-web user id (the PATCH path) and the role validation read. */
   user_id?: number;
@@ -435,6 +440,19 @@ export interface PlanInput {
    * member" — inviting an existing member 409s and leaves their email unsendable.
    */
   aceWebMembership: AceWebMembership | null;
+  /**
+   * The text of the opp's `inputs/confidentiality.yaml` (ace#3512). `null` = read,
+   * and the opp has no such file. `undefined` = NOT read: a blocker whenever a
+   * private Drive doc would be shared, never "not confidential". A confidential
+   * opp's private docs are shared only with the release reviewers the file's
+   * `reviewers:` names (`drive_share_person`), never anyone-with-link.
+   */
+  confidentiality?: string | null;
+}
+
+/** Every Drive file the plan shares, either way — the audit's private-doc findings on these are the plan at work. */
+export function plannedDriveIds(plan: Pick<ReleasePlan, 'actions'>): Set<string> {
+  return new Set(plan.actions.filter((a) => a.kind === 'drive_share' || a.kind === 'drive_share_person').map((a) => a.target));
 }
 
 function problem(id: string, severity: 'blocker' | 'warning', detail: string, fix: string, summary: string, action: string): PlanProblem {
@@ -558,13 +576,59 @@ export function buildReleasePlan(input: PlanInput): { plan: ReleasePlan; problem
   if (input.driveDocs === null) {
     problems.push(problem('drive-access-unchecked', 'blocker', "the sharing of the Drive documents on the review page was not read", 'scripts/release-readiness.ts drive-access --surface surface.json', 'Nobody checked that the documents on the review page will open for the reviewers.', 'Run the Drive sharing check, then validate again.'));
   } else {
+    // A confidential opp (inputs/confidentiality.yaml present) keeps its private
+    // docs off the link: they go to the release reviewers its `reviewers:` names,
+    // one by one (ace#3512, lib/opp-confidentiality.ts). Not read → blocker.
+    const conf = input.confidentiality;
+    let confReviewers: string[] | null = null; // null = not a confidential opp
+    let confBlocked = false;
+    if (conf !== undefined && isConfidentialOpp(conf)) {
+      try {
+        confReviewers = parseConfidentialityReviewers(conf);
+      } catch (e) {
+        confBlocked = true;
+        problems.push(problem('drive-confidentiality-unreadable', 'blocker',
+          `inputs/confidentiality.yaml could not be parsed (${(e as Error).message}), so who may open this confidential opp's private documents is unknown`,
+          'fix inputs/confidentiality.yaml (`reviewers:` is a list of emails), then validate again',
+          "This opportunity's confidentiality file could not be read.",
+          'Fix the confidentiality file, then validate again.'));
+      }
+    }
+    const unnamed = new Map<string, string[]>();
     for (const d of input.driveDocs) {
       if (d.error) {
         problems.push(problem(`drive-access-unread:${d.file_id}`, 'blocker', `could not read the sharing of ${d.url}: ${d.error}`, 'make the file readable by the ACE service account, or remove the link from the review page', `The sharing of "${d.title ?? d.label ?? d.file_id}" could not be read.`, 'Fix access to that document, then validate again.'));
         continue;
       }
       if (d.anyone_role) continue; // already open to anyone with the link — verified, nothing to do
-      actions.push({ id: `drive:${d.file_id}`, system: 'drive', kind: 'drive_share', target: d.file_id, title: d.title ?? d.label ?? d.file_id, url: d.url, role: 'commenter', scope: 'anyone_with_link' });
+      const title = d.title ?? d.label ?? d.file_id;
+      if (conf === undefined) {
+        if (!problems.some((p) => p.id === 'drive-confidentiality-unread')) {
+          problems.push(problem('drive-confidentiality-unread', 'blocker',
+            "the opp's inputs/confidentiality.yaml was not read, so a private document on the review page cannot be planned: on a confidential opp it must never be shared anyone-with-link",
+            'pass --confidentiality <local copy of inputs/confidentiality.yaml>, or --no-confidentiality when the opp has none',
+            'Nobody checked whether this opportunity is confidential before planning to share its private documents.',
+            'Check the opportunity for a confidentiality file, then validate again.'));
+        }
+        continue;
+      }
+      if (confBlocked) continue;
+      if (confReviewers) {
+        for (const r of reviewers) {
+          if (confReviewers.includes(r.email)) {
+            actions.push({ id: `drive:${d.file_id}:${r.email}`, system: 'drive', kind: 'drive_share_person', email: r.email, target: d.file_id, title, url: d.url, role: 'commenter' });
+          } else unnamed.set(r.email, [...(unnamed.get(r.email) ?? []), title]);
+        }
+        continue;
+      }
+      actions.push({ id: `drive:${d.file_id}`, system: 'drive', kind: 'drive_share', target: d.file_id, title, url: d.url, role: 'commenter', scope: 'anyone_with_link' });
+    }
+    for (const [email, docs] of [...unnamed].sort(([a], [b]) => a.localeCompare(b))) {
+      problems.push(problem(`drive-confidential-reviewer-unnamed:${email}`, 'blocker',
+        `the opp is confidential (inputs/confidentiality.yaml) and ${email} is not in its reviewers:, so ${docs.map((t) => `"${t}"`).join(', ')} would not open for them — and is never shared anyone-with-link on a confidential opp`,
+        `add ${email} to reviewers: in inputs/confidentiality.yaml (the docs are then shared with them individually), or remove the document from the review page`,
+        `${email} is not on this confidential opportunity's reviewer list, so its private documents would not open for them.`,
+        `Add ${email} to the confidentiality file's reviewers, or drop them from this release.`));
     }
   }
 
@@ -644,7 +708,7 @@ export function buildReleasePlan(input: PlanInput): { plan: ReleasePlan; problem
   }
 
   // The order IS the contract: HQ, Connect, Drive, forward, ace-web, emails.
-  const ORDER: ReleaseAction['kind'][] = ['hq_invite', 'connect_org_member', 'drive_share', 'forward_source', 'ace_web_role', 'ace_web_invite', 'email'];
+  const ORDER: ReleaseAction['kind'][] = ['hq_invite', 'connect_org_member', 'drive_share', 'drive_share_person', 'forward_source', 'ace_web_role', 'ace_web_invite', 'email'];
   const ordered = actions
     .map((a, i) => ({ a, i }))
     .sort((x, y) => ORDER.indexOf(x.a.kind) - ORDER.indexOf(y.a.kind) || x.i - y.i)
@@ -812,9 +876,17 @@ export function renderPlan(plan: ReleasePlan): string {
     );
   }
   const drive = plan.actions.filter((x) => x.kind === 'drive_share');
+  const perPerson = plan.actions.filter((x) => x.kind === 'drive_share_person');
   out.push('');
-  out.push(drive.length ? 'Drive shares (anyone with the link, commenter):' : 'Drive shares: none — every document on the review page is already open.');
-  for (const d of drive) out.push(`- ${d.title} — ${d.url}`);
+  if (drive.length) {
+    out.push('Drive shares (anyone with the link, commenter):');
+    for (const d of drive) out.push(`- ${d.title} — ${d.url}`);
+  }
+  if (perPerson.length) {
+    out.push('Drive shares (confidential opp — each reviewer named in inputs/confidentiality.yaml, commenter, never the link):');
+    for (const d of perPerson) out.push(`- ${d.title} — ${d.url} → ${d.email}`);
+  }
+  if (!drive.length && !perPerson.length) out.push('Drive shares: none — every document on the review page is already open.');
   const fwd = plan.actions.find((x) => x.kind === 'forward_source');
   out.push('');
   out.push(fwd ? `Forward: ${fwd.target}'s public summary will redirect here${fwd.cross_workspace ? ' — ANOTHER WORKSPACE\'S PAGE (override given)' : ''}.` : 'Forward: no.');

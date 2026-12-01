@@ -6,6 +6,7 @@
  *
  *   run --workspace W --opp O --run R $FLAGS --out-dir <dir> [--run-folder <id>]
  *       [--looks <looks.json>] [--decision-overrides <yaml>] [--read-only]
+ *       [--confidentiality <yaml> | --no-confidentiality]  (default: read from Drive)
  *       ONE readiness pass: every deterministic step below, in parallel where
  *       independent. Without --looks it stops after the inventory and prints
  *       `agent_work` — the gates to re-grade (content really changed, or never
@@ -52,6 +53,7 @@
  *          [--hq-plan <commcare_get_subscription json for the run's HQ space>]
  *          [--overlay <json {"<run path>": "<local file>"}>]
  *          [--ace-web-membership <json {members, pending_invites}>]
+ *          [--confidentiality <inputs/confidentiality.yaml> | --no-confidentiality]
  *          [--read-only] --out-dir <dir>
  *       Turn the evidence into findings (lib/release-readiness.ts), build the
  *       release plan (lib/release-plan.ts), and write
@@ -59,7 +61,13 @@
  *       <dir>. Missing evidence is a BLOCKER of its own ("not checked"), never
  *       a pass. The tenancy is read from ace-web when --tenancy is absent, and
  *       so is the workspace's membership (members + pending invites, ace#2770)
- *       when --ace-web-membership is absent.
+ *       when --ace-web-membership is absent. Confidentiality (ace#3512): with
+ *       --confidentiality the opp is confidential and a private Drive doc is
+ *       planned only as per-person shares to the release reviewers its
+ *       `reviewers:` names (`drive_share_person`), never anyone-with-link;
+ *       --no-confidentiality = read, the opp has no such file; neither = not
+ *       read, a blocker on any private-doc share. `run` reads the file from the
+ *       opp's Drive inputs/ itself and passes it here and to audit-run-surface.
  *
  *   plan-show --verdict <yaml>        the grant table + every email, for approval
  *   plan-actions --verdict <yaml>     the plan's actions as JSON, in order
@@ -134,6 +142,7 @@ import {
 } from '../lib/release-readiness.js';
 import {
   buildReleasePlan,
+  plannedDriveIds,
   emailBody,
   memberEmailBody,
   parseCc,
@@ -176,6 +185,17 @@ function need(n: string): string {
   return v as string;
 }
 const readJson = <T>(p?: string): T | null => (p && fs.existsSync(p) ? (JSON.parse(fs.readFileSync(p, 'utf8')) as T) : null);
+
+/**
+ * `--confidentiality <file>` (a local copy of the opp's inputs/confidentiality.yaml)
+ * → its text; `--no-confidentiality` (read: the opp has none) → null; neither →
+ * undefined = not read, which blocks any private-doc share (ace#3512).
+ */
+function confidentialityArg(): string | null | undefined {
+  const p = arg('confidentiality');
+  if (p) return fs.readFileSync(p, 'utf8');
+  return flag('no-confidentiality') ? null : undefined;
+}
 
 function keyFile(): string {
   const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
@@ -444,10 +464,10 @@ async function assess(): Promise<void> {
     options: options(),
     aceWebBase: process.env.ACE_WEB_BASE_URL ?? 'https://labs.connect.dimagi.com/ace',
     aceWebMembership: await aceWebMembershipFor(need('workspace')),
+    confidentiality: confidentialityArg(),
   });
   findings.push(...assessPlan(problems));
-  const plannedDriveIds = new Set(plan.actions.filter((a) => a.kind === 'drive_share').map((a) => a.target));
-  findings.push(...assessSurfaceAudit(readJson(arg('surface')), readJson(arg('claims')), { plannedDriveIds }));
+  findings.push(...assessSurfaceAudit(readJson(arg('surface')), readJson(arg('claims')), { plannedDriveIds: plannedDriveIds(plan) }));
   const transcripts = files.filter((f) => /ocs-chatbot-qa_transcript[^/]*\.md$/.test(f.path)).sort((a, b) => Date.parse(b.modifiedTime) - Date.parse(a.modifiedTime));
   findings.push(...assessChatbot(transcripts[0] ?? null, now));
   findings.push(...assessApps(files, runState));
@@ -591,7 +611,7 @@ function sharedFlags(): string[] {
   return out;
 }
 
-async function resolveRunFolder(ws: string, opp: string, runId: string): Promise<{ run: string; runState: string }> {
+async function resolveRunFolder(ws: string, opp: string, runId: string): Promise<{ run: string; runState: string; confidentiality: string | null | undefined }> {
   const base = (process.env.ACE_WEB_BASE_URL ?? '').replace(/\/+$/, '');
   const token = process.env.ACE_WEB_PAT_TOKEN;
   if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (or pass --run-folder)');
@@ -616,7 +636,22 @@ async function resolveRunFolder(ws: string, opp: string, runId: string): Promise
   }
   const rs = await child(run, 'run_state.yaml', false);
   if (!rs) throw new Error('the run folder has no run_state.yaml');
-  return { run, runState: rs };
+  // The opp folder is <opp>/runs/<run>: two parents up. Its inputs/confidentiality.yaml
+  // decides how the plan may share private docs (ace#3512).
+  const parentOf = async (id: string) => (await drive.files.get({ fileId: id, fields: 'parents', supportsAllDrives: true })).data.parents?.[0] ?? null;
+  let confidentiality: string | null | undefined;
+  try {
+    const runsFolder = await parentOf(run);
+    const oppFolder = runsFolder ? await parentOf(runsFolder) : null;
+    const inputs = oppFolder ? await child(oppFolder, 'inputs', true) : null;
+    if (!oppFolder) throw new Error('no opp folder above the run folder');
+    const conf = inputs ? await child(inputs, 'confidentiality.yaml', false) : null;
+    confidentiality = conf ? await downloadText(conf) : null;
+  } catch (e) {
+    process.stderr.write(`[release-readiness] confidentiality not read: ${(e as Error).message.split('\n')[0]}\n`);
+    confidentiality = undefined; // assess blocks any private-doc share on it
+  }
+  return { run, runState: rs, confidentiality };
 }
 
 async function downloadText(fileId: string): Promise<string> {
@@ -728,6 +763,16 @@ async function runPass(): Promise<void> {
   const reviewers = parseReviewers(arg('reviewers')).map((r) => r.email);
   const runFilesPath = path.join(dir, 'run-files.json');
   fs.writeFileSync(runFilesPath, JSON.stringify(files.map((f) => f.path)));
+  // The opp's inputs/confidentiality.yaml (ace#3512): an explicit
+  // --confidentiality / --no-confidentiality wins, else the copy read from Drive.
+  // Passed to the surface audit and to assess; unread → neither flag → a blocker
+  // on any private-doc share, never "not confidential".
+  const explicitConf = confidentialityArg();
+  const conf = explicitConf !== undefined ? explicitConf : ids.confidentiality;
+  const confPath = path.join(dir, 'confidentiality.yaml');
+  if (typeof conf === 'string') fs.writeFileSync(confPath, conf);
+  const confArgs = typeof conf === 'string' ? ['--confidentiality', confPath] : conf === null ? ['--no-confidentiality'] : [];
+  const auditConfArgs = typeof conf === 'string' ? ['--confidentiality', confPath] : [];
   const [live, gaps, linkRes, surfaceChain] = await Promise.all([
     timed('connect+hq', () => liveReads(runState, dir)),
     timed('gaps', () => sub(path.join(ROOT, 'scripts', 'output-preview-capture.ts'), ['gaps', '--opp', opp, '--run', runId, '--workspace', ws, '--refresh'])),
@@ -737,6 +782,7 @@ async function runPass(): Promise<void> {
       const a = await sub(path.join(ROOT, 'scripts', 'audit-run-surface.ts'), [
         opp, runId, '--workspace', ws, '--json', '--render', '--run-state', rsPath, '--run-files', runFilesPath,
         ...reviewers.flatMap((r) => ['--reviewer', r]), ...(m.code === 0 ? ['--memberships', path.join(dir, 'memberships.json')] : []),
+        ...auditConfArgs,
       ]);
       const surfacePath = path.join(dir, 'surface.json');
       const json = a.stdout.slice(a.stdout.indexOf('{'));
@@ -765,6 +811,7 @@ async function runPass(): Promise<void> {
     ...(surfaceChain.driveAccess ? ['--drive-access', surfaceChain.driveAccess] : []),
     ...(arg('decision-overrides') ? ['--decision-overrides', arg('decision-overrides')!] : []),
     ...(flag('read-only') ? ['--read-only'] : []),
+    ...confArgs,
   ];
   const a = await timed('assess', () => sub(SELF, assessArgs));
   const result = (() => { try { return JSON.parse(a.stdout.slice(a.stdout.indexOf('{'))); } catch { return null; } })();

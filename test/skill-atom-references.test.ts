@@ -96,6 +96,7 @@ const ALLOWLIST = new Set([
   // Release-plan action KINDS (lib/release-plan.ts ReleaseAction.kind), not atoms.
   'connect_org_member',
   'drive_share',
+  'drive_share_person', // ace#3512: a confidential opp's per-reviewer Drive share
   // app-screenshot-capture manifest block naming its Drive folders (ace#3238) — a YAML key, not an atom.
   'drive_folders',
   // ace-web video library item field (GET /videos/library/video; partnership-video-build step 5b, ace#3285) — a field, not an atom.

@@ -43,6 +43,7 @@ const RELEASE_ATOMS = new Set([
   'connect_add_org_member', // share: Connect (its own read-back)
   'connect_remove_org_member', // --revoke-shared only
   'drive_set_anyone_with_link', // share: Drive
+  'drive_share_with_person', // share: Drive, one named reviewer — a confidential opp's only Drive share (ace#3512)
   'update_yaml_file', // the `released:` record ONLY (asserted below)
   'drive_create_file', // release-run_comms-log.md ONLY (asserted below; ace#2780)
   'drive_update_file', // release-run_comms-log.md append ONLY (asserted below; ace#2780)
@@ -109,7 +110,7 @@ describe('release-run executes the plan and nothing else', () => {
   });
 
   it('every action kind a plan can contain has a row in the execution table', () => {
-    const { plan } = buildReleasePlan({
+    const input: Parameters<typeof buildReleasePlan>[0] = {
       // a@ is new (invite); v@ is already a viewer member (role raise, ace#2770)
       workspace: 'spark', opp: 'o', runId: 'r', reviewers: parseReviewers('a@spark.org,v@spark.org'),
       runState: { clone: { from: { workspace: 'dimagi-team', opp: 'o', run: 'r0' }, hq: { status: 'done' }, connect: { status: 'done' } } },
@@ -118,9 +119,13 @@ describe('release-run executes the plan and nothing else', () => {
       options: { forward_source: true, allow_cross_workspace_forward: true, allow_shared_connect: false },
       aceWebBase: 'https://labs.connect.dimagi.com/ace',
       aceWebMembership: { members: [{ email: 'v@spark.org', role: 'viewer', user_id: 7 }], pending_invites: [] },
-    });
-    const kinds = new Set<ReleaseAction['kind']>(plan.actions.map((a) => a.kind));
-    expect([...kinds].sort()).toEqual(['ace_web_invite', 'ace_web_role', 'connect_org_member', 'drive_share', 'email', 'forward_source', 'hq_invite']);
+      confidentiality: null,
+    };
+    const { plan } = buildReleasePlan(input);
+    // a confidential opp (inputs/confidentiality.yaml naming the reviewers) plans per-person Drive shares instead (ace#3512)
+    const conf = buildReleasePlan({ ...input, confidentiality: 'reviewers:\n  - a@spark.org\n  - v@spark.org\n' }).plan;
+    const kinds = new Set<ReleaseAction['kind']>([...plan.actions, ...conf.actions].map((a) => a.kind));
+    expect([...kinds].sort()).toEqual(['ace_web_invite', 'ace_web_role', 'connect_org_member', 'drive_share', 'drive_share_person', 'email', 'forward_source', 'hq_invite']);
     for (const k of kinds) expect(SKILL, k).toContain(`| \`${k}\` |`);
   });
 
@@ -129,6 +134,10 @@ describe('release-run executes the plan and nothing else', () => {
     expect(v).toMatch(/run-surface-audit/);
     expect(v).toMatch(/commcare_get_subscription/);
     expect(v).toMatch(/Repair/);
+    // a confidential opp's private docs are planned per person, never by link (ace#3512)
+    expect(v).toMatch(/inputs\/confidentiality\.yaml/);
+    expect(v).toContain('drive_share_person');
+    expect(v).toContain('drive-confidential-reviewer-unnamed');
     // and the validation shares nothing
     for (const a of ['commcare_invite_web_user', 'connect_add_org_member', 'drive_share_with_person', 'bin/ace-email']) {
       expect(read('commands/validate-release-readiness.md')).not.toContain(a);
