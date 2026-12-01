@@ -1,0 +1,10 @@
+// Captured verbatim from origin/main scripts/release-readiness.ts before ace#3535.
+function keyFile(): string {
+  const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (env && fs.existsSync(env)) return env;
+  const data = resolvePluginDataDir(import.meta.url);
+  const p = data ? path.join(data, 'gws-sa-key.json') : '';
+  if (p && fs.existsSync(p)) return p;
+  throw new Error('no Drive service-account key (gws-sa-key.json) — run /ace:setup');
+}
+  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/drive.readonly'] });

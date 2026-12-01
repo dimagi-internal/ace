@@ -6,9 +6,9 @@
  * Safe to re-run; idempotent.
  */
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import * as fs from 'node:fs';
 
-const KEY_FILE = `${process.env.HOME}/.claude/plugins/data/ace-ace/gws-sa-key.json`;
 
 function loadEnvFile(envPath: string): void {
   if (!fs.existsSync(envPath)) return;
@@ -27,10 +27,7 @@ const DELETE_PATTERNS = [
 async function main() {
   loadEnvFile(`${process.env.HOME}/.claude/plugins/data/ace-ace/.env`);
   const parentFolderId = process.env.ACE_DRIVE_ROOT_FOLDER_ID!;
-  const auth = new google.auth.GoogleAuth({
-    keyFile: KEY_FILE,
-    scopes: ['https://www.googleapis.com/auth/drive'],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
 
   console.log(`Scanning ${parentFolderId} for disposable decks/files...`);

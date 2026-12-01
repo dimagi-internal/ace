@@ -54,6 +54,7 @@
  */
 
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { STENCILS, type StencilKey } from '../lib/training-deck-spec.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 // Slide dimensions + brand palette + all 14 per-stencil text-box builders
@@ -92,13 +93,9 @@ const DIMAGI_SOURCE_ID = '1NAkbjPjDZSx_Qw8legfuRUk8eTBqO4dn1H2XOqAM1Hc';
 //
 // This replaces a hand-rolled `loadEnvFile` that ran inside `main()` and
 // hardcoded `$HOME/.claude/plugins/data/ace-ace/.env`, ignoring an explicit
-// `CLAUDE_PLUGIN_DATA`. `KEY_FILE` below reads at module level, which the old
-// placement could never have covered.
+// `CLAUDE_PLUGIN_DATA`.
 const PLUGIN_ENV = loadPluginEnv(import.meta.url);
 
-const KEY_FILE =
-  process.env.GOOGLE_APPLICATION_CREDENTIALS ??
-  `${process.env.HOME}/.claude/plugins/data/ace-ace/gws-sa-key.json`;
 
 const TEMPLATE_NAME = 'ACE Training Deck Template (v6.1 — uniform chrome, dark dividers, centred bodies)';
 
@@ -155,13 +152,7 @@ async function main(): Promise<void> {
   }
   const parentFolderId = process.env.ACE_DRIVE_ROOT_FOLDER_ID;
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: KEY_FILE,
-    scopes: [
-      'https://www.googleapis.com/auth/drive',
-      'https://www.googleapis.com/auth/presentations',
-    ],
-  });
+  const auth = new AceGoogleAuth();
   const slides = google.slides({ version: 'v1', auth });
   const drive = google.drive({ version: 'v3', auth });
 

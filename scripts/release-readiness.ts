@@ -110,7 +110,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
 import { google } from '../lib/google-shim.js';
-import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { authForUrl, CHAT_INPUT_SELECTOR, screenPage, withLabsProgramContext, type PreviewAuth } from '../lib/preview-capture.js';
 import {
   assessApps,
@@ -164,7 +164,7 @@ import { Sessions } from './browser-sessions.js';
 import { execFileSync, spawn } from 'node:child_process';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
 
-// Before any credential read (ACE_WEB_*, ACE_HQ_*, GOOGLE_APPLICATION_CREDENTIALS) — ace#1957.
+// Before any credential read (ACE_WEB_*, ACE_HQ_*) — ace#1957.
 loadPluginEnv(import.meta.url);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,14 +197,6 @@ function confidentialityArg(): string | null | undefined {
   return flag('no-confidentiality') ? null : undefined;
 }
 
-function keyFile(): string {
-  const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (env && fs.existsSync(env)) return env;
-  const data = resolvePluginDataDir(import.meta.url);
-  const p = data ? path.join(data, 'gws-sa-key.json') : '';
-  if (p && fs.existsSync(p)) return p;
-  throw new Error('no Drive service-account key (gws-sa-key.json) — run /ace:setup');
-}
 
 const TEXT_WANTED = INVENTORY_TEXT_WANTED;
 
@@ -271,7 +263,7 @@ async function inventory(): Promise<void> {
  * content ledger, so a normal inventory costs what it always did.
  */
 async function readInventory(runFolderId: string): Promise<RunFile[]> {
-  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/drive.readonly'] });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const files: RunFile[] = [];
   const ids = new Map<string, { id: string; mimeType?: string }>();
@@ -532,7 +524,7 @@ async function driveAccess(): Promise<void> {
       return false;
     }
   });
-  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/drive.readonly'] });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const out: DriveDocAccess[] = [];
   const seen = new Set<string>();
@@ -615,7 +607,7 @@ async function resolveRunFolder(ws: string, opp: string, runId: string): Promise
   const base = (process.env.ACE_WEB_BASE_URL ?? '').replace(/\/+$/, '');
   const token = process.env.ACE_WEB_PAT_TOKEN;
   if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (or pass --run-folder)');
-  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/drive.readonly'] });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const child = async (parent: string, name: string, folder: boolean): Promise<string | null> => {
     const r = await drive.files.list({
@@ -655,7 +647,7 @@ async function resolveRunFolder(ws: string, opp: string, runId: string): Promise
 }
 
 async function downloadText(fileId: string): Promise<string> {
-  const auth = new google.auth.GoogleAuth({ keyFile: keyFile(), scopes: ['https://www.googleapis.com/auth/drive.readonly'] });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const meta = await drive.files.get({ fileId, fields: 'mimeType', supportsAllDrives: true });
   const res = meta.data.mimeType === 'application/vnd.google-apps.document'

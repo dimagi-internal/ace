@@ -34,8 +34,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
-import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
 import {
   buildCopyIdMap,
   docIdRewriteRequests,
@@ -61,16 +61,6 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-function keyPath(): string | null {
-  const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (env && fs.existsSync(env)) return env;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  const candidates = [
-    dataDir ? path.join(dataDir, 'gws-sa-key.json') : '',
-    path.join(process.env.HOME || '', '.claude', 'plugins', 'data', 'ace-ace', 'gws-sa-key.json'),
-  ];
-  return candidates.find((p) => p && fs.existsSync(p)) ?? null;
-}
 
 async function walk(drive: any, folderId: string, prefix = ''): Promise<Entry[]> {
   const out: Entry[] = [];
@@ -111,15 +101,7 @@ async function main(): Promise<number> {
     console.error('usage: clone-drive-readback.ts --source <run-folder-id> --target <run-folder-id> [--plan <dir>]');
     return 2;
   }
-  const key = keyPath();
-  if (!key) {
-    console.error('GWS service-account key not found (run /ace:setup)');
-    return 2;
-  }
-  const auth = new google.auth.GoogleAuth({
-    keyFile: key,
-    scopes: ['https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/documents.readonly'],
-  });
+  const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const docs = (google as any).docs({ version: 'v1', auth });
 

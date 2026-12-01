@@ -1505,7 +1505,7 @@ server.tool('commcare_validate_ccz',
  *   1. Explicit `jar_path` argument (lets the skill point at a one-off jar).
  *   2. `$ACE_COMMCARE_CLI_JAR` env var (operator-pinned absolute path).
  *   3. `$CLAUDE_PLUGIN_DATA/commcare-cli.jar` (per-machine default — same
- *      pattern as `gws-sa-key.json` lives under).
+ *      place the installed `.env` lives).
  *
  * Existence is NOT checked here — the lib helper does that and surfaces a
  * typed `CommCareCliInputError` so the skill sees `jar_not_found` instead

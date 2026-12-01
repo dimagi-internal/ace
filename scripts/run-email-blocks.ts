@@ -5,15 +5,14 @@
  *
  *   npx tsx scripts/run-email-blocks.ts <documentId> <blocks.json>
  *
- * Auth: ACE's service-account key — GOOGLE_APPLICATION_CREDENTIALS, else the
- * plugin-data dir's gws-sa-key.json (resolved the same way the ace-gdrive MCP does).
+ * Auth: ace@'s canopy-minted Google token (lib/ace-google-auth.ts, ace#3310) —
+ * the same identity the ace-gdrive MCP uses.
  */
 import fs from 'fs';
-import path from 'path';
 import { google } from '../lib/google-shim.js';
 import { insertEmailBlocks } from '../lib/docs-email-block.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
-import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -22,17 +21,7 @@ if (!documentId || !blocksPath) {
   console.error('usage: run-email-blocks.ts <documentId> <blocks.json>');
   process.exit(2);
 }
-function resolveKeyPath(): string {
-  const envPath = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (envPath && fs.existsSync(envPath)) return envPath;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  const k = dataDir ? path.join(dataDir, 'gws-sa-key.json') : '';
-  if (k && fs.existsSync(k)) return k;
-  console.error('No Google service-account key found. Set GOOGLE_APPLICATION_CREDENTIALS or run /ace:setup.');
-  process.exit(2);
-}
-const keyFile = resolveKeyPath();
-const auth = new google.auth.GoogleAuth({ keyFile, scopes: ['https://www.googleapis.com/auth/documents'] });
+const auth = new AceGoogleAuth();
 const docs = google.docs({ version: 'v1', auth });
 
 const r = await insertEmailBlocks(

@@ -29,8 +29,8 @@
  *
  * The obvious stronger fix — "refuse to replace content written by a DIFFERENT
  * author" — is not implementable here, and it is worth writing down why so it is
- * not re-proposed. Every ACE Drive write goes through ONE Google service account
- * (`${CLAUDE_PLUGIN_DATA}/gws-sa-key.json`). The independent grader's write and
+ * not re-proposed. Every ACE Drive write goes through ONE Google identity
+ * (ace@, via canopy's token — lib/ace-google-auth.ts). The independent grader's write and
  * the producer's fallback write carry the same `lastModifyingUser`, so Drive
  * cannot distinguish them, and neither can this code. Authorship is simply not a
  * fact the storage layer holds.

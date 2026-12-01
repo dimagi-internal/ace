@@ -80,7 +80,7 @@ function parseArgs(argv: string[]): CliArgs {
       throw new Error(
         `--${required} is required.\n` +
           'Usage: npx tsx scripts/rerender-training-deck-in-place.ts ' +
-          '--deck <presentationId> --spec <new-spec.yaml> --old-spec <old-spec.yaml> [--key <sa-key.json>]',
+          '--deck <presentationId> --spec <new-spec.yaml> --old-spec <old-spec.yaml>',
       );
     }
   }

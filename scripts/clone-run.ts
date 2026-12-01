@@ -46,8 +46,8 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { google } from '../lib/google-shim.js';
+import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
-import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
 import { checkDriveWrite, googleDriveLookup, readBinding } from '../lib/drive-tenancy-guard.js';
 import { generateRunReadme, lloHandoverFromRunState, phaseStatusFromRunState, workerRolesFromRunState } from '../lib/run-readme.js';
 import { APP_RELEASE_SUMMARY } from '../lib/app-release-record.js';
@@ -177,19 +177,7 @@ async function aceWeb(method: string, p: string, body?: unknown): Promise<{ stat
 
 // ── Drive ────────────────────────────────────────────────────────────
 
-function keyPath(): string {
-  const env = process.env.GOOGLE_APPLICATION_CREDENTIALS;
-  if (env && fs.existsSync(env)) return env;
-  const dataDir = resolvePluginDataDir(import.meta.url);
-  const c = [dataDir ? path.join(dataDir, 'gws-sa-key.json') : '', path.join(os.homedir(), '.claude', 'plugins', 'data', 'ace-ace', 'gws-sa-key.json')];
-  const hit = c.find((p) => p && fs.existsSync(p));
-  if (!hit) die('GWS service-account key not found (run /ace:setup)');
-  return hit;
-}
-const auth = new google.auth.GoogleAuth({
-  keyFile: keyPath(),
-  scopes: ['https://www.googleapis.com/auth/drive', 'https://www.googleapis.com/auth/documents'],
-});
+const auth = new AceGoogleAuth();
 const drive: any = google.drive({ version: 'v3', auth });
 const docsApi: any = (google as any).docs({ version: 'v1', auth });
 const lookup = googleDriveLookup(drive);
