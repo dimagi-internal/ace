@@ -44,6 +44,12 @@ improvements ship once (a canopy PR) instead of N backports.
     sender (2026-11, a verified connect-workspace editor asking ACE to share a doc got none).
   - **`manual`** — present the draft or plan to the person in the conversation (or park it for the
     next turn on the thread's task, `skills/inbox-triage` § parked drafts) and wait for their yes.
+    Park it to the card / comms-log when you park it, not at close-out.
+  - **A parked draft is the thread's lock, in both modes** (ace#3444). Before composing a reply,
+    and again immediately before `bin/ace-email`, read the thread's board card and comms-log. A
+    parked draft newer than the newest inbound means: do not redraft, do not send your own,
+    surface the parked one (`skills/inbox-triage` §2a). `live-turns.sh` cannot be the lock: it
+    counts idle windows as siblings (dimagi-internal/canopy#1268).
   - **Both modes, not mode-dependent:** sends only through `bin/ace-email` (deny rail); nothing
     outside the sender's tier (tier = what the sender may STEER; mode = whether a human must
     approve: two independent axes); shared-state changes (connect-labs, Connect, HQ, Drive writes
