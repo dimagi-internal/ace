@@ -1940,6 +1940,13 @@
                       ]
                     }
                   },
+                  "sourcing": {
+                    "type": "string",
+                    "enum": [
+                      "tender",
+                      "partner_supplied"
+                    ]
+                  },
                   "tender_id": {
                     "type": [
                       "string",
