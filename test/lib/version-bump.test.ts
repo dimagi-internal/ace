@@ -62,6 +62,11 @@ function makeFixtureRepo(version: string): string {
     path.join(REPO_ROOT, 'scripts', 'sync-version.sh'),
     path.join(dir, 'scripts', 'sync-version.sh')
   );
+  // The package.json 3-way merge helper --rebase-first calls (ace#3548).
+  fs.copyFileSync(
+    path.join(REPO_ROOT, 'scripts', 'merge-package-json.mjs'),
+    path.join(dir, 'scripts', 'merge-package-json.mjs')
+  );
   fs.chmodSync(path.join(dir, 'scripts', 'version-bump.sh'), 0o755);
   fs.chmodSync(path.join(dir, 'scripts', 'sync-version.sh'), 0o755);
 
@@ -790,5 +795,214 @@ describe('scripts/version-bump.sh', () => {
     expect(dirty, `version files still dirty:\n${dirty}`).toBe('');
 
     rmTree(remote);
+  });
+
+  describe('--rebase-first keeps the dependencies a PR adds (ace#3548)', () => {
+    // VERSION_FILES used to be resolved with `git checkout --ours` wholesale.
+    // Safe for VERSION / plugin.json / marketplace.json, which hold only the
+    // version — but package.json and package-lock.json also hold DEPENDENCIES,
+    // so a PR that added one lost it with no error. Observed on PR #3542
+    // (ace#3158, `sharp`): dropped twice by the rebase, three merge-queue runs
+    // failed on heads with no `sharp` before it was put back by hand.
+    //
+    // Hermetic: `npm` is replaced by a stub on PATH that derives the lockfile
+    // from package.json and logs its argv. A real `npm install
+    // --package-lock-only` needs the registry (or a primed cache), so it cannot
+    // run offline in CI. The test asserts what the script owns: that it asks npm
+    // to regenerate the lock from the MERGED package.json with
+    // --package-lock-only --ignore-scripts, and that the result is committed.
+
+    const NPM_STUB = `#!/usr/bin/env node
+const fs = require('fs');
+fs.appendFileSync(process.env.NPM_STUB_LOG, process.argv.slice(2).join(' ') + '\\n');
+if (process.env.NPM_STUB_FAIL) { console.error('stub npm: ENOTFOUND registry'); process.exit(1); }
+const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const deps = pkg.dependencies || {};
+const packages = { '': { name: pkg.name, version: pkg.version, dependencies: deps } };
+for (const [n, r] of Object.entries(deps)) packages['node_modules/' + n] = { version: r.replace(/^[^0-9]*/, '') };
+fs.writeFileSync('package-lock.json', JSON.stringify({ name: pkg.name, version: pkg.version, lockfileVersion: 3, packages }, null, 2) + '\\n');
+`;
+
+    function stubNpm(): { binDir: string; log: string } {
+      const binDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-npm-stub-'));
+      fs.writeFileSync(path.join(binDir, 'npm'), NPM_STUB);
+      fs.chmodSync(path.join(binDir, 'npm'), 0o755);
+      return { binDir, log: path.join(binDir, 'npm.log') };
+    }
+
+    function writePkg(dir: string, v: string, deps: Record<string, string>) {
+      fs.writeFileSync(
+        path.join(dir, 'package.json'),
+        JSON.stringify({ name: 'fake', version: v, type: 'module', dependencies: deps }, null, 2) + '\n'
+      );
+    }
+
+    function writeLock(dir: string, v: string, deps: Record<string, string>) {
+      const packages: Record<string, unknown> = { '': { name: 'fake', version: v, dependencies: deps } };
+      for (const [n, r] of Object.entries(deps)) {
+        packages[`node_modules/${n}`] = { version: r.replace(/^[^0-9]*/, '') };
+      }
+      fs.writeFileSync(
+        path.join(dir, 'package-lock.json'),
+        JSON.stringify({ name: 'fake', version: v, lockfileVersion: 3, packages }, null, 2) + '\n'
+      );
+    }
+
+    function setVersionOnly(dir: string, v: string) {
+      fs.writeFileSync(path.join(dir, 'VERSION'), `${v}\n`);
+      fs.writeFileSync(
+        path.join(dir, '.claude-plugin', 'plugin.json'),
+        JSON.stringify({ name: 'fake', version: v, description: 'x' }, null, 2) + '\n'
+      );
+      fs.writeFileSync(
+        path.join(dir, '.claude-plugin', 'marketplace.json'),
+        JSON.stringify(
+          { name: 'fake', metadata: { version: v }, plugins: [{ name: 'fake', source: './', version: v }] },
+          null,
+          2
+        ) + '\n'
+      );
+    }
+
+    let remoteDir = '';
+    afterEach(() => {
+      if (remoteDir) rmTree(remoteDir);
+      remoteDir = '';
+    });
+
+    /**
+     * base: dep `zod`, v0.10.14. main: bumps to 0.10.99 (plus optionally its
+     * own dependency change). branch: bumps to 0.10.50 and makes the PR's change.
+     */
+    function buildFixture(opts: {
+      mainDeps: Record<string, string>;
+      branchDeps: Record<string, string>;
+    }): string {
+      const dir = makeFixtureRepo('0.10.14');
+      const baseDeps = { zod: '^3.0.0' };
+      writePkg(dir, '0.10.14', baseDeps);
+      writeLock(dir, '0.10.14', baseDeps);
+      execSync('git add -A && git commit -q -m base', { cwd: dir });
+
+      remoteDir = makeBareRemote();
+      execSync(`git remote add origin ${remoteDir}`, { cwd: dir });
+      execSync('git branch -M main', { cwd: dir });
+      execSync('git push -q origin main', { cwd: dir });
+
+      execSync('git checkout -q -b feature', { cwd: dir });
+      setVersionOnly(dir, '0.10.50');
+      writePkg(dir, '0.10.50', opts.branchDeps);
+      writeLock(dir, '0.10.50', opts.branchDeps);
+      fs.writeFileSync(path.join(dir, 'feature.txt'), 'work\n');
+      execSync('git add -A && git commit -q -m "feature: add a dependency"', { cwd: dir });
+
+      execSync('git checkout -q main', { cwd: dir });
+      setVersionOnly(dir, '0.10.99');
+      writePkg(dir, '0.10.99', opts.mainDeps);
+      writeLock(dir, '0.10.99', opts.mainDeps);
+      execSync('git add -A && git commit -q -m "parallel bump"', { cwd: dir });
+      execSync('git push -q origin main', { cwd: dir });
+      execSync('git checkout -q feature', { cwd: dir });
+      return dir;
+    }
+
+    function runRebaseFirst(dir: string, extraEnv: Record<string, string> = {}) {
+      const { binDir, log } = stubNpm();
+      const r = spawnSync('./scripts/version-bump.sh', ['--rebase-first'], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          ACE_VERSION_CLAIMS: 'none',
+          PATH: `${binDir}:${process.env.PATH}`,
+          NPM_STUB_LOG: log,
+          ...extraEnv,
+        },
+      });
+      const npmCalls = fs.existsSync(log) ? fs.readFileSync(log, 'utf8') : '';
+      rmTree(binDir);
+      return { ...r, npmCalls };
+    }
+
+    const headJson = (dir: string, f: string) =>
+      JSON.parse(execSync(`git show HEAD:${f}`, { cwd: dir, encoding: 'utf8' }));
+    const headSha = (dir: string) =>
+      execSync('git rev-parse HEAD', { cwd: dir, encoding: 'utf8' }).trim();
+
+    it('a dependency the branch adds survives in package.json AND the lockfile; version recomputed', () => {
+      fixtureDir = buildFixture({
+        mainDeps: { zod: '^3.0.0' },
+        branchDeps: { zod: '^3.0.0', sharp: '^0.33.0' },
+      });
+      const r = runRebaseFirst(fixtureDir);
+      expect(r.status, `version-bump failed:\n${r.stdout}\n${r.stderr}`).toBe(0);
+
+      const pkg = headJson(fixtureDir, 'package.json');
+      expect(pkg.dependencies, "the PR's new dependency was dropped by the rebase (ace#3548)").toEqual({
+        sharp: '^0.33.0',
+        zod: '^3.0.0',
+      });
+
+      const lock = headJson(fixtureDir, 'package-lock.json');
+      expect(lock.packages['node_modules/sharp'], "lockfile lost the PR's dependency").toBeDefined();
+      expect(lock.packages[''].dependencies.sharp).toBe('^0.33.0');
+      expect(r.npmCalls).toMatch(/install\b.*--package-lock-only/);
+      expect(r.npmCalls).toMatch(/--ignore-scripts/);
+
+      const v = execSync('git show HEAD:VERSION', { cwd: fixtureDir, encoding: 'utf8' }).trim();
+      expect(v, 'version must be recomputed past main').toBe('0.10.100');
+      expect(pkg.version).toBe(v);
+      expect(lock.version).toBe(v);
+      expect(lock.packages[''].version).toBe(v);
+      expect(execSync('git status --porcelain', { cwd: fixtureDir, encoding: 'utf8' }).trim()).toBe('');
+    });
+
+    it("merges the PR's dependency with an unrelated dependency main added meanwhile", () => {
+      fixtureDir = buildFixture({
+        mainDeps: { zod: '^3.0.0', yaml: '^2.0.0' },
+        branchDeps: { zod: '^3.0.0', sharp: '^0.33.0' },
+      });
+      const r = runRebaseFirst(fixtureDir);
+      expect(r.status, `version-bump failed:\n${r.stdout}\n${r.stderr}`).toBe(0);
+      expect(headJson(fixtureDir, 'package.json').dependencies).toEqual({
+        sharp: '^0.33.0',
+        yaml: '^2.0.0',
+        zod: '^3.0.0',
+      });
+      const lock = headJson(fixtureDir, 'package-lock.json');
+      expect(lock.packages['node_modules/sharp']).toBeDefined();
+      expect(lock.packages['node_modules/yaml']).toBeDefined();
+    });
+
+    it('a version-only conflict does not call npm at all', () => {
+      fixtureDir = buildFixture({ mainDeps: { zod: '^3.0.0' }, branchDeps: { zod: '^3.0.0' } });
+      const r = runRebaseFirst(fixtureDir);
+      expect(r.status, `version-bump failed:\n${r.stdout}\n${r.stderr}`).toBe(0);
+      expect(r.npmCalls).toBe('');
+      expect(headJson(fixtureDir, 'package.json').dependencies).toEqual({ zod: '^3.0.0' });
+    });
+
+    it('aborts the rebase, loudly, when both sides changed the SAME dependency differently', () => {
+      fixtureDir = buildFixture({ mainDeps: { zod: '^3.5.0' }, branchDeps: { zod: '^4.0.0' } });
+      const before = headSha(fixtureDir);
+      const r = runRebaseFirst(fixtureDir);
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toMatch(/package\.json/);
+      expect(r.stderr).toMatch(/dependencies\.zod/);
+      expect(headSha(fixtureDir), 'the rebase must be aborted, branch untouched').toBe(before);
+      expect(fs.existsSync(path.join(fixtureDir, '.git', 'rebase-merge'))).toBe(false);
+    });
+
+    it('aborts the rebase, loudly, when npm cannot regenerate the lockfile', () => {
+      fixtureDir = buildFixture({
+        mainDeps: { zod: '^3.0.0' },
+        branchDeps: { zod: '^3.0.0', sharp: '^0.33.0' },
+      });
+      const before = headSha(fixtureDir);
+      const r = runRebaseFirst(fixtureDir, { NPM_STUB_FAIL: '1' });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toMatch(/package-lock\.json/);
+      expect(headSha(fixtureDir), 'the rebase must be aborted, branch untouched').toBe(before);
+    });
   });
 });
