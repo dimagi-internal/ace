@@ -29,6 +29,7 @@ import { parseTriggeredBy } from './triggering-thread.js';
 import { parseBlockers, parseLineage, parseOutcome } from './run-record.js';
 import { findAmbiguousYamlScalars } from './yaml-ambiguous-scalars.js';
 import { validateOptionalStepsBlock } from './optional-steps.js';
+import { validateRunScopeBlock } from './chatbot-scope.js';
 
 export type ValidationSeverity = 'error' | 'warning';
 
@@ -689,6 +690,16 @@ export function validateRunState(
     const issues = validateOptionalStepsBlock((parsed as Record<string, unknown>).optional_steps);
     for (const issue of issues) {
       pushError(errors, 'optional_steps', issue, 'the block lib/optional-steps.ts renders', (parsed as any).optional_steps);
+    }
+  }
+
+  // `scope` (lib/chatbot-scope.ts, ace#3320): absent = a chatbot is in scope,
+  // which is how every run predating it reads. When present its shape is an
+  // error, because Phases 5/6/7/9 waive chatbot work on it.
+  {
+    const issues = validateRunScopeBlock((parsed as Record<string, unknown>).scope);
+    for (const issue of issues) {
+      pushError(errors, 'scope', issue, 'the block lib/chatbot-scope.ts renders', (parsed as any).scope);
     }
   }
 

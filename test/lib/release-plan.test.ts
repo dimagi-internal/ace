@@ -50,6 +50,17 @@ const base: PlanInput = {
   confidentiality: null, // read: the opp has no inputs/confidentiality.yaml
 };
 
+describe('plan-no-chat-link honours the declared chatbot scope (ace#3320)', () => {
+  const noBot = { ...clone, phases: {} };
+  it('warns when a chatbot is in scope but no public link is recorded', () => {
+    expect(buildReleasePlan({ ...base, runState: noBot }).problems.map((p) => p.id)).toContain('plan-no-chat-link');
+  });
+  it('is silent when the run declared no chatbot', () => {
+    const runState = { ...noBot, scope: { chatbot: { included: false, reason: 'design has no chatbot', source: 'pdd', resolved_at: '2026-12-01T00:00:00Z' } } };
+    expect(buildReleasePlan({ ...base, runState }).problems.map((p) => p.id)).not.toContain('plan-no-chat-link');
+  });
+});
+
 describe('parseReviewers', () => {
   it('normalises, defaults viewer, rejects junk', () => {
     expect(parseReviewers(' B@Spark.org:editor , a@spark.org ')).toEqual([

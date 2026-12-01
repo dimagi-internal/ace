@@ -355,7 +355,10 @@ cause and rerun pass 2. An HQ `hq-plan-free` blocker still needs the operator
 
 8. **Drive sharing.** `$RC drive-access --surface surface.json --out drive-access.json`.
 
-9. **Chatbot and apps.** If the newest `ocs-chatbot-qa_transcript*.md` is older
+9. **Chatbot and apps.** A run that declared no chatbot
+   (`run_state.yaml.scope.chatbot.included: false`, ace#3320) has no chatbot
+   to test: `assessChatbot` and the plan's `plan-no-chat-link` stay silent, and
+   there is no public chat to probe. Otherwise, if the newest `ocs-chatbot-qa_transcript*.md` is older
    than 7 days or records a failed exchange, run `ocs-chatbot-qa --quick` (and
    re-inventory). Apps need a released build per app and a passing
    `app-release-qa` result — both read from the inventory. The release is read

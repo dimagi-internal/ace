@@ -139,6 +139,8 @@ Every finding names its own fix. The common ones:
 | `CLAIMS-DENOMINATOR-MISMATCH` | the claims section's tally does not match the claims rendered under it | ace-web `_read_claims` must count the rows it emits. `broken`, not `misleading`: the claim set IS the denominator, and a header reading "8/8 met" over seven rows restores exactly the silence the mechanism exists to remove (ace#2420) |
 | `CONTRACT-*` | the auditor's assumptions about the payload are wrong | reconcile `lib/run-surface-audit.ts` against ace-web `apps/opps/summary.py`. **Do not relax one side** — both are frozen contracts |
 
+A run that DECLARED no chatbot (`run_state.yaml.scope.chatbot.included: false`, `lib/chatbot-scope.ts`, ace#3320) has no `ocs_chatbot` product and no `assistant` section, so neither `ASSISTANT-*` code nor a `MISSING-ARTIFACT` for the chatbot applies; a missing chatbot is never a finding on such a run.
+
 A change that lives in ace-web code is live only after that PR deploys; a change
 that is pure `run_state` data is live on the next fetch (the audit passes
 `?force=1` to bypass the 60s summary cache).

@@ -149,6 +149,20 @@ Any finding is a rewrite-before-write, not a warning. It is string logic over
 your own output, so it costs nothing and catches the class the evals otherwise
 catch one artifact at a time, after the fact.
 
+### No chatbot in scope (ace#3320)
+
+When `run_state.yaml.scope.chatbot.included` is `false` (`lib/chatbot-scope.ts`
+`isChatbotIncluded`; the dispatch says `chatbot: none — <reason>`), the
+programme DECLARED it has no support chatbot. Then every one of the six
+artifacts says **nothing** about one: no OCS link, no widget, no
+`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER` (that line is for a bot that exists
+without a public link, ace#3222), no "ask the assistant", no chatbot section.
+The human channel above is the whole support route. An eval criterion or QA
+check that asks for chatbot content is `n/a (chatbot not in scope)`, never a
+deduction. The waiver reads `scope.chatbot` only — a skipped Phase 5 with no
+declaration is not "no chatbot" (ace#2897): there, omit an absent URL and keep
+everything else.
+
 ## Payment figures and payment channel — one contract, all six skills (dimagi-internal/ace#2683, #2684)
 
 Every training artifact that states what a worker or the organization is paid

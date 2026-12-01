@@ -146,6 +146,13 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
   `selected_llo.opportunity_url` is not yet set, and the support-assistant
   placeholder below on a no-public-link run; every other input is
   available at the time this skill runs.
+- **A run with NO chatbot in scope (ace#3320).** When
+  `run_state.yaml.scope.chatbot.included` is `false` (`isChatbotIncluded`,
+  `lib/chatbot-scope.ts`), the programme declared it has no support chatbot:
+  drop the widget line from § Where to ask questions and "ping the widget"
+  from § Next 48 hours entirely — no URL, no placeholder, no mention of an
+  assistant. Questions go to the reply-to address and the named contacts.
+  `skills/_training-template.md § No chatbot in scope`.
 - **A run with no public chat link (ace#3222).** When
   `phases.ocs-setup.products.ocs_chatbot.public_link_withheld` is set (or
   `run_constraints.no_public_chat_link`; `resolvePublicLinkWithheld` in
@@ -221,6 +228,7 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
      linked or attached** — assert both with `assertSendScopeRespected(scope,
      <artifacts this email encloses>)`. On an unscoped send this is the previous
      behaviour: all sibling docs linked.
+   - On a no-chatbot run (`scope.chatbot.included: false`, ace#3320) there is NO widget line at all and this criterion is `n/a`. Otherwise:
    - Widget URL is the actual `widget_url` from
      `5-ocs/ocs-setup_widget-handoff.md` — or, on a no-public-link run
      (`public_link_withheld` set), the verbatim support-assistant

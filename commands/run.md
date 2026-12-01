@@ -1,6 +1,6 @@
 ---
 description: Run the full ACE lifecycle for an opportunity
-argument-hint: [[<ws>/]<opp>[/<run-id>]] [--mode default|review|auto] [--with <step>[,<step>…]] [--ace-web-url URL] [--dry-run] [--sandbox] [--no-evals]
+argument-hint: [[<ws>/]<opp>[/<run-id>]] [--mode default|review|auto] [--with <step>[,<step>…]] [--without chatbot [--reason "<why>"]] [--ace-web-url URL] [--dry-run] [--sandbox] [--no-evals]
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent, AskUserQuestion]
 ---
 
@@ -82,6 +82,17 @@ Run the full ACE lifecycle for a Connect opportunity.
   Pre-flight and never re-resolves it on resume. Spec:
   `docs/superpowers/specs/2026-10-18-optional-labs-e2e-steps.md`.
   Example: `/ace:run connect-fi --with labs_e2e`.
+- `--without chatbot [--reason "<why>"]` declares that this run has **no
+  support chatbot** (ace#3320). It is the operator's form of the PDD's
+  `§ Program Parameters` `chatbot: none` row, and it wins over the PDD. The
+  orchestrator resolves the two ONCE into `run_state.yaml.scope.chatbot`
+  (`lib/chatbot-scope.ts`, `scripts/resolve-run-scope.ts`) at the Phase 1→2
+  boundary, and never again: on a run that already resolved `included` the flag
+  is refused. With no chatbot, Phase 5 is skipped with that reason, Phase 6's
+  training materials say nothing about a support chatbot, Phase 7 builds no
+  Coach, and Phase 9 sends no chatbot link. Skipping Phase 5 by any other means
+  does NOT mean "no chatbot" (ace#2897). Example:
+  `/ace:run inline-chlorination --without chatbot --reason "scope fence: no chatbot"`.
 - `--ace-web-url URL` — on run exit, invoke the `upload-transcript`
   skill to POST the run's stream-json transcript to
   `<URL>/api/ingest/upload`.

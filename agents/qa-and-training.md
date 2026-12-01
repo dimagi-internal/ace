@@ -501,7 +501,28 @@ the artifact anyway.** Never invent a URL, never leave a dangling placeholder,
 and never tell a partner a support bot exists when it does not.
 
 So: a run that skipped Phase 5 runs Phase 6 **in full**. Only an explicitly
-seeded `mode: app-QA-only` reduces it. (There is no `--only` flag — run shape
+seeded `mode: app-QA-only` reduces it.
+
+### No chatbot in scope
+
+When the run DECLARED it has no chatbot — `run_state.yaml.scope.chatbot.included:
+false` (`lib/chatbot-scope.ts`, ace#3320), from the PDD's `chatbot: none` row or
+the operator's `--without chatbot` — Phase 6 still runs **in full** (every
+artifact, every eval, the same required set), with one difference: **no
+artifact says anything about a support chatbot.** Not a link, not the
+no-public-link placeholder, not "ask the assistant", not a "How to use the
+chatbot" section. Questions go to the coordinator / LLO manager / ACE contact
+the artifact already names. Pass `chatbot: none — <scope.chatbot.reason>` to
+every training skill. `ocs-knowledge-refresh` writes its record with
+`status: skipped, reason: chatbot-not-in-scope` and touches no bot. Any
+check or eval that asks for bot content (a widget URL, a support-route line) is
+waived on THIS field and reported `n/a (chatbot not in scope)`, never failed.
+
+The waiver keys on `scope.chatbot` ONLY. A Phase 5 skip without the
+declaration is NOT "no chatbot" (ace#2897): those artifacts keep the
+"omit the URL if absent" behaviour above. This is also separate from the
+no-public-link mode (`run_constraints.no_public_chat_link`, ace#3222), where a
+bot exists and the placeholder line IS written. (There is no `--only` flag — run shape
 lives in `run_state.yaml`; see jjackson/ace#672.)
 
 In this mode:

@@ -104,6 +104,7 @@ consequence for the worker. Cite the verification-panel frame from
 - Submission audit: <how LLO can review FLW submissions from Connect>
 
 ## Where to get help
+- (Omit this bullet ENTIRELY when `run_state.yaml.scope.chatbot.included` is `false` — the programme declared no chatbot, ace#3320; no URL, no placeholder, no mention. `skills/_training-template.md § No chatbot in scope`.)
 - The OCS support widget at <widget_url> answers questions about
   this opportunity in particular. On a run with no public chat link
   (`products.ocs_chatbot.public_link_withheld` set, ace#3222) there is no

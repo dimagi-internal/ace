@@ -244,7 +244,19 @@ hours — the DDD render (Step 3) is still the long pole.
 § Legacy single-opportunity path) remain for an operator who asks for them
 (`--legacy-dashboards`); they are no longer the default.
 
-### Step 1.9: The OCS Coach — `ocs-coach-setup` (required)
+### Step 1.9: The OCS Coach — `ocs-coach-setup` (required when a chatbot is in scope)
+
+**No chatbot in scope → no Coach (ace#3320).** First read
+`run_state.yaml.scope.chatbot` (`isChatbotIncluded`, `lib/chatbot-scope.ts`).
+When `included` is `false` the programme DECLARED it has no chatbot, and the
+Coach is a chatbot: do not invoke `ocs-coach-setup`, do not clone the golden
+template instead, and give the narrative no coaching cut. Record
+`steps.ocs-coach-setup: {status: skipped, reason: chatbot-not-in-scope, detail:
+<scope.chatbot.reason>}` and go to Step 2. The boundary then does not require
+`products.ocs_coach` (`CHATBOT_ONLY_PRODUCT_KEYS` in
+`lib/phase-products-schema.ts`), so Phase 7 can be `done`. This keys on the
+declaration ONLY — a `skipped` Phase 5 without it still owes the Coach
+(ace#2897), which `ocs-coach-setup` then clones from the golden template.
 
 Once Step 1 has authored the registry and the programme report, build this run's
 Coach: invoke `ocs-coach-setup` (`skills/ocs-coach-setup/SKILL.md`). It clones the
@@ -259,7 +271,7 @@ sends to a worker; a person starts coaching from those pages. What the WORKER se
 records on the AVD by sending to ACE's own test user (mobile mode; owner carve-out
 2026-10-07). Use it when the narrative has a coaching cut.
 
-It is **required**: Phase 7 cannot be `done` without the Coach. The phase boundary
+Otherwise it is **required**: Phase 7 cannot be `done` without the Coach. The phase boundary
 checks `products.ocs_coach.experiment_id` and `products.ocs_coach.coaching_on`
 (`REQUIRED_PRODUCT_KEYS` in `lib/phase-products-schema.ts`). A failure here —
 including the OCS team lacking the `flag_commcare_connect` feature flag, which
@@ -884,7 +896,7 @@ phases:
       semantic-registry-author-qa: { status: done }
       demo-data-setup: { status: done }
       demo-narrative:   { status: done }
-      ocs-coach-setup:  { status: done }   # required — no partial (Step 1.9)
+      ocs-coach-setup:  { status: done }   # required — no partial (Step 1.9); {status: skipped, reason: chatbot-not-in-scope} only when scope.chatbot.included is false
       ddd-run:          { status: done, writeback: { drive_spec_rev: <rev>, drive_why_brief_rev: <rev>, narrative_version: <n>, check14: { pass: <bool>, judged: <n> } } }   # Step 3.5
 ```
 

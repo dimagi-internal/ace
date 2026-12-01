@@ -253,7 +253,9 @@ read from `phases.ocs-setup.products.ocs_chatbot.public_url` and never built
 (OCS mints the token) — in addition to the coordinator, never instead. A legacy
 `/a/<team>/chatbots/<public_id>/start/` URL is refused: OCS sunsets that page on
 2026-12-07 and answers 410 Gone once enforced (OCS #4777, ace#3524); if that is
-all run_state carries, omit the link and name the coordinator only.
+all run_state carries, omit the link and name the coordinator only. On a run that
+declared no chatbot (`scope.chatbot.included: false`, ace#3320) there is no OCS
+link and no chatbot mention at all (`_training-template.md § No chatbot in scope`).
 Run `checkWorkerFacingSupportChannel` from `lib/support-channel-guard.ts` over
 the composed markdown before writing and rewrite any finding.
 

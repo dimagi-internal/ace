@@ -159,7 +159,10 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
        review question guide vs. stage-1 prep)
      - Timeline and expectations — archetype-specific cadence (continuous
        fieldwork vs. N sessions over T weeks vs. staged milestones)
-     - **OCS support bot** — the public link from
+     - **OCS support bot** — omit this item ENTIRELY (no link, no mention of
+       a bot) when the run declared no chatbot
+       (`run_state.yaml.scope.chatbot.included: false`, `lib/chatbot-scope.ts`,
+       ace#3320); the `widget` input is then not read. Otherwise the public link from
        `phases.ocs-setup.products.ocs_chatbot.public_url` (`https://www.openchatstudio.com/c/<token>/`,
        returned by `ocs_ensure_public_link`), so LLOs can chat with the ACE
        support bot directly. Never a URL derived from `public_id` + `embed_key`,

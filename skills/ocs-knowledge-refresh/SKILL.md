@@ -76,6 +76,12 @@ Step 0's re-run check and Step 4's write-back switch to the live-program
 variants named in each step. Never halt for a missing `5-ocs/ocs-agent-setup.md`
 when the caller passed the ids.
 
+**A run that declared no chatbot** (`run_state.yaml.scope.chatbot.included:
+false`, `lib/chatbot-scope.ts`, ace#3320) has no bot to refresh: write
+`6-qa-and-training/ocs-knowledge-refresh.md` with `status: skipped`,
+`reason: chatbot-not-in-scope` and the scope reason, touch no OCS object, and
+return. That is the declared shape, not a gap.
+
 ## Existing objects
 
 - **A publish changes the live bot for everyone.** `ocs_publish_chatbot_version`
