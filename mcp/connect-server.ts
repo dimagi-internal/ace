@@ -37,7 +37,7 @@ import { z } from 'zod';
 import { RestBackend } from './connect/backends/rest.js';
 import { PlaywrightBackend } from './connect/backends/playwright.js';
 import { CommCareBackend, BuildRejectedError } from './connect/backends/commcare.js';
-import { ApiKeyHqSession } from './connect/backends/apikey-hq-session.js';
+import { buildCommCareRegistry } from './connect/hq-backends.js';
 import { buildHqClusterRegistry, inferServerFromBaseUrl } from './connect/hq-clusters.js';
 import { preflightLearnAppUser, preflightConnectReadySpace } from './connect/backends/commcare-preflight.js';
 import { CompositeBackend } from './connect/backends/composite.js';
@@ -83,7 +83,8 @@ const cchqBaseUrl = process.env.ACE_HQ_BASE_URL ?? 'https://www.commcarehq.org';
 // chosen `server` (default = ACE_HQ_DEFAULT_SERVER). The CONNECT browser session
 // authenticates via ONE cluster's CCHQ (whatever `cchqBaseUrl` points at — US
 // today), so THAT cluster keeps the shared-session backend; every other cluster
-// gets a session-less API-key backend. See mcp/connect/hq-clusters.ts.
+// signs in to its own HQ with ACE_HQ_<C>_USERNAME/_PASSWORD (or, with no
+// password, gets an API-key-only backend). See mcp/connect/hq-backends.ts.
 const hqClusters = buildHqClusterRegistry(process.env);
 const sharedHqServer = inferServerFromBaseUrl(cchqBaseUrl);
 
@@ -98,9 +99,8 @@ const HQ_SERVER_FIELD = z
 
 let rest: RestBackend | undefined;
 let playwright: PlaywrightBackend | undefined;
-let commcare: CommCareBackend | undefined;
 let commcareRegistry: Map<string, CommCareBackend> | undefined;
-const apiKeyHqSessions: ApiKeyHqSession[] = [];
+const hqClusterSessions: Array<{ close(): Promise<void> }> = [];
 let session: PlaywrightSession | undefined;
 let initPromise: Promise<{ rest: RestBackend; playwright: PlaywrightBackend }> | undefined;
 
@@ -113,7 +113,7 @@ function serialize<T>(fn: () => Promise<T>): Promise<T> {
 
 function cleanup() {
   if (session) session.close().catch(() => {});
-  for (const s of apiKeyHqSessions) s.close().catch(() => {});
+  for (const s of hqClusterSessions) s.close().catch(() => {});
 }
 process.on('SIGTERM', () => { cleanup(); process.exit(0); });
 process.on('SIGINT', () => { cleanup(); process.exit(0); });
@@ -150,32 +150,22 @@ async function getBackends(): Promise<{ rest: RestBackend; playwright: Playwrigh
     // so each atom can pull a fresh request and recover from CCHQ-side
     // session expiry that the boot-time probe missed (0.13.8).
     //
-    // Build the per-cluster registry: the shared-session cluster (the one the
-    // Connect OAuth authenticates — US today) uses `session`; every other
-    // configured cluster gets a session-less API-key backend so ACE can talk
-    // to it concurrently without a second browser/OAuth flow.
-    const registry = new Map<string, CommCareBackend>();
-    const sharedCfg = hqClusters.clusters.get(sharedHqServer);
-    commcare = new CommCareBackend({
-      baseUrl: sharedCfg?.baseUrl ?? cchqBaseUrl,
-      session,
-      hqUsername: sharedCfg?.username ?? process.env.ACE_HQ_USERNAME,
-      hqApiKey: sharedCfg?.apiKey ?? process.env.ACE_HQ_API_KEY,
+    // Build the per-cluster registry (mcp/connect/hq-backends.ts): the
+    // shared-session cluster (the one the Connect OAuth authenticates — US
+    // today) uses `session`; every other cluster with ACE_HQ_<C>_USERNAME +
+    // _PASSWORD signs in to that HQ directly (its own cookie file, same
+    // re-login on expiry), and one with only an API key keeps the API-key
+    // session (ace#3299, #3313).
+    const built = buildCommCareRegistry({
+      clusters: hqClusters,
+      sharedServer: sharedHqServer,
+      sharedSession: session,
+      sharedBaseUrl: cchqBaseUrl,
+      sharedUsername: process.env.ACE_HQ_USERNAME,
+      sharedApiKey: process.env.ACE_HQ_API_KEY,
     });
-    registry.set(sharedHqServer, commcare);
-    for (const cfg of hqClusters.clusters.values()) {
-      if (cfg.server === sharedHqServer) continue;
-      if (!cfg.username || !cfg.apiKey) continue; // API-key backend needs both
-      const apiSession = new ApiKeyHqSession({ baseUrl: cfg.baseUrl, username: cfg.username, apiKey: cfg.apiKey });
-      apiKeyHqSessions.push(apiSession);
-      registry.set(cfg.server, new CommCareBackend({
-        baseUrl: cfg.baseUrl,
-        session: apiSession,
-        hqUsername: cfg.username,
-        hqApiKey: cfg.apiKey,
-      }));
-    }
-    commcareRegistry = registry;
+    hqClusterSessions.push(...built.sessions);
+    commcareRegistry = built.registry;
     return { rest, playwright };
   })();
   try { return await initPromise; }
@@ -199,7 +189,7 @@ async function commcareClient(server?: string): Promise<CommCareBackend> {
     throw new Error(
       `No CommCare HQ backend configured for server="${key}". ` +
         `Configured servers: [${[...commcareRegistry.keys()].join(', ')}]. ` +
-        `Add ACE_HQ_${key.toUpperCase()}_{BASE_URL,USERNAME,API_KEY} to the plugin .env ` +
+        `Add ACE_HQ_${key.toUpperCase()}_{BASE_URL,USERNAME,PASSWORD,API_KEY} to the plugin .env ` +
         `(set in ACE's Canopy vault).`,
     );
   }
