@@ -39,7 +39,7 @@ import { PlaywrightBackend } from './connect/backends/playwright.js';
 import { CommCareBackend, BuildRejectedError } from './connect/backends/commcare.js';
 import { ApiKeyHqSession } from './connect/backends/apikey-hq-session.js';
 import { buildHqClusterRegistry, inferServerFromBaseUrl } from './connect/hq-clusters.js';
-import { preflightLearnAppUser } from './connect/backends/commcare-preflight.js';
+import { preflightLearnAppUser, preflightConnectReadySpace } from './connect/backends/commcare-preflight.js';
 import { CompositeBackend } from './connect/backends/composite.js';
 import { PlaywrightSession } from './connect/auth/playwright-session.js';
 import { createLoggingProxy, defaultFileLogger } from './connect/logging.js';
@@ -1781,6 +1781,44 @@ server.tool('connect_preflight_learn_app_user',
         hq_username: resolveEnvSubstitution(args.hq_username, process.env, ENV_ALLOW.hqUsername),
       };
       return preflightLearnAppUser(resolved);
+    }),
+);
+
+// `commcare_preflight_connect_ready_space` — is an HQ space ready to carry a
+// Connect opportunity's apps (ace#3315)? Three checks: the COMMCARE_CONNECT
+// flag (API-key POST that HQ refuses before creating a user), the
+// DATA_FORWARDING privilege and a Connect forwarder (both via
+// listConnections). Missing any one fails silently on the phone or nowhere.
+// `connect-opp-setup` runs it BEFORE creating the opportunity. Base URL and
+// key come from the HQ cluster registry for `server` (EU spaces: "eu").
+server.tool('commcare_preflight_connect_ready_space',
+  'Check that a CommCare HQ project space is Connect-ready before an opportunity is created on its apps (ace#3315). Three checks: (1) HQ\'s commcare_connect feature flag (off → every worker\'s Start shows "Failed to start learning"); (2) the DATA_FORWARDING privilege (Pro/Advanced/Enterprise; without it HQ forwards no forms); (3) a Connect form forwarder — a connection to https://connect.dimagi.com/api/receiver/ used by Data Forwarding (without it no Learn or Deliver form reaches Connect). Returns {ready, checks: {connect_flag, data_forwarding, connect_forwarder} each {state: ok|missing|unknown, evidence}, not_ready[], blocker}. `unknown` is never ready. Creates nothing: the flag probe POSTs a user with a profile that cannot exist, which HQ refuses before creating. Residual: no atom reads repeaters, so (3) accepts a Data-Forwarding-used connection to the receiver without confirming it is a ConnectFormRepeater.',
+  {
+    server: HQ_SERVER_FIELD,
+    domain: z.string().describe('HQ project space slug the opportunity\'s Learn/Deliver apps live in (learn_app.cc_domain / deliver_app.cc_domain).'),
+    api_key: z.string().optional().describe('Override the cluster\'s API key for the flag probe: an `hq-key:<name>` reference or `${VAR}`. Omit to use the registry key for `server`.'),
+  },
+  async (args) =>
+    runAtom(async () => {
+      const cluster = hqClusters.get(args.server);
+      const apiKey = args.api_key
+        ? resolveEnvSubstitution(resolveHqKeyRef(args.api_key), process.env, ENV_ALLOW.hqApiKey)
+        : cluster.apiKey;
+      if (!apiKey || !cluster.username) {
+        throw new Error(
+          `commcare_preflight_connect_ready_space: HQ cluster "${cluster.server}" has no API key/username — ` +
+            `set ACE_HQ_${cluster.server.toUpperCase()}_{USERNAME,API_KEY} in ACE's Canopy vault.`,
+        );
+      }
+      const backend = await commcareClient(args.server);
+      return preflightConnectReadySpace({
+        domain: args.domain,
+        server: cluster.server,
+        base_url: cluster.baseUrl,
+        hq_username: cluster.username,
+        api_key: apiKey,
+        listConnections: () => backend.listConnections({ domain: args.domain }),
+      });
     }),
 );
 

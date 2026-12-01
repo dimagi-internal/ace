@@ -56,7 +56,11 @@
  *
  * What this probe deliberately does NOT check:
  *
- *   - OAuth-connection-to-Connect — same scope; doctor-probe-only.
+ *   - The DATA_FORWARDING privilege and the Connect form forwarder — a
+ *     space needs both before any Learn/Deliver form reaches Connect
+ *     (ace#3315). `preflightConnectReadySpace` below runs them with the
+ *     flag as the `commcare_preflight_connect_ready_space` atom, which
+ *     `connect-opp-setup` calls BEFORE creating the opportunity.
  *   - The actual `start_learn_app` POST — that's Phase 6's job, and a
  *     dry-run would mutate the server's invite/link state which we
  *     don't want to do from a pre-flight.
@@ -76,6 +80,11 @@
  */
 
 import { AtomArgUsageError } from '../../../lib/atom-payload-resolver.js';
+import {
+  assessConnectReadySpace,
+  type ConnectReadySpaceResult,
+  type ListedConnection,
+} from '../../../lib/connect-ready-space.js';
 
 /**
  * SSRF / credential-exfil guard (security audit 2026-07-31).
@@ -516,6 +525,51 @@ export async function probeConnectFlag(
     return { state: 'on', created: false, username, status: 400, body, path };
   }
   return { state: 'unknown', created: false, username, status: res.status, body, path };
+}
+
+/** Args for the Connect-ready space preflight (ace#3315). */
+export interface PreflightConnectReadySpaceArgs {
+  domain: string;
+  /** HQ cluster short name, echoed into the result (`eu`, `us`, …). */
+  server?: string;
+  /** That cluster's base URL, from the HQ cluster registry. */
+  base_url: string;
+  hq_username: string;
+  api_key: string;
+  /** `commcare_list_connections` on the same cluster; throws HQ's message on refusal. */
+  listConnections: () => Promise<{ connections: ListedConnection[] }>;
+}
+
+/**
+ * The three Connect-ready checks for one HQ space (ace#3315): the
+ * COMMCARE_CONNECT flag (`probeConnectFlag`), the DATA_FORWARDING privilege
+ * and a Connect forwarder (both from `commcare_list_connections`). Never throws
+ * on an HQ answer — the verdict and halt text come from
+ * `assessConnectReadySpace` in `lib/connect-ready-space.ts`.
+ */
+export async function preflightConnectReadySpace(
+  args: PreflightConnectReadySpaceArgs,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ConnectReadySpaceResult> {
+  assertAllowedCchqBaseUrl(args.base_url);
+  const authHeader = `ApiKey ${args.hq_username}:${args.api_key}`;
+  const flag = await probeConnectFlag(args.base_url, args.domain, authHeader, fetchImpl);
+  const flagEvidence = flag.created
+    ? `The flag probe CREATED mobile worker "${flag.username}" (HQ ${flag.status}) — retire it in HQ and fix probeConnectFlag before trusting this probe.`
+    : `POST ${flag.path} → HQ ${flag.status}: ${flag.body.slice(0, 160)}`;
+  let connections: { connections: ListedConnection[] } | { error: string };
+  try {
+    connections = await args.listConnections();
+  } catch (err) {
+    connections = { error: (err as Error).message };
+  }
+  return assessConnectReadySpace({
+    domain: args.domain,
+    server: args.server,
+    connect_flag: flag.created ? 'unknown' : flag.state,
+    connect_flag_evidence: flagEvidence,
+    connections,
+  });
 }
 
 async function safeText(res: Response): Promise<string> {

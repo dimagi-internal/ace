@@ -548,7 +548,7 @@ Render the run-folder README index and, when `runFolderFileId` is supplied, WRIT
 
 ## ace-connect
 
-Source: `mcp/connect-server.ts` — 73 atoms
+Source: `mcp/connect-server.ts` — 74 atoms
 
 ### `connect_list_programs`
 
@@ -1333,6 +1333,16 @@ Set up a linked-project-spaces relationship: upstream (master) → downstream. R
 | `api_key` | `z.string` | **required** | CCHQ REST API key. Accepts `${VAR}` syntax (same convention as `connect_create_opportunity.learn_app.api_key`); typically called as `${ACE_HQ_API_KEY}`. |
 | `hq_username` | `z.string` | **required** | CCHQ username the API key belongs to. Typically `${ACE_HQ_USERNAME}`. |
 | `base_url` | `z.string` | optional | Override CCHQ base URL. Defaults to https://www.commcarehq.org. |
+
+### `commcare_preflight_connect_ready_space`
+
+Check that a CommCare HQ project space is Connect-ready before an opportunity is created on its apps (ace#3315). Three checks: (1) HQ's commcare_connect feature flag (off → every worker's Start shows "Failed to start learning"); (2) the DATA_FORWARDING privilege (Pro/Advanced/Enterprise; without it HQ forwards no forms); (3) a Connect form forwarder — a connection to https://connect.dimagi.com/api/receiver/ used by Data Forwarding (without it no Learn or Deliver form reaches Connect). Returns {ready, checks: {connect_flag, data_forwarding, connect_forwarder} each {state: ok|missing|unknown, evidence}, not_ready[], blocker}. `unknown` is never ready. Creates nothing: the flag probe POSTs a user with a profile that cannot exist, which HQ refuses before creating. Residual: no atom reads repeaters, so (3) accepts a Data-Forwarding-used connection to the receiver without confirming it is a ConnectFormRepeater.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `server` | `z.string` | optional | CommCare HQ cluster to target — e.g. "us" or "eu". Omit to use the default server ACE_HQ_DEFAULT_SERVER. All configured clusters are live at once. |
+| `domain` | `z.string` | **required** | HQ project space slug the opportunity's Learn/Deliver apps live in (learn_app.cc_domain / deliver_app.cc_domain). |
+| `api_key` | `z.string` | optional | Override the cluster's API key for the flag probe: an `hq-key:<name>` reference or `${VAR}`. Omit to use the registry key for `server`. |
 
 ## ace-ocs
 
