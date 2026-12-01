@@ -272,6 +272,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/idea-to-pdd-qa/platform-constraints.test.ts': { issues: ['ace#3036'], observed: 'kaduna-graduation/20261015-1411' },
   'test/skills/idea-to-pdd-qa/program-parameters-plain-export.test.ts': { issues: ['ace#3337', 'ace#3441'], observed: 'kaduna-graduation/20261110-2209' },
   'test/skills/recipe-text-matcher-shape.test.ts': { issues: ['ace#3333', 'ace#3350'], observed: 'connect-fi/20261030-0315' },
+  'test/skills/journey-typed-values-neutral.test.ts': { issues: ['ace#3336'], observed: 'smallholder-seasonal/20261028-1636' },
   'test/skills/learn-suite-reentry-guarded.test.ts':{ issues: ['ace#1633', 'ace#1071', 'ace#897'], observed: 'bednet-check-2-visit/20260825-1310' },
   'test/skills/llo-directory-add-live-layout.test.ts': { issues: ['ace#2920', 'ace#3277'] },
   'test/skills/llo-guide-phase4-frames-honest.test.ts': { issues: ['ace#3234', 'ace#2893'], observed: 'connect-fi/20261018-1440' },
