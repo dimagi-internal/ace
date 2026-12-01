@@ -816,6 +816,14 @@ export const ARTIFACT_MANIFEST: readonly ArtifactEntry[] = [
     description: 'Bindings of pdd-to-app-journeys.md to Phase-3-built app structure: per-journey form/field IDs, Maestro recipe paths, smoke flags, structural pass criteria. Phase 6 shallow uses is_smoke: true entries; /ace:qa-deep uses all entries.',
   },
   {
+    path: '3-commcare/test-seed-plan.md',
+    producedBy: 'app-test-cases',
+    consumedBy: ['app-screenshot-capture'],
+    phase: 'commcare',
+    required: false,
+    description: 'Cases a Deliver smoke needs on the phone that the app cannot create (CSV creation blocks per case type). Written only when a smoke selects seeded records; Phase 6 seeds it with commcare_seed_cases and refuses to boot until every case is found (ace#3386).',
+  },
+  {
     path: '3-commcare/recipes/journey-learn.yaml',
     producedBy: 'app-test-cases',
     consumedBy: ['app-screenshot-capture'],

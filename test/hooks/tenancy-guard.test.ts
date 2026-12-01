@@ -104,6 +104,12 @@ describe('bound session', () => {
     expect(guard(HQ, { domain: 'connect-ace-spark', app_id: 'a' }).code).toBe(0);
   });
 
+  it('checks commcare_seed_cases against the bound HQ space (ace#3386)', () => {
+    const SEED = 'mcp__plugin_ace_ace-connect__commcare_seed_cases';
+    expect(guard(SEED, { domain: 'connect-ace-spark', seed_plan_path: '/tmp/p.md' }).code).toBe(0);
+    expect(guard(SEED, { domain: 'connect-ace-prod', seed_plan_path: '/tmp/p.md' }).code).toBe(2);
+  });
+
   it('refuses a write into another HQ space, naming the bound opp', () => {
     const r = guard(HQ, { domain: 'connect-ace-prod', app_id: 'a' });
     expect(r.code).toBe(2);

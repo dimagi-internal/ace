@@ -548,7 +548,7 @@ Render the run-folder README index and, when `runFolderFileId` is supplied, WRIT
 
 ## ace-connect
 
-Source: `mcp/connect-server.ts` — 71 atoms
+Source: `mcp/connect-server.ts` — 73 atoms
 
 ### `connect_list_programs`
 
@@ -1083,6 +1083,31 @@ Fetch a single CommCare HQ case by case_id. GET /a/<domain>/api/v0.5/case/<id>/?
 | `server` | `z.string` | optional | CommCare HQ cluster to target — e.g. "us" or "eu". Omit to use the default server ACE_HQ_DEFAULT_SERVER. All configured clusters are live at once. |
 | `domain` | `z.string` | **required** | _—_ |
 | `case_id` | `z.string` | **required** | _—_ |
+
+### `commcare_find_cases_by_external_id`
+
+Look CommCare HQ cases up by external_id. GET /a/<domain>/api/case/v2/ext/<external_id>/ once per id (Case API v2; API-key auth). This read is backed by the case database, so unlike the v2 list or bulk-fetch reads (Elasticsearch) it does not lag a write. Returns {found: [{external_id, case_id, case_type, case_name, owner_id, closed}], missing: [external_id]}. Pass seed_plan_path (a local copy of 3-commcare/test-seed-plan.md) to check every case the plan creates. That is the Phase 6 pre-boot seed check (ace#3386).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `server` | `z.string` | optional | CommCare HQ cluster to target — e.g. "us" or "eu". Omit to use the default server ACE_HQ_DEFAULT_SERVER. All configured clusters are live at once. |
+| `domain` | `z.string` | **required** | HQ project space |
+| `external_ids` | `z.array` | optional | External ids to look up. Give this or seed_plan_path. |
+| `seed_plan_path` | `z.string` | optional | Absolute local path of a test-seed-plan.md (e.g. written by drive_read_file writeToPath); every creation row's external_id is checked. |
+| `api_key` | `z.string` | optional | An hq-key:<name> reference from commcare_create_api_key (owned by ACE's HQ user). Omit to use ACE's configured key. |
+
+### `commcare_seed_cases`
+
+Create test cases in a CommCare HQ project space over the Case API v2, IDEMPOTENT by external_id: each case is first looked up (GET /a/<domain>/api/case/v2/ext/<external_id>/) and one already in HQ is left alone and reported `existing`. The rest go as POST /a/<domain>/api/case/v2/ with a JSON list of {create: true, case_type, case_name, owner_id, external_id, properties, indices}, at most 100 per request. Parents go first (households before the participants indexed to them), so a child's `parent` index carries the parent's real case_id. A child whose parent is neither in HQ nor created here is `blocked` and never sent. owner_id may be a location id. Property values are strings. Give seed_plan_path (a local copy of 3-commcare/test-seed-plan.md; its CSV creation blocks are read and its update-only blocks are listed as not applied) or an explicit cases list. dry_run plans without writing. Backs the Phase 6 seed step (ace#3386).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `server` | `z.string` | optional | CommCare HQ cluster to target — e.g. "us" or "eu". Omit to use the default server ACE_HQ_DEFAULT_SERVER. All configured clusters are live at once. |
+| `domain` | `z.string` | **required** | HQ project space the cases are created in. |
+| `seed_plan_path` | `z.string` | optional | Absolute local path of a test-seed-plan.md. Give this or cases. |
+| `cases` | `z.array` | optional | Cases to create. Give this or seed_plan_path. |
+| `api_key` | `z.string` | optional | An hq-key:<name> reference from commcare_create_api_key (owned by ACE's HQ user). Omit to use ACE's configured key. |
+| `dry_run` | `z.boolean` | optional | Look up and plan the waves; create nothing. |
 
 ### `commcare_list_users`
 

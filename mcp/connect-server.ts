@@ -73,6 +73,7 @@ import {
 } from '../lib/plugin-cache-freshness.js';
 import { HQ_UNIQUE_ID_RE, HQ_UNIQUE_ID_HINT } from '../lib/hq-unique-id.js';
 import { resolveHqKeyRef, saveHqKey } from '../lib/hq-api-key-store.js';
+import { parseTestSeedPlan } from '../lib/test-seed-plan.js';
 
 const baseUrl = process.env.CONNECT_BASE_URL ?? 'https://connect.dimagi.com';
 const cchqBaseUrl = process.env.ACE_HQ_BASE_URL ?? 'https://www.commcarehq.org';
@@ -1158,6 +1159,47 @@ server.tool('commcare_get_case',
   'Fetch a single CommCare HQ case by case_id. GET /a/<domain>/api/v0.5/case/<id>/?format=json via Tastypie (API-key auth — CaseResource sets RequirePermissionAuthentication(edit_data) without allow_session_auth). Returns the case\'s dynamic property bag (commcare-user case has session_completion / last_bot_interaction_date / interaction_validation written by OCS-to-HQ custom action). 404 surfaces as an explicit error.',
   { server: HQ_SERVER_FIELD, domain: z.string(), case_id: z.string() },
   async (args) => runAtom(async () => (await commcareClient(args.server)).getCase(args))
+);
+
+server.tool('commcare_find_cases_by_external_id',
+  'Look CommCare HQ cases up by external_id. GET /a/<domain>/api/case/v2/ext/<external_id>/ once per id (Case API v2; API-key auth). This read is backed by the case database, so unlike the v2 list or bulk-fetch reads (Elasticsearch) it does not lag a write. Returns {found: [{external_id, case_id, case_type, case_name, owner_id, closed}], missing: [external_id]}. Pass seed_plan_path (a local copy of 3-commcare/test-seed-plan.md) to check every case the plan creates. That is the Phase 6 pre-boot seed check (ace#3386).',
+  {
+    server: HQ_SERVER_FIELD,
+    domain: z.string().describe('HQ project space'),
+    external_ids: z.array(z.string()).optional().describe('External ids to look up. Give this or seed_plan_path.'),
+    seed_plan_path: z.string().optional().describe('Absolute local path of a test-seed-plan.md (e.g. written by drive_read_file writeToPath); every creation row\'s external_id is checked.'),
+    api_key: z.string().optional().describe('An hq-key:<name> reference from commcare_create_api_key (owned by ACE\'s HQ user). Omit to use ACE\'s configured key.'),
+  },
+  async (args) => runAtom(async () => {
+    if (!!args.external_ids === !!args.seed_plan_path) {
+      throw new Error('commcare_find_cases_by_external_id: pass exactly one of external_ids or seed_plan_path.');
+    }
+    const ids = args.seed_plan_path
+      ? parseTestSeedPlan(fs.readFileSync(args.seed_plan_path, 'utf8')).cases.map((c) => c.external_id)
+      : args.external_ids!;
+    return (await commcareClient(args.server)).findCasesByExternalId({ domain: args.domain, external_ids: ids, api_key: args.api_key });
+  })
+);
+
+server.tool('commcare_seed_cases',
+  'Create test cases in a CommCare HQ project space over the Case API v2, IDEMPOTENT by external_id: each case is first looked up (GET /a/<domain>/api/case/v2/ext/<external_id>/) and one already in HQ is left alone and reported `existing`. The rest go as POST /a/<domain>/api/case/v2/ with a JSON list of {create: true, case_type, case_name, owner_id, external_id, properties, indices}, at most 100 per request. Parents go first (households before the participants indexed to them), so a child\'s `parent` index carries the parent\'s real case_id. A child whose parent is neither in HQ nor created here is `blocked` and never sent. owner_id may be a location id. Property values are strings. Give seed_plan_path (a local copy of 3-commcare/test-seed-plan.md; its CSV creation blocks are read and its update-only blocks are listed as not applied) or an explicit cases list. dry_run plans without writing. Backs the Phase 6 seed step (ace#3386).',
+  {
+    server: HQ_SERVER_FIELD,
+    domain: z.string().describe('HQ project space the cases are created in.'),
+    seed_plan_path: z.string().optional().describe('Absolute local path of a test-seed-plan.md. Give this or cases.'),
+    cases: z.array(z.object({
+      external_id: z.string(),
+      case_type: z.string(),
+      case_name: z.string(),
+      owner_id: z.string().describe('Owner: a location id (place) or a user / case-sharing group id.'),
+      properties: z.record(z.string()).optional().describe('Case properties; values must be strings.'),
+      parent_external_id: z.string().optional().describe('external_id of the parent case (in this list or already in HQ).'),
+      relationship: z.enum(['child', 'extension']).optional().describe('Index relationship; defaults to child.'),
+    })).optional().describe('Cases to create. Give this or seed_plan_path.'),
+    api_key: z.string().optional().describe('An hq-key:<name> reference from commcare_create_api_key (owned by ACE\'s HQ user). Omit to use ACE\'s configured key.'),
+    dry_run: z.boolean().optional().describe('Look up and plan the waves; create nothing.'),
+  },
+  async (args) => runAtom(async () => (await commcareClient(args.server)).seedCases(args))
 );
 
 server.tool('commcare_list_users',
