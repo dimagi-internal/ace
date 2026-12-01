@@ -53,6 +53,17 @@ Pipeline-only: grades a partnership-video run's micro-demo, which exists only in
    - `ACE/partnerships/<slug>/runs/<run-id>/angles.yaml` (extract the `selected_angle` entry's `beats.product` intent and `primary_capability`)
    - `ACE/partnerships/<slug>/prospect.yaml` (for `sector`, `target_geography`, `name`)
 
+2b. **Look at the clips' frames yourself — grade on frames, never on tags, captions or the producer's word (ace#3286).**
+
+   The `web-microplan` library clip on edesia/20261023-1822 was graded `warn 7.85` with no PII finding by this eval reading `provenance.yaml` alone; its frames showed three real frontline-worker names and another funder's program (`Founders Pledge Program | Nigeria`), caught only by `partnership-video-build-eval` after a full render. So, for every clip in `provenance.yaml`:
+
+   1. Confirm the producer inspected it: the clip has a `frame_check` block with `frames_inspected` ≥ 1, a `contact_sheet_file_id`, a `time_range` and `result: clean | cut` (`partnership-microdemo` step 2b). A clip with no `frame_check` was chosen on tags alone — that is the step 4b hard floor.
+   2. Download the clip with `drive_download_binary` (`writeToPath`), sample it yourself with `ffmpeg` over the recorded `time_range` at about one frame every 3 seconds (`ffmpeg -v error -ss <start> -to <end> -i clip.mp4 -vf "fps=1/3,scale=1280:-2" f_%03d.png`), and open every frame with the Read tool to view it as an image. Also download and view the producer's contact sheet. Your own sample is the evidence; the contact sheet is a cross-check.
+   3. Record, per clip, how many frames you viewed and what they show. `fidelity` and `relevance` are graded on what those frames show, not on `capability_tags`, `description` or `caption`.
+   4. Check the frames against the personal-data criteria: a **person's name** (worker, beneficiary, supervisor, user), a **phone number**, email, national ID or other personal identifier; an identifiable **face** of a beneficiary or field worker; **another program's, funder's or partner's identifiers** that are not the prospect's or Connect's own; **non-public metrics** of a real program.
+
+   If you cannot download or sample a clip (no `ffmpeg`, Drive error), write `verdict: incomplete` with an `INFO-SKIPPED` entry naming the clip — never grade a clip you have not seen.
+
 3. **Apply the LLM-as-Judge rubric** (see `## LLM-as-Judge Rubric` below). Grade each of the three dimensions 0–10. Compute the weighted overall score.
 
 4. **Apply the `provenance_honesty` hard floor.**
@@ -63,6 +74,12 @@ Pipeline-only: grades a partnership-video run's micro-demo, which exists only in
    - Surfaces a `BLOCKER` auto-surfaced entry naming the specific clip and the discrepancy
 
    This floor is non-negotiable: a mock presented as real footage in a prospect-facing video is a material misrepresentation.
+
+4b. **Apply the frame-inspection hard floor (ace#3286).** Any of the following sets suite `verdict: fail` and surfaces a `BLOCKER` naming the clip, the frame(s) and what is shown, regardless of the dimension scores:
+   - a clip has no `frame_check` block, or `frames_inspected` is 0 or missing — the clip was selected on tags without anyone looking at it;
+   - any frame you viewed in step 2b shows a person's name, phone number or other personal identifier, an identifiable beneficiary or field-worker face, another program's or funder's identifiers, or non-public metrics — whatever `frame_check.result` says.
+
+   A clip that only passes because its tags or caption describe something clean is exactly the failure this floor exists for.
 
 5. **Write the verdict YAML** to `7-microdemo/partnership-microdemo-eval_verdict.yaml`.
 
@@ -75,6 +92,12 @@ Pipeline-only: grades a partnership-video run's micro-demo, which exists only in
      fidelity:            { score: <0-10>, weight: 0.30 }
      relevance:           { score: <0-10>, weight: 0.30 }
      provenance_honesty:  { score: <0-10>, weight: 0.40 }
+   frame_inspection:      # step 2b — one entry per clip; the evidence the grades rest on
+     - clip_id: clip-001
+       frames_viewed: <count>
+       producer_frame_check_present: true | false
+       personal_data_found: false | true
+       notes: <what the frames show>
    ```
 
 6. **Surface auto-concerns** per `skills/_eval-template.md § Auto-surfaced severity rules`. Skill-specific surfaces:
@@ -82,6 +105,7 @@ Pipeline-only: grades a partnership-video run's micro-demo, which exists only in
    - `[BLOCKER]` if any dimension scores ≤ 3.0.
    - `[BLOCKER]` if overall score is below 7.0.
    - `[BLOCKER]` for each clip where `source` is ambiguous, contradicted by clip content, or missing.
+   - `[BLOCKER]` for each clip with no producer `frame_check`, and for each clip whose frames show personal data, another program's or funder's identifiers, or non-public metrics (step 4b).
    - `[WARN]` if `fidelity` scores 4.0–6.9 — the clip exists but does not clearly show the claimed capability.
    - `[WARN]` if `relevance` scores 4.0–6.9 — the clip shows *a* Connect capability but not the one the picked angle's product beat requires.
    - `[WARN]` if any clip has `mock_method: null` and `source: mock` — the mock method is missing, which breaks traceability.
@@ -91,7 +115,7 @@ Pipeline-only: grades a partnership-video run's micro-demo, which exists only in
 
 Grade `provenance.yaml` against `angles.yaml` (the picked angle's `product` beat intent) and `prospect.yaml`. Every dimension is a quality/fitness judgment — structural presence was already checked by inline QA.
 
-The out-of-chain fitness requirement (per `skills/_eval-template.md § The out-of-chain fitness requirement`): `fidelity` grades against the **product beat intent as stated in `angles.yaml`** (out-of-chain anchor — the angle's intent is the observable contract), testing whether a human watching the clip would conclude it shows what the beat claims. `provenance_honesty` grades against **directly observable clip metadata** (the `source`, `mock_method`, `caption`, and `origin` fields must be internally consistent and not contradicted by each other), a second out-of-chain anchor that cannot be satisfied by a structurally correct but dishonest provenance record.
+The out-of-chain fitness requirement (per `skills/_eval-template.md § The out-of-chain fitness requirement`): `fidelity` grades against the **product beat intent as stated in `angles.yaml`** (out-of-chain anchor — the angle's intent is the observable contract), testing whether a human watching the clip would conclude it shows what the beat claims — judged from the frames viewed in step 2b, never from the clip's tags or caption. `provenance_honesty` grades against **directly observable clip metadata** (the `source`, `mock_method`, `caption`, and `origin` fields must be internally consistent and not contradicted by each other), a second out-of-chain anchor that cannot be satisfied by a structurally correct but dishonest provenance record.
 
 ### Dimension: `fidelity` (weight 0.30)
 
@@ -143,6 +167,7 @@ This is the heaviest dimension because the downstream consumer (the video-build 
 ### Deduction rules
 
 - Any single dimension ≤ 3.0 → suite verdict `fail`, regardless of overall mean.
+- Step 4b frame-inspection floor tripped (no producer `frame_check`, or personal data / another program's identifiers / non-public metrics in a viewed frame) → suite verdict `fail` + `BLOCKER`.
 - `provenance_honesty` ≤ 3.0 → suite verdict `fail` + `BLOCKER` auto-surfaced (misrepresentation risk).
 - Overall score below 7.0 → suite verdict `fail` + `BLOCKER`.
 - Overall score 7.0–7.9 → suite verdict `warn`.
@@ -159,7 +184,8 @@ This is the heaviest dimension because the downstream consumer (the video-build 
 
 See `skills/_eval-template.md § MCP Tools Used (stock)`.
 
-- Google Drive: `drive_read_file`, `drive_create_folder`, `drive_create_file`
+- Google Drive: `drive_read_file`, `drive_download_binary`, `drive_create_folder`, `drive_create_file`
+- `ffmpeg` on PATH (frame sampling, step 2b) and the Read tool to view the sampled frames
 
 ## Mode Behavior
 
@@ -182,3 +208,4 @@ When `--dry-run` is active:
 | Date | Change | Author |
 |------|--------|--------|
 | 2026-06-06 | Initial version. Three dimensions: fidelity (0.30), relevance (0.30), provenance_honesty (0.40). Hard BLOCKER on provenance_honesty ≤ 3 given misrepresentation risk. Gated by partnership-microdemo inline QA. Phase folder: 7-microdemo/. | ACE team |
+| 2026-12-01 | ace#3286: step 2b — the judge downloads each clip, samples ~1 frame / 3 s with ffmpeg and views the frames; grades rest on frames, not tags. Step 4b hard floor: no producer `frame_check`, or personal data / another program's identifiers / non-public metrics in a frame → `fail` + BLOCKER. `frame_inspection` block in the verdict. | ACE team |

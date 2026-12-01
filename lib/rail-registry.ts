@@ -296,6 +296,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/ocs-upload-strips-data-uris.test.ts': { issues: ['ace#1827'], observed: 'bednet-check-2-visit/20260828-0629' },
   'test/skills/onboarding-email-word-band.test.ts': { issues: ['ace#1673', 'ace#1654'], observed: 'hh-poverty-targeting/20260824-1404' },
   'test/skills/partner-artifacts-no-phase4-opp-url.test.ts': { issues: ['ace#3000', 'ace#2419'], observed: 'smallholder-seasonal/20261015-1402' },
+  'test/skills/partnership-microdemo-frame-inspection.test.ts': { issues: ['ace#3286', 'ace-web#928'], observed: 'edesia/20261023-1822' },
   'test/skills/partnership-research-unverified-flag.test.ts': { issues: ['ace#3283'], observed: 'edesia/20261023-1822' },
   'test/skills/partnership-video-build-render-path.test.ts': { issues: ['ace#3285'] },
   'test/skills/payability-key-names-entity-name.test.ts': { issues: ['ace#1958', 'ace#1434'], observed: 'bednet-check-2-visit/20260902-1555' },
