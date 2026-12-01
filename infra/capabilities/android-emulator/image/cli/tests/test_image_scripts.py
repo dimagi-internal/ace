@@ -255,7 +255,7 @@ class CommcareApkScriptTests(unittest.TestCase):
 
     def test_pins_are_real_sha256(self):
         text = (SCRIPTS / "40-commcare-apk.sh").read_text()
-        for v in ("2.64.0", "2.62.0"):
+        for v in ("2.64.0", "2.62.0", "2.65.0"):
             self.assertRegex(text, rf"APK_SHA256\[{v}\]=[0-9a-f]{{64}}\n")
         self.assertNotIn("APK_URL[2.63.0]", text)
 
@@ -274,7 +274,7 @@ class CommonShTests(unittest.TestCase):
     def test_manifest_states(self):
         r = self.common("manifest_states")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(r.stdout.strip(), "cc-2.62.0,cc-2.64.0")
+        self.assertEqual(r.stdout.strip(), "cc-2.62.0,cc-2.64.0,cc-2.65.0")
 
     # A fake `aws`: describe-images lists five images newest-first, with one
     # malformed id; every mutating call is logged.
@@ -315,8 +315,15 @@ esac
         self.assertIn("ExpiredToken", broken.stderr)
 
     def test_require_ami_states(self):
-        good = self.common("require_ami_states ami-0000000000000001", 'echo "cc-2.64.0,cc-2.62.0"\n')
+        good = self.common("require_ami_states ami-0000000000000001", 'echo "cc-2.64.0,cc-2.62.0,cc-2.65.0"\n')
         self.assertEqual(good.returncode, 0, good.stderr)
+        # ace#3404: the manifest offers cc-2.65.0 before an image bakes it. The
+        # AMI live today (tagged with the two older states) must be REFUSED, so
+        # deploy.sh cannot publish a state no image has, and rollback to it
+        # needs the manifest reverted first (README § CommCare 2.65.0).
+        prebake = self.common("require_ami_states ami-0000000000000001", 'echo "cc-2.64.0,cc-2.62.0"\n')
+        self.assertNotEqual(prebake.returncode, 0)
+        self.assertIn("capability.yaml offers [cc-2.62.0,cc-2.64.0,cc-2.65.0]", prebake.stderr)
         stale = self.common("require_ami_states ami-0000000000000001", 'echo "cc-2.63.0,cc-2.62.0"\n')
         self.assertNotEqual(stale.returncode, 0)
         untagged = self.common("require_ami_states ami-0000000000000001", 'echo None\n')

@@ -236,6 +236,21 @@ describe('android-emulator image: supply chain and bake host', () => {
     expect(bakedVersions()).not.toContain('2.63.0')
     expect(bakedVersions()[0]).toBe('2.64.0')
   })
+
+  // ace#3404: Nova-built apps require CommCare 2.65.0. The image bakes it as an
+  // EXTRA state so a lease can calibrate its selector map; the default stays the
+  // calibrated version. Flipping the default is skills/connect-apk-upgrade's
+  // Step 5, after a live walk — never a side effect of adding the state.
+  it('bakes CommCare 2.65.0 as an extra state while the default stays DEFAULT_APK_VERSION (ace#3404)', () => {
+    expect(bakedVersions()).toContain('2.65.0')
+    expect(manifest.params.state.enum).toContain('cc-2.65.0')
+    expect(read('image/scripts/40-commcare-apk.sh')).toContain(
+      'APK_URL[2.65.0]=https://github.com/dimagi/commcare-android/releases/download/commcare_2.65.0/app-commcare-release.apk',
+    )
+    const client = readFileSync(join(ROOT, 'mcp', 'mobile', 'client.ts'), 'utf8')
+    const pinned = /export const DEFAULT_APK_VERSION = '([^']+)'/.exec(client)![1]
+    expect(manifest.params.state.default).toBe(`cc-${pinned}`)
+  })
 })
 
 function escapeRegExp(s: string): string {
