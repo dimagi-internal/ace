@@ -428,6 +428,11 @@ export function countNovaVisibleFields(fields: NovaBlueprintField[]): number {
       continue;
     }
     if (f.kind === 'hidden') continue;
+    // A Connect marker (Nova >= commcare-nova#949, ace#3563) compiles to a
+    // <learn:module|assessment|deliver> element in the form MODEL with only
+    // calculate binds -- never a body control -- so the HQ walk never emits
+    // it (ace#3582).
+    if (f.kind === 'connect_activity') continue;
     n += 1;
   }
   return n;
