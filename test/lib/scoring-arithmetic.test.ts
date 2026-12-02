@@ -460,3 +460,31 @@ ${Array.from({ length: items }, (_, i) => `    <bind nodeset="/data/q${i + 1}_sc
     expect(r.findings.find((f) => f.kind === 'denominator-mismatch')!.detail).toMatch(/20 scored item/);
   });
 });
+
+describe('a floor()/round()-wrapped percentage rollup (ace#3565)', () => {
+  // The skill now prescribes `floor((sum) * 100 div N)` so the score is a
+  // whole number for every N; the denominator check must still see N inside it.
+  it('passes a floor-wrapped rollup with the right denominator', () => {
+    const r = checkScoringArithmetic(
+      withUserScore('floor((/data/q1_score + /data/q2_score + /data/q3_score) * 100 div 3)'),
+    );
+    assertChecked(r);
+    expect(r.ok).toBe(true);
+  });
+
+  it('passes the round()-wrapped rollup Nova was seen accepting', () => {
+    const r = checkScoringArithmetic(
+      withUserScore('round((/data/q1_score + /data/q2_score + /data/q3_score) * 100 div 3)'),
+    );
+    assertChecked(r);
+    expect(r.ok).toBe(true);
+  });
+
+  it('still catches a wrong denominator inside floor()', () => {
+    const r = checkScoringArithmetic(
+      withUserScore('floor((/data/q1_score + /data/q2_score + /data/q3_score) * 100 div 4)'),
+    );
+    assertChecked(r);
+    expect(r.findings.map((f) => f.kind)).toContain('denominator-mismatch');
+  });
+});

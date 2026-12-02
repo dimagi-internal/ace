@@ -278,6 +278,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/kb-instrument-contamination.test.ts': { issues: ['ace#1018'] },
   'test/skills/large-artifact-localfilepath.test.ts': { issues: ['ace#1918', 'ace#1780', 'ace#1907', 'ace#2055'] },
   'test/skills/learn-module-role-gating-rule.test.ts': { issues: ['ace#3036'], observed: 'kaduna-graduation/20261015-1411' },
+  'test/skills/learn-user-score-whole-number.test.ts': { issues: ['ace#3565'], observed: 'bednet-check-2-visit/20261202-1251' },
   'test/skills/idea-to-pdd-qa/platform-constraints.test.ts': { issues: ['ace#3036'], observed: 'kaduna-graduation/20261015-1411' },
   'test/skills/idea-to-pdd-qa/program-parameters-plain-export.test.ts': { issues: ['ace#3337', 'ace#3441'], observed: 'kaduna-graduation/20261110-2209' },
   'test/skills/recipe-text-matcher-shape.test.ts': { issues: ['ace#3333', 'ace#3350'], observed: 'connect-fi/20261030-0315' },

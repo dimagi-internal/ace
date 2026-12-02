@@ -130,6 +130,22 @@ blocked at the Learn assessment screen with "Training Failed: score 5,
 passing score 80." The architect summed raw points but Connect compared
 5 < 80 and gated the FLW even though every answer was correct.
 
+The percentage is wrapped in `floor(...)` (ace#3565). The assessment score
+must be a whole number: for any N that does not divide 100, a bare
+`* 100 div N` is fractional on every non-perfect attempt, and Nova refused
+the submit. Reproducer: `bednet-check-2-visit/20261202-1251` Phase 3, Nova
+app `48bf0a3a-60f9-45cb-a9b4-ad3651b68d47` (7-item post-test, passing score
+100): the 6-of-7 attempt (`600 div 7` = 85.71) was refused with "The
+assessment score needs a whole number"; only 7/7 (exactly 100) submitted.
+The architect fixed it with `round(...)` and an int-typed field, after which
+6/7 submitted as 86. The brief says `floor`, not `round`, because for an
+integer threshold `floor(x) >= T` exactly when `x >= T`, so the pass mark
+means what it says. `round` can lift a score already within 0.5 of the mark
+over it (35 of 44 = 79.55 rounds to 80 and passes an 80 gate). Residual:
+`round` is what was seen working in Nova; `floor` is the same XPath 1.0
+function family and was not run in Nova separately. If Nova ever refuses
+`floor`, `round` is the fallback, at the cost above.
+
 ### No `<case>` blocks in Learn forms
 
 Connect's Learn-app contract is form-only; case state is the Deliver

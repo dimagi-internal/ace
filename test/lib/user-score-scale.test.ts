@@ -136,3 +136,17 @@ describe('checkUserScoreScale', () => {
     expect(formatUserScoreScaleReport(r)).toMatch(/NOT a pass/);
   });
 });
+
+describe('a floor()-wrapped 7-item percentage (ace#3565)', () => {
+  // 7 does not divide 100, so the bare form is fractional (6/7 = 85.71) and
+  // Nova refuses the submit; floor() makes it whole and must still reach 100.
+  const FLOORED_7 = wrap(`${items(7)}
+    <bind nodeset="/data/user_assesment_id/assessment/user_score" calculate="floor((${sum(7)}) * 100 div 7)"/>`);
+
+  it('still derives a maximum of exactly 100, so a 100 gate stays reachable', () => {
+    expect(maxUserScore(FLOORED_7)).toMatchObject({ max: 100, basis: 'derived' });
+    const r = checkUserScoreScale(FLOORED_7, 100);
+    assertChecked(r);
+    expect(r.ok).toBe(true);
+  });
+});
