@@ -58,7 +58,7 @@ Run them from this directory.
   `template.ref`):
 
   ```bash
-  gh release view dimagi-canopy-v0.9.0 -R dimagi-internal/canopy-web
+  gh release view dimagi-canopy-v0.41.1 -R dimagi-internal/canopy-web
   ```
 - **Publishing:** `canopy-runtime` 0.5.0 or later (`--dir`), pinned to a canopy-web commit
   (the release tags follow `sdk/python`, which the CLI is not part of; `deploy.sh` carries

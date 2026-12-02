@@ -59,6 +59,14 @@ else
     || die "could not fetch $T_PATH at $T_REF from $T_REPO. Is the tag released? (gh release list -R $T_REPO)"
 fi
 
+# CloudFormation takes at most 51,200 bytes of template inline (more needs an S3
+# bucket). The template's leading comment block is documentation, so drop it.
+# Only that block: a `#` line further down may be inside a script.
+awk 'p || !/^(#|[[:space:]]*$)/ { p = 1; print }' "$TEMPLATE" >"$TEMPLATE.trimmed"
+mv "$TEMPLATE.trimmed" "$TEMPLATE"
+T_BYTES="$(wc -c <"$TEMPLATE" | tr -d ' ')"
+((T_BYTES <= 51200)) || die "the template at $T_REF is $T_BYTES bytes; CloudFormation takes 51200 inline. Deploy it through S3 (aws cloudformation deploy --s3-bucket)"
+
 # ── 2. Parameters agree with the template ──────────────────────────────────
 DECLARED="$WORK/declared.json"
 aws cloudformation validate-template --region "$REGION" --template-body "file://$TEMPLATE" \
