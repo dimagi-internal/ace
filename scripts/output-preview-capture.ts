@@ -66,6 +66,10 @@ import {
   productNodeAt,
   screenPage,
   screenDuplicateFrame,
+  screenLookalikeFrame,
+  differenceHash,
+  DHASH_HEIGHT,
+  DHASH_WIDTH,
   selectGaps,
   unsharedUploads,
   CAPTURED_BY,
@@ -78,6 +82,7 @@ import {
   type ScreenResult,
   type Shot,
 } from '../lib/preview-capture.js';
+import { loadSharp } from '../lib/media-resize-sharp.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
 
@@ -178,6 +183,18 @@ async function hideFloating(page: Page): Promise<void> {
       if (pos === 'fixed' || pos === 'sticky') el.style.visibility = 'hidden';
     }
   });
+}
+
+/**
+ * The frame's difference hash (`differenceHash` over a greyscale
+ * DHASH_WIDTH x DHASH_HEIGHT resize), or null when sharp cannot load here —
+ * the byte screen still runs, and the skill's own look stays the gate.
+ */
+async function frameDifferenceHash(file: string): Promise<string | null> {
+  const sharp = await loadSharp();
+  if (!sharp) return null;
+  const grey = await sharp(file).greyscale().resize(DHASH_WIDTH, DHASH_HEIGHT, { fit: 'fill' }).raw().toBuffer();
+  return differenceHash(new Uint8Array(grey));
 }
 
 /** `miss` = why no frame was taken; `heading` = a card's own heading (card mode). */
@@ -282,6 +299,7 @@ async function capturePage(ctx: BrowserContext, plan: CapturePlan, dir: string):
     const frames: FrameOut[] = [];
     const misses: string[] = [];
     const seen = new Map<string, string>(); // content hash -> accepted frame name (ace#3588)
+    const seenLook = new Map<string, string>(); // difference hash -> accepted frame name (ace#3588)
     let n = 0;
     for (const shot of plan.shots) {
       const name = captureFileName(n + 1, shot);
@@ -291,9 +309,13 @@ async function capturePage(ctx: BrowserContext, plan: CapturePlan, dir: string):
       let { miss } = shotResult;
       if (!miss && fs.existsSync(file)) {
         const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-        const dup = screenDuplicateFrame(hash, seen);
-        if (dup.ok) seen.set(hash, name);
-        else {
+        const dhash = await frameDifferenceHash(file);
+        let dup = screenDuplicateFrame(hash, seen);
+        if (dup.ok && dhash) dup = screenLookalikeFrame(dhash, seenLook);
+        if (dup.ok) {
+          seen.set(hash, name);
+          if (dhash) seenLook.set(dhash, name);
+        } else {
           fs.rmSync(file, { force: true });
           miss = `${dup.reason}: ${dup.detail}`;
         }

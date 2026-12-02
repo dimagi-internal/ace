@@ -51,7 +51,7 @@ reads any mapping there with a `file_id` as an output.
 
 | Kind | Frame(s) | Session |
 |---|---|---|
-| `connect_opportunity` | top of the opportunity page (apps, payment units, dates, budget); then its Verification / payments section. Opened at the **PM org's** url when the run recorded a different holding org (`pm-nm`): the gap carries the holder's `/a/<nm>/…` link, which ace@ is not a member of and which 404s by design (ace#2893) | connect |
+| `connect_opportunity` | top of the opportunity page (apps, payment units, dates, budget); then its "Payments to Connect Workers" section (the dashboard has no "Verification" heading, ace#3588). Opened at the **PM org's** url when the run recorded a different holding org (`pm-nm`): the gap carries the holder's `/a/<nm>/…` link, which ace@ is not a member of and which 404s by design (ace#2893) | connect |
 | `connect_program` | its CARD on `…/a/<org>/program/` — Connect has no program detail route; the recorded `/program/<uuid>/` 404s. The card is found by the program's UUID (its edit / invite / new-opportunity controls carry `/program/<uuid>/`), else by its EXACT recorded name — never by the gap title. Before the shot the card's description is clamped to 3 full-width lines, so the frame is a landscape card (name, description, delivery type, dates, budget, invite funnel) rather than a tall strip of wrapped text. Neither → **skipped** (`could not identify the program's card`): a frame of the wrong program is never the fallback | connect |
 | `chatbot` | the PUBLIC chat page (the gap's `public_url`, else run_state's) with one real Phase 2 question answered — the question with the SHORTEST expected answer — framed so the user's question sits at the top and the whole answer fits (viewport grown to ≤2000px), the widget's `[no tag]` debug line hidden. Never the OCS admin page | none (anonymous) |
 | any other output on a session the script has no login for — `auth: ocs`, e.g. Phase 7's `products.ocs_coach` (`kind: link`) | the bot's PUBLIC chat, exactly as for `chatbot`: the gap's `public_url`, else built from the product's `team_slug` + `public_id`. Neither → **skipped** (`the capture script has no OCS login …`): the admin URL is never opened, because it can only land on OCS's login page (ace#2887). Any other session the script cannot open is skipped the same way | none (anonymous) |
@@ -127,7 +127,9 @@ reads any mapping there with a `file_id` as an output.
    it — or rewrite the caption to what it shows. The deterministic screen only
    catches the obvious; passing it proves nothing. (It does drop a frame
    byte-identical to an earlier frame of the same output, e.g. a scroll shot
-   that never moved off the overview: `screenDuplicateFrame`, ace#3588.)
+   that never moved off the overview: `screenDuplicateFrame`, and one that only
+   LOOKS identical, within a few difference-hash bits: `screenLookalikeFrame`,
+   ace#3588.)
    - **All frames of a gap rejected:** re-run step 2 ONCE for that gap alone
      (`--only <gap id>`); a second rejection means write NOTHING for that output
      and record why (what the frame showed).

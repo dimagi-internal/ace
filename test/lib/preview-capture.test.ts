@@ -24,6 +24,10 @@ import {
   productNodeAt,
   screenPage,
   screenDuplicateFrame,
+  screenLookalikeFrame,
+  differenceHash,
+  hammingDistance,
+  PERCEPTUAL_DUPLICATE_MAX_BITS,
   selectGaps,
   withLabsProgramContext,
   planPreviewFolderClear,
@@ -194,13 +198,21 @@ describe('url helpers', () => {
 });
 
 describe('shot plan', () => {
-  it('photographs the opportunity overview and its verification section', () => {
+  it('photographs the opportunity overview and its worker-payments section', () => {
     const p = planCapture(gap());
     expect(p.folder).toBe('4-connect/previews/connect-opportunity');
     expect(p.shots.map((s) => [s.step, s.mode])).toEqual([
       ['overview', 'viewport'],
-      ['verification', 'scroll-to-text'],
+      ['payments', 'scroll-to-text'],
     ]);
+  });
+
+  it('scrolls to a heading the opportunity dashboard actually renders (ace#3588)', () => {
+    // bednet-check-2-visit/20261202-1251: the dashboard has no "Verification"
+    // heading; it renders "Payments to Connect Workers" below the tiles.
+    const shot = planCapture(gap()).shots[1];
+    expect(shot.text).toBe('Payments to Connect Workers');
+    expect(shot.caption).not.toMatch(/verification/i);
   });
 
   describe('a pm-nm opportunity is opened at the PM org (ace#2893)', () => {
@@ -494,6 +506,45 @@ describe('screenDuplicateFrame (ace#3588)', () => {
     expect(body).toMatch(/createHash\('sha256'\)/);
     expect(body).toMatch(/screenDuplicateFrame\(hash, seen\)/);
     expect(body).toMatch(/fs\.rmSync\(file/);
+  });
+});
+
+describe('perceptual duplicate screen (ace#3588)', () => {
+  // A 17x16 greyscale grid: dHash compares each pixel with its right neighbour.
+  const grid = (f: (x: number, y: number) => number) => {
+    const g = new Uint8Array(17 * 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 17; x++) g[y * 17 + x] = f(x, y);
+    return g;
+  };
+  const overview = grid((x, y) => ((x * 37 + y * 11) % 251));
+  const scrolled = grid((x, y) => ((x * 53 + y * 29 + 100) % 251));
+
+  it('hashes to 256 bits and is stable', () => {
+    const h = differenceHash(overview);
+    expect(h).toMatch(/^[0-9a-f]{64}$/);
+    expect(differenceHash(overview)).toBe(h);
+  });
+  it('rejects a frame that differs from an earlier one only by pixel noise, naming it', () => {
+    const noisy = overview.map((v, i) => (i === 40 ? v + 1 : v));
+    const r = screenLookalikeFrame(differenceHash(noisy), new Map([[differenceHash(overview), '01-overview.png']]));
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('duplicate');
+    expect(r.detail).toContain('01-overview.png');
+  });
+  it('passes the first frame and a frame that genuinely moved', () => {
+    expect(screenLookalikeFrame(differenceHash(overview), new Map()).ok).toBe(true);
+    const r = screenLookalikeFrame(differenceHash(scrolled), new Map([[differenceHash(overview), '01-overview.png']]));
+    expect(hammingDistance(differenceHash(overview), differenceHash(scrolled))).toBeGreaterThan(PERCEPTUAL_DUPLICATE_MAX_BITS);
+    expect(r.ok).toBe(true);
+  });
+  it('refuses a grid of the wrong size rather than hashing garbage', () => {
+    expect(() => differenceHash(new Uint8Array(10))).toThrow(/17x16/);
+  });
+  it('is wired into the page capture beside the byte-hash screen', () => {
+    const src = readFileSync(join(__dirname, '../../scripts/output-preview-capture.ts'), 'utf8');
+    const body = src.slice(src.indexOf('async function capturePage'), src.indexOf('async function captureChat'));
+    expect(body).toMatch(/screenLookalikeFrame\(/);
+    expect(body).toMatch(/frameDifferenceHash\(file\)/);
   });
 });
 
