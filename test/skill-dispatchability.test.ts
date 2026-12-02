@@ -29,7 +29,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { REPO_ROOT } from './helpers/repo';
+import { REPO_ROOT, agentProcedureDocs } from './helpers/repo';
 
 
 /** Skill dir names under skills/ that have a SKILL.md. */
@@ -54,15 +54,11 @@ function isFlagged(skill: string): boolean {
 
 /** Concatenated text of every agent procedure doc / subagent definition. */
 function agentDocs(): { file: string; text: string }[] {
-  const agentsDir = path.join(REPO_ROOT, 'agents');
-  if (!fs.existsSync(agentsDir)) return [];
-  return fs
-    .readdirSync(agentsDir)
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => ({
-      file: `agents/${f}`,
-      text: fs.readFileSync(path.join(agentsDir, f), 'utf-8'),
-    }));
+  // agents/*.md plus the orchestrator docs moved out of agents/ (ace#3573).
+  return agentProcedureDocs().map((file) => ({
+    file,
+    text: fs.readFileSync(path.join(REPO_ROOT, file), 'utf-8'),
+  }));
 }
 
 /**

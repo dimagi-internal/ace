@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { orchestratorDocs } from '../helpers/repo';
 
 /**
  * A skill may not assert that ANOTHER system rejects something without citing
@@ -215,10 +216,13 @@ describe('predictive guards must cite a reproducer', () => {
 
   it('no file leans on a citation upstream has disproved (#1181)', () => {
     const offenders: string[] = [];
-    for (const dir of ['skills', 'agents', 'playbook']) {
+    // A null dir is the orchestrator procedure moved out of agents/ (ace#3573).
+    for (const dir of ['skills', 'agents', 'playbook', null]) {
       let files: string[] = [];
       try {
-        files = markdownFilesUnder(join(repoRoot, dir));
+        files = dir === null
+          ? orchestratorDocs().map((r) => join(repoRoot, r))
+          : markdownFilesUnder(join(repoRoot, dir));
       } catch {
         continue;
       }

@@ -23,7 +23,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 
 const SCAN_DIRS = ['skills', 'commands', 'agents'];
@@ -59,8 +59,12 @@ function* mdFiles(dir: string): Generator<string> {
 describe('runtime resolution idiom', () => {
   it('skill/command/agent markdown resolves the plugin root — no bare-relative or hand-built paths', () => {
     const violations: string[] = [];
-    for (const dir of SCAN_DIRS) {
-      for (const file of mdFiles(join(REPO_ROOT, dir))) {
+    const groups = [
+      ...SCAN_DIRS.map((dir) => mdFiles(join(REPO_ROOT, dir))),
+      orchestratorDocs().map((r) => join(REPO_ROOT, r)), // moved out of agents/ (ace#3573)
+    ];
+    for (const group of groups) {
+      for (const file of group) {
         const rel = relative(REPO_ROOT, file);
         if (ALLOWED.has(rel)) continue;
         const lines = readFileSync(file, 'utf8').split('\n');

@@ -1,11 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readOrchestratorProcedure } from '../helpers/repo';
 
 const ROOT = join(__dirname, '..', '..');
 const ORCH = readFileSync(join(ROOT, 'agents', 'ace-orchestrator.md'), 'utf8');
 const IDEA = readFileSync(join(ROOT, 'agents', 'idea-to-design.md'), 'utf8');
 const REFERENCE = readFileSync(join(ROOT, 'docs', 'orchestrator-reference.md'), 'utf8');
+/** The whole orchestrator procedure, split-out docs included (ace#3573) — for bans. */
+const ORCH_ALL = readOrchestratorProcedure();
 const EVAL_TEMPLATE = readFileSync(join(ROOT, 'skills', '_eval-template.md'), 'utf8');
 
 /**
@@ -128,11 +131,11 @@ describe('ace#2127/#2173/#2210 — the to-do list is optional legacy, not the de
   it('the dead batching guidance for a tool no current model has is gone', () => {
     // Advice optimising the call pattern of a tool that never loads. Not
     // reworded — removed.
-    expect(ORCH).not.toMatch(/Issue all phase `TaskCreate` calls in one parallel block/);
-    expect(ORCH).not.toMatch(/emit a 2nd sequential `TaskCreate`/);
+    expect(ORCH_ALL).not.toMatch(/Issue all phase `TaskCreate` calls in one parallel block/);
+    expect(ORCH_ALL).not.toMatch(/emit a 2nd sequential `TaskCreate`/);
     expect(REFERENCE).not.toMatch(/Issue all phase TaskCreate calls in one parallel block\.\*\*/);
     // The ~30s-of-model-output rationale went with it.
-    expect(ORCH).not.toMatch(/`TaskCreate → TaskCreate/);
+    expect(ORCH_ALL).not.toMatch(/`TaskCreate → TaskCreate/);
   });
 
   it('the boundary fence keeps its four-way gate and treats TaskUpdate as optional', () => {

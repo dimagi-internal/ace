@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { novaAppUrl, isNovaAppUrl, NOVA_BASE_URL } from '../../lib/nova-url';
-import { REPO_ROOT as REPO } from '../helpers/repo';
+import { REPO_ROOT as REPO, orchestratorDocs } from '../helpers/repo';
 
 
 describe('novaAppUrl', () => {
@@ -42,7 +42,7 @@ describe('no skill or agent prescribes the dead route (ace#1431)', () => {
     return out;
   }
 
-  const offenders = [...docs('skills'), ...docs('agents')].filter((rel) => {
+  const offenders = [...docs('skills'), ...docs('agents'), ...orchestratorDocs()].filter((rel) => {
     const text = readFileSync(join(REPO, rel), 'utf8');
     // Only flag a PRESCRIPTION. A line explaining that /apps/ is dead is
     // exactly what we want to keep.

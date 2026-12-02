@@ -34,6 +34,7 @@ import { fileURLToPath } from 'node:url';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest.js';
 import { generateRunReadme } from '../../lib/run-readme.js';
 import { classifyOppRootEntry } from '../../lib/opp-root-files.js';
+import { orchestratorDocs } from '../helpers/repo';
 
 const REPO = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 
@@ -57,7 +58,10 @@ const rel = (abs: string) => relative(REPO, abs).split(sep).join('/');
 
 /** Instructional surfaces an agent executes. */
 function instructionalFiles(): string[] {
-  return ['agents', 'skills', 'commands'].flatMap((d) => walk(join(REPO, d), (n) => n.endsWith('.md')));
+  return [
+    ...['agents', 'skills', 'commands'].flatMap((d) => walk(join(REPO, d), (n) => n.endsWith('.md'))),
+    ...orchestratorDocs().map((r) => join(REPO, r)),
+  ];
 }
 
 /** Executable code. Tests are not scanned (fixtures name the files on purpose). */

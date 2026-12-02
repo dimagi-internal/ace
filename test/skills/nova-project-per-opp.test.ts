@@ -13,7 +13,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
 
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), 'utf8');
 
@@ -62,7 +62,7 @@ describe('one Nova Project per opp (ace#3126)', () => {
   });
 
   it('only Phase 3 may create a Project: no other agent/skill/command passes --create or calls create_project', () => {
-    const out = execFileSync('git', ['ls-files', '-z', 'skills', 'agents', 'commands'], { cwd: ROOT, encoding: 'utf8' });
+    const out = execFileSync('git', ['ls-files', '-z', 'skills', 'agents', 'commands', ...orchestratorDocs()], { cwd: ROOT, encoding: 'utf8' });
     const offenders: string[] = [];
     for (const f of out.split('\0').filter((x) => x.endsWith('.md'))) {
       if (f === 'agents/commcare-setup.md' || f === CONTRACT) continue;

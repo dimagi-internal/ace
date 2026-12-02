@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { orchestratorDocs } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2221 — the orchestrator's phase-handoff rule drifted off
@@ -173,7 +174,7 @@ describe('orchestrator phase-handoff guard is current with drive_read_file (ace#
   });
 
   it('no agent doc re-asserts the capped/degraded Drive fallback', () => {
-    const agentDocs = ['agents/ace-orchestrator.md', 'docs/orchestrator-reference.md'];
+    const agentDocs = ['agents/ace-orchestrator.md', ...orchestratorDocs()];
     const offenders: string[] = [];
 
     for (const file of agentDocs) {

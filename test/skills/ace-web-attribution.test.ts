@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 /**
  * Every ACE call that makes ace-web START A RUN says who the run is for.
@@ -43,7 +43,10 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const docs = SCAN_DIRS.flatMap((d) => walk(join(REPO_ROOT, d))).filter(
+const docs = [
+  ...SCAN_DIRS.flatMap((d) => walk(join(REPO_ROOT, d))),
+  ...orchestratorDocs().map((r) => join(REPO_ROOT, r)),
+].filter(
   (f) => !f.endsWith(CONTRACT),
 );
 const callers = docs.filter((f) => RUN_STARTING.test(readFileSync(f, 'utf8')));

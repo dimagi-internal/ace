@@ -24,7 +24,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT as REPO } from '../helpers/repo';
+import { REPO_ROOT as REPO, orchestratorDocs } from '../helpers/repo';
 
 
 /** Live instruction surfaces. CHANGELOG and dated specs/plans keep the history. */
@@ -74,7 +74,7 @@ function liveDocs(): string[] {
       return [];
     }
   });
-  return [...files, join(REPO, 'CLAUDE.md')];
+  return [...files, ...orchestratorDocs().map((r) => join(REPO, r)), join(REPO, 'CLAUDE.md')];
 }
 
 describe('the retired "Agent is level-0 only" ban', () => {

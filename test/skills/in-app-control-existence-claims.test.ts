@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { orchestratorDocs } from '../helpers/repo';
 
 /**
  * ACE's authoring corpus may not assert that an in-app GRIEVANCE control
@@ -130,6 +131,10 @@ function scan(): string[] {
       const rel = abs.slice(repoRoot.length).replace(/^\//, '');
       for (const h of uncitedClaims(abs)) offenders.push(`${rel}:${h.line}  ${h.text}`);
     }
+  }
+  // Orchestrator procedure moved out of agents/ (ace#3573).
+  for (const rel of orchestratorDocs()) {
+    for (const h of uncitedClaims(join(repoRoot, rel))) offenders.push(`${rel}:${h.line}  ${h.text}`);
   }
   return offenders;
 }

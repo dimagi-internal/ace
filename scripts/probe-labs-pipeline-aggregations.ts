@@ -6,9 +6,8 @@
  *   LABS_INTEGRATION=1 npx tsx scripts/probe-labs-pipeline-aggregations.ts
  *
  * Opt-in on purpose. Without `LABS_INTEGRATION=1` this exits 0 with a SKIP
- * line, matching the other live-surface probes and the
- * `LABS_INTEGRATION=1 npm test -- test/mcp/connect-labs/integration/`
- * convention in CLAUDE.md — CI must not make an unconditional network call.
+ * line, matching the other live-surface probes (`OCS_INTEGRATION`,
+ * `CONNECT_INTEGRATION`) — CI must not make an unconditional network call.
  *
  * Why this exists (dimagi-internal/ace#1675): ACE documented this enum wrongly
  * twice, in two files, 2.5 months apart. The server is unusually helpful — it

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isPredictableSharedPath } from '../../lib/scratch-file.js';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 // dimagi-internal/ace#1046 — mechanical drift detector, same shape as the
 // existing doc-vs-code detectors.
@@ -42,8 +42,12 @@ function walk(dir: string, acc: string[] = []): string[] {
 describe('no write destination is a predictable shared /tmp path (#1046)', () => {
   it('scans every executable command line in the plugin', () => {
     const offenders: string[] = [];
-    for (const dir of SCAN_DIRS) {
-      for (const file of walk(path.join(REPO_ROOT, dir))) {
+    const groups = [
+      ...SCAN_DIRS.map((d) => walk(path.join(REPO_ROOT, d))),
+      orchestratorDocs().map((r) => path.join(REPO_ROOT, r)), // moved out of agents/ (ace#3573)
+    ];
+    for (const group of groups) {
+      for (const file of group) {
         let text: string;
         try {
           text = fs.readFileSync(file, 'utf-8');

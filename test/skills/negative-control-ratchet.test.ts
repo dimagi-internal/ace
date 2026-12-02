@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { orchestratorDocs } from '../helpers/repo';
 import {
   EXTRA_SURFACES,
   classifyCoverage,
@@ -473,7 +474,9 @@ const REFERENCE_SOURCES: [string, string][] = ['lib', 'skills', 'mcp', 'scripts'
       return [];
     }
   })
-  .map((f) => [f.slice(repoRoot.length), readFileSync(f, 'utf8')]);
+  .map((f) => [f.slice(repoRoot.length), readFileSync(f, 'utf8')] as [string, string])
+  // Orchestrator procedure moved out of agents/ (ace#3573) still invokes checks.
+  .concat(orchestratorDocs().map((r) => [r, readFileSync(join(repoRoot, r), 'utf8')] as [string, string]));
 
 function referenceSites(surface: CheckSurface): string[] {
   const ref = new RegExp(`\\b${surface.fn}\\b`, 'g');

@@ -32,6 +32,7 @@ import {
   STEP_STATUS_VALUES,
 } from '../../lib/run-state-validator.js';
 import { classifyPhaseProducts } from '../../lib/phase-products-schema.js';
+import { agentProcedureDocs } from '../helpers/repo';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -206,12 +207,12 @@ describe('every `status: <value>` prescribed in agents/*.md is a legal enum valu
   ]);
 
   it('has no unlisted status word', () => {
-    const agentsDir = path.join(REPO_ROOT, 'agents');
     const offenders: string[] = [];
     const legal = new Set([...PHASE_STATUS_VALUES, ...STEP_STATUS_VALUES]);
 
-    for (const file of fs.readdirSync(agentsDir).filter((f) => f.endsWith('.md'))) {
-      const lines = fs.readFileSync(path.join(agentsDir, file), 'utf-8').split('\n');
+    // agents/*.md plus the orchestrator docs moved out of agents/ (ace#3573).
+    for (const file of agentProcedureDocs()) {
+      const lines = fs.readFileSync(path.join(REPO_ROOT, file), 'utf-8').split('\n');
       lines.forEach((line, i) => {
         for (const m of line.matchAll(/status:\s*([a-z][a-z_-]*)/g)) {
           const value = m[1];
@@ -219,7 +220,7 @@ describe('every `status: <value>` prescribed in agents/*.md is a legal enum valu
           // documentation of the enum, not a prescription of one value; the
           // first alternative is still checked by this same regex.
           if (legal.has(value) || OTHER_VOCABULARIES.has(value)) continue;
-          offenders.push(`agents/${file}:${i + 1} — status: ${value}`);
+          offenders.push(`${file}:${i + 1} — status: ${value}`);
         }
       });
     }

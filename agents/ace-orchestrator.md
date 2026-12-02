@@ -85,7 +85,7 @@ would surface is in the doctor's output. The doctor IS Step 1.
 Run:
 
 ```bash
-bash "$(node -e "const d=JSON.parse(require('fs').readFileSync(process.env.HOME+'/.claude/plugins/installed_plugins.json','utf8'));console.log(d.plugins['ace@ace'][0].installPath)")/bin/ace-doctor" --preflight
+bash "$(ace-root)/bin/ace-doctor" --preflight
 ```
 
 Emits YAML with `env_file`, `plugin.version`, `plugin.install_path`,
@@ -228,7 +228,8 @@ call it cannot see was made.
 Before printing the halt, write the brief:
 
 ```bash
-"$ACE_ROOT/node_modules/.bin/tsx" -e "
+ACE_ROOT="$(ace-root)"
+node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" -e "
   import { writeHandoff } from '$ACE_ROOT/lib/session-handoff.ts';
   writeHandoff({
     written_at: new Date().toISOString(),
@@ -281,13 +282,14 @@ than guessing the file shape. (jjackson/ace#784.)
 If `bin/ace-doctor --preflight` is unavailable (older install), fall
 back to a single inline Bash. **`$CLAUDE_PLUGIN_DATA` is NOT reliably
 set inside Claude Code sessions** (see anthropics/claude-code#9427) —
-the inline block must self-resolve both `$CLAUDE_PLUGIN_DATA` (default
-`~/.claude/plugins/data/ace-ace`) AND `$ROOT` (from
-`installed_plugins.json`) before probing for `.env`:
+the inline block must self-resolve both `$CLAUDE_PLUGIN_DATA`
+(`ace_data_dir`, any marketplace) AND `$ROOT` (`ace-root`) before probing
+for `.env`:
 
 ```bash
-ROOT="$(node -e "const d=JSON.parse(require('fs').readFileSync(process.env.HOME+'/.claude/plugins/installed_plugins.json','utf8'));console.log(d.plugins['ace@ace'][0].installPath)")"
-DATA="${CLAUDE_PLUGIN_DATA:-$HOME/.claude/plugins/data/ace-ace}"
+ROOT="$(ace-root)"
+. "$ROOT/bin/_ace-plugin-paths.sh"
+DATA="$(ace_data_dir "$ROOT")"
 ENV=""
 [ -f "$DATA/.env" ] && ENV="$DATA/.env"
 [ -z "$ENV" ] && [ -f "$ROOT/.env" ] && ENV="$ROOT/.env"
@@ -2095,8 +2097,8 @@ reading has a shelf life of minutes, and a full `/ace:run` is multi-hour. So
 re-check it where the run is already stopped:
 
 ```bash
-node -e "const d=JSON.parse(require('fs').readFileSync(process.env.HOME+'/.claude/plugins/installed_plugins.json','utf8'));console.log('installed',d.plugins['ace@ace'][0].version)"
-ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "ace/ace/0\.[0-9.]*" | sort -u   # live MCP children
+. "$(ace-root)/bin/_ace-plugin-paths.sh" && echo "installed $(ace_registry_field version)"
+ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "cache/[^/]*/ace/[0-9.]*" | sort -u   # live MCP children
 ```
 
 Four outcomes, and they are NOT the same:
@@ -2134,9 +2136,10 @@ install trees are on disk:
 ```bash
 BOUND=<the version this session STARTED on — from `bin/ace-doctor --preflight` at run start,
        or `cat ~/.ace/just-upgraded-from` if this session took exactly one update>
-INSTALLED=$(node -e "const d=JSON.parse(require('fs').readFileSync(process.env.HOME+'/.claude/plugins/installed_plugins.json','utf8'));console.log(d.plugins['ace@ace'][0].version)")
-diff -rq ~/.claude/plugins/cache/ace/ace/$BOUND/skills \
-         ~/.claude/plugins/cache/ace/ace/$INSTALLED/skills 2>/dev/null
+. "$(ace-root)/bin/_ace-plugin-paths.sh"
+INSTALLED=$(ace_registry_field version)
+CACHE=$(dirname "$(ace_registry_field installPath)")   # plugins/cache/<marketplace>/ace
+diff -rq "$CACHE/$BOUND/skills" "$CACHE/$INSTALLED/skills" 2>/dev/null
 ```
 
 `BOUND` is the session-start version, NOT a `ps` reading — anchor it on what

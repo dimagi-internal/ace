@@ -51,6 +51,7 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { orchestratorDocs } from '../helpers/repo';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -69,6 +70,7 @@ function docs(): string[] {
     const p = path.join(ROOT, d);
     if (fs.existsSync(p)) walk(p);
   }
+  for (const r of orchestratorDocs()) out.push(path.join(ROOT, r));
   out.push(path.join(ROOT, 'CLAUDE.md'));
   return out.filter((p) => fs.existsSync(p));
 }

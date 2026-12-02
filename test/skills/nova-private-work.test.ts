@@ -24,7 +24,7 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
 
 
 /** Pinned in scripts/probe-nova-contract.ts as requiring work_id + request_id. */
@@ -42,7 +42,8 @@ const STAGED = [
  * voidcraft-labs/commcare-nova#545). The `(?<![A-Za-z_])` guard below
  * already excludes a prefixed name; this list documents why.
  */
-const SCOPE = ['skills', 'agents', 'commands', 'lib', 'scripts', 'bin', 'playbook'];
+// orchestratorDocs(): procedure split out of agents/ (ace#3573).
+const SCOPE = ['skills', 'agents', 'commands', 'lib', 'scripts', 'bin', 'playbook', ...orchestratorDocs()];
 
 function files(): string[] {
   const out = execFileSync('git', ['ls-files', '-z', ...SCOPE], { cwd: ROOT, encoding: 'utf8' });
