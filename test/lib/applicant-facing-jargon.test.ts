@@ -11,9 +11,11 @@
  * them too would be worthless, because it would fire on every solicitation ACE
  * has ever written and get suppressed within a run.
  *
- * ace#2264.
+ * ace#2264. Banner markup forms: ace#3606 (run bednet-check-2-visit/20261202-1251).
  */
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   scanText,
   scanSolicitationProse,
@@ -236,6 +238,79 @@ describe('the mandated demonstration banner on a private call (ace#3253)', () =>
 
   it('only exempts the description, not other fields', () => {
     expect(scanSolicitationProse({ scope_of_work: SKILL_BANNER }).clean).toBe(false);
+  });
+});
+
+describe('the banner in any markup the skill or an editor wraps it in (ace#3606)', () => {
+  // Regression of ace#3253. Verbatim repro: bednet-check-2-visit/20261202-1251
+  // Phase 8 — the skill's own banner (bold on the bracketed tag only) was the
+  // one hit across 30 scanned fields. Read the line from SKILL.md itself so the
+  // test tracks whatever form the skill mandates.
+  const skillMd = readFileSync(
+    join(__dirname, '..', '..', 'skills', 'solicitation-create', 'SKILL.md'),
+    'utf8',
+  );
+  const SKILL_LINE = skillMd
+    .split('\n')
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('> ') && l.includes('[Demonstration'))!;
+  const TAG = '[Demonstration — not a live call.]';
+  const REST = DEMONSTRATION_BANNER.slice(TAG.length + 1);
+  const BODY = 'We are looking for a local implementing organisation.';
+
+  it('the SKILL.md line is the bold-tag form this issue is about', () => {
+    expect(SKILL_LINE).toBe(
+      '> **[Demonstration — not a live call.]** Created by ACE to exercise the Labs workflow; responses are synthetic.',
+    );
+  });
+
+  const CLEAN_FORMS: [string, string][] = [
+    ['SKILL.md verbatim (bold tag only)', SKILL_LINE],
+    ['plain', DEMONSTRATION_BANNER],
+    ['whole sentence bold, quoted', `> **${DEMONSTRATION_BANNER}**`],
+    ['bold tag, no quote marker', `**${TAG}** ${REST}`],
+    ['underscore bold tag', `> __${TAG}__ ${REST}`],
+    ['<strong> tag', `<strong>${TAG}</strong> ${REST}`],
+    ['<b> tag inside <p>', `<p><b>${TAG}</b> ${REST}</p>`],
+    ['<blockquote> wrapped', `<blockquote>${DEMONSTRATION_BANNER}</blockquote>`],
+  ];
+
+  for (const [name, banner] of CLEAN_FORMS) {
+    it(`scans clean: ${name}`, () => {
+      const result = scanSolicitationProse({ description: `${banner}\n\n${BODY}` });
+      expect(result.hits).toEqual([]);
+      expect(result.clean).toBe(true);
+    });
+  }
+
+  it('negative control: ACE in the body below the bold-tag banner still hits', () => {
+    const result = scanSolicitationProse({
+      description: `${SKILL_LINE}\n\nThis call was drafted by ACE from the design.`,
+    });
+    expect(result.hits.map((h) => h.token)).toEqual(['ACE']);
+  });
+
+  it('negative control: extra ACE prose on the banner line itself still hits', () => {
+    const result = scanSolicitationProse({
+      description: `${SKILL_LINE} ACE also wrote the scope.\n\n${BODY}`,
+    });
+    expect(result.clean).toBe(false);
+  });
+
+  it('negative control: a bold-tag line that is not the banner still hits', () => {
+    const result = scanSolicitationProse({
+      description: `> **${TAG}** Created by ACE for the bednet programme.\n\n${BODY}`,
+    });
+    expect(result.hits.map((h) => h.token)).toEqual(['ACE']);
+  });
+
+  it('negative control: the bold-tag banner is exempt only when it LEADS', () => {
+    const result = scanSolicitationProse({ description: `${BODY}\n\n${SKILL_LINE}` });
+    expect(result.clean).toBe(false);
+  });
+
+  it('negative control: the bold-tag banner in scope_of_work still hits', () => {
+    expect(scanSolicitationProse({ scope_of_work: SKILL_LINE }).clean).toBe(false);
   });
 });
 

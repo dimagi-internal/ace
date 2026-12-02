@@ -231,15 +231,34 @@ export interface SolicitationProse {
  * `solicitation-create` § Step 6 mandates verbatim — and that banner says
  * "ACE", a CASE_SENSITIVE_TOKEN, so scanning it made the skill block its own
  * required text on every private call (ace#3253). Strip exactly one LEADING
- * banner, in the skill's `> **…**` form or the form mirror's plain form; ACE
- * anywhere else in the description still hits.
+ * banner LINE whose text, once markup is removed, IS the banner — so the
+ * skill's own form (`> **[Demonstration — not a live call.]** Created by …`,
+ * bold on the tag only; ace#3606), the whole-sentence-bold form, the form
+ * mirror's plain form and HTML-wrapped forms all match. The comparison is
+ * exact on the de-marked line: extra words on that line, a reworded banner,
+ * a banner below the first line, or ACE anywhere else still hits.
  */
 export function stripDemonstrationBanner(text: string): string {
   const lead = text.trimStart();
-  for (const form of [`> **${DEMONSTRATION_BANNER}**`, DEMONSTRATION_BANNER]) {
-    if (lead.startsWith(form)) return lead.slice(form.length);
-  }
-  return text;
+  const nl = lead.indexOf('\n');
+  const firstLine = nl === -1 ? lead : lead.slice(0, nl);
+  return normaliseBannerLine(firstLine) === DEMONSTRATION_BANNER
+    ? (nl === -1 ? '' : lead.slice(nl))
+    : text;
+}
+
+/**
+ * Remove the markup a banner line may carry: HTML tags, leading blockquote
+ * markers, and markdown emphasis (`*`, `_` — the banner itself contains
+ * neither, so dropping them cannot make a different sentence equal it).
+ */
+function normaliseBannerLine(line: string): string {
+  return line
+    .replace(/<[^>]*>/g, '')
+    .replace(/^(\s*>)+/, '')
+    .replace(/[*_]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
