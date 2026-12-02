@@ -234,8 +234,13 @@ describe('recipe-splitter — captureAllBoundaries', () => {
     // empty flow section" test below independently catches). These are
     // the numbers that actually come out of running the splitter with
     // an implementation that also passes that test.
+    // 12 → 15 in ace#3404: the CommCare 2.65.0 card-tap + intro-CTA +
+    // Learn-progress-CTA branches are three new TOP-LEVEL runFlows placed
+    // directly after the view-opportunity runFlow, so that one runFlow (a
+    // -pre/-post pair, 2 windows) becomes a back-to-back run of 4 (2*4 - 3
+    // collapsed seams = 5 windows): +3.
     expect(windows(readFileSync(new URL('connect-claim-opp.yaml', STATIC), 'utf8'), opts)).toBe(
-      12,
+      15,
     );
     expect(windows(readFileSync(new URL('deliver-launch.yaml', STATIC), 'utf8'), opts)).toBe(9);
   });

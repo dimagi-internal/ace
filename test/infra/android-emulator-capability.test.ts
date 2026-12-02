@@ -234,14 +234,15 @@ describe('android-emulator image: supply chain and bake host', () => {
     const apk = read('image/scripts/40-commcare-apk.sh')
     for (const v of bakedVersions()) expect(apk).toMatch(new RegExp(`APK_SHA256\\[${escapeRegExp(v)}\\]=[0-9a-f]{64}`))
     expect(bakedVersions()).not.toContain('2.63.0')
-    expect(bakedVersions()[0]).toBe('2.64.0')
+    // The boot default is the calibrated pin (2.65.0 since ace#3404); the
+    // ratchet below holds it equal to DEFAULT_APK_VERSION.
+    expect(bakedVersions()[0]).toBe('2.65.0')
   })
 
-  // ace#3404: Nova-built apps require CommCare 2.65.0. The image bakes it as an
-  // EXTRA state so a lease can calibrate its selector map; the default stays the
-  // calibrated version. Flipping the default is skills/connect-apk-upgrade's
-  // Step 5, after a live walk — never a side effect of adding the state.
-  it('bakes CommCare 2.65.0 as an extra state while the default stays DEFAULT_APK_VERSION (ace#3404)', () => {
+  // ace#3404: Nova-built apps require CommCare 2.65.0. It was first baked as an
+  // EXTRA state; skills/connect-apk-upgrade Step 5 then made it the default after
+  // a live walk (2026-12-02). Whatever the pin is, the manifest default must be it.
+  it('bakes CommCare 2.65.0, and the manifest default is DEFAULT_APK_VERSION (ace#3404)', () => {
     expect(bakedVersions()).toContain('2.65.0')
     expect(manifest.params.state.enum).toContain('cc-2.65.0')
     expect(read('image/scripts/40-commcare-apk.sh')).toContain(

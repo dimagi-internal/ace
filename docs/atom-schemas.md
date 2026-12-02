@@ -1843,7 +1843,7 @@ _no parameters_
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `yaml` | `z.string` | **required** | Maestro YAML body containing `${SELECTOR:logical-name}` placeholders to resolve. |
-| `apkVersion` | `z.string` | optional | Connect APK version. Maps to mcp/mobile/selectors/connect-<apkVersion>.yaml. Defaults to 2.64.0 (live-calibrated 2026-09-06, ace#1997). Pin only releases carrying an .apk ASSET — a stronger test than "published": 2.63.3 IS published but ships only an .aab (verified 2026-09-06), and 2.64.0 reverted to the 2.62.0 asset name app-commcare-release.apk. |
+| `apkVersion` | `z.string` | optional | Connect APK version. Maps to mcp/mobile/selectors/connect-<apkVersion>.yaml. Defaults to 2.65.0 (live-calibrated 2026-12-02 on a lease, ace#3404; 2.64.0 calibrated 2026-09-06, ace#1997). Pin only releases carrying an .apk ASSET — a stronger test than "published": 2.63.3 IS published but ships only an .aab (verified 2026-09-06), and 2.64.0 reverted to the 2.62.0 asset name app-commcare-release.apk. |
 
 ### `mobile_save_snapshot`
 

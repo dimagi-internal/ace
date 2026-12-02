@@ -17,7 +17,7 @@
 # to Learn mode; the project-card widget is what disambiguates.
 #
 # The selector map is ground truth; the atlas below is narrative only.
-# Atlas reference: docs/mobile-atlas/connect-2.64.0.md § 6 — the Deliver-mode
+# Atlas reference (historical, the 2.64.0 walk; 2.65.0 is docs/mobile-atlas/connect-2.65.0.md): docs/mobile-atlas/connect-2.64.0.md § 6 — the Deliver-mode
 # StandardHomeActivity was re-walked on 2.64.0 (evidence dump 37) with zero
 # selector drift; the certificate opp-detail and the Download Delivery gate
 # were NOT, and are listed uncovered in its provenance table.

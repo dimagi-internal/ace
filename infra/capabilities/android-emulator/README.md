@@ -102,7 +102,7 @@ wildcard). Everything it downloads is pinned and verified:
 | Android cmdline-tools | 11076708 | sha256 |
 | platform-tools, emulator, build-tools 34.0.0, API 34 `google_apis` x86_64 | sdkmanager's current revision | sdkmanager's own checksums; the installed revisions are recorded in `/opt/ace/MANIFEST.txt` |
 | Maestro | 2.5.1 | sha256 (= Maestro's `checksums_sha256.txt`) |
-| CommCare | 2.64.0 (default state), 2.62.0, 2.65.0 | sha256 per version **and** `apksigner verify --print-certs` = Dimagi's certificate `8955dfd8…37b03` |
+| CommCare | 2.65.0 (default state), 2.64.0, 2.62.0 | sha256 per version **and** `apksigner verify --print-certs` = Dimagi's certificate `8955dfd8…37b03` |
 
 2.63.0 is not baked: it is the crash-loop build (ace#938). There is no `apt-get
 upgrade`; security currency comes from bumping `source_ami_name`. apt-daily,
@@ -111,7 +111,7 @@ apt-daily-upgrade and unattended-upgrades are masked and snap refreshes are held
 installed (the emulator ships its own qemu). `/dev/kvm` at bake time is only
 reported (`/var/log/kvm-ok.log`); the bake never boots the emulator.
 
-The AMI is tagged `ace:states=cc-2.64.0,cc-2.62.0,cc-2.65.0` (plus `source-ami`,
+The AMI is tagged `ace:states=cc-2.65.0,cc-2.64.0,cc-2.62.0` (plus `source-ami`,
 `source-ami-name`, `ace-sha`). `bake.sh` refuses to write the SSM parameter
 unless that tag equals `capability.yaml`'s `params.state.enum`, then prunes old
 images: it keeps the newest 3 (`--keep N`), the new one and the previous one
@@ -229,13 +229,24 @@ GitHub's asset digest, re-hashed after download). The v1 signature block
 where this was checked, so the v2/v3 check runs in the bake
 (`apksigner verify --print-certs`, which the script requires).
 
-**Why one merge cannot break what is live.** Leases are validated against the
-manifest canopy-web holds, which only `deploy.sh` publishes, and boot the AMI
-the SSM parameter names, which only `bake.sh` writes. Until the owner runs
-them nothing changes: the default state stays `cc-2.64.0` and
-`DEFAULT_APK_VERSION` stays 2.64.0. In between, `deploy.sh` refuses before
-writing anything (the live AMI is tagged with two states, the manifest offers
-three), so it cannot publish a state no image has.
+**The calibration is done; the bake is the activation (2026-12-02).** ACE
+calibrated 2.65.0 on a cc-2.64.0 lease with 2.65.0 installed over it
+(`docs/mobile-calibration/connect-2.65.0-2026-12-02.md`) and flipped every
+pin in one commit: `DEFAULT_APK_VERSION`, the selector map, and here
+`commcare_versions` = `["2.65.0", "2.64.0", "2.62.0"]` and the manifest
+default `cc-2.65.0`. So ONE bake + deploy now both adds the state and makes it
+the default; the second bake this section used to describe is not needed.
+
+Leases are validated against the manifest canopy-web holds, which only
+`deploy.sh` publishes, and boot the AMI the SSM parameter names, which only
+`bake.sh` writes. Between the merge and the owner's run, canopy-web still holds
+the old manifest (default `cc-2.64.0`, no `cc-2.65.0`), while ACE, which pins
+2.65.0, asks for `cc-2.65.0`. The lease client refuses that before paying
+for a machine (`LEASE_STATE_UNAVAILABLE`), and Phase 6 halts there. That is
+intended: on 2.64.0, Phase 6 already failed at CommCare's version gate for
+every Nova-built app (ace#3404). `deploy.sh` still refuses before writing
+anything until the AMI carries all three states, so it cannot publish a state
+no image has.
 
 **The owner runs, in order, from this directory on an up-to-date `main`:**
 
@@ -243,9 +254,9 @@ three), so it cannot publish a state no image has.
 git switch main && git pull --ff-only
 canopy aws login --profile labs --reason "ace#3404: bake + publish CommCare 2.65.0 emulator state"
 export AWS_PROFILE=labs
-./bake.sh      # Packer build; tags the AMI ace:states=cc-2.64.0,cc-2.62.0,cc-2.65.0,
+./bake.sh      # Packer build; tags the AMI ace:states=cc-2.65.0,cc-2.64.0,cc-2.62.0,
                # writes the SSM AMI parameter, prunes to the newest 3 (prints the rollback id)
-./deploy.sh    # no-op stack update; publishes the manifest with cc-2.65.0
+./deploy.sh    # no-op stack update; publishes the manifest: cc-2.65.0 offered AND default
 ```
 
 `./bake.sh` fails the bake (exit 22/23 inside Packer) if the download's
@@ -257,24 +268,10 @@ sha256 or its Dimagi signer differ from the pin. `./deploy.sh` exits 3 if
 (§ 4). Healthy is `ready_info.ok` with `state: "cc-2.65.0"`; `diagnose`
 lists cc-2.65.0 in `states`.
 
-**What ACE does after.** Nothing above changes the default. ACE then runs
-`skills/connect-apk-upgrade` against a cc-2.65.0 lease: resource-table diff
-2.64.0 → 2.65.0 (Step 1b), seed `mcp/mobile/selectors/connect-2.65.0.yaml`
-and calibrate it from live ui-dumps (Step 2), re-run every static recipe
-(Step 3), then flip every pin in one commit (Step 5), including
-`DEFAULT_APK_VERSION`, and moving `2.65.0` to the front of
-`commcare_versions` + the manifest default. That last move is a second
-`./bake.sh` + `./deploy.sh` by the owner.
-
-The lease client refuses a `cc-2.65.0` lease unless `ACE_CONNECT_APK_VERSION`
-is 2.65.0 (`LEASE_STATE_SELECTOR_MISMATCH`), and the resolver refuses a version
-with no map file (`selector map not found`). So the calibration session runs
-the mobile MCP from a checkout of the calibration branch that holds the
-scaffold map, with that env value set, after a full Claude Code restart.
-
-The 2.65.0 selector map is deliberately not on `main` yet:
-`app-release-qa` reads any `connect-<v>.yaml` as calibrated coverage and would
-turn the current `warn` into a Phase 3 `blocker` for every run.
+**What ACE does after.** Its first session after the deploy leases
+cc-2.65.0 and runs `skills/connect-apk-upgrade` Step 7b (the 2.65.0 common
+screenshot pool) and Step 8 (the verification checklist), on a real cc-2.65.0
+image rather than 2.65.0 installed over 2.64.0. Nothing else needs the owner.
 
 ---
 

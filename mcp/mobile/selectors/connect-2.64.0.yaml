@@ -752,3 +752,34 @@ selectors:
     type: id
     value: "org.commcare.dalvik:id/imgSendMessage"
     purpose: "Send ImageView, content-desc 'Press here to send message'. Live-verified 2026-10-07 (2.64.0), 52-messaging-typing.xml: ABSENT until etMessage holds text — wait for it after inputText, never before."
+
+  # ── 2.65.0 opportunity-flow rows, DORMANT on 2.64.0 (ace#3404) ──
+  # The shared static recipes gained 2.65.0 branches guarded on these.
+  # They exist here only so those recipes still RESOLVE against this map
+  # (a rollback that pins this map again). None is a 2.64.0
+  # observation: the three bar ids are absent from the 2.64.0 resource
+  # table, so the guards never fire on 2.64.0. Calibrated in
+  # connect-2.65.0.yaml.
+  opp-cta-button:
+    type: id
+    value: "org.commcare.dalvik:id/cta_button"
+    unverified: true
+    purpose: "2.65.0 opportunity-screen CTA (see connect-2.65.0.yaml). On 2.64.0 the id exists but no ACE recipe taps it outside a 2.65.0-only bar guard, so it is never reached here. NOT a 2.64.0 observation."
+
+  opp-intro-cta-bar:
+    type: id
+    value: "org.commcare.dalvik:id/connect_intro_cta_bar"
+    unverified: true
+    purpose: "2.65.0 job-intro CTA bar. ABSENT from the 2.64.0 resource table (docs/mobile-atlas/evidence/connect-2.65.0/resource-ids-2.64.0.txt), so a guard on it never fires on 2.64.0."
+
+  opp-learn-progress-cta-bar:
+    type: id
+    value: "org.commcare.dalvik:id/learn_progress_cta_bar"
+    unverified: true
+    purpose: "2.65.0 Learn-progress CTA bar. ABSENT from the 2.64.0 resource table, so a guard on it never fires on 2.64.0."
+
+  opp-delivery-cta-bar:
+    type: id
+    value: "org.commcare.dalvik:id/connect_delivery_cta_bar"
+    unverified: true
+    purpose: "2.65.0 delivery-home CTA bar. ABSENT from the 2.64.0 resource table, so a guard on it never fires on 2.64.0."
