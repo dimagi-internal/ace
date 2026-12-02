@@ -21,7 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import {
   TrainingDeckSpecSchema,
   bodyFit,
@@ -48,7 +48,7 @@ import {
 } from '../../lib/training-deck-stencil-geometry';
 
 const FIX = join(__dirname, '../fixtures/training-deck/spark-20260926-1800');
-const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.load(readFileSync(join(FIX, 'training-deck-spec.yaml'), 'utf8')));
+const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.parse(readFileSync(join(FIX, 'training-deck-spec.yaml'), 'utf8')));
 const slide = (id: string) => SPEC.modules.flatMap((m) => m.slides).find((s) => s.id === id)!;
 const LEARN_MORE = slide('learn-more') as { id: string; layout: 'content'; title: string; body: string };
 
@@ -118,7 +118,7 @@ describe('bodyFit as a formatting budget', () => {
     const spec = { ...SPEC, modules: [{ id: 'x', title: 'x', slides: [crammed] }] };
     const findings = lintDeckFormatting(spec).filter((f) => f.rule === 'bodyFit');
     expect(findings).toHaveLength(1);
-    expect(() => parseTrainingSpec(yaml.dump(spec))).toThrow(/bodyFit/);
+    expect(() => parseTrainingSpec(yaml.stringify(spec))).toThrow(/bodyFit/);
   });
 });
 

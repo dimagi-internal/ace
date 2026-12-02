@@ -1,6 +1,6 @@
 import { fetch } from 'undici';
 import { HttpError, OcsTokenMissingError, StaleOcsSubprocessError } from '../errors.js';
-import { isTransientNetworkError } from '../../../lib/transient-retry.js';
+import { isTransientNetworkError, withTransientRetry } from '../../../lib/transient-retry.js';
 import type { ChatbotInspect, Me } from '../types.js';
 
 /**
@@ -78,16 +78,18 @@ export class RestBackend {
     const maxRetries = this.opts.maxRetries ?? 3;
     const backoffMs = this.opts.retryBackoffMs ?? 500;
     const isIdempotent = method === 'GET';
-    let lastErr: HttpError | undefined;
 
-    for (let attempt = 0; attempt < maxRetries; attempt++) {
-      // `fetch` here is the undici export, not the global. Type the
-      // local with `Awaited<ReturnType<typeof fetch>>` so we pick up
-      // undici's Response shape (not the global Response, which is
-      // structurally similar but tagged differently by TS 5+).
-      let res: Awaited<ReturnType<typeof fetch>>;
-      try {
-        res = await fetch(`${this.opts.baseUrl}${path}`, {
+    // Retry policy, on the shared envelope (lib/transient-retry.ts): only GETs
+    // (idempotent), and only on a network-layer failure (ECONNRESET, socket
+    // hang up, fetch failed, …) or an HTTP 5xx/429. Backoff
+    // `retryBackoffMs * 2^(attempt-1)`; the final failure is rethrown.
+    return withTransientRetry(
+      async () => {
+        // `fetch` here is the undici export, not the global. Type the
+        // local with `Awaited<ReturnType<typeof fetch>>` so we pick up
+        // undici's Response shape (not the global Response, which is
+        // structurally similar but tagged differently by TS 5+).
+        const res: Awaited<ReturnType<typeof fetch>> = await fetch(`${this.opts.baseUrl}${path}`, {
           method,
           headers: {
             Authorization: `Bearer ${token}`,
@@ -95,38 +97,24 @@ export class RestBackend {
           },
           body: body ? JSON.stringify(body) : undefined,
         });
-      } catch (e: any) {
-        // Network-layer failure (ECONNRESET, ECONNREFUSED, socket hang
-        // up, fetch failed, etc.) — fetch threw before returning a
-        // response. Pre-PR-O these surfaced immediately; now retry on
-        // idempotent calls with the same backoff schedule as 5xx/429.
-        if (
-          isIdempotent &&
-          isTransientNetworkError(e) &&
-          attempt < maxRetries - 1
-        ) {
-          await new Promise((r) => setTimeout(r, backoffMs * Math.pow(2, attempt)));
-          continue;
+        const text = await res.text();
+        if (res.ok) {
+          // Handle empty-body responses (e.g. trigger_bot, end_session) which return 200 with no content
+          if (!text) return undefined;
+          return JSON.parse(text);
         }
-        throw e;
-      }
-      const text = await res.text();
-      if (res.ok) {
-        // Handle empty-body responses (e.g. trigger_bot, end_session) which return 200 with no content
-        if (!text) return undefined;
-        return JSON.parse(text);
-      }
-
-      lastErr = new HttpError(res.status, path, text);
-
-      // Retry policy: only on 5xx or 429, and only for GET (idempotent)
-      const shouldRetry = isIdempotent && (res.status >= 500 || res.status === 429);
-      if (!shouldRetry || attempt === maxRetries - 1) {
-        throw lastErr;
-      }
-      await new Promise((r) => setTimeout(r, backoffMs * Math.pow(2, attempt)));
-    }
-    throw lastErr ?? new Error('unreachable');
+        throw new HttpError(res.status, path, text);
+      },
+      {
+        maxAttempts: Math.max(1, maxRetries),
+        initialBackoffMs: backoffMs,
+        isTransient: (e) =>
+          isIdempotent &&
+          (e instanceof HttpError
+            ? e.status >= 500 || e.status === 429
+            : isTransientNetworkError(e)),
+      },
+    );
   }
 
   async verify(): Promise<void> {

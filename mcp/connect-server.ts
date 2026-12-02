@@ -10,24 +10,14 @@
  *
  * See docs/superpowers/specs/2026-04-28-ace-connect-mcp-design.md
  */
-import { config as dotenvConfig } from 'dotenv';
 import { assertAceOwnedHqDomain } from '../lib/destructive-guards.js';
 import { assertProgramApplicationAcceptable } from '../lib/connect-orgs.js';
 import * as path from 'node:path';
-import { resolvePluginDataDir, logPluginDataDirDiag } from '../lib/plugin-data-dir.js';
-logPluginDataDirDiag('ace-connect', import.meta.url);
-const __pluginDataDir = resolvePluginDataDir(import.meta.url);
-dotenvConfig({
-  path: __pluginDataDir
-    ? path.join(__pluginDataDir, '.env')
-    : path.join(process.cwd(), '.env'),
-  // ace#2114 — stdout IS this process's JSON-RPC transport, so nothing
-  // diagnostic may go there. dotenv v17 prints `◇ injected env (N) …` via
-  // console.log unless silenced, and it offers no stderr option. Every
-  // diagnostic this server emits (see `[ace-plugin-data-dir]` above) is on
-  // stderr; this makes dotenv obey the same rule.
-  quiet: true,
-});
+import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
+import { installToolErrorGuard, ok, serializeToolError } from './lib/tool-error.js';
+// Plugin-data .env, then the canopy per-turn env file. One bootstrap shared by
+// every ACE server (lib/load-plugin-env.ts).
+const __pluginDataDir = bootstrapServerEnv('ace-connect', import.meta.url).pluginDataDir;
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createIdentityGate, installIdentityGate, platformRefusalHint } from '../lib/agent-identity-gate.js';
@@ -36,14 +26,13 @@ import { z } from 'zod';
 
 import { RestBackend } from './connect/backends/rest.js';
 import { PlaywrightBackend } from './connect/backends/playwright.js';
-import { CommCareBackend, BuildRejectedError } from './connect/backends/commcare.js';
+import { CommCareBackend } from './connect/backends/commcare.js';
 import { buildCommCareRegistry } from './connect/hq-backends.js';
 import { buildHqClusterRegistry, inferServerFromBaseUrl } from './connect/hq-clusters.js';
 import { preflightLearnAppUser, preflightConnectReadySpace } from './connect/backends/commcare-preflight.js';
 import { CompositeBackend } from './connect/backends/composite.js';
 import { PlaywrightSession } from './connect/auth/playwright-session.js';
-import { createLoggingProxy, defaultFileLogger } from './connect/logging.js';
-import { ConnectValidationError, ConnectSilentRejectError } from './connect/errors.js';
+import { createLoggingProxy, defaultFileLogger } from './lib/atom-logging.js';
 import { assertNoExistingRunOpportunity, assertRunIdNamePrefix } from './connect/opportunity-name.js';
 import {
   resolvePatchXformXml,
@@ -65,12 +54,6 @@ import {
 } from '../lib/commcare-cli-validate.js';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
-import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import {
-  isStaleCacheModuleError,
-  pluginRootFromCommand,
-} from '../lib/plugin-cache-freshness.js';
 import { HQ_UNIQUE_ID_RE, HQ_UNIQUE_ID_HINT } from '../lib/hq-unique-id.js';
 import { resolveHqKeyRef, saveHqKey } from '../lib/hq-api-key-store.js';
 import { parseTestSeedPlan } from '../lib/test-seed-plan.js';
@@ -176,7 +159,7 @@ async function client() {
   const { rest, playwright } = await getBackends();
   return createLoggingProxy(
     new CompositeBackend({ rest, playwright }),
-    defaultFileLogger(),
+    defaultFileLogger('connect'),
   );
 }
 
@@ -196,57 +179,22 @@ async function commcareClient(server?: string): Promise<CommCareBackend> {
   return backend;
 }
 
-const json = (v: unknown) => ({ content: [{ type: 'text' as const, text: JSON.stringify(v, null, 2) }] });
+const json = ok;
 
 /**
- * Run an atom call and convert ConnectValidationError into a structured JSON
- * response (with `error: 'validation_error'` and per-field `fields`) instead
- * of letting it bubble as an unstructured "tool error" through MCP.
+ * Run an atom call (serialized through `serialize`) and return its JSON result.
+ * A throw becomes a structured isError result via the shared boundary
+ * (`mcp/lib/tool-error.ts`): an error with its own `toJSON()`
+ * (ConnectValidationError's per-field `fields`, ConnectSilentRejectError,
+ * BuildRejectedError, …) is serialized as that envelope, the stale-plugin-cache
+ * case (ace#970) is retyped, and anything else keeps its typed fields.
  */
 async function runAtom<T>(fn: () => Promise<T>): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
   try {
     const result = await serialize(fn);
     return json(result);
   } catch (err) {
-    if (err instanceof ConnectValidationError) {
-      return { ...json(err.toJSON()), isError: true };
-    }
-    if (err instanceof ConnectSilentRejectError) {
-      return { ...json(err.toJSON()), isError: true };
-    }
-    if (err instanceof BuildRejectedError) {
-      return { ...json(err.toJSON()), isError: true };
-    }
-    // ace#970 — this subprocess is executing from a plugin-cache directory that
-    // has since been pruned, so a lazy module load inside a dependency failed.
-    // The raw text names playwright, which sends the caller after the wrong
-    // system entirely. Retype it once, here: runAtom is the single catch for
-    // every atom this server registers, so this covers all of them.
-    //
-    // Both halves are required. The message alone would mislabel an ordinary
-    // missing dependency; the missing directory alone would mislabel any
-    // unrelated failure that happens after a prune.
-    const msg = err instanceof Error ? err.message : String(err);
-    if (isStaleCacheModuleError(msg)) {
-      const parsed = pluginRootFromCommand(fileURLToPath(import.meta.url));
-      if (parsed && !existsSync(parsed.root)) {
-        return {
-          ...json({
-            error: 'stale_plugin_cache',
-            bound_version: parsed.version,
-            bound_root: parsed.root,
-            detail: msg,
-            remedy:
-              'This MCP subprocess is running from a plugin-cache directory that no longer ' +
-              'exists (a newer ACE version pruned it). Quit and reopen Claude Code (Cmd-Q) — ' +
-              '/reload-plugins does NOT respawn MCP subprocesses. /ace:doctor reports this as ' +
-              'cache_freshness.',
-          }),
-          isError: true,
-        };
-      }
-    }
-    throw err;
+    return serializeToolError(err, undefined, { serverModuleUrl: import.meta.url });
   }
 }
 
@@ -256,6 +204,9 @@ const server = new McpServer({ name: 'ace-connect', version: '0.1.0' });
 // allows it — checked lazily at the first tool call, never a fallback to ACE's own
 // credentials. Installed before any other wrapper so it is the outermost layer.
 installIdentityGate(server as never, createIdentityGate({ hint: platformRefusalHint('CommCare HQ / Connect') }));
+// Atoms that do not go through runAtom are covered too: any throw becomes a
+// structured isError result. Must stay above the first registration.
+installToolErrorGuard(server, { serverModuleUrl: import.meta.url });
 
 // ── Programs ──────────────────────────────────────────────────────
 

@@ -16,6 +16,7 @@
  */
 
 import yaml from "yaml";
+import { stringifyDriveYaml } from "./yaml-ambiguous-scalars.js";
 import { z } from "zod";
 
 import {
@@ -301,11 +302,7 @@ export function composeAppendedLog(args: ComposeArgs): ComposeResult {
   // form as the identical string, so the file means one thing to everyone.
   // Reads are unaffected — this only changes what gets quoted on the way out.
   // See ace#2299 (sibling of ace#2296) and lib/yaml-ambiguous-scalars.ts.
-  const content = yaml.stringify(log, {
-    lineWidth: 0,
-    aliasDuplicateObjects: false,
-    version: '1.1',
-  });
+  const content = stringifyDriveYaml(log);
   return {
     content,
     warnings,

@@ -409,6 +409,13 @@ export interface AllocatedPorts {
 // lease parity check); re-exported here for existing importers.
 export { DEFAULT_MOCK_LOCATION } from '../environment-baseline.js';
 
+/** A failed `pm grant` is best-effort, not silent: one stderr line (stdout is
+ *  the MCP transport). Control flow is unchanged — the caller continues. */
+function logPmGrantFailure(serial: string, perm: string, e: unknown): void {
+  const msg = e instanceof Error ? e.message : String(e);
+  process.stderr.write(`[ace-mobile] pm grant ${perm} on ${serial} failed (continuing): ${msg}\n`);
+}
+
 export class AvdBackend {
   /** The injected/wrapped shell used by all adb/emulator/aapt invocations. */
   private shell: ShellFn;
@@ -1785,7 +1792,12 @@ export class AvdBackend {
         'android.permission.NEARBY_WIFI_DEVICES',
       ];
       for (const perm of perms) {
-        await this.shell('adb', ['-s', serial, 'shell', 'pm', 'grant', 'org.commcare.dalvik', perm]).catch(() => {});
+        // Best-effort (a permission the API level lacks fails here routinely),
+        // but never silent: a missed CAMERA/location grant surfaces later as a
+        // stuck permission dialog, and this line is the only trace of why.
+        await this.shell('adb', ['-s', serial, 'shell', 'pm', 'grant', 'org.commcare.dalvik', perm]).catch((e) =>
+          logPmGrantFailure(serial, perm, e),
+        );
       }
     }
 
@@ -2296,7 +2308,7 @@ export class AvdBackend {
         'grant',
         'org.commcare.dalvik',
         perm,
-      ]).catch(() => {});
+      ]).catch((e) => logPmGrantFailure(avd.serial, perm, e));
     }
   }
 

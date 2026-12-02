@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createLoggingProxy, type LogEntry } from '../../../mcp/ocs/logging.js';
+import { createLoggingProxy, type LogEntry } from '../../../mcp/lib/atom-logging.js';
 
 describe('createLoggingProxy', () => {
   it('logs successful calls with atom name, args, duration, and result', async () => {

@@ -60,6 +60,7 @@
 
 import type { QACheckResult } from './qa-types.js';
 import { classifyLiveLoadEvidence, describeLiveLoadEvidence } from './interactive-live-load.js';
+import { extractHtmlCsrfToken } from './html-csrf.js';
 
 /** Default labs origin; every ACE demo dashboard lives here. */
 export const LABS_BASE_URL = 'https://labs.connect.dimagi.com';
@@ -119,16 +120,7 @@ export function buildRunPageUrl(
  * which is read as a last resort.
  */
 export function extractCsrfToken(html: string): string | null {
-  const patterns = [
-    /name=["']csrfmiddlewaretoken["'][^>]*\svalue=["']([^"']+)["']/i,
-    /value=["']([^"']+)["'][^>]*\sname=["']csrfmiddlewaretoken["']/i,
-    /data-csrf-token=["']([^"']+)["']/i,
-  ];
-  for (const re of patterns) {
-    const m = re.exec(html);
-    if (m) return m[1];
-  }
-  return null;
+  return extractHtmlCsrfToken(html) ?? null;
 }
 
 /**

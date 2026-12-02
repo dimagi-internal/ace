@@ -1,6 +1,6 @@
 {
   "name": "ace",
-  "version": "0.13.2502",
+  "version": "0.13.2503",
   "engines": {
     "node": ">=22"
   },
@@ -35,7 +35,6 @@
     "dotenv": "^17.4.1",
     "fflate": "^0.8.2",
     "google-auth-library": "^10.6.2",
-    "js-yaml": "^4.3.0",
     "playwright": "^1.59.1",
     "sharp": "^0.34.5",
     "tsx": "^4.21.0",
@@ -44,7 +43,6 @@
     "zod": "^3.25.28"
   },
   "devDependencies": {
-    "@types/js-yaml": "^4.0.9",
     "@types/node": "^25.5.2",
     "typescript": "^6.0.2",
     "vitest": "^4.1.3"

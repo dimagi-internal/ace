@@ -17,7 +17,6 @@
  * duplicated below is the right trade.
  */
 
-import { config as dotenvConfig } from 'dotenv';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -25,7 +24,8 @@ import path from 'path';
 
 import { google } from '../lib/google-shim.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
-import { resolvePluginDataDir, logPluginDataDirDiag } from '../lib/plugin-data-dir.js';
+import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
+import { installToolErrorGuard, ok, fail } from './lib/tool-error.js';
 import { parse as yamlParse } from 'yaml';
 import {
   DecisionRowStrictSchema,
@@ -65,23 +65,10 @@ import {
   type OperatorRuling,
 } from '../lib/operator-rulings.js';
 
-logPluginDataDirDiag('ace-decisions', import.meta.url);
-
-// Load .env so any
-// future ACE env vars are visible. Matches the boot pattern of every
-// other ace-* MCP. Must run before any code that reads process.env.
-const __aceDecisionsPluginDataDir = resolvePluginDataDir(import.meta.url);
-dotenvConfig({
-  path: __aceDecisionsPluginDataDir
-    ? path.join(__aceDecisionsPluginDataDir, '.env')
-    : path.join(process.cwd(), '.env'),
-  // ace#2114 — stdout IS this process's JSON-RPC transport, so nothing
-  // diagnostic may go there. dotenv v17 prints `◇ injected env (N) …` via
-  // console.log unless silenced, and it offers no stderr option. Every
-  // diagnostic this server emits (see `[ace-plugin-data-dir]` above) is on
-  // stderr; this makes dotenv obey the same rule.
-  quiet: true,
-});
+// Load the plugin-data .env, then the canopy per-turn env file. One bootstrap
+// shared by every ACE server (lib/load-plugin-env.ts). Must run before any code
+// that reads process.env.
+bootstrapServerEnv('ace-decisions', import.meta.url);
 
 // Authenticates as ace@dimagi-ai.com via `canopy cred google-token` (ace#3310);
 // no service-account key. The token is read on each request.
@@ -650,17 +637,16 @@ const server = new McpServer({
 // allows it — checked lazily at the first tool call, never a fallback to ACE's own
 // credentials. Installed before any other wrapper so it is the outermost layer.
 installIdentityGate(server as never, createIdentityGate({ hint: DRIVE_REFUSAL_HINT }));
+// Shared error boundary (mcp/lib/tool-error.ts): a throw becomes a structured
+// isError result. Inside the identity gate, outside the tenancy guard.
+installToolErrorGuard(server, { serverModuleUrl: import.meta.url });
 // Tenancy guard (Drive half): a session bound to an opp writes only inside its
 // folder. Must run before the first registration.
 installDriveTenancyGuard(server as never, googleDriveLookup(drive as never));
 
-function result(data: unknown) {
-  return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };
-}
-
-function error(msg: string) {
-  return { content: [{ type: 'text' as const, text: `Error: ${msg}` }] };
-}
+const result = ok;
+/** A handled failure: `Error: <msg>` text, and `isError: true`. */
+const error = fail;
 
 server.tool(
   'decisions_append_rows',

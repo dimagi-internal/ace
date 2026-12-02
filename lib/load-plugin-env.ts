@@ -84,7 +84,7 @@
 
 import { config as dotenvConfig } from 'dotenv';
 import * as path from 'node:path';
-import { resolvePluginDataDir } from './plugin-data-dir.js';
+import { resolvePluginDataDir, logPluginDataDirDiag } from './plugin-data-dir.js';
 
 export interface LoadedPluginEnv {
   /** The `.env` path dotenv was pointed at. */
@@ -161,4 +161,54 @@ export function loadTurnEnvFile(env: NodeJS.ProcessEnv = process.env): string | 
     `[ace-env] ${loaded ? `read ${Object.keys(result.parsed ?? {}).length} key(s) from` : 'no env file at'} ${file} (turn env)\n`,
   );
   return loaded ? file : null;
+}
+
+export interface ServerEnv {
+  /** The plugin DATA dir this server resolved, or null in a dev checkout. */
+  pluginDataDir: string | null;
+  /** The `.env` path dotenv was pointed at (plugin data, else `<cwd>/.env`). */
+  pluginEnvPath: string;
+  /** The canopy per-turn env file that was read, or null when there was none. */
+  turnEnvFile: string | null;
+  /** Every env file this server read, in load order — for error messages. */
+  envSources: string[];
+}
+
+/**
+ * The ONE env bootstrap every `mcp/*-server.ts` calls at module top level.
+ *
+ * Before this, each of the five servers carried its own copy of
+ * `resolvePluginDataDir` + `dotenvConfig`, and the cloud-runner fix
+ * (`loadTurnEnvFile`, ace turn 478487fe) reached only ace-ocs — so on a runner
+ * with secrets off disk the other four started without the turn's secrets.
+ *
+ * Order and precedence are exactly what ace-ocs did:
+ *   1. `[ace-plugin-data-dir]` diagnostic (stderr).
+ *   2. `<plugin-data>/.env` (or `<cwd>/.env` in a dev checkout), `quiet: true`
+ *      — stdout IS this process's JSON-RPC transport (ace#2114), and dotenv
+ *      v17 prints its banner there unless silenced.
+ *   3. The canopy per-turn env file, if `CANOPY_AGENT_ENV_FILE` /
+ *      `AGENT_ENV_FILE` names one.
+ * dotenv never overwrites a key already set, so: exported process env >
+ * plugin `.env` > turn env file.
+ *
+ * The plugin `.env` is still read exactly once, at subprocess start — the
+ * assumption `lib/env-freshness.ts` (doctor `env_freshness`) is built on.
+ *
+ * *Enforced:* `test/mcp/server-boundary-wiring.test.ts`.
+ */
+export function bootstrapServerEnv(serverName: string, callerMetaUrl: string): ServerEnv {
+  logPluginDataDirDiag(serverName, callerMetaUrl);
+  const pluginDataDir = resolvePluginDataDir(callerMetaUrl);
+  const pluginEnvPath = pluginDataDir
+    ? path.join(pluginDataDir, '.env')
+    : path.join(process.cwd(), '.env');
+  dotenvConfig({ path: pluginEnvPath, quiet: true });
+  const turnEnvFile = loadTurnEnvFile();
+  return {
+    pluginDataDir,
+    pluginEnvPath,
+    turnEnvFile,
+    envSources: [pluginEnvPath, ...(turnEnvFile ? [turnEnvFile] : [])],
+  };
 }

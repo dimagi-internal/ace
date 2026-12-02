@@ -27,6 +27,7 @@
  */
 
 import { parseOcsMembersTable } from './ocs-team-members.js';
+import { extractHtmlCsrfToken } from './html-csrf.js';
 
 export interface OcsPendingInvite {
   email: string;
@@ -66,7 +67,7 @@ export function unescapeHtml(s: string): string {
 
 /** Value of the Django `{% csrf_token %}` hidden input on a rendered page. */
 export function csrfFromHtml(html: string): string | undefined {
-  return html.match(/name="csrfmiddlewaretoken"\s+value="([^"]+)"/)?.[1];
+  return extractHtmlCsrfToken(html);
 }
 
 /** All `<input type=checkbox name=X value=V>` + their trailing label text. */

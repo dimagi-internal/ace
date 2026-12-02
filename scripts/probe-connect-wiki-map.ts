@@ -26,7 +26,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as yaml from 'js-yaml';
+import * as yaml from 'yaml';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MAP_PATH = path.join(
@@ -69,7 +69,7 @@ async function pageExists(id: number): Promise<{ ok: boolean; status: number }> 
 async function main(): Promise<number> {
   let map: WikiMap;
   try {
-    map = yaml.load(fs.readFileSync(MAP_PATH, 'utf8')) as WikiMap;
+    map = yaml.parse(fs.readFileSync(MAP_PATH, 'utf8')) as WikiMap;
   } catch (err) {
     console.error(`FAIL could not read/parse ${MAP_PATH}: ${(err as Error).message}`);
     return 1;

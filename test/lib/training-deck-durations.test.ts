@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import * as yaml from 'js-yaml';
+import * as yaml from 'yaml';
 import {
   AgendaSlideSchema,
   ExerciseSlideSchema,
@@ -179,7 +179,7 @@ describe('training decks state no durations', () => {
   });
 
   it('the shared facilitation module carries no durations', () => {
-    const doc = yaml.load(
+    const doc = yaml.parse(
       readFileSync(join(VARIANTS, '_common', 'facilitation.yaml'), 'utf8'),
     ) as Record<string, Array<Record<string, unknown>>>;
     for (const key of ['icebreakers', 'practice_patterns']) {

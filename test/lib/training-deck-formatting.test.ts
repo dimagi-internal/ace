@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import * as yamlLib from 'js-yaml';
+import * as yamlLib from 'yaml';
 import {
   parseTrainingSpec,
   lintDeckFormatting,
@@ -189,7 +189,7 @@ ${items}`,
  * inspected for cases `parseTrainingSpec` would reject outright.
  */
 function parseTrainingSpecLenient(slidesYaml: string) {
-  return TrainingDeckSpecSchema.parse(yamlLib.load(specYaml(slidesYaml)));
+  return TrainingDeckSpecSchema.parse(yamlLib.parse(specYaml(slidesYaml)));
 }
 
 /**

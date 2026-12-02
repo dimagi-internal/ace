@@ -1,10 +1,7 @@
-export class OcsError extends Error {
-  retryable = false;
-  constructor(message: string) {
-    super(message);
-    this.name = this.constructor.name;
-  }
-}
+import { AtomError } from '../lib/errors.js';
+
+/** Base of every OCS backend error (shared shape: `mcp/lib/errors.ts`). */
+export class OcsError extends AtomError {}
 
 export class SessionExpiredError extends OcsError {
   constructor() {

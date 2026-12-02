@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import {
   parseTrainingSpec,
   resolveManifest,
@@ -10,7 +10,7 @@ import {
 
 describe('training-deck integration', () => {
   it('generates valid Slides requests from a full multi-module spec', () => {
-    const specYaml = yaml.dump({
+    const specYaml = yaml.stringify({
       slug: 'integration-test',
       name: 'Integration Test Opp',
       program: 'Test Program',

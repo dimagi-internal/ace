@@ -150,10 +150,10 @@ const SERVERS: Record<string, ServerSpec> = {
  * Its auth header comes from `scripts/labs-auth-headers.mjs`, covered by
  * `test/mcp/connect-labs/headers-helper.test.ts`.)
  *
- * Rule: every `mcp/*-server.ts` source MUST call either `dotenvConfig(`
- * or `parseEnvFile(` before any atom handler runs.
+ * Rule: every `mcp/*-server.ts` source MUST call the shared `bootstrapServerEnv(`
+ * (lib/load-plugin-env.ts) before any atom handler runs.
  */
-const ENV_LOADER_PATTERNS = [/\bdotenvConfig\s*\(/, /\bparseEnvFile\s*\(/];
+const ENV_LOADER_PATTERNS = [/\bbootstrapServerEnv\s*\(/];
 const SERVER_FILES_FOR_ENV_CHECK = [
   'mcp/google-drive-server.ts',
   'mcp/connect-server.ts',
@@ -164,13 +164,13 @@ const SERVER_FILES_FOR_ENV_CHECK = [
 
 describe('MCP server env loading (boot-time)', () => {
   it.each(SERVER_FILES_FOR_ENV_CHECK)(
-    '%s loads .env at boot (calls dotenvConfig or parseEnvFile)',
+    '%s loads .env at boot (calls bootstrapServerEnv)',
     (relpath) => {
       const src = fs.readFileSync(path.join(REPO_ROOT, relpath), 'utf-8');
       const hasLoader = ENV_LOADER_PATTERNS.some((re) => re.test(src));
       expect(
         hasLoader,
-        `${relpath} must call dotenvConfig() or parseEnvFile() at boot ` +
+        `${relpath} must call bootstrapServerEnv() at boot ` +
           `so atoms can read ACE_* env vars from <plugin-data-dir>/.env`,
       ).toBe(true);
     },
