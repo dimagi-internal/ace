@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # PDD to Learn App
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 Generate the Learn (training) app from the PDD using the Nova plugin
 (`voidcraft-labs/nova-marketplace`, slash command `/nova:autobuild`).
@@ -1383,7 +1383,11 @@ When `--dry-run` is active:
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. Every framework gap the build hit (§6(5)) is a row too, with `review_ask: recommended-confirmation` when only the design owner or operator can close it. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice. Every framework gap the
+build hit (§6(5)) is a row too, with `review_ask: recommended-confirmation` when only the design
+owner or operator can close it.
 
 This skill writes to the per-run `ACE/<opp-name>/runs/<run-id>/decisions.yaml`
 — the register ace-web renders on the public run page, where a reviewer

@@ -543,6 +543,39 @@ deliverables themselves: those SHOULD be Docs
 alongside as `<name>.source.md` via `drive_upload_binary`
 (`mimeType: 'text/markdown'`).
 
+## Persist the source markdown (every rendered training doc)
+
+**Then persist the source markdown — the same string, written twice.**
+Immediately after the render, write the EXACT bytes you just passed to
+`drive_create_doc_from_markdown` to
+`ACE/<opp>/runs/<run-id>/6-qa-and-training/<skill>.source.md` via
+`drive_upload_binary` with `mimeType: 'text/markdown'`. **NOT
+`drive_create_doc_from_markdown`**, which renders the source copy into a
+Doc and destroys the very bytes this step exists to preserve; and **NOT
+`drive_create_file`**, which does exactly the same thing while LOOKING like
+the safe choice. `drive_create_file` always creates a Google Doc and has no
+`mimeType` to change that — the key used to be dropped by its schema, so
+this step produced a second rendered Doc and the DOC-FIDELITY check compared
+one Doc against another built by the same importer (ace#1991). It now
+refuses the key and names this call. `drive_upload_binary` uses Drive's
+media-upload path, so the file lands as `text/markdown` and
+`drive_read_file` returns it verbatim.
+
+Why it is not optional: the renderer CONSUMES its input. Once the Doc
+exists the markdown you composed exists nowhere, and the `.md` in the
+published name is display text, not a file — `drive_list_folder` over a
+finished run returns every one of these as
+`application/vnd.google-apps.document` with no sibling markdown. That is
+what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
+check that compares what was PUBLISHED against what was WRITTEN, and the
+only one that could have caught a guide silently losing 44 screenshots and
+224 words with every other check green (ace#1418) — permanently
+unresolvable, because its `--doc-source` remediation has nothing real to
+point at. One extra call turns a blocking gate from decorative into
+operable. (ace#1687 half 2; declared `sourcePersisted` in
+`lib/artifact-manifest.ts`, enforced by
+`test/lib/source-persisted-artifacts.test.ts`.)
+
 ## Verdict shape
 
 Same shape as eval skills — see

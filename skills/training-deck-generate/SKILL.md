@@ -687,13 +687,8 @@ cross-contamination.
 ## Payment figures and payment channel (shared contract)
 
 Follow `skills/_training-template.md § Payment figures and payment channel — one
-contract, all six skills` (dimagi-internal/ace#2683, #2684). A rate, fee, budget
-or date the PDD marks `[PROPOSED]` is printed as proposed, with who sets the
-final figure — the payment unit's configured amount is named only as what the
-app shows for now. The payment channel is described in the template's
-canonical wording (Connect accrues the earned total; the organisation sends the
-payment and records it in Connect), never as "Connect pays automatically" and
-never as "off-platform".
+contract, all six skills` (dimagi-internal/ace#2683, #2684): a `[PROPOSED]` figure is
+printed as proposed, and the payment channel uses the template's canonical wording.
 
 ## Screenshot citations (shared contract)
 
@@ -711,13 +706,9 @@ The self-eval criterion must assert duplicate handling explicitly.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.

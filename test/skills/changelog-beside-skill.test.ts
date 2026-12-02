@@ -8,6 +8,8 @@
  * at `skills/<name>/CHANGELOG.md` (a skill) and `skills/_changelogs/_<name>.md`
  * (a partial). This test keeps them there.
  *
+ * Observed: ace#3570.
+ *
  * Fence-aware on purpose: a template that SHOWS a skill skeleton inside a code
  * fence is not a section of the file it sits in.
  */

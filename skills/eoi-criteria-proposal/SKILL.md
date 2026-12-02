@@ -58,7 +58,9 @@ version and shows under **Outcome rules** on the round's Review tab › Criteria
 
 ## Process
 
-**On a connect-labs page** (the caller envelope's `site` block names `connect-labs` — the Connect Labs agent panel, whoever asked, ACE's owner included): every labs read and write below goes through canopy's `site_tools` / `site_call`, as the person who sent — never the native `connect-labs` MCP, which is unauthenticated there. See [`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
+**On a connect-labs page** (caller envelope `site` names `connect-labs`): every labs read and write
+below goes through `site_call` as the person who sent, never the native `connect-labs` MCP —
+[`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
 
 **On that page, saving the criteria is a proposal:** after the requester approves in the chat, call `site_call` → `workflow_edit_propose` with `tool: "marketplace_round_criteria_set"` and the same arguments, and the person confirms on the card. Do not call `marketplace_round_criteria_set` directly there.
 

@@ -1499,7 +1499,10 @@ When `--dry-run` is active:
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. `test-prompt-count` is ACE's own test harness (`audience: internal`). The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice. `test-prompt-count` is
+ACE's own test harness (`audience: internal`).
 
 This skill writes load-bearing defaults to the per-run
 `ACE/<opp-name>/runs/<run-id>/decisions.yaml`. The bar criterion and

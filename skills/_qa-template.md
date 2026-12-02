@@ -177,7 +177,9 @@ not_judged:
 and `checks_passed + checks_failed == checks_run`; `validateQAResult` enforces both.
 Build the file with the shared writer — `scripts/qa-result.ts write --skill … --target …
 --capture-path … --outcomes <outcomes.json> --out <result.yaml>` (or `aggregateQAResult`,
-`lib/qa-types.ts`, from a skill's own script) — which derives the counts and turns an
+`lib/qa-types.ts`, from a skill's own script). Each outcome in `<outcomes.json>` is
+`{check, type, result: {pass, detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}`
+for a check whose input does not exist yet. The writer derives the counts and turns an
 all-not-judged run into `fail` with a `no-checks-ran` failure, rather than typing the
 YAML by hand. **This is enforced at the one place every result passes:** ace-gdrive's
 `drive_create_file`, `drive_upload_binary` and `drive_update_file` run

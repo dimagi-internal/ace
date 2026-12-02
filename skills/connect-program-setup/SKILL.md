@@ -719,4 +719,6 @@ multi-stage" (ace#1966). Two consequences to work with, not around:
 
 Rows this skill writes use `phase: "4-connect"` and `skill: "connect-program-setup"`, appended via `decisions_append_rows`.
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice.

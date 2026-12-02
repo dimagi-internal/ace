@@ -47,7 +47,7 @@ Pipeline-only: grades a run's LLO guide, which exists only in a run.
 ## Process
 
 1. Read inputs from Drive. Read the artifact under judgment from its PUBLISHED file, never your local draft, and re-read it after any republish — see `skills/_eval-template.md § Grade the published revision (stock)` (an empty published artifact is a BLOCKER, ace#2592).
-1b. **Run the published-render gate before grading anything:** `scripts/check-published-doc-render.ts <published Doc URL> --expect-images` — see `skills/_eval-template.md § Published-render gate (stock)`. A non-zero exit (raw markdown on the page, or a doc an anonymous reader cannot open) makes this eval's verdict `fail`, whatever the prose would score (ace#2213). `--expect-images` because this artifact is `illustrated`: a guide that renders zero images fails here. Write the Doc URL you checked to the verdict as top-level `published_url`, and the result as `published_render` — `capture_path` keeps naming the run-folder source, so the verdict records both what was composed and what a reader opened.
+1b. **Published-render gate, before grading anything:** `ace-tsx scripts/check-published-doc-render.ts <published Doc URL> --expect-images` per `skills/_eval-template.md § Published-render gate (stock)` — `--expect-images` because this artifact is `illustrated`; non-zero exit ⇒ verdict `fail` (ace#2213); record `published_url` and `published_render` as it says.
 
 2. Build an operational-coverage checklist from the PDD: morning
    check-in cadence, daily-cap enforcement, payment-approval workflow,

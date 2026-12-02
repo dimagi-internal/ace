@@ -1641,7 +1641,12 @@ includes a `Decisions Log: <gdoc-url>` line.
 
 ## Decisions Log Convention
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. Mark a value outside ACE's authority that no `PROPOSED` tag covers with `review_ask: recommended-confirmation` + `confirm_reason`; every `[PROPOSED]` program parameter is asked about automatically once the build configures it. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice. Mark a value outside
+ACE's authority that no `PROPOSED` tag covers with `review_ask: recommended-confirmation` +
+`confirm_reason`; every `[PROPOSED]` program parameter is asked about automatically once the build
+configures it.
 
 Every Phase 1 run emits `ACE/<opp-name>/runs/<run-id>/decisions.yaml`
 with a calibrated set of load-bearing default-decisions the skill applied
@@ -2251,13 +2256,9 @@ When `--dry-run` is active:
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.

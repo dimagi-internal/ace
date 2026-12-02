@@ -44,7 +44,7 @@ const PRODUCERS = [
 describe('each build producer records its calls as decision rows', () => {
   for (const { skill, tag, fencePhase, prefix } of PRODUCERS) {
     const doc = read(`skills/${skill}/SKILL.md`);
-    const log = slice(doc, '## Decisions Log', '\n## Change');
+    const log = slice(doc, '## Decisions Log', '\n## ');
 
     it(`${skill} has a Decisions Log section`, () => {
       expect(log, `skills/${skill}/SKILL.md has no ## Decisions Log section`).not.toBe('');
@@ -84,7 +84,7 @@ describe('each build producer records its calls as decision rows', () => {
     const learn7a = slice(learn, "7a. **Record the build's calls as decision rows", '8. **Notify admin group**');
     expect(learn7a).toContain('decision row');
     expect(learn7a).toContain('learn-gap-');
-    expect(learn.split(/\n## Change log/i)[0]).not.toContain('pdd-to-learn-app_build-memo.md');
+    expect(learn).not.toContain('pdd-to-learn-app_build-memo.md');
     const deliver7 = slice(read('skills/pdd-to-deliver-app/SKILL.md'), '7. **Write the summary**', '8. **Notify admin group**');
     expect(deliver7).toContain('decision row');
     expect(deliver7).toContain('## Build notes');
@@ -94,7 +94,7 @@ describe('each build producer records its calls as decision rows', () => {
   });
 
   it('connect-opp-setup turns each verification rule into a row with a closed Where-applied vocabulary', () => {
-    const log = slice(read('skills/connect-opp-setup/SKILL.md'), '## Decisions Log', '\n## Change');
+    const log = slice(read('skills/connect-opp-setup/SKILL.md'), '## Decisions Log', '\n## ');
     expect(log).toContain('`connect-rule-<slug>`');
     expect(log).toContain('`Not configurable on Connect — not applied`');
   });

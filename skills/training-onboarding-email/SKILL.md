@@ -251,37 +251,12 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
    overwritten IN PLACE, so the fileId — and any sharing already applied to it —
    survives. (dimagi-internal/ace#1338; sibling of the PDD fix, ace#1061.)
 
-   **Then persist the source markdown — the same string, written twice.**
-   Immediately after the render, write the EXACT bytes you just passed to
-   `drive_create_doc_from_markdown` to
-   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-onboarding-email.source.md` via
-   `drive_upload_binary` with `mimeType: 'text/markdown'` — the same atom
-   `skills/_training-template.md` prescribes. **NOT
-   `drive_create_doc_from_markdown`**, which renders the source copy into a
-   Doc and destroys the very bytes this step exists to preserve; and **NOT
-   `drive_create_file`**, which does exactly the same thing while LOOKING like
-   the safe choice. `drive_create_file` always creates a Google Doc and has no
-   `mimeType` to change that — the key used to be dropped by its schema, so
-   this step produced a second rendered Doc and the DOC-FIDELITY check compared
-   one Doc against another built by the same importer (ace#1991). It now
-   refuses the key and names this call. `drive_upload_binary` uses Drive's
-   media-upload path, so the file lands as `text/markdown` and
-   `drive_read_file` returns it verbatim.
-
-   Why it is not optional: the renderer CONSUMES its input. Once the Doc
-   exists the markdown you composed exists nowhere, and the `.md` in the
-   published name is display text, not a file — `drive_list_folder` over a
-   finished run returns every one of these as
-   `application/vnd.google-apps.document` with no sibling markdown. That is
-   what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
-   check that compares what was PUBLISHED against what was WRITTEN, and the
-   only one that could have caught a guide silently losing 44 screenshots and
-   224 words with every other check green (ace#1418) — permanently
-   unresolvable, because its `--doc-source` remediation has nothing real to
-   point at. One extra call turns a blocking gate from decorative into
-   operable. (ace#1687 half 2; declared `sourcePersisted` in
-   `lib/artifact-manifest.ts`, enforced by
-   `test/lib/source-persisted-artifacts.test.ts`.)
+   **Then persist the source markdown — the same string, written twice.** Write the
+   EXACT bytes you passed to `drive_create_doc_from_markdown` to
+   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-onboarding-email.source.md` via `drive_upload_binary`
+   with `mimeType: 'text/markdown'` — never through a rendering atom
+   (`drive_create_doc_from_markdown`, `drive_create_file`; ace#1991). Why, and why it
+   is not optional: `skills/_training-template.md § Persist the source markdown`.
 
 7. **Self-evaluate (LLM-as-Judge).** Five criteria:
    - **Subject + token discipline:** subject ≤ 78 chars, exactly
@@ -380,13 +355,8 @@ segment is one of ACE's own Connect orgs (`connect_orgs.pm_org` /
 ## Payment figures and payment channel (shared contract)
 
 Follow `skills/_training-template.md § Payment figures and payment channel — one
-contract, all six skills` (dimagi-internal/ace#2683, #2684). A rate, fee, budget
-or date the PDD marks `[PROPOSED]` is printed as proposed, with who sets the
-final figure — the payment unit's configured amount is named only as what the
-app shows for now. The payment channel is described in the template's
-canonical wording (Connect accrues the earned total; the organisation sends the
-payment and records it in Connect), never as "Connect pays automatically" and
-never as "off-platform".
+contract, all six skills` (dimagi-internal/ace#2683, #2684): a `[PROPOSED]` figure is
+printed as proposed, and the payment channel uses the template's canonical wording.
 
 ## Phase-ordering invariant
 
@@ -409,13 +379,9 @@ agent now dispatches each child directly.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.

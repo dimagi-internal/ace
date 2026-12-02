@@ -110,7 +110,9 @@ record others will read: cite the organisation's answers, never a person.
 
 ## Process
 
-**On a connect-labs page** (the caller envelope's `site` block names `connect-labs` — the Connect Labs agent panel, whoever asked, ACE's owner included): every labs read and write below goes through canopy's `site_tools` / `site_call`, as the person who sent — never the native `connect-labs` MCP, which is unauthenticated there. See [`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
+**On a connect-labs page** (caller envelope `site` names `connect-labs`): every labs read and write
+below goes through `site_call` as the person who sent, never the native `connect-labs` MCP —
+[`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
 
 **On that page, step 12 is one proposal, not a loop of `create_review` calls.** Publish the two reports first (the publishing half of step 13, so you hold the internal report's url), then call `site_call` → `workflow_edit_propose` once with `tool: "marketplace_reviews_write"` and `arguments: {round_slug, reviews: [<every calibrated out-<n>.json entry as a create_review input, minus `kind` and `public_record_acknowledged`, which this tool refuses>], summary_url: <internal report url>}`. Nothing is written until the person confirms the card, as them, so tell them what it will write and wait. The reviews are then their AI pass (replacing their own earlier AI pass on each response; other people's reviews stay), and the 30-writes-a-minute pacing below does not apply. If labs refuses the proposal for a quote, fix it as step 12 describes and propose again. Skip the separate `marketplace_round_summary_set` call: `summary_url` does it in the same confirm.
 
