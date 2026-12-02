@@ -326,7 +326,7 @@ export interface PlanContext {
  * | Kind | Screenshot(s) |
  * |---|---|
  * | Connect program | its card on the org's Programs page, found by UUID or exact name, else skipped (Connect has no program detail route — the recorded `/program/<uuid>/` 404s) |
- * | Connect opportunity | top of its page; then its Verification / payments section |
+ * | Connect opportunity | top of its page; then its "Payments to Connect Workers" section |
  * | Chatbot | the PUBLIC chat with one real Phase 2 question answered — never the admin page |
  * | Any other output on a session the script has no login for (`auth: ocs`, e.g. `ocs_coach`) | the bot's public chat from `public_url` / `team_slug` + `public_id`, else skipped with the reason — never a login page |
  * | Solicitation | its labs page, opened in the solicitation's own program context |
@@ -415,7 +415,9 @@ export function planCapture(gap: PreviewGap, ctx: PlanContext = {}): CapturePlan
         url: connectOpportunityReadUrl(gap.url, ctx.connectOrgs),
         shots: [
           { step: 'overview', mode: 'viewport', caption: `Connect opportunity "${t}" — apps, payment units, dates and budget` },
-          { step: 'verification', mode: 'scroll-to-text', text: 'Verification', caption: `Connect opportunity "${t}" — verification and worker payments` },
+          // The dashboard renders no "Verification" heading; "Payments to Connect
+          // Workers" is the section below the tiles (ace#3588, bednet-check-2-visit/20261202-1251).
+          { step: 'payments', mode: 'scroll-to-text', text: 'Payments to Connect Workers', caption: `Connect opportunity "${t}" — payments to Connect Workers` },
         ],
       };
     case 'chatbot':
@@ -717,6 +719,78 @@ export function screenDuplicateFrame(hash: string, earlier: ReadonlyMap<string, 
   const same = earlier.get(hash);
   if (same === undefined) return { ok: true };
   return { ok: false, reason: 'duplicate', detail: `byte-identical to ${same}; the shot never moved off the earlier view` };
+}
+
+/** dHash grid: 17 columns x 16 rows of greyscale, giving 16 x 16 = 256 bits. */
+export const DHASH_WIDTH = 17;
+export const DHASH_HEIGHT = 16;
+
+/**
+ * Two frames whose difference hashes are this close show the same view: a
+ * re-encode, an anti-aliasing flicker or a blinking caret moves a handful of
+ * 256 bits, a scroll to another section moves dozens. Not calibrated against
+ * a live near-duplicate pair (ace#3588 residual); the byte screen above stays
+ * the exact check.
+ */
+export const PERCEPTUAL_DUPLICATE_MAX_BITS = 6;
+
+/**
+ * Difference hash of a `DHASH_WIDTH` x `DHASH_HEIGHT` greyscale grid (row-major,
+ * one byte per pixel): bit = pixel brighter than its right neighbour. Hex string.
+ */
+export function differenceHash(grey: Uint8Array): string {
+  if (grey.length !== DHASH_WIDTH * DHASH_HEIGHT) {
+    throw new Error(`differenceHash wants a ${DHASH_WIDTH}x${DHASH_HEIGHT} greyscale grid, got ${grey.length} bytes`);
+  }
+  let hex = '';
+  let nibble = 0;
+  let bits = 0;
+  for (let y = 0; y < DHASH_HEIGHT; y++) {
+    for (let x = 0; x < DHASH_WIDTH - 1; x++) {
+      nibble = (nibble << 1) | (grey[y * DHASH_WIDTH + x] > grey[y * DHASH_WIDTH + x + 1] ? 1 : 0);
+      if (++bits === 4) {
+        hex += nibble.toString(16);
+        nibble = 0;
+        bits = 0;
+      }
+    }
+  }
+  return hex;
+}
+
+/** Number of differing bits between two equal-length hex hashes. */
+export function hammingDistance(a: string, b: string): number {
+  if (a.length !== b.length) return Number.POSITIVE_INFINITY;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) {
+    let v = parseInt(a[i], 16) ^ parseInt(b[i], 16);
+    while (v) {
+      d += v & 1;
+      v >>= 1;
+    }
+  }
+  return d;
+}
+
+/**
+ * The perceptual sibling of `screenDuplicateFrame`: a frame that LOOKS like an
+ * earlier frame of the same output (difference hash within
+ * `PERCEPTUAL_DUPLICATE_MAX_BITS`) is a no-op scroll even when a stray pixel
+ * kept its bytes from matching (ace#3588). `earlier` maps each accepted frame's
+ * difference hash to its file name.
+ */
+export function screenLookalikeFrame(
+  dhash: string,
+  earlier: ReadonlyMap<string, string>,
+  maxBits: number = PERCEPTUAL_DUPLICATE_MAX_BITS,
+): ScreenResult {
+  for (const [h, name] of earlier) {
+    const d = hammingDistance(dhash, h);
+    if (d <= maxBits) {
+      return { ok: false, reason: 'duplicate', detail: `looks the same as ${name} (${d} of 256 difference-hash bits differ); the shot never moved off the earlier view` };
+    }
+  }
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
