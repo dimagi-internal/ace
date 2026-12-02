@@ -1482,8 +1482,11 @@ export function checkDatesInsidePeriodOfPerformance(raw: string): QACheckResult 
   }
   const [start, end] = [bounds[0], bounds[bounds.length - 1]].sort();
 
-  // Skip the header table — everything before § 1 Background.
-  const bodyStart = wo.search(/^#{1,3}\s*1\.\s/m);
+  // Skip the header table — everything before § 1 Background. The heading
+  // arrives as `## 1. Background` in markdown but as `\t1. Background` (no `#`)
+  // in the mandated text/plain Drive export (ace#1609), so the marker is
+  // optional — same shape `checkCrossReferencesResolve` matches (ace#3556).
+  const bodyStart = wo.search(/^#{0,3}[ \t]*1\.[ \t]+[A-Z]/m);
   const body = bodyStart === -1 ? wo : wo.slice(bodyStart);
 
   const outside: string[] = [];
