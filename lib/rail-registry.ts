@@ -312,6 +312,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/partnership-video-build-render-path.test.ts': { issues: ['ace#3285'] },
   'test/skills/payability-key-names-entity-name.test.ts': { issues: ['ace#1958', 'ace#1434'], observed: 'bednet-check-2-visit/20260902-1555' },
   'test/skills/pdd-must-not-assert-mechanisms.test.ts': { issues: ['ace#1213'] },
+  'test/skills/gps-tolerance-condition-parity.test.ts': { issues: ['ace#3562'], observed: 'bednet-check-2-visit/20261202-1251' },
   'test/skills/pdd-retired-premise-bidirectional.test.ts': { issues: ['ace#1924', 'ace#1213', 'voidcraft-labs/commcare-nova#458'] },
   'test/skills/pdd-to-learn-app-eval-bank-scope.test.ts': { issues: ['ace#2923'], observed: 'smallholder-seasonal/20261014-0859' },
   'test/skills/program-facts.test.ts': { issues: [], observed: 'tekzal/20261013-2314' },
