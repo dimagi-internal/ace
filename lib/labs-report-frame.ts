@@ -288,3 +288,40 @@ export function combineFrameTexts(outer: string, frames: readonly FrameText[]): 
   const ordered = [...frames].sort((a, b) => Number(isSandboxFrameUrl(b.url)) - Number(isSandboxFrameUrl(a.url)));
   return [...ordered.map((f) => f.text), outer].filter((t) => t && t.trim()).join('\n');
 }
+
+/**
+ * The Playwright selector for a control found by its exact visible text — what
+ * `page.getByText(text, { exact: true })` serialises to — on the top page
+ * (`framed: false`) or inside the labs sandbox frame (`framed: true`).
+ */
+export function exactTextSelector(text: string, framed: boolean): string {
+  const inner = `internal:text=${q(text)}s`;
+  return framed ? `${LABS_SANDBOX_FRAME_PREFIX}${inner}` : inner;
+}
+
+/** The slice of a Playwright `Page` that {@link resolveLabsReportClick} uses. */
+export interface ClickResolvablePage<L> {
+  locator(selector: string): { count(): Promise<number>; first(): L };
+}
+
+/**
+ * Find a control by its exact visible text on a labs report, wherever labs drew
+ * it: inside the `/labs/sandbox/render/` frame when the page has one and the
+ * text is there, else on the top page (the breadcrumb, the scope picker, or a
+ * report labs did not frame). `draft-capture --click` used `page.getByText` on
+ * the top page only, so a tab inside a framed report (the opp report's
+ * Benchmarks) was unreachable (ace#3602). The frame is conditional (module
+ * note), so this decides from the page, never from the URL.
+ */
+export async function resolveLabsReportClick<L>(
+  page: ClickResolvablePage<L>,
+  text: string,
+): Promise<{ locator: L; selector: string; in_frame: boolean }> {
+  if ((await page.locator(LABS_SANDBOX_FRAME_SELECTOR).count()) > 0) {
+    const framed = exactTextSelector(text, true);
+    const inFrame = page.locator(framed);
+    if ((await inFrame.count()) > 0) return { locator: inFrame.first(), selector: framed, in_frame: true };
+  }
+  const top = exactTextSelector(text, false);
+  return { locator: page.locator(top).first(), selector: top, in_frame: false };
+}
