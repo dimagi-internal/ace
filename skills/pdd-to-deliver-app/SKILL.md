@@ -916,6 +916,9 @@ code-level phrase that stays as written.
      record it as delivered.
    - Build summary
    - Any warnings
+   - The result's trailing `agentId: …` line and `<usage>…</usage>` block,
+     verbatim, for `agents/commcare-setup.md § Record architect usage
+     (ace#3078)`
 
    **Every ACE-direct Nova edit in Steps 4a–4l runs in PRIVATE WORK
    (`voidcraft-labs/commcare-nova#693`, 2026-09-27).** Contract and observed

@@ -435,6 +435,119 @@
                           "minLength": 1
                         },
                         "minItems": 1
+                      },
+                      "architect_usage": {
+                        "type": "object",
+                        "properties": {
+                          "agent_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "legs": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "turns": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "tool_uses": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "total_tokens": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "peak_context_tokens": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "compactions": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "wall_clock_s": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "transcript_path": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sources": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "null_reasons": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "agent_id",
+                          "legs",
+                          "turns",
+                          "tool_uses",
+                          "total_tokens",
+                          "peak_context_tokens",
+                          "compactions",
+                          "wall_clock_s",
+                          "transcript_path",
+                          "sources",
+                          "null_reasons"
+                        ],
+                        "additionalProperties": true
                       }
                     },
                     "additionalProperties": true
@@ -480,6 +593,119 @@
                           "minLength": 1
                         },
                         "minItems": 1
+                      },
+                      "architect_usage": {
+                        "type": "object",
+                        "properties": {
+                          "agent_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "legs": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "turns": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "tool_uses": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "total_tokens": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "peak_context_tokens": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "compactions": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "wall_clock_s": {
+                            "anyOf": [
+                              {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "transcript_path": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "sources": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "null_reasons": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "agent_id",
+                          "legs",
+                          "turns",
+                          "tool_uses",
+                          "total_tokens",
+                          "peak_context_tokens",
+                          "compactions",
+                          "wall_clock_s",
+                          "transcript_path",
+                          "sources",
+                          "null_reasons"
+                        ],
+                        "additionalProperties": true
                       }
                     },
                     "additionalProperties": true
@@ -544,6 +770,119 @@
                                 "minLength": 1
                               },
                               "minItems": 1
+                            },
+                            "architect_usage": {
+                              "type": "object",
+                              "properties": {
+                                "agent_id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "legs": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "turns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "tool_uses": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "total_tokens": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "peak_context_tokens": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "compactions": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "wall_clock_s": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "transcript_path": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "sources": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                },
+                                "null_reasons": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "agent_id",
+                                "legs",
+                                "turns",
+                                "tool_uses",
+                                "total_tokens",
+                                "peak_context_tokens",
+                                "compactions",
+                                "wall_clock_s",
+                                "transcript_path",
+                                "sources",
+                                "null_reasons"
+                              ],
+                              "additionalProperties": true
                             }
                           },
                           "additionalProperties": true
@@ -589,6 +928,119 @@
                                 "minLength": 1
                               },
                               "minItems": 1
+                            },
+                            "architect_usage": {
+                              "type": "object",
+                              "properties": {
+                                "agent_id": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "legs": {
+                                  "type": "integer",
+                                  "minimum": 0
+                                },
+                                "turns": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "tool_uses": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "total_tokens": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "peak_context_tokens": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "compactions": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "wall_clock_s": {
+                                  "anyOf": [
+                                    {
+                                      "type": "number",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "transcript_path": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "sources": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                },
+                                "null_reasons": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string"
+                                  }
+                                }
+                              },
+                              "required": [
+                                "agent_id",
+                                "legs",
+                                "turns",
+                                "tool_uses",
+                                "total_tokens",
+                                "peak_context_tokens",
+                                "compactions",
+                                "wall_clock_s",
+                                "transcript_path",
+                                "sources",
+                                "null_reasons"
+                              ],
+                              "additionalProperties": true
                             }
                           },
                           "additionalProperties": true

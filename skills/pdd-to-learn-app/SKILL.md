@@ -640,6 +640,9 @@ written.
    - Build summary (the architect distinguishes saved configuration from
      behaviour it observed in app-test journeys — keep that distinction)
    - Any warnings Nova emits
+   - The result's trailing `agentId: …` line and `<usage>…</usage>` block,
+     verbatim, for `agents/commcare-setup.md § Record architect usage
+     (ace#3078)`
 
    **Every ACE-DIRECT Nova edit below (§§ 4b, 4c, 4e and § Repair mode) is a
    private-work edit** (`voidcraft-labs/commcare-nova#693`; contract:

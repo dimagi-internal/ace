@@ -177,6 +177,26 @@ const AppEntry = z
     // `buildCommcareProducts` (lib/commcare-products.ts), whose real output
     // `test/lib/commcare-products.test.ts` validates against this schema.
     components_built: z.array(z.string().min(1)).min(1).optional(),
+    // The Nova architect's usage for THIS app's build (ace#3078): produced by
+    // `buildArchitectUsage` (lib/architect-usage.ts) via
+    // `scripts/architect-usage.ts`. A field it could not derive is null and
+    // `null_reasons` says why — never a guess.
+    architect_usage: z
+      .object({
+        agent_id: z.string().nullable(),
+        legs: z.number().int().nonnegative(),
+        turns: z.number().int().nonnegative().nullable(),
+        tool_uses: z.number().int().nonnegative().nullable(),
+        total_tokens: z.number().int().nonnegative().nullable(),
+        peak_context_tokens: z.number().int().nonnegative().nullable(),
+        compactions: z.number().int().nonnegative().nullable(),
+        wall_clock_s: z.number().nonnegative().nullable(),
+        transcript_path: z.string().nullable(),
+        sources: z.record(z.string(), z.string()),
+        null_reasons: z.record(z.string(), z.string()),
+      })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
 
