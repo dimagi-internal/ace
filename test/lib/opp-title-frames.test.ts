@@ -43,6 +43,10 @@ describe('which frames show the dogfood opportunity title', () => {
     for (const step of ['claim-opp', 'claim-opp-detail', 'claim-opp-handoff-learn-home', 'learn-launch-home-tiles']) {
       expect(oppTitleExposure({ step }), step).toBe('top');
     }
+    // CommCare 2.65.0's `connect-claim-opp.yaml` names the detail page
+    // `claim-opp-intro`; bednet-check-2-visit/20261202-1251 showed the run-id
+    // title on it while the gate passed (ace#3595).
+    expect(oppTitleExposure({ step: 'claim-opp-intro' })).toBe('top');
     for (const step of ['claim-opp-list', 'claim-opp-list-synced', 'claim-opp-new-tile', 'connect-resume-opp-tile', 'connect-resume-opp-landed']) {
       expect(oppTitleExposure({ step }), step).toBe('repeated');
     }
