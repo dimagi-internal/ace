@@ -247,7 +247,10 @@ denomination, ID number or national document."*). When the depicted object is
 only a reference (a card used for colour and size), prefer the neutral framing:
 no legible denomination or ID at all. If the PDD carries neither field, write
 the neutral form and add a `[WARN] media-locale-unknown` build note — never
-guess a country. Origin: `turmeric-market-study-ghana/20261012-1749`, a Ghana
+guess a country. If the country row's provenance says it is the owner default
+(`resolveProgramLocale` returned `source: default` — the design names no
+country, so Phase 1 used Nigeria/NGN; ace#3618), also write the neutral form:
+the default settles the program's money, not what the images depict. Origin: `turmeric-market-study-ghana/20261012-1749`, a Ghana
 (`GHS`) programme, shipped a guidance photo of a Ugandan `UGX 1000` MTN card
 and a badge reading `FLW-UG045`.
 

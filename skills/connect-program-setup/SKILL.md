@@ -227,7 +227,8 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    program via `connect_get_program` and compare its live
    `delivery_type` / `currency` / `country` against the PDD's
    `connect_delivery_type` / `opportunity_currency` / `opportunity_country`
-   (use `checkProgramLocale` for the latter pair). None of the three is
+   (resolve the latter pair with `resolveProgramLocale`, so a design that
+   names no country compares as Nigeria/NGN, then `checkProgramLocale`). None of the three is
    updatable, so a divergence has exactly two honest outcomes — inventing
    a third is the failure mode:
 
@@ -271,9 +272,17 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
      > only for a slug you have from Connect itself.
    - `budget`: total program budget from the PDD
    - `currency` / `country`: **read `opportunity_currency` and
-     `opportunity_country` from the PDD, then gate them through
-     `checkProgramLocale` (`lib/program-locale.ts`) before calling create.
+     `opportunity_country` from the PDD and resolve them through
+     `resolveProgramLocale` (`lib/program-locale.ts`) — the one resolver
+     Phase 1 used (ace#3618) — then gate the result through
+     `checkProgramLocale` before calling create.
      HALT on `ok: false`** and surface the verdict's `detail` verbatim.
+     A design that names no country resolves to the owner default, Nigeria
+     (`NGA` / `NG` / `NGN`, `source: default`); send that, and carry the
+     resolver's `reason` into the program notes. **Never create a program
+     with a placeholder country** (never USA/USD as a stand-in) — the field
+     is create-time only, so on bednet-check-2-visit/20261202-1251 a
+     stand-in USA/USD pair became the real program.
      The GATE works in ISO 3166-1 alpha-3 (the helper normalizes alpha-2
      and plain names, so pass through whatever the PDD wrote), but **SEND
      `country: connectCountryName(verdict.country)`, never the alpha-3.**

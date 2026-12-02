@@ -211,13 +211,50 @@ describe('checkLaunchParametersPresent', () => {
   test('an annotated [PROPOSED — note] marker is stripped before the locale check (ace#2775)', () => {
     const rows = COMPLETE_ROWS.replace(
       '| opportunity_country | USA |',
-      '| opportunity_country | USA [PROPOSED — placeholder; the design names no country] |',
+      '| opportunity_country | USA [PROPOSED — the brief names a US county partner] |',
     );
     const r = checkLaunchParametersPresent(pdd(rows));
     expect(r.pass, r.detail).toBe(true);
     expect(r.detail).toMatch(/USA\/USD/);
     // And it still counts as a proposal needing sign-off.
     expect(r.detail).toMatch(/still marked proposed\/TBD: .*opportunity_country/);
+  });
+
+  /**
+   * ace#3618 — the verbatim ace#2775 string is a PLACEHOLDER for a missing
+   * country, and the owner's rule (2026-12-02) is Nigeria, not a placeholder.
+   * On bednet-check-2-visit/20261202-1251 a USA/USD placeholder became the
+   * Connect program's create-time country and blocked the award.
+   */
+  test('a placeholder country fails and names the Nigeria default (ace#3618)', () => {
+    const rows = COMPLETE_ROWS.replace(
+      '| opportunity_country | USA |',
+      '| opportunity_country | USA [PROPOSED — placeholder; the design names no country] |',
+    );
+    const r = checkLaunchParametersPresent(pdd(rows));
+    expect(r.pass).toBe(false);
+    expect(r.detail).toMatch(/names no country/);
+    expect(r.auto_fix_hint).toMatch(/NGA/);
+    expect(r.auto_fix_hint).toMatch(/NGN/);
+    expect(r.auto_fix_hint).toMatch(/recommended-confirmation/);
+  });
+
+  test('the Nigeria default written into the table passes (ace#3618)', () => {
+    const rows = COMPLETE_ROWS.replace('| opportunity_country | USA |', '| opportunity_country | NGA |').replace(
+      '| opportunity_currency | USD |',
+      '| opportunity_currency | NGN |',
+    );
+    const r = checkLaunchParametersPresent(pdd(rows));
+    expect(r.pass, r.detail).toBe(true);
+    expect(r.detail).toMatch(/NGA\/NGN/);
+  });
+
+  test('a missing country row points at the Nigeria default in its hint (ace#3618)', () => {
+    const rows = COMPLETE_ROWS.split('\n').filter((l) => !l.includes('opportunity_country')).join('\n');
+    const r = checkLaunchParametersPresent(pdd(rows));
+    expect(r.pass).toBe(false);
+    expect(r.auto_fix_hint).toMatch(/NGA/);
+    expect(r.auto_fix_hint).not.toMatch(/USA/);
   });
 
   test('an annotated [TBD: …] marker is stripped too', () => {

@@ -19,3 +19,10 @@ Positive controls for `skills/reconcile-outputs`: `no_direct_flw_payment`,
 counted the work order's legal-notices line (`(617) 649-2214; legal@dimagi.com`, under "Address for
 correspondence:") as a support route. The full set reconciles clean on all ten checks. Do not edit
 them.
+
+## `opportunity-country-row.yaml` — ace#3618
+
+Verbatim lines 431-449 of the run's `decisions.yaml` (rev 49, read 2026-12-02): the Phase 1 row that
+put a USA/USD placeholder into the Connect program and, as `required-before` / `needed_by: award`,
+stopped Phase 8's award. Negative control for `test/skills/program-country-default.test.ts`. Do not
+edit it.

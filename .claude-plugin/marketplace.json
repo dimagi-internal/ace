@@ -6,13 +6,13 @@
     "url": "https://github.com/dimagi-internal"
   },
   "metadata": {
-    "version": "0.13.2546"
+    "version": "0.13.2547"
   },
   "plugins": [
     {
       "name": "ace",
       "source": "./",
-      "version": "0.13.2546",
+      "version": "0.13.2547",
       "description": "AI Connect Engine — builds new Connect opportunities (idea through app building, Connect setup, LLO management, closeout) and maintains and supports live Connect programs"
     }
   ]

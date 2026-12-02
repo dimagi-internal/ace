@@ -19,7 +19,7 @@ import { normalizeDriveExport } from '../../lib/drive-export';
 import { parseStateTaxonomy } from '../../lib/entity-state-taxonomy';
 import { parseFollowedEntityCaseType, followedEntityIdField } from '../../lib/followed-entity-id';
 import { ARCHETYPES } from '../../lib/decisions-archetype-consistency';
-import { checkProgramLocale } from '../../lib/program-locale';
+import { checkProgramLocale, resolveProgramLocale, COUNTRY_DEFAULT_CONFIRM_REASON } from '../../lib/program-locale';
 import {
   checkPlatformConstraints as evaluatePlatformConstraints,
   describeFinding,
@@ -1067,7 +1067,10 @@ export function checkLaunchParametersPresent(raw: string): QACheckResult {
         'invented mid-run or silently defaulted. If a figure is not settled, WRITE THE PROPOSAL — ' +
         '`| llo_payment_per_visit | 150 [PROPOSED] |` is a valid row and is what auto mode should emit, with a ' +
         'matching decisions.yaml row carrying `evidence_basis: inferred`. Leaving the row out is the only ' +
-        'wrong answer. Accepted aliases: ' +
+        'wrong answer. If the design names no country, write `opportunity_country | NGA` and ' +
+        '`opportunity_currency | NGN` (the owner default, `resolveProgramLocale` in lib/program-locale.ts, ' +
+        'ace#3618) with a `recommended-confirmation` decision row — never a placeholder country. ' +
+        'Accepted aliases: ' +
         missing.map((m) => m.keys.join(' | ')).join(' ;; '),
     };
   }
@@ -1088,6 +1091,38 @@ export function checkLaunchParametersPresent(raw: string): QACheckResult {
     }
     return null;
   };
+
+  // A country cell that is a placeholder for "no country" is not a country
+  // (ace#3618): the owner default is Nigeria, and the PDD must SAY so, because
+  // every later phase reads this table and the program's country is
+  // create-time only. bednet-check-2-visit/20261202-1251 carried a USA/USD
+  // placeholder into Connect.
+  const rawParam = (keys: string[]): string | null => {
+    for (const k of keys) {
+      const v = (params.get(k) ?? '').trim();
+      if (v.length > 0) return v;
+    }
+    return null;
+  };
+  const resolved = resolveProgramLocale({
+    country: rawParam(['opportunity_country', 'country']),
+    currency: rawParam(['opportunity_currency', 'currency', 'payment_rate_currency']),
+  });
+  if (resolved.source === 'default') {
+    return {
+      pass: false,
+      detail:
+        '§ Program Parameters `opportunity_country` is a placeholder — the design names no country, ' +
+        'so the owner default applies and the table must carry it.',
+      auto_fix_hint:
+        'Write `| opportunity_country | NGA |` and `| opportunity_currency | NGN |` (owner default ' +
+        '2026-12-02, `resolveProgramLocale` in lib/program-locale.ts, ace#3618), re-denominate every ' +
+        'payment figure in NGN, and add the decisions.yaml row `countryDefaultDecisionRow` builds: ' +
+        `\`review_ask: recommended-confirmation\`, confirm_reason "${COUNTRY_DEFAULT_CONFIRM_REASON}". ` +
+        'Never a placeholder country, and never `required-before` — it would block the award. ' +
+        'Default only the country and currency; infer nothing else about Nigeria.',
+    };
+  }
 
   const locale = checkProgramLocale({
     country: readParam(['opportunity_country', 'country']),
