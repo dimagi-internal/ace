@@ -15,8 +15,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { CLI, CLI_BIN, LEASE_ROUTES, SLOT_ROUTES, SLOT_ROUTES_PENDING_FIXTURE, cliArgv, routePath } from '../../../../mcp/mobile/backends/lease-contract.js';
 import { dumpCliContract } from '../../../../lib/ace-mobile-cli-contract.js';
+import { REPO_ROOT as root } from '../../../helpers/repo';
 
-const root = path.resolve(__dirname, '../../../..');
 const routes = JSON.parse(
   fs.readFileSync(path.join(root, 'test/fixtures/canopy-web-capability-routes.json'), 'utf8'),
 ) as { source: string; routes: Record<string, { query: string[]; body: boolean }> };

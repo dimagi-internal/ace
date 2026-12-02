@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { validatePhaseProductsFragment } from '../../lib/phase-products-schema.js';
 import * as chatUrl from '../../lib/ocs-public-chat-url.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const SKILL = join(ROOT, 'skills', 'ocs-agent-setup', 'SKILL.md');
 
 /**

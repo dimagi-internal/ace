@@ -23,8 +23,8 @@ import {
   ACE_PER_RUN_TEST_USER_FLAG,
   PER_RUN_TEST_USER_FLIP_PRECONDITION,
 } from '../../lib/per-run-test-user.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf-8');
 
 /**

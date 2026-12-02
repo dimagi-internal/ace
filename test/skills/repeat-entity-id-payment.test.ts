@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { loadPlatformConstraints } from '../../lib/platform-constraints';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * A repeated `entity_id` is PAID AGAIN on Connect — prose must not say otherwise.
@@ -41,7 +42,6 @@ import { loadPlatformConstraints } from '../../lib/platform-constraints';
  * was believed at the time and are skipped.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 // `config` joined in ace#3140: the platform-constraints rule
 // `repeat-visit-same-entity-is-duplicate` taught the paid-once premise from a
 // config file this scan never read, and its finding is copied into decision

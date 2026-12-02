@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { isPredictableSharedPath } from '../../lib/scratch-file.js';
+import { REPO_ROOT } from '../helpers/repo';
 
 // dimagi-internal/ace#1046 — mechanical drift detector, same shape as the
 // existing doc-vs-code detectors.
@@ -17,7 +18,6 @@ import { isPredictableSharedPath } from '../../lib/scratch-file.js';
 // `>X`). Prose mentions of /tmp (a git clone location, a historical incident
 // path, a screenshot dir) are not this class and are not flagged.
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
 
 /** Dirs whose command lines an agent or script actually executes. */
 const SCAN_DIRS = ['scripts', 'skills', 'commands', 'agents', 'bin', 'lib', 'mcp'];

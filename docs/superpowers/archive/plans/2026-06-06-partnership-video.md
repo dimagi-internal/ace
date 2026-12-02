@@ -8,7 +8,7 @@
 
 **Tech Stack:** ace-web — TypeScript + Zod + Remotion + vitest (video lib), Django Ninja + pytest (API). ACE plugin — TypeScript + Zod + vitest (lib), Markdown SKILL.md + YAML templates, Google Slides via `ace-gdrive` MCP, `deep-research` / `canopy:walkthrough` / `nova:autobuild` via `Agent`.
 
-**Source spec:** `docs/superpowers/specs/2026-06-06-partnership-video-design.md`
+**Source spec:** `docs/superpowers/archive/specs/2026-06-06-partnership-video-design.md`
 
 **Out of scope for Phase 1 (separate later plans):** ace-web browser editor UI (NarrativeAnglePanel, ProspectPanel, demo-clip beat type, server-side variant generation) — design §6 Phase 2; the post-run narrative retro/iteration loop — design §10 step 2; full `--generic` unbranded validation — design §10 step 4 (the seam is built in Phase 1 but only smoke-checked).
 
@@ -651,7 +651,7 @@ Backward compatible: legacy single by_beat specs still render via
 resolveActiveByBeat fallback.
 
 Part A of the partnership-video feature (ACE spec
-docs/superpowers/specs/2026-06-06-partnership-video-design.md).
+docs/superpowers/archive/specs/2026-06-06-partnership-video-design.md).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
@@ -1303,7 +1303,7 @@ library, the connect-pitch-partnership deck bundle, six skills, the
 level-0 procedure doc, and the /ace:partnership-video command.
 
 Pairs with ace-web PR (Part A: partnership-pitch template + multi-angle
-narration). Spec: docs/superpowers/specs/2026-06-06-partnership-video-design.md
+narration). Spec: docs/superpowers/archive/specs/2026-06-06-partnership-video-design.md
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF

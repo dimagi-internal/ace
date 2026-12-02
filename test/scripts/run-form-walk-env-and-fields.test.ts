@@ -13,8 +13,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '../..');
 const script = readFileSync(join(REPO, 'scripts/run-form-walk.ts'), 'utf8');
 const skill = readFileSync(join(REPO, 'skills/app-hq-settings/SKILL.md'), 'utf8');
 /** Strip comments so a docstring quoting a form doesn't satisfy a check. */

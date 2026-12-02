@@ -8,6 +8,7 @@ import {
   STENCIL_PLACEHOLDERS,
 } from '../../lib/training-deck-spec';
 import { buildExerciseTextBoxes } from '../../lib/training-deck-stencil-geometry';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * A training deck states NO time durations. The LLO sets session timing.
@@ -43,7 +44,6 @@ import { buildExerciseTextBoxes } from '../../lib/training-deck-stencil-geometry
  * accompanying video, which ACE does control.
  */
 
-const REPO = join(__dirname, '..', '..');
 const VARIANTS = join(REPO, 'templates', 'training-deck');
 const TRAINING_VARIANTS = ['connect-training-atomic', 'connect-training-fgd'];
 

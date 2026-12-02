@@ -22,8 +22,8 @@ import {
 } from '../../lib/labs-report-frame';
 import { checkSceneActions, type DddScene } from '../../lib/ddd-scene-actions';
 import { checkNarratedFiguresAgainstScreenText, type NarratedScene } from '../../lib/narration-on-screen';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 const FIXTURE = join(ROOT, 'test/fixtures/demo-arc/spark-facilitator-20261004-1706-spec.json');
 const FRAME = 'iframe[src*="/labs/sandbox/render/"] >> internal:control=enter-frame >> ';
 

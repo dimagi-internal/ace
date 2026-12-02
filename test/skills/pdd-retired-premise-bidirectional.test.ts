@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * ace#1924 — Step 4a's must-not-assert check must run BOTH ways.
@@ -21,7 +22,6 @@ import { join } from 'node:path';
  * being edited away, and pins the three obligations rather than one sentence.
  */
 
-const REPO = join(__dirname, '..', '..');
 const SKILL = readFileSync(join(REPO, 'skills', 'idea-to-pdd', 'SKILL.md'), 'utf8');
 const LIBRARY = readFileSync(join(REPO, 'skills', '_app-component-library.md'), 'utf8');
 

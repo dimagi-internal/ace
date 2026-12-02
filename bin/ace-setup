@@ -70,10 +70,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# ---- helpers
-pass() { printf 'PASS %s\n' "$1"; }
-warn() { printf 'WARN %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
-fail() { printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
+# ---- helpers (pass/warn/fail come from bin/_ace-plugin-paths.sh, sourced below)
 
 EXIT_CODE=0
 mark_fail() { EXIT_CODE=1; }
@@ -113,17 +110,12 @@ SELF_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 # Registry lookup + data-dir naming shared with bin/ace-doctor (any ace@<marketplace>).
 . "$SELF_DIR/bin/_ace-plugin-paths.sh"
 
-_is_ace_root() {
-  [ -n "${1:-}" ] && [ -f "$1/.claude-plugin/plugin.json" ]
-}
+_is_ace_root() { ace_is_root "$@"; }
 
 # installPath Claude Code recorded for ACE — ace@ace, else any ace@<marketplace>
-# (e.g. ace@canopy-agents). Empty when node is
-# unavailable, the registry is missing, or the entry is absent — all
-# non-fatal; the next candidate takes over.
-_registry_install_path() {
-  ace_registry_field installPath
-}
+# (e.g. ace@canopy-agents). Empty when node is unavailable, the registry is
+# missing, or the entry is absent — all non-fatal; the next candidate takes over.
+_registry_install_path() { ace_registry_field installPath; }
 
 # Version the registry records for ace@ace. NOT the same thing as the VERSION
 # file at that installPath — see CLAUDE.md § "that prints a DIRECTORY NAME,

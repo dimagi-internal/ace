@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * The Nova brief must keep app-test output small: Nova has no compact/delta
@@ -9,7 +10,6 @@ import * as path from 'node:path';
  * Deliver architect reached
  * ~944k context and its 250-turn cap. Batching is the half ACE controls.
  */
-const REPO = path.resolve(__dirname, '..', '..');
 const read = (p: string) => fs.readFileSync(path.join(REPO, p), 'utf8');
 
 describe('Nova brief: app-test economy', () => {

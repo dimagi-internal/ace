@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classifyConnectFlag, parseUserDomains } from '../../lib/hq-connect-flag-probe.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '..', '..');
 const ok = (domains: string[]) => ({ ok: true as const, domains });
 
 describe('parseUserDomains', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * A manual-mode turn parked a verified reply on thread 1a1691a41973d718. Two
@@ -19,7 +20,6 @@ import { join } from 'node:path';
  * machine-readable marker it could read before exec'ing canopy.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const flat = (rel: string) => readFileSync(join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
 
 describe('a parked draft locks its thread against sibling turns (ace#3444)', () => {

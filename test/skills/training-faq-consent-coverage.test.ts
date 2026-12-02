@@ -31,8 +31,8 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
 const FAQ = path.join(REPO_ROOT, 'skills/training-faq/SKILL.md');
 const FAQ_EVAL = path.join(REPO_ROOT, 'skills/training-faq-eval/SKILL.md');
 

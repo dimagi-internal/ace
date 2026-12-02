@@ -809,8 +809,7 @@ if [ -n "$PWD_MATCH" ] && [ "$PWD_MATCH" != "$ROOT" ]; then
   echo "INFO cwd_is_ace_checkout=$PWD_MATCH (pass --here to audit it instead)"
   fi
 
-pass() { printf 'PASS %s\n' "$1"; }
-warn() { printf 'WARN %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
+# pass()/warn()/fail() come from bin/_ace-plugin-paths.sh (sourced above), shared with bin/ace-setup.
 
 # ---------------------------------------------------------------------------
 # Line-probes: a sub-probe that prints its OWN PASS/WARN/FAIL/INFO lines.
@@ -888,8 +887,7 @@ emit_line_probe() {
 # dead — still summarised as "HEALTHY — ACE works; warnings below are
 # non-fatal", which is how a preflight verdict stops being load-bearing.
 warn_turn() { warn "$1 [TURN-BLOCKING]" "${2:-}"; }
-fail() { printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
-# No _log() abstraction in this script; mirrors the pass/warn/fail printf pattern.
+# No _log() abstraction in this script; mirrors the shared pass/warn/fail printf pattern.
 info() { printf 'INFO %s\n' "$1"; }
 
 # --- Output capture for end-of-run summary table (added 0.13.129) ---

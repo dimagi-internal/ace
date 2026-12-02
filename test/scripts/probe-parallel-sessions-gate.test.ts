@@ -27,9 +27,9 @@ import * as fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
+import { REPO_ROOT } from '../helpers/repo';
 
 const execFileAsync = promisify(execFile);
-const REPO_ROOT = join(__dirname, '..', '..');
 const PROBE = join(REPO_ROOT, 'scripts', 'probe-parallel-sessions.ts');
 
 /**

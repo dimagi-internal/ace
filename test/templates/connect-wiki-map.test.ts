@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as yaml from 'yaml';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * The Connect wiki page map is well-formed AND actually read by something.
@@ -28,7 +29,6 @@ import * as yaml from 'yaml';
  * `scripts/probe-connect-wiki-map.ts`.
  */
 
-const REPO = join(__dirname, '..', '..');
 const DECKS = join(REPO, 'templates', 'training-deck');
 const MAP_PATH = join(DECKS, '_common', 'connect-wiki-map.yaml');
 const TRAINING_PROMPTS = [

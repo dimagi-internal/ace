@@ -18,11 +18,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { resolveActiveSelectorMapId } from '../../mcp/mobile/recipe-resolver';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 /**
  * The identity of the selector map in force, resolved the SAME way the
  * script resolves it (ace#1993). A marker fixture that omits it is no longer

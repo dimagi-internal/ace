@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * `version-bump.sh --expect-branch` — the executable backstop for ace#2001.
@@ -15,7 +16,6 @@ import { resolve } from 'node:path';
  * by running the real script both ways.
  */
 
-const REPO = resolve(__dirname, '..', '..');
 const SCRIPT = resolve(REPO, 'scripts/version-bump.sh');
 
 function run(args: string[]): { code: number; stdout: string; stderr: string } {

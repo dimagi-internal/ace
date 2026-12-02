@@ -22,8 +22,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AppsProductsSchema } from '../../lib/products-apps-schema.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '..', '..');
 
 function validApp(overrides: Partial<Record<string, unknown>> = {}) {
   return {

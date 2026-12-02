@@ -25,8 +25,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from './helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..');
 const AGENTS_DIR = join(REPO_ROOT, 'agents');
 const SKILL_PATH = join(REPO_ROOT, 'skills/fork-run/SKILL.md');
 

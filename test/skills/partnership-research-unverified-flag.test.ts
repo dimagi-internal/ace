@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // ace#3283: partnership-research is REQUIRED to flag a claim it cannot source
 // ("Unverified — could not locate a source for this claim."), and
@@ -10,7 +11,6 @@ import { join } from 'node:path';
 // 9.5 -> 5.5 and the verdict pass -> warn. The producer and the judge must
 // agree: the flag is never the deduction; relying on an unverified claim is.
 
-const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 const EVAL = read('skills/partnership-research-eval/SKILL.md');
 const PRODUCER = read('skills/partnership-research/SKILL.md');

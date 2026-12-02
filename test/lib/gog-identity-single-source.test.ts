@@ -22,8 +22,8 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(__dirname, '../..');
 const IDENTITY_KEYS = ['ACE_GMAIL_ACCOUNT', 'ACE_GMAIL_CLIENT'];
 
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');

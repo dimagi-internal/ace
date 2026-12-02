@@ -28,9 +28,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const SKILL = 'skills/app-screenshot-capture/SKILL.md';
 const text = () => readFileSync(join(REPO, SKILL), 'utf8');
 

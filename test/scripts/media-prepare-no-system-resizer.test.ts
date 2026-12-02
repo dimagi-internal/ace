@@ -17,13 +17,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, statSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { ASSET_BUDGET_BYTES, TARGET_LONGEST_EDGE } from '../../lib/media-prepare.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TSX_CLI = join(REPO, 'node_modules', 'tsx', 'dist', 'cli.mjs');
 
 let dir: string;

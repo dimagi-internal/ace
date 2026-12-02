@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * The turn's skill self-check must be verifiable, not a paragraph.
@@ -23,7 +24,6 @@ import { join } from 'node:path';
  * claim rather than a check.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const TURN = readFileSync(join(ROOT, 'skills', 'turn', 'SKILL.md'), 'utf8');
 
 describe('turn self-check is a hard checkpoint', () => {

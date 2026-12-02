@@ -5,8 +5,8 @@ Status: v1 built (2026-10-06) — `skills/ocs-coach-setup`, `templates/ocs-coach
 First instance: spark-facilitator/20261004-1706, OCS experiment 13957, QA'd over the
 API channel. **Blocked for real sends:** OCS team `connect-ace` lacks the
 `flag_commcare_connect` feature flag, so the Coach has no Connect channel yet
-(`Vaccine_Coach` has it). Not yet wired into the Phase 5/7 agents — run the skill
-at the Phase 7 boundary. Owner decision recorded: **ACE never triggers outreach.**
+(`Vaccine_Coach` has it). Wired into Phase 7 (`agents/synthetic-data-and-workflows.md` Step 1.9,
+`ocs-coach-setup`). Owner decision recorded: **ACE never triggers outreach.**
 **One carve-out (Jonathan, 2026-10-07):** ACE may send a coaching conversation to ITS
 OWN Connect test user (the `+7426` demo user on the ACE AVD), to record itself
 answering on mobile — `skills/coach-session-capture`. Nothing wider; enforced in

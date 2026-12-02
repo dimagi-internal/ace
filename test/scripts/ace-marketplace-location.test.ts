@@ -15,11 +15,10 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { resolveAceMarketplace, formatShell } from '../../scripts/ace-marketplace-location.mjs';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOME = '/home/u';
 
 describe('resolveAceMarketplace', () => {

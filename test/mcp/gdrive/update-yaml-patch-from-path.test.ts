@@ -34,8 +34,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { handleUpdateYamlFile } from '../../../mcp/google-drive-server.js';
 import { resolveYamlPatch, AtomArgUsageError } from '../../../lib/atom-payload-resolver.js';
+import { REPO_ROOT as REPO } from '../../helpers/repo';
 
-const REPO = join(__dirname, '../../..');
 const serverSrc = readFileSync(join(REPO, 'mcp/google-drive-server.ts'), 'utf8');
 
 function tmpFile(name: string, body: string): string {

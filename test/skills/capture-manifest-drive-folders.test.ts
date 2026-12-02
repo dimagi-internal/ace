@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#3238 — three training skills told the author to pass
@@ -17,7 +18,6 @@ import { parse as parseYaml } from 'yaml';
  * the producer's Step 6 `drive_folders:` block declares.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const SKILLS = join(ROOT, 'skills');
 const PRODUCER = join(SKILLS, 'app-screenshot-capture', 'SKILL.md');
 

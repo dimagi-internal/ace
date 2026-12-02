@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hasResidualDataUri, stripInlineDataUris } from '../../lib/inline-data-uri.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#1827 — no OCS upload path may push base64 image payloads
@@ -21,7 +22,6 @@ import { hasResidualDataUri, stripInlineDataUris } from '../../lib/inline-data-u
  * `inputs/` is the same shape as an illustrated guide), and fixing one while
  * leaving its twin is the drift this file exists to prevent.
  */
-const ROOT = join(__dirname, '..', '..');
 const SCRIPT = 'scripts/strip-inline-data-uris.ts';
 
 const UPLOAD_SKILLS = ['ocs-agent-setup', 'ocs-knowledge-refresh'] as const;

@@ -6,7 +6,12 @@ allowed-tools: [Read, Write, Glob, Grep, Bash]
 # /ace:docs
 
 Generate the ACE playbook — a human-readable document that explains the full
-ACE process, generated from the actual agent and skill definitions.
+ACE process, derived from the current agent and skill definitions.
+
+**The output is generated on demand and is not checked in.**
+`docs/generated/playbook.md` does not exist in the repo until you run this
+command, and it is never a source of truth — the agent and skill files are.
+Leave it uncommitted; regenerate it whenever you need a fresh read.
 
 ## Process
 
@@ -20,51 +25,40 @@ ACE process, generated from the actual agent and skill definitions.
 3. **Read integration specs** from `playbook/integrations/`:
    - Extract: what's available, what's needed, manual workarounds
 
-4. **Generate playbook** at `docs/generated/playbook.md` with sections:
+4. **Write the playbook** to `docs/generated/playbook.md` (create the
+   directory if needed) with sections:
 
    ```markdown
    # ACE Playbook — ACE Process
 
-   Generated: [date]
+   Generated: [date] from ACE [VERSION]
 
    ## Overview
-   [From ace-orchestrator agent description]
+   [From the ace-orchestrator agent description]
 
    ## Process Flow
-   [Sequential list of all steps across all phases, with dependencies and gates]
+   [The 10 phases in order — idea-to-design → scenarios-and-acceptance →
+   commcare-setup → connect-setup → ocs-setup → qa-and-training →
+   synthetic-data-and-workflows → solicitation-management →
+   execution-manager → closeout — with dependencies and pause points]
 
-   ## Phase 1: App Building
-   ### Agent: app-builder
-   [From agent definition]
+   ## Phase N: <phase agent name>
+   ### Agent
+   [From the agent definition]
    ### Skills
-   #### idea-to-pdd
+   #### <skill>
    [Summary from SKILL.md]
    ...
 
-   ## Phase 3: Connect Setup
-   ...
-
-   ## Phase 4: LLO Management
-   ...
-
-   ## Phase 5: Closeout
-   ...
-
    ## External Integrations
-   ### Connect API
-   [Summary: what's available, what's needed]
-   ### CommCare API
-   ...
-   ### OCS
-   ...
-   ### Nova
-   ...
+   [One subsection per file in playbook/integrations/: what's available,
+   what's needed]
 
    ## Current Limitations
-   [Auto-generated list of all "Current Workaround" sections from skills]
+   [Every "Current Workaround" section found in skills]
 
    ## Skill Reference
    [Quick reference table: skill name, description, MCP tools, LLM-as-Judge]
    ```
 
-5. **Commit** the generated playbook.
+5. **Report** the path and a one-line summary. Do not commit the file.

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest.js';
 import { PUBLISHED_DOC_EVALS } from '../../lib/verdict-schema.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * Ratchet (ace#2213): every `-eval` whose producer PUBLISHES a Google Doc
@@ -19,7 +20,6 @@ import { PUBLISHED_DOC_EVALS } from '../../lib/verdict-schema.js';
  * an eval partner fails CI until its eval carries the gate.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const SKILLS = join(ROOT, 'skills');
 const SCRIPT = 'check-published-doc-render';
 const POINTER = '§ Published-render gate (stock)';

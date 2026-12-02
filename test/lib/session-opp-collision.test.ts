@@ -10,8 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   describeOppCollision,
   detectOppCollisions,
@@ -19,8 +18,8 @@ import {
   resolveSessionOppContext,
   type SessionLockView,
 } from '../../lib/session-opp-collision.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 const lock = (over: Partial<SessionLockView> & { mcp_pid: number }): SessionLockView => ({
   started_at: '2026-09-05T10:00:00.000Z',

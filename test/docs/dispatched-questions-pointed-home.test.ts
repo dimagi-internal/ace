@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * A teammate's own Claude Code asks ACE questions with `canopy agent dispatch`,
@@ -21,7 +22,6 @@ import { join } from 'node:path';
  * ace#3279.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const flat = (rel: string) => readFileSync(join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
 
 describe('dispatched questions are pointed home', () => {

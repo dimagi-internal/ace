@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2613: Connect has NO self-service UI for rejecting a
@@ -24,7 +25,6 @@ import { join } from 'node:path';
  * `playbook/integrations/connect-api.md § A paid visit found false`.
  */
 
-const ROOT = join(__dirname, '..', '..');
 
 /** Phrases that describe the self-service completed-work rejection path. */
 const SELF_SERVICE_PATH: RegExp[] = [

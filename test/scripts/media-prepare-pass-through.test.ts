@@ -14,9 +14,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 let dir: string;
 

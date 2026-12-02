@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, Zod, Google Slides API (`batchUpdate`), Vitest, YAML (`js-yaml`), ACE skill YAML/Markdown format.
 
-**Design Spec:** `docs/superpowers/specs/2026-05-23-training-deck-spec-system-design.md`
+**Design Spec:** `docs/superpowers/archive/specs/2026-05-23-training-deck-spec-system-design.md`
 
 ---
 

@@ -33,11 +33,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { announce, type LoadedPluginEnv } from '../../lib/load-plugin-env.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOADER = path.join(ROOT, 'lib', 'load-plugin-env.js');
 
 /** Collect what a `WritableStream`-shaped sink was handed. */

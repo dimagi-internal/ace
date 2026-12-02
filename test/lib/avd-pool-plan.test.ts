@@ -21,8 +21,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   MAX_POOL_SIZE,
   applyTunedConfigDelta,
@@ -34,8 +33,8 @@ import {
   systemImagePackageFromSysdir,
   tunedConfigDelta,
 } from '../../lib/avd-pool-plan.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Reference host's tuned AVD (excerpt — the tuned keys plus identity keys). */
 const PROVEN_INI = [

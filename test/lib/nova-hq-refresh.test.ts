@@ -7,8 +7,8 @@ import {
   exitCodeFor,
   extractDomainNames,
 } from '../../lib/nova-hq-refresh.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 
 describe('ensureNovaHqDomain — missing → refresh once → recheck → halt only if still missing', () => {
   it('present: never opens the browser', async () => {

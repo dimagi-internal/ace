@@ -13,9 +13,8 @@ import { describe, it, expect } from 'vitest';
 import { execSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // Files that must contain flat links ON PURPOSE — each with its reason.
 const ALLOW: Record<string, string> = {

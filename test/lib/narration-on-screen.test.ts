@@ -13,8 +13,8 @@ import {
   renderClaimsLedger,
   type NarratedScene,
 } from '../../lib/narration-on-screen';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 
 describe('extractNarratedFigures', () => {
   it('finds percentages, N-of-M, money and dates; leaves bare integers alone', () => {

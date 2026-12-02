@@ -26,8 +26,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { LEGACY_DEFAULT_PM_ORG } from '../../lib/connect-orgs.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const SLUG = LEGACY_DEFAULT_PM_ORG;
 
 const SCAN_DIRS = ['skills', 'agents', 'commands', 'templates', 'mcp', 'playbook', 'lib'];

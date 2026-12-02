@@ -1,7 +1,7 @@
 # QA/Eval split — migration plan
 
 **Date:** 2026-05-08
-**Status:** Draft (not yet executing). First migration PR will reference this doc.
+**Status:** Executed — the `*-qa` / `*-eval` pairs and the `skills/_qa-decisions.md` / `skills/_eval-decisions.md` registries are live. Kept as the migration rationale.
 **Scope:** Migrate ACE's 36 producer skills + 16 eval skills to the QA/Eval split principle codified in PR #146 (`skills/README.md § QA vs Eval — the two-axis pattern`). Concurrent with ace-web visualization changes and a substantial test-harness reorganization.
 
 ## Goal

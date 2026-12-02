@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * A GitHub issue or PR is not a deliverable to a programme counterpart
@@ -28,7 +29,6 @@ import { join } from 'node:path';
  * pins WHICH link leads; this one pins which links belong at all.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 /** Both files are prose wrapped at ~100 columns, so a pinned phrase can straddle

@@ -22,8 +22,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildReleasePlan, grantsFor, parseReviewers } from '../../lib/release-plan';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const CLONE = read('skills/clone-to-new-workspace/SKILL.md');
 const SEC_4C = CLONE.slice(CLONE.indexOf('### 4c.'), CLONE.indexOf('## Step 5'));

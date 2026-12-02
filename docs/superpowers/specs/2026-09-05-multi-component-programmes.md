@@ -1,6 +1,6 @@
 # Spec — multi-component programmes
 
-**Date:** 2026-09-05 · **Status:** proposed, not started · **Opp:** `poverty-graduation`
+**Date:** 2026-09-05 · **Status:** built (`lib/component-set.ts`, `lib/component-products.ts`, `lib/phase-products-schema.ts`) · **Opp:** `poverty-graduation`
 **Origin:** Jon, 2026-09-05 — *"I think we need to update ACE to be most sophisticated so
 that we understand a multi-component system like this, this is the first time we've had
 something of this complexity."*

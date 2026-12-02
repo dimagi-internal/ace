@@ -1,7 +1,7 @@
 # Shallow / Deep QA split for OCS and CommCare apps
 
 **Date:** 2026-05-04
-**Status:** Design accepted; ready for implementation plan
+**Status:** Shipped — `/ace:qa-deep` (`commands/qa-deep.md`) and the `shallow` verdict mode (`lib/verdict-schema.ts`). Kept as the design reference.
 **Owner:** ACE
 
 ## Problem

@@ -6,15 +6,9 @@ allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent, AskUserQuestion]
 
 # /ace:step
 
-**Workspace addressing.** The opp argument may be prefixed with an ace-web
-workspace: `<ws>/<opp>` or `<ws>/<opp>/<run-id>` (e.g.
-`spark/spark-facilitator`). A bare `<opp>` / `<opp>/<run-id>` means the default
-workspace (`ACE_WEB_WORKSPACE`, `dimagi-team`) exactly as before — a run id
-(`YYYYMMDD-HHMM`) is never mistaken for an opp. Parse with `parseOppRef`
-(`lib/run-paths.ts`) and resolve with `npx tsx
-"$CLAUDE_PLUGIN_ROOT/scripts/resolve-run-workspace.ts" <arg>`; read the opp
-under that workspace's Drive root (`resolve_opp_path` with `aceRootFolderId:
-run_workspace.drive_root_folder_id`). Exit 2 = halt with its remediation.
+**Workspace addressing.** The opp argument may be `<ws>/<opp>[/<run-id>]`;
+a bare `<opp>` is the default workspace. Parse and resolve it as
+`skills/_run-workspace.md` § Addressing an opp from a command says.
 
 Run a single skill for an opportunity without running the full lifecycle.
 
@@ -122,7 +116,7 @@ Implementation steps the agent (or a thin Bash wrapper) must perform:
    - Resolve the full path: opp-scoped entries (e.g. `opp.yaml`,
      `inputs/`, `eval-calibration/known-issues.md`) resolve to
      `ACE/<opp>/<path>`. Run-scoped entries (anything under
-     `1-design/`, `2-scenarios/`, … `8-execution/`, plus
+     `1-design/`, `2-scenarios/`, … `9-execution-manager/`, `10-closeout/`, plus
      `run_state.yaml`, `inputs-manifest.yaml`, `decisions.yaml`)
      resolve to `ACE/<opp>/runs/<runId>/<path>`.
    - Use `drive_list_folder` (or the live Drive listing) to check that

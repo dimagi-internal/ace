@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * A turn's posture is canopy-web's per-turn decision (`turn_mode.mode` in the caller envelope),
@@ -12,7 +13,6 @@ import { join } from 'node:path';
  * ace#2389 (same incident class: a verified member of the connect workspace left unanswered).
  */
 
-const ROOT = join(__dirname, '..', '..');
 const flat = (f: string) => readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, ' ');
 const TURN_DOCS = ['commands/turn.md', 'skills/turn/SKILL.md'];
 

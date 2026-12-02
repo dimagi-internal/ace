@@ -1,7 +1,7 @@
 # Video Narrative + Workbench Substrate — Design Spec
 
 **Date:** 2026-06-07
-**Status:** Approved direction, plans in progress
+**Status:** Abandoned in this repo (archived) — no generated verdict schema or `WorkbenchLayout` landed here; the DDD direction continued in `specs/2026-07-20-demo-workflow-ddd-design.md`.
 **Spans:** `ace-web` (frontend + apps/videos), `ace` plugin (video skills), `canopy` (DDD substrate), `canopy-web` (review package)
 
 ---
@@ -84,7 +84,7 @@ Best-tool-per-layer holds: Python owns the schema + validators; TS surfaces get 
 
 ## 6. Staged plan (each stage = its own implementation plan)
 
-- **Stage 1 — `WorkbenchLayout` kit (ace-web).** Extract a generic 3-pane (left/center/right, each collapsible + slide-configurable) layout from `OppWorkbenchPage`; re-home the opp workbench onto it (no regression); set up the slots video review will use. **Lead plan — `docs/superpowers/plans/2026-06-07-workbench-layout-kit.md`. Self-contained, no canopy dependency.**
+- **Stage 1 — `WorkbenchLayout` kit (ace-web).** Extract a generic 3-pane (left/center/right, each collapsible + slide-configurable) layout from `OppWorkbenchPage`; re-home the opp workbench onto it (no regression); set up the slots video review will use. **Lead plan — `docs/superpowers/archive/plans/2026-06-07-workbench-layout-kit.md`. Self-contained, no canopy dependency.**
 - **Stage 2 — Narrative substrate extraction (canopy).** Lift `WhyBrief` / evidence / `Gap` / decomposition / provenance / `Verdict` + validators out of `scripts.ddd` into a neutral module + `canopy:narrative` capability; DDD re-points imports; canopy tests stay green. **Plan 2 — to be written. Self-contained refactor.**
 - **Stage 3 — ACE video adopts the narrative substrate.** Promote `partnership-narratives` to a first-class structured narrative the renderer + UI consume; add the evidence/gap layer (generalize "no inferred backstory" → classified evidence + typed gaps); adopt narrative-first mechanical decomposition. Depends on Stage 2.
 - **Stage 4 — ACE video adopts the eval substrate.** Per-beat `visual-judge` on rendered frames; narrative-coherence/outcome-leakage + actionability cold-derive on video narration; a narrative-review human gate before render. Depends on Stage 2.

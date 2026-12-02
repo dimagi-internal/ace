@@ -19,8 +19,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '../..');
 
 /**
  * Producers of an artifact the 2026-09-02 Drive corpus measured above 40,000

@@ -13,8 +13,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '../..');
 const doctor = readFileSync(join(REPO_ROOT, 'bin/ace-doctor'), 'utf8');
 
 describe('nova_scopes is wired into bin/ace-doctor (ace#174)', () => {

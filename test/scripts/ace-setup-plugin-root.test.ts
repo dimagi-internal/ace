@@ -26,9 +26,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 const SCRIPT = join(__dirname, '..', '..', 'bin', 'ace-setup');
-const REPO_ROOT = join(__dirname, '..', '..');
 
 let dir: string;
 

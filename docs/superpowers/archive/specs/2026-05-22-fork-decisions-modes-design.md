@@ -1,6 +1,6 @@
 # Fork modes for decisions — design
 
-**Status:** Design approved. Implementation plan pending.
+**Status:** Shipped (archived) — `skills/fork-run` modes `keep-all` / `keep-overrides-only`; `ai-default` in `lib/decisions-schema.ts`.
 **Date:** 2026-05-22
 **Touches:** ACE plugin (`lib/decisions-schema.ts`, decisions-aware skills, `fork-run` skill, migration) + ace-web (`apps/opps/fork.py`, serializer, `ForkDialog.tsx`).
 

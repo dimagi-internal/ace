@@ -1,7 +1,7 @@
 # Partnership Video — Design Spec
 
 **Date:** 2026-06-06
-**Status:** Approved design, pre-plan
+**Status:** Shipped (archived) — `/ace:partnership-video` and the `partnership-*` skills.
 **Command:** `/ace:partnership-video`
 **Test cases:** Noora Health → Nigeria; Lafiya → beyond Nigeria
 

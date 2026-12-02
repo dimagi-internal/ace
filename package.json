@@ -1,6 +1,6 @@
 {
   "name": "ace",
-  "version": "0.13.2504",
+  "version": "0.13.2505",
   "engines": {
     "node": ">=22"
   },
@@ -10,7 +10,7 @@
     "test": "vitest run",
     "check:conflicts": "bash scripts/check-conflict-markers.sh",
     "test:watch": "vitest",
-    "test:integration": "OCS_INTEGRATION=${OCS_INTEGRATION:-0} MOBILE_INTEGRATION=${MOBILE_INTEGRATION:-0} vitest run",
+    "test:integration": "OCS_INTEGRATION=${OCS_INTEGRATION:-0} CONNECT_INTEGRATION=${CONNECT_INTEGRATION:-0} MOBILE_INTEGRATION=${MOBILE_INTEGRATION:-0} vitest run",
     "test:skills": "vitest run test/skills",
     "test:calibration": "vitest run test/calibration",
     "mcp:gdrive": "npx tsx mcp/google-drive-server.ts",

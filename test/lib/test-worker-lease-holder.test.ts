@@ -23,8 +23,8 @@ import { canopyToken } from '../../lib/ace-canopy-pat.js';
 import { resolveRetry } from '../../mcp/mobile/backends/remote-io.js';
 import { MobileError } from '../../mcp/mobile/errors.js';
 import { FakeCanopyPool, legacyEnv } from '../fixtures/fake-canopy-pool.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = path.resolve(__dirname, '../..');
 
 function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
   const ledger = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tw-ledger-')), 'leases.jsonl');

@@ -23,10 +23,9 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { DECISIONS_SCHEMA_VERSION } from '../../lib/decisions-schema.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILLS_DIR = path.join(REPO_ROOT, 'skills');
 
 function skillDocs(): { rel: string; text: string }[] {

@@ -10,8 +10,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   analyzeScriptSource,
   DECLARED_ENV_NAMES,
@@ -22,8 +21,8 @@ import {
   RETIRED_ENV_SPELLINGS,
   shellEnvNames,
 } from '../../lib/bash-reachable-scripts.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 describe('isGuardedVar', () => {
   it('matches the vault name families and the documented extras', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2610 — spark/spark-facilitator/20261001-2208's LLO guide
@@ -10,7 +11,6 @@ import { join } from 'node:path';
  * rubric to the fix so the classes cannot drift back in as prose.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const skill = readFileSync(join(ROOT, 'skills/training-llo-guide/SKILL.md'), 'utf-8');
 const evalSkill = readFileSync(join(ROOT, 'skills/training-llo-guide-eval/SKILL.md'), 'utf-8');
 const playbook = readFileSync(join(ROOT, 'playbook/integrations/connect-api.md'), 'utf-8');

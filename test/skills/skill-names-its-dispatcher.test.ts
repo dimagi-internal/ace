@@ -23,8 +23,8 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 const SKILLS = join(ROOT, 'skills');
 const AGENTS = join(ROOT, 'agents');
 

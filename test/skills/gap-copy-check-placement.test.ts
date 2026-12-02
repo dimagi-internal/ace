@@ -3,13 +3,13 @@ import { readFileSync, writeFileSync, mkdtempSync } from 'fs';
 import { execFileSync } from 'child_process';
 import { join } from 'path';
 import { tmpdir } from 'os';
+import { REPO_ROOT as root } from '../helpers/repo';
 
 // ace#2244. checkGapCopy needs the why-brief's gaps[], and why_brief.yaml is
 // authored by demo-narrative — one step AFTER demo-data-setup uploads its
 // dashboards. Placed in demo-data-setup § 3c it could never run
 // (spark-facilitator/20260907-1120 recorded it NOT RUN), so the dashboard-copy
 // half of ace#1750 was dead. These pin it to where its input exists.
-const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('the gap-copy check runs where the why-brief exists (ace#2244)', () => {

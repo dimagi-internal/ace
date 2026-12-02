@@ -6,15 +6,9 @@ allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent, AskUserQuestion]
 
 # /ace:eval
 
-**Workspace addressing.** The opp argument may be prefixed with an ace-web
-workspace: `<ws>/<opp>` or `<ws>/<opp>/<run-id>` (e.g.
-`spark/spark-facilitator`). A bare `<opp>` / `<opp>/<run-id>` means the default
-workspace (`ACE_WEB_WORKSPACE`, `dimagi-team`) exactly as before — a run id
-(`YYYYMMDD-HHMM`) is never mistaken for an opp. Parse with `parseOppRef`
-(`lib/run-paths.ts`) and resolve with `npx tsx
-"$CLAUDE_PLUGIN_ROOT/scripts/resolve-run-workspace.ts" <arg>`; read the opp
-under that workspace's Drive root (`resolve_opp_path` with `aceRootFolderId:
-run_workspace.drive_root_folder_id`). Exit 2 = halt with its remediation.
+**Workspace addressing.** The opp argument may be `<ws>/<opp>[/<run-id>]`;
+a bare `<opp>` is the default workspace. Parse and resolve it as
+`skills/_run-workspace.md` § Addressing an opp from a command says.
 
 Run the `opp-eval` umbrella judge on an opportunity, or — with
 `--all` — fan every applicable per-step `-eval` skill out across the
@@ -47,9 +41,9 @@ and what should I improve?"
     folder under `runs/<run-id>/` collecting `*_verdict*.yaml`, compute
     category-level + run-level scores, draft improvement
     recommendations. Writes scorecard + verdict YAML into
-    `8-closeout/opp-eval/`.
+    `10-closeout/opp-eval/`.
   - `--monitor` — same as `--deep` plus append a one-liner to
-    `8-closeout/opp-eval/opp-eval_trend.md` so drift is visible
+    `10-closeout/opp-eval/opp-eval_trend.md` so drift is visible
     run-over-run.
 - `--all` — fan-out mode. Walks every phase-agent's
   `skills:` block, finds entries with an `eval_skill: <name>` (i.e.
@@ -95,7 +89,7 @@ aggregation, recommendations, and all file writes. See
 
 ## Output
 
-All under `ACE/<opp-name>/runs/<run-id>/8-closeout/opp-eval/`:
+All under `ACE/<opp-name>/runs/<run-id>/10-closeout/opp-eval/`:
 
 - `opp-eval_scorecard-<mode>.md` (human-readable)
 - `opp-eval_verdict-<mode>.yaml` (machine-readable; `--deep` /
@@ -107,16 +101,16 @@ All under `ACE/<opp-name>/runs/<run-id>/8-closeout/opp-eval/`:
 ```text
 /ace:eval my-opp
   → --quick (default). Structural check only. Prints a one-line
-    summary and writes 8-closeout/opp-eval/opp-eval_scorecard-quick.md.
+    summary and writes 10-closeout/opp-eval/opp-eval_scorecard-quick.md.
 
 /ace:eval my-opp --mode deep
   → Walk runs/<run-id>/<phase>/*_verdict*.yaml, compute run-level
     score across 7 categories, draft recommendations. Writes
-    scorecard + verdict under 8-closeout/opp-eval/.
+    scorecard + verdict under 10-closeout/opp-eval/.
 
 /ace:eval my-opp --mode monitor
   → Same as --deep plus append a trend row to
-    8-closeout/opp-eval/opp-eval_trend.md.
+    10-closeout/opp-eval/opp-eval_trend.md.
 
 /ace:eval my-opp --all
   → Fan every applicable per-step `-eval` skill out across my-opp's

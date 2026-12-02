@@ -45,8 +45,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 
 /** The Workflow section only — never the frontmatter notes or the History table. */
 function workflow(doc: string): string {

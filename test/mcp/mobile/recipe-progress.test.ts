@@ -2,7 +2,6 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -16,6 +15,7 @@ import {
   type RecipeProgressEvent,
 } from '../../../mcp/mobile/recipe-progress.js';
 import { CEILING_MS } from '../../../lib/maestro-chunk-timeout.js';
+import { REPO_ROOT } from '../../helpers/repo';
 
 /**
  * dimagi-internal/ace#2877 — `mobile_run_recipe` sent no MCP progress, so
@@ -29,7 +29,6 @@ import { CEILING_MS } from '../../../lib/maestro-chunk-timeout.js';
  * that the server actually sends it.
  */
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 function bootedProbe(cmd: string, args: string[]) {
   if (cmd === 'adb' && args.includes('getprop')) return { stdout: '1\n', stderr: '', exitCode: 0 };

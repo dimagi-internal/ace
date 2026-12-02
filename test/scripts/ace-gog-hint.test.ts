@@ -3,13 +3,13 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, chmodSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * ace-doctor's gog_auth fix line follows how this machine runs ace (2026-10-28,
  * failure investigation 17, turn c10c9748): a licence holder on Windows was told to
  * press the admin-only "Connect Google mailbox" button or to `gog login` as ace@.
  */
-const ROOT = join(__dirname, '..', '..');
 const HINT = join(ROOT, 'bin', 'ace-gog-hint');
 
 function hint(mode: string | null, ...args: string[]): string {

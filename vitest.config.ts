@@ -29,9 +29,13 @@ export default defineConfig({
     // spawn as well, and its default is 10000ms.
     testTimeout: 30_000,
     hookTimeout: 30_000,
-    // Integration tests gated by env var; default excludes them
-    env: {
-      OCS_INTEGRATION: process.env.OCS_INTEGRATION ?? '0',
-    },
+    // Live-system suites are gated per surface on `<SURFACE>_INTEGRATION=1`
+    // (each suite checks `=== '1'`). Pin every gate a suite reads to '0' unless
+    // the caller set it, so a plain `npm test` never touches a live system:
+    // OCS (test/mcp/ocs/*.integration), Connect + CCHQ
+    // (test/mcp/connect/integration/), mobile (test/mcp/mobile/e2e.integration).
+    env: Object.fromEntries(
+      ['OCS_INTEGRATION', 'CONNECT_INTEGRATION', 'MOBILE_INTEGRATION'].map((k) => [k, process.env[k] ?? '0']),
+    ),
   },
 });

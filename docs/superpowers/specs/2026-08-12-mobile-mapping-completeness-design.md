@@ -1,7 +1,7 @@
 # Mobile mapping completeness — cheap detection, deliberate expense, self-heal
 
 **Date:** 2026-08-12
-**Status:** Design approved, plan pending
+**Status:** Shipped — `lib/atlas-drift.ts` classifies drift / unmapped-surface / matcher-miss; `skills/selector-map-heal` consumes it.
 **Owner:** Jonathan Jackson
 
 ## Problem

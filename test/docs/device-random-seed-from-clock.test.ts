@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // ace#3368 (run smallholder-seasonal/20261101-1504): a Learn assessment seeded
 // its answer-order shuffle from `round(random() * 1000000)`. Nova's preview
@@ -11,7 +12,6 @@ import { join } from 'node:path';
 // reads them: the Nova playbook and the component library row that recommends
 // a seeded random value for per-attempt variation.
 
-const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 const CLOCK_SEED = "number(format-date(now(), '%H%M%S'))";
 

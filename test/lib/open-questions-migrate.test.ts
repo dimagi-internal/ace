@@ -25,8 +25,8 @@ import {
   renderProposals,
   type Classification,
 } from '../../lib/open-questions-migrate.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const FIX = join(ROOT, 'test', 'fixtures');
 const LEDGER_PATH = join(FIX, 'open-questions', 'spark-facilitator-repaired.text-markdown.md');
 const LEDGER = readFileSync(LEDGER_PATH, 'utf8');

@@ -31,8 +31,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '../..');
 const producer = readFileSync(join(REPO, 'skills/app-release/SKILL.md'), 'utf8');
 const rubric = readFileSync(join(REPO, 'skills/app-release-eval/SKILL.md'), 'utf8');
 
