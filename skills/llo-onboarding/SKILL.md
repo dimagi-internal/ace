@@ -135,7 +135,8 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
    back to `atomic-visit` if unspecified.
 
 4. **Compose the onboarding email for the awarded LLO:**
-   - From: `$ACE_GMAIL_ACCOUNT` (via `email-communicator` skill)
+   - From: ACE's own mailbox — `bin/ace-email` sends as the `email` in `config/agent.json`
+     (ace@dimagi-ai.com), via the `email-communicator` skill
    - To: `selected_llo.contact_email` (from current run's `run_state.yaml`)
    - CC: CRISPR Admin Dimagi Google Group
    - Subject: "[Opportunity Name] — Welcome and Next Steps"
@@ -170,7 +171,7 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
        sunsets that page on 2026-12-07 (OCS #4777, ace#3524). If `public_url` is
        absent or legacy, run `ocs_ensure_public_link` (the bot must be published
        first; the link serves the latest PUBLISHED version) before sending. Also
-       mention the email fallback (`$ACE_GMAIL_ACCOUNT`)
+       mention the email fallback (ace@dimagi-ai.com, ACE's mailbox)
      - Contact info for escalation
      - **The partner's opportunity link.** The Phase 6 drafts
        (`training-onboarding-email`, `training-llo-guide`) carry the verbatim
@@ -367,24 +368,8 @@ mobile app, CommCare HQ and code-level identifiers, is
 [`skills/_terminology.md`](../_terminology.md). Read it before writing prose; it is
 binding on this skill's output.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-04-28 | Replace HITL workaround with `connect_send_llo_invite` (ace-connect 0.8.1). Connect's invite is program-level, so the atom takes the program UUID and an `organization` slug for the target LLO workspace | ACE team |
-| 2026-04-30 | Switch `connect_send_llo_invite` to `POST /api/programs/<id>/applications/` (commcare-connect PR #1135). Args drop `contact_email` (server emails workspace admins via `send_program_invite_email`). Add new step 2a: `connect_accept_program_application` for ACE-driven dogfood runs that need to auto-accept the invite. (0.10.47) | ACE team |
-| 2026-05-04 | Read awardee from `opp.yaml.selected_llo` instead of iterating `connect-setup/invites.md` roster. Phase 9 entry guard halts with an actionable message if `selected_llo.org_slug` is null (Phase 8 `solicitation-review` must run first). Single-org onboarding replaces multi-LLO roster model. (0.12.0) | ACE team |
-| 2026-09-17 | **Step 5 sends with `--no-run-page`, and says why.** `bin/ace-email` refuses a body that links Drive/Docs and no ace-web page (ace#2378); step 4's body is nothing but the Phase 6 training pack as Drive links, so the first live Phase 9 send exited 3 before canopy was ever called — reproduced on a realistic body 2026-09-17. The rail's convention is scoped to a **reviewer-facing** reference to a run, and the awarded LLO is an implementing partner, not a reviewer, so the override is the fix rather than an ace-web link in an onboarding pack. `bin/ace-email`'s own refusal text and `email-communicator` said the override was for threads with NO run, which would have steered a Phase 9 agent away from the flag it needs; both now name the partner-deliverable case. *Enforced:* `test/hooks/email-shims.test.ts` extracts this step's reason and proves a Drive-only body carrying it reaches canopy, plus `test/docs/ace-web-primary-surface.test.ts`. ace#2380. | ACE team |
-| 2026-09-16 | **Two changes, one operator decision each (2026-09-16).** (1) **A solicitation is one way to select an LLO, not the only one.** `selected_llo.source` now distinguishes `solicitation` (award path, `solicitation-review`) from `operator` (the LLO named up front in the opp's `inputs/`, legal with **Phase 8 `skipped`**, and explicitly forbidden from carrying a fabricated `solicitation` block). The entry guard's FATAL message branches on whether Phase 8 ran, because the remedies differ. `selected_llo` also gained the handover record — `program_application_id` (UNRECOVERABLE if not captured at POST time: `connect_list_invites` is a blind read returning `[]` even for an accepted invite), the LLO's `opportunity_id`/`url`, and the Gmail thread + message ids — which previously had no typed home and landed in an invented top-level key nothing read. It renders as § LLO handover in the run README. (2) **New step 2b creates the LLO's delivery opportunity here**, after acceptance, on freshly-copied apps (`commcare_linked_app_copy`, same domain + `linked: false`) — Phase 4 cannot, since it runs before any invite exists. The create's own rejection IS the acceptance check; no readable application-status surface exists. Halts rather than clamping when `start_date` falls outside the program window. | ACE team |
-| 2026-10-18 | Steps 2/2a/2b (invite, PM accept, fresh app copies, the LLO's opportunity and payment units) moved into the standalone `connect-partner-opp-create`, so a partner opportunity can be added to any existing program with explicit ids; this skill now calls it (#3148 batch 4) | ACE |
-
-
 ## Before anything leaves ACE
 
 **Nothing goes to a person until you have opened it yourself, as they will open it** —
-`skills/_verify-before-send.md`. In short: a `200` is not evidence (a wrong-id page returns
-200 with the right title and no data); verify as the RECIPIENT, not as yourself, because a
-link that resolves against the reader's own selection is a broken link; never ask someone to
-do something you have not confirmed they can do; and never remove a surface without naming
-the one that replaces it. `bin/ace-email` refuses an unverified body — use
-`bin/ace-verify-links` first.
+follow [`skills/_verify-before-send.md`](../_verify-before-send.md). `bin/ace-email` refuses an
+unverified body; run `bin/ace-verify-links` first.

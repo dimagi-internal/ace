@@ -88,8 +88,7 @@ The static check functions live at `skills/pdd-to-test-prompts-qa/checks.ts` as 
 2. **Save to a local temp path**.
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill pdd-to-test-prompts-qa --artifact "$TMP" --target "<opp-name>/<run-id>" --capture-path "2-scenarios/pdd-to-test-prompts.md" --include-passed
+   ace-tsx scripts/qa-run.ts --skill pdd-to-test-prompts-qa --artifact "$TMP" --target "<opp-name>/<run-id>" --capture-path "2-scenarios/pdd-to-test-prompts.md" --include-passed
    ```
 
    **`--target` and `--capture-path` are REQUIRED.** `qa-run.ts` exits with
@@ -103,7 +102,7 @@ The static check functions live at `skills/pdd-to-test-prompts-qa/checks.ts` as 
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` — **always with `exportAs: 'text/plain'`** for the test-prompts artifact (see § Process step 1; the same as `pdd-to-work-order-qa`, the inverse of `idea-to-pdd-qa`, which requires `text/markdown`), `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...`
+- Bash: `ace-tsx scripts/qa-run.ts ...`
 
 ## Mode Behavior
 
@@ -116,26 +115,14 @@ When `--dry-run`: reads happen normally; QA result IS written (internal artifact
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-08 | Initial skill. Phase 1 PR #3 of the QA/Eval split migration (greenfield). 8 static checks. Companion `pdd-to-test-prompts-eval` ships in the same PR. | ACE team (0.13.90) |
-| 2026-09-07 | **Step 1 now mandates `exportAs: 'text/plain'`, and `checks.ts` normalises markdown-export escaping (ace#2169).** Third instance of the class ace#1609 / ace#1617 already fixed by name in the two sibling QA skills; this one was never given a per-skill mandate. Measured on `bednet-check-2-visit/20260907-1126`: 8/8 on the plain export, 2/8 on the markdown export of the same correct 58-prompt suite (0 prompts found; the two passes vacuous). *Enforced:* `test/skills/qa-export-format.test.ts` (ratchet — a `*-qa` skill whose `checks.ts` anchors on markdown syntax must name an `exportAs`). | ACE team |

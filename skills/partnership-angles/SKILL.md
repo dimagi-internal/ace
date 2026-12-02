@@ -174,9 +174,3 @@ Note: The narrative library is read from the ACE repo filesystem at skill runtim
 
 - **Auto:** Run all steps, ground all three angles, write `angles.yaml` and the phase write-back, stop. The orchestrator presents the angles to the operator; the operator selects one. No render happens in this skill.
 - **Review:** Same as Auto. The propose-phase gate is at the orchestrator level (the operator picks an angle), not inside this skill.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. Propose-phase terminal artifact skill for the partnership-video pipeline. Inline QA (no separate -qa skill), merge: deep write-back. | ACE team |

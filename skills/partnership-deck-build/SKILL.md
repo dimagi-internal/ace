@@ -272,9 +272,3 @@ When `--dry-run` is active:
 - Skip `drive_set_anyone_with_link`, `slides_copy_template`, `slides_batch_update` (external render side effects).
 - Write `package.yaml` with `deck.slides_url: null`, `deck.presentation_id: dry-run`, `deck.render_status: dry-run`.
 - State tracks as `dry-run-success`.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. Builds + renders connect-pitch-partnership deck spec. Mirrors training-deck-generate + training-deck-render render atom sequence. Inline QA: spec_parses, deck_rendered, url_captured, no_tbd_in_titles, slide_count_in_range, arc_mirrored. merge: deep write-back. Phase write-back: phases.deck-build.*. | ACE team |

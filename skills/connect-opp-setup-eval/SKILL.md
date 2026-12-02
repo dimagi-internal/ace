@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # Connect Opp Setup Eval
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 `connect-opp-setup` is the Phase 4 skill that creates the Connect
 Opportunity that hangs off the Program — verification flags, payment
@@ -74,8 +74,7 @@ six; do not re-grade the four fact dimensions by hand.
 2. Run the fact half and read its findings:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/fact-check-eval.ts" connect-opp \
+   ace-tsx scripts/fact-check-eval.ts connect-opp \
      --input <live.json> --pdd <pdd.md> --run-state <run_state.yaml> --target <opp>/<run-id>
    ```
 3. Grade ONLY `deployability` and `archetype_config_coherence` per the table
@@ -273,11 +272,3 @@ See `skills/_eval-template.md § Mode Behavior (stock)`.
 Per `skills/_eval-template.md § Dry-Run Behavior (stock)`, plus skip
 the live `connect_get_*` / `connect_list_*` MCP calls (read-only but
 treated as offline-unsafe under `--dry-run`).
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-16 | **The four fact dimensions are graded in code (`lib/connect-opp-config-check.ts`, `scripts/fact-check-eval.ts connect-opp`); the LLM grades only `deployability` + `archetype_config_coherence`.** Verification fidelity is now what Connect can actually hold — decided `form_field_rules` vs `form_field_rules_saved`, JSONPath not XPath (ace#1301), string predicate (ace#2296), live DU id — because `gps`/`duplicate`/`gps_radius_meters` have no Connect form input and are refused (ace#1013); a PDD rule needing them is a coherence question, not a fidelity miss. Payment-unit fit diffs the create response against `payment_rate_*`, `daily_cap_per_flw`, `total_cap_per_flw`, `opportunity_currency`, with the longitudinal one-PU shape (ace#2294); activation uses `checkOppPostcondition` (invite-row proof, ace#617). Evidence: an Opus judge re-reading these payloads to grade comparisons (ACE run-efficiency audit, 2026-10-16). | ACE team |
-| 2026-05-09 | Initial version. 5 dimensions: verification_flag_fidelity (0.25), payment_unit_fit (0.20), deliver_unit_wiring (0.20), active_window_status (0.20), archetype_config_coherence (0.15). Sibling of `connect-program-setup-eval`; together they cover Phase 4. Inflation guard at 8.5; same severity tier set ([BLOCKER]/[WARN]/[DRIFT]/[PLATFORM]/[INFO]/[INFO-SKIPPED]). Explicit `incomplete` verdict for degraded-mode artifacts. Live-state-drift check via `connect_get_opportunity` + `connect_list_payment_units` + `connect_list_deliver_units`. Ships at provisional calibration until a non-degraded run produces ground truth. Closes the "not yet migrated" registry row for `connect-opp-setup`. | ACE team |
-| 2026-05-29 | Add out-of-chain fitness dimension per `docs/superpowers/specs/2026-05-29-eval-fitness-gap.md`. New `deployability` (0.22) grades payment-rate affordability against a *real regional day-rate benchmark* (not a PDD-declared one) and verification-threshold runtime-survivability for real FLWs — with a hard-gate (≤3 → suite `fail`) so a faithful-but-undeployable opp can't clear `pass`. Conformance dims reweighted down: verification_flag_fidelity 0.25→0.20, payment_unit_fit 0.20→0.16, deliver_unit_wiring 0.20→0.16, active_window_status 0.20→0.16, archetype_config_coherence 0.15→0.10. Weights sum to 1.00. The old `[INFO-SKIPPED]` "never deduct" payment-rate sanity sub-check (which conferred no deduction power) is retired — affordability now has teeth inside `deployability`. | ACE team |

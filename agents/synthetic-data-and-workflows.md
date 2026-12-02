@@ -105,7 +105,7 @@ exemption or build a one-partner cascade to get around it.
 After the focus-group check, and before Step 0, write the PDD to a local file and run:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/phase7-applicability.ts" <local-pdd.md>
+ace-tsx scripts/phase7-applicability.ts <local-pdd.md>
 ```
 
 Exit 0 means the phase applies, so proceed to § Workflow. Exit 3 means skip. The
@@ -319,7 +319,7 @@ spec and none can tell what guidance produced it, so the deck passes them all an
 at the judge having burned a render. So:
 
 ```bash
-INSTALLED="$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")"
+INSTALLED="$(ace-root)"
 grep -c -E 'ace#2339|ace#2347' "$INSTALLED/skills/demo-narrative/SKILL.md"
 ```
 
@@ -337,8 +337,7 @@ never assume a prior phase left one behind.** Plan C retired the
 so for a while nothing in the converged path ran it at all (ace#2255).
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/bin/labs-walkthrough-login.ts" \
+ace-tsx bin/labs-walkthrough-login.ts \
   --connect-base-url https://connect.dimagi.com \
   --labs-base-url https://labs.connect.dimagi.com
 # → rewrites ~/.ace/labs-session.json; that path is what canopy gets as
@@ -379,7 +378,7 @@ export CANOPY_DDD_RUNS_DIR="$HOME/.canopy/ddd/runs/ace-<opp-slug>-<run-id>"
 # e.g. ace-bednet-check-2-visit-20260908-1544
 # Pin DDD_DIR too and write the loop config into it (prints the two exports).
 # $WS = the canopy-web workspace, resolved as in Step 3 § What the dispatch carries.
-eval "$(node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/write-ddd-loop-config.ts" \
+eval "$(ace-tsx scripts/write-ddd-loop-config.ts \
   --runs-dir "$CANOPY_DDD_RUNS_DIR" --workspace "$WS")"
 # -> DDD_DIR=$HOME/.canopy/ddd/ace-<opp-slug>-<run-id>, config.yaml written there
 ```
@@ -503,7 +502,7 @@ Generate the block for THIS run and paste it into the prompt verbatim, above the
 locked-claims ledger:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-report-templates.ts" dispatch-block \
+ace-tsx scripts/labs-report-templates.ts dispatch-block \
   --run-state <local run_state.yaml>
 ```
 
@@ -561,7 +560,7 @@ per-page ledger of locked claims and hand it to the loop **in the dispatch
 prompt**, with the rule stated there:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/narration-claims.ts" \
+ace-tsx scripts/narration-claims.ts \
   --spec <demo-run>/7-synthetic/<slug>.yaml --ledger
 ```
 
@@ -609,7 +608,7 @@ it reads as "the demo is bad" when the truth is "the fixer cannot reach that
 page". Those are opposite remedies. So, on EVERY ending, before the write-back, run:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/ddd-unapplied-findings.ts" \
+ace-tsx scripts/ddd-unapplied-findings.ts \
   <runs_dir>/<ddd_run_id>/run_state.yaml --spec <demo-run>/7-synthetic/<slug>.yaml
 ```
 
@@ -728,7 +727,7 @@ ones its narration was judged against and the ones a release or a clone copies.
 Fork every report off its template, recording the version each kept:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-report-templates.ts" freeze \
+ace-tsx scripts/labs-report-templates.ts freeze \
   --run-state <local run_state.yaml> --out <patch.json>
 ```
 

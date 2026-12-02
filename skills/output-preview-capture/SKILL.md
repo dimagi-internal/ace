@@ -59,7 +59,7 @@ reads any mapping there with a `file_id` as an output.
 | `dashboard` / labs report | the rendered report, top of page, with data loaded | labs |
 | `walkthrough` (canopy DDD package) | the package page at its walkthrough's first scene — its hero video is H.264, which headless Chromium paints white | canopy |
 | `commcare_app` (fallback) | the HQ app's Form Summary — only once the Phase 6 emulator walk has had its turn (deferred before Phase 6; never deferred at run end) | hq |
-| Drive file the viewer cannot draw | an HTML file rendered in Chromium; otherwise Drive's thumbnail | Drive service account |
+| Drive file the viewer cannot draw | an HTML file rendered in Chromium; otherwise Drive's thumbnail | ACE's Drive identity (ace@dimagi-ai.com) |
 
 ## Process
 
@@ -81,8 +81,7 @@ reads any mapping there with a `file_id` as an output.
    (below) and writes nothing to Drive:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" capture \
+   ace-tsx scripts/output-preview-capture.ts capture \
      --opp <opp> --run <run_id> --captured-phase <captured_phase> \
      [--phase <phase-to-filter>] [--run-end] \
      --run-state <local run_state.yaml> [--test-prompts <local pdd-to-test-prompts.md>] \
@@ -153,7 +152,7 @@ reads any mapping there with a `file_id` as an output.
         when it exists (it does once Phase 6 has run).
       - Run:
         ```bash
-        node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" clear-plan \
+        ace-tsx scripts/output-preview-capture.ts clear-plan \
           --listing <listing.json> [--index <old _previews.yaml>] \
           --cited run_state.yaml=<local run_state.yaml> \
           [--cited 6-qa-and-training/app-screenshot-capture_manifest.yaml=<local manifest>]
@@ -170,8 +169,8 @@ reads any mapping there with a `file_id` as an output.
       output has NO previews.
    3. **Upload** each accepted PNG under its `plan.json` name —
       `drive_upload_binary({name, localFilePath, mimeType: 'image/png', parentFolderId, shareAnyoneWithLink: true})`.
-      Keep each response's `sharing`. It must read `anyone-with-link`: an SA-only
-      frame cannot be opened by ace-web's reader or embedded by
+      Keep each response's `sharing`. It must read `anyone-with-link`: a frame only ACE
+      can read cannot be opened by ace-web's reader or embedded by
       `scripts/embed-doc-screenshots.ts`, which on connect-fi/20261018-1440
       failed the LLO guide with "problem retrieving the image" (ace#3234). If
       it reads `sa-only`, run `drive_set_anyone_with_link` on that id.
@@ -180,7 +179,7 @@ reads any mapping there with a `file_id` as an output.
       each upload response). `index` refuses any frame whose `sharing` is not
       `anyone-with-link`, missing included. Then:
       ```bash
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" index \
+      ace-tsx scripts/output-preview-capture.ts index \
         --plan <scratch dir>/plan.json --gap <gap id> --uploaded <uploads.json>
       ```
       It writes `<scratch dir>/<slug>/_previews.yaml` (`buildCaptureIndex` →
@@ -195,7 +194,7 @@ reads any mapping there with a `file_id` as an output.
       per line instead:
       ```bash
       printf '%s\n' "${GAP_IDS[@]}" | while IFS= read -r id; do
-        node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" index \
+        ace-tsx scripts/output-preview-capture.ts index \
           --plan "$PLAN" --gap "$id" --uploaded "$SCRATCH/uploads-${id//[^A-Za-z0-9]/-}.json"
       done
       ```
@@ -207,7 +206,7 @@ reads any mapping there with a `file_id` as an output.
 
 5. **Re-fetch the gap list and report.**
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" gaps \
+   ace-tsx scripts/output-preview-capture.ts gaps \
      --opp <opp> --run <run_id> [--phase <phase>] --refresh
    ```
    **`--refresh` is required here** — it sends `?refresh=true` (ace-web#832),
@@ -251,13 +250,3 @@ restore.
 - `app-screenshot-capture` — primary writer of `3-commcare/previews/apps-*` (Phase 6 emulator walk); this skill is its fallback only.
 - `agents/synthetic-data-and-workflows.md § Step 3.95` — primary writer of `7-synthetic/previews/synthetic-workflows-*` from the DDD render.
 - `decisions-render` — the same utility-skill shape (every phase end, idempotent).
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-16 | **A cited frame is never trashed (ace#3044).** Step 4.2's "trash every child" put 198 manifest-cited Learn frames in the bin on kaduna-graduation/20261015-1411 (a failed leg's `items: []` folder). The clear is now planned by `clear-plan` (`planPreviewFolderClear`, pinned in `test/lib/preview-capture.test.ts`): a child any citing artifact names by id is kept in place; only the plan's `trash` ids are removed; no plan without a citer. | ACE team |
-| 2026-09-30 | **Program card is a landscape frame (0.13.1618).** The card's half-width, PDD-length description made a 891×1570 strip; it is now clamped to 3 full-width lines (891×410 live). | ACE team |
-| 2026-09-30 | **Nameless program caption (0.13.1614).** A program matched by UUID with no recorded name is captioned from its card's own heading, never `Connect program this program — …`; with no name at all the caption names nothing. | ACE team |
-| 2026-09-30 | **First real run fixes (spark-facilitator/20260926-1800).** (1) The program card matched the WRONG program: run_state recorded the program with no name, the plan fell back to the gap title "Connect program", and the card shot took the first card on the page (a probe program). The card is now found by the program's UUID, else its exact recorded name, and otherwise SKIPPED — never a wrong-thing fallback. (2) The chatbot frame showed the tail of a long answer without the question: prefer the shortest-expected-answer prompt, put the question at the top, grow the viewport to fit, hide `[no tag]`. (3) Step 5 re-fetches with `--refresh` (ace-web#832). Gap `public_url` (ace-web#831) is used directly; zsh-safe loop pattern in Step 4.4. | ACE team |
-| 2026-09-29 | Initial skill (ace-web output previews addendum: every output is a doc or has screenshots). Reads ace-web's `preview-gaps` list and photographs the Connect program/opportunity, the chatbot's public chat with a real Phase 2 question answered, the solicitation, labs reports, the canopy DDD package, Drive files the viewer cannot draw, and — as a fallback after Phase 6 — CommCare apps via HQ's form summary. Every frame is looked at before upload. Called at the end of Phases 3–8 and at run end. Smoke-tested live on spark-facilitator/20260926-1800's outputs (8/8 kinds captured; Drive write + readback verified in a scratch folder). | ACE team |

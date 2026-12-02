@@ -1,11 +1,7 @@
 ---
 name: detect-structure-drift
 description: >
-  Audit the ACE plugin's internal structure for drift between the three
-  sources of truth — agent frontmatter, lib/artifact-manifest.ts, and
-  docs/orchestrator-reference.md § State Schema. Reports unclaimed
-  manifest producers, orphan SKILL.md directories, missing skill files,
-  phase-vocab mismatches, and state-schema parity gaps.
+  Audit ACE's own structure for drift between agent frontmatter, the artifact manifest and the state schema. Use after adding or renaming a skill, phase or artifact.
 disable-model-invocation: true
 ---
 

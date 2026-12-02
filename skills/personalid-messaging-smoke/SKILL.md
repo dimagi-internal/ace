@@ -133,9 +133,3 @@ version it opened with, so after adding `tools` close the open conversation and 
 - **Auto:** runs every step except opening a new conversation, which always waits for a person's
   yes (step 3); sends only within the test worker's existing conversation.
 - **Review:** the same, and shows the message before the phone sends it.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-11-25 | Initial version, from the first passing end-to-end run (labs thread 7, program 10236, `connect-helper`): per-hop timing, failure classes A/B/C, the PIN, open-conversation and STOP gotchas. | ACE |

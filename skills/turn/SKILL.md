@@ -85,7 +85,7 @@ improvements ship once (a canopy PR) instead of N backports.
   builds"): the first attempt could read nothing and changed nothing; the rerun worked only after
   someone minted ACE's ace-web token and installed Chromium by hand. If
   `~/.claude/plugins/data/ace-ace/.env` is absent, or lacks `ACE_WEB_PAT_TOKEN` and the request
-  touches ace-web, run `bash "$ACE_ROOT/bin/ace-setup"` (resolve `ACE_ROOT` as in the probe below)
+  touches ace-web, run `bash "$(ace-root)/bin/ace-setup"`
   FIRST. It writes `.env` from the vault, installs the Chromium the ace-web mint needs, and mints
   ACE's own token. MCP servers started before the write keep their old env until Claude restarts, so
   for the rest of this turn reach ace-web with the token read from `.env`, never `source` the file
@@ -283,8 +283,7 @@ improvements ship once (a canopy PR) instead of N backports.
   invocation must:
 
   ```bash
-  ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-counterpart-asks.ts"
+  ace-tsx scripts/probe-counterpart-asks.ts
   ```
 
   **Not `npx tsx ...`** — the installed plugin cache's `node_modules/.bin/tsx`
@@ -333,9 +332,5 @@ improvements ship once (a canopy PR) instead of N backports.
 ## Before anything leaves ACE
 
 **Nothing goes to a person until you have opened it yourself, as they will open it** —
-`skills/_verify-before-send.md`. In short: a `200` is not evidence (a wrong-id page returns
-200 with the right title and no data); verify as the RECIPIENT, not as yourself, because a
-link that resolves against the reader's own selection is a broken link; never ask someone to
-do something you have not confirmed they can do; and never remove a surface without naming
-the one that replaces it. `bin/ace-email` refuses an unverified body — use
-`bin/ace-verify-links` first.
+follow [`skills/_verify-before-send.md`](../_verify-before-send.md). `bin/ace-email` refuses an
+unverified body; run `bin/ace-verify-links` first.

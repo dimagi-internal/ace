@@ -47,7 +47,7 @@ Pipeline-only: grades a run's LLO guide, which exists only in a run.
 ## Process
 
 1. Read inputs from Drive. Read the artifact under judgment from its PUBLISHED file, never your local draft, and re-read it after any republish — see `skills/_eval-template.md § Grade the published revision (stock)` (an empty published artifact is a BLOCKER, ace#2592).
-1b. **Run the published-render gate before grading anything:** `scripts/check-published-doc-render.ts <published Doc URL> --expect-images` — see `skills/_eval-template.md § Published-render gate (stock)`. A non-zero exit (raw markdown on the page, or a doc an anonymous reader cannot open) makes this eval's verdict `fail`, whatever the prose would score (ace#2213). `--expect-images` because this artifact is `illustrated`: a guide that renders zero images fails here. Write the Doc URL you checked to the verdict as top-level `published_url`, and the result as `published_render` — `capture_path` keeps naming the run-folder source, so the verdict records both what was composed and what a reader opened.
+1b. **Published-render gate, before grading anything:** `ace-tsx scripts/check-published-doc-render.ts <published Doc URL> --expect-images` per `skills/_eval-template.md § Published-render gate (stock)` — `--expect-images` because this artifact is `illustrated`; non-zero exit ⇒ verdict `fail` (ace#2213); record `published_url` and `published_render` as it says.
 
 2. Build an operational-coverage checklist from the PDD: morning
    check-in cadence, daily-cap enforcement, payment-approval workflow,
@@ -125,13 +125,3 @@ See `skills/_eval-template.md § Mode Behavior (stock)`.
 ## Dry-Run Behavior
 
 See `skills/_eval-template.md § Dry-Run Behavior (stock)`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-09 | Initial version. 5 dimensions: operational_completeness (0.35), action_orientation (0.25), screenshot_grounding (0.20), cap_threshold_accuracy (0.10), escalation_pathway_clarity (0.10). Provisional rubric — calibration TBD until first real run grades the artifact. | ACE team (qa-eval-registry initial buildout) |
-| 2026-05-29 | Added out-of-chain fitness dimension `operational_realism` (0.20, hard-gate on happy-path-only guides) — judged against a real ops-lead bar (parallel to `idea-to-pdd-eval`'s `resource_realism`): would the procedures actually run a real cohort (judgment calls, troubleshooting beyond the catalogued loop)? Demoted the catalogue tally `operational_completeness` 0.35→0.25; action_orientation 0.25→0.20, screenshot_grounding 0.20→0.15. Sum = 1.00. Per `docs/superpowers/specs/2026-05-29-eval-fitness-gap.md`. | ACE team (eval-fitness-gap) |
-| 2026-10-05 | ace#2613: Connect has no UI for the completed-work status import (`completed_work_import` is linked from no template on `commcare-connect` @ `046c7fd7`). `operational_realism` now scores a self-service export/re-import procedure, which no LLO can reach, like "reject the visit in Connect": as if the procedure were absent. `screenshot_grounding` no longer expects a frame for the rejection step. | ACE team (ace#2613) |
-| 2026-10-02 | Four changes from ace#2610 (`spark/spark-facilitator/20261001-2208`, warn 7.6): (1) `operational_realism` is capped at 7 when there is no procedure for a paid record later found false, and the procedure is judged against the Connect mechanism read from source. (2) `screenshot_grounding` is capped at 6 when no rendered frame shows an LLO-side screen. (3) In `cap_threshold_accuracy`, the window counts as a cap, checked with `findDayCountDrift`. (4) In `escalation_pathway_clarity`, an honest placeholder scores as a named contact, and a contact that does not trace to the inputs is the deduction, so the rubric no longer rewards inferred backstory. | ACE team (ace#2610) |
-| 2026-08-14 | Screenshot grounding now judges the PUBLISHED document's rendered image count (`docs_get` inlineObjects / anonymous `<img>` export), not the markdown's citation count. Cites screenshots + renders none → dimension 0 + BLOCKER. Closes the blind spot that scored `spark-facilitator/20260813-2126` a pass with 9 filename citations and 0 pictures (ace#1418). | ACE team (ace#1418) |

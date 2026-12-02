@@ -246,18 +246,6 @@ explicit, recorded waiver in the program context doc's Decisions.
     the phase's `status`/`steps`; `two-level` would drop them, #572/#587).
     Sole writer of `products.launch`.
 
-<!-- 0.13.116: gate-brief write step + ## Gate Brief section removed.
-The Phase 9 "Before llo-launch" Pause Point is unconditional in all
-modes (always pauses — the highest-stakes activation in the pipeline).
-At pause time, the orchestrator composes the pause-time summary from:
-- this skill's eval verdict (`llo-launch-eval`)
-- the deep-QA verdicts (`ocs-chatbot-eval_verdict-deep.yaml`,
-  `app-ux-eval_verdict-deep.yaml`) including freshness checks vs
-  current build IDs
-- the UAT results (`llo-uat_results.md`)
-- archetype-specific readiness signals from this skill's pre-activation
-  checks (per § Archetypes below)
-The producer no longer authors a separate gate-brief artifact. -->
 
 
 ## Archetypes
@@ -378,7 +366,9 @@ When `--dry-run` is active:
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice.
 
 This skill writes load-bearing defaults to the per-run
 `ACE/<opp-name>/runs/<run-id>/decisions.yaml`. The bar criterion and
@@ -414,24 +404,8 @@ mobile app, CommCare HQ and code-level identifiers, is
 [`skills/_terminology.md`](../_terminology.md). Read it before writing prose; it is
 binding on this skill's output.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Add `## Inputs` as parameters (opportunity, LLO contacts, UAT results, release summary, deep verdicts, archetype) with run defaults. Live-program mode keeps every gate: missing inputs halt; only a recorded owner waiver passes a missing verdict. ace#3148. | ACE (build-vs-maintain audit) |
-| 2026-08-26 | **Step 4's app-verdict-freshness gate reads the artifact that OWNS release state (ace#1636).** It read `3-commcare/app-deploy_summary.md`'s `releases:` block — a cross-reference `app-release` appended into `app-deploy`'s artifact at its Step 7. That step was skipped on 2 of 2 observed runs (`bednet-check-2-visit/20260820-0832`, `/20260825-1310`) while the release itself was clean and `app-release_summary.md` carried the full declared frontmatter, so this gate had nothing to compare against: it either halted with a factually false `[BLOCKER]` on a current build, or silently skipped the staleness check — which is worse, because it lets a stale deep app-UX verdict authorize a go-live. Now reads `3-commcare/app-release_summary.md`'s `apps.<app>.build_id`, the frontmatter contract `app-release § Products` declares (ace#1439), and a MISSING release summary is a genuine `[BLOCKER]` because `app-release` contractually owns it. `app-release` Step 7 is deleted with the block; `app-release-eval`'s corroborating leg and its every-run `[WARN]` go with it. Fourth instance of the ace#1010/#1439/#1567 class and the first where the reader was a producer skill, not an `-eval`. *Enforced:* `test/skills/deploy-summary-owns-no-release-state.test.ts`. | ACE team |
-| 2026-05-05 | **Path-scheme migration on the deep-QA gate.** Step 4 verdict reads, error messages, and gate-brief BLOCKER rows now reference `5-ocs/ocs-chatbot-eval_verdict-deep.yaml` and `6-qa-and-training/app-ux-eval_verdict-deep.yaml` (per the manifest); freshness check pulls build IDs from `3-commcare/app-deploy_summary.md`. Wiring fix — the prior `verdicts/...` paths no longer exist on disk, so the gate would always fail with "verdict missing" against current main. No behavior change beyond paths. | ACE team |
-| 2026-05-08 | Add `## Decisions Log` section: 4 anchor rows mapped 1:1 to `llo-launch-eval`'s viability axis (llo-capacity-actual, day-one-readiness, downstream-handoff-alignment, stop-loss-planning) + bar-criterion reference. Pairs with decisions-log PR #4 (Phase 3-10 writes). | ACE team (decisions-log PR #4) |
-| 2026-05-10 | Drop the deferred FLW pre-invite path: `connect-opp-setup` (Phase 4 Step 7) now invites `${ACE_E2E_PHONE}` directly after activating the opp in Phase 4 Step 6.5. Step 6 here is reframed from "activate the opp" to "confirm the opp is active" — the idempotent skip-if-active path is now the canonical case; the active-otherwise branch is a fallback for the rare operator-deactivated case. No behavior change for real-LLO invites (still sent in this skill); behavior change for ACE test-user invites (no longer rescued here). Closes the Phase-6-placeholder-screenshots chicken-and-egg. | ACE team |
-| 2026-10-05 | **Name NOT REACHED criteria at the gate (dimagi-internal/ace#2670).** Step 4 now prints every `not_reached` criterion from the deep app-UX verdict via `notReachedGateLines` (`lib/criterion-reachability.ts`) into the activation summary. Non-blocking: `app-ux-eval` already caps `journey_completion` at 2 for them. Earned by `spark-facilitator/20261004-1706`, where two `reachability: multi-day` criteria could not be reached in one session and nothing downstream said so. | ACE team |
-
-
 ## Before anything leaves ACE
 
 **Nothing goes to a person until you have opened it yourself, as they will open it** —
-`skills/_verify-before-send.md`. In short: a `200` is not evidence (a wrong-id page returns
-200 with the right title and no data); verify as the RECIPIENT, not as yourself, because a
-link that resolves against the reader's own selection is a broken link; never ask someone to
-do something you have not confirmed they can do; and never remove a surface without naming
-the one that replaces it. `bin/ace-email` refuses an unverified body — use
-`bin/ace-verify-links` first.
+follow [`skills/_verify-before-send.md`](../_verify-before-send.md). `bin/ace-email` refuses an
+unverified body; run `bin/ace-verify-links` first.

@@ -242,11 +242,11 @@ agent: the source run_state already records every value the rebuild needs,
 so a clone needs no judgement — only the operator toggles of Step 0 do.
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/clone-run.ts" \
+ace-tsx scripts/clone-run.ts \
   --from <from> --to <to> <opp>/<run-id> [--keep-shared connect]
 ```
 
-(`$ACE_ROOT` = `$CLAUDE_PLUGIN_ROOT`, the installed plugin.) Add `--plan` first
+(`ace-tsx` runs the installed plugin's copy.) Add `--plan` first
 to print which stages will run without touching anything. It prints one JSON
 report on stdout (progress on stderr) and exits **0** when every stage is
 final within budget, **4** when every stage is final but the run went over

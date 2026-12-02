@@ -32,8 +32,7 @@ Pipeline-only: syncs a run's decisions Doc back into its `decisions.yaml`; both 
 2. **Run the sync script:**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/decisions-sync.ts" <run-folder-fileId>
+   ace-tsx scripts/decisions-sync.ts <run-folder-fileId>
    ```
 
    The script:
@@ -85,9 +84,3 @@ after editing the gdoc, before re-running the affected phases.
 
 - **Auto:** Run, surface the report, return.
 - **Review:** Same as Auto — sync is itself the review-and-apply step; no further pause needed.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-08 | Initial skill — pairs with `lib/decisions-parser.ts`, `lib/decisions-sync.ts`, `scripts/decisions-sync.ts`. Round-trips human edits from `decisions.gdoc` into `decisions.yaml`. Human-triggered. | ACE team (decisions-log PR #3) |

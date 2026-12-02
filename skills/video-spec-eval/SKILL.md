@@ -1,12 +1,7 @@
 ---
 name: video-spec-eval
 description: >
-  LLM-as-judge eval of the spec.yaml produced by /ace:video-spec-generate
-  (or /ace:video-from-program-page, or hand-authored) for an ace-web video
-  program. Scores 6 quality dimensions and emits a verdict YAML with concrete
-  improvement recommendations. Gated by video-spec-qa. Prompt-independent:
-  derives all anchors from the template bundle (intent + example) and the
-  universal rubric — no generate.prompt.md required.
+  Grade an ace-web video program's spec on six quality dimensions, with concrete fixes. Use after a spec is generated or hand-written.
 disable-model-invocation: true
 ---
 
@@ -306,10 +301,3 @@ the rubric calibrated:
 - WebFetch: `provenance.generated_from` to re-fetch the source page (out-of-chain anchor)
 - HTTP (`curl`): `GET /api/w/<ws>/videos/templates/<id>` to fetch template bundle (intent + example + skeleton)
 - Bash: writing the verdict YAML to a temp path
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-15 | Initial skill paired with /ace:video-from-program-page. Six dimensions covering voice, stats, coherence, fidelity, tagline, and compression. | ACE team |
-| 2026-06-09 | Made prompt-independent: replaced "load generate.prompt.md" step with template bundle fetch (intent + example_yaml + skeleton); derived word budgets from beat seconds formula; updated step numbering; added stat-beat applicability guard; updated Beat Coherence to be template-agnostic; honored out-of-chain discipline principle. | ACE team |

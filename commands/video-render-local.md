@@ -15,7 +15,7 @@ no Drive) or an **existing Drive program** by slug.
 resolution, prerequisites, both modes, and how to read the timing report:
 
 ```bash
-python3 -c "import json; d=json.load(open('$HOME/.claude/plugins/installed_plugins.json')); print(d['plugins']['ace@ace'][0]['installPath'] + '/skills/video-render-local/SKILL.md')"
+echo "$(ace-root)/skills/video-render-local/SKILL.md"
 ```
 
 Read that file with the Read tool and follow it. A `style: recorded` spec

@@ -1,13 +1,7 @@
 ---
 name: interview-domain-bootstrap
 description: >
-  One-time-per-project-space plumbing for Connect Interviews launches.
-  Stands up the master + downstream HQ domains, the per-domain
-  Connections / Data Forwarding / UCRs / Repeaters / Inbound APIs /
-  Lookup tables, plus the OCS Dynamic Router Bot. Driven by a small
-  domain.yaml spec. Manual fallback for the two not-yet-automated
-  steps (conditional alert + custom user data field). Implements the
-  per-domain section of docs/connect-interviews/checklist-schema.yaml.
+  Set up a project space for Connect Interviews once: master and downstream HQ domains, their forwarding, UCRs, inbound APIs and lookup tables, and the router bot. Use before a first cohort.
 disable-model-invocation: true
 ---
 
@@ -244,9 +238,3 @@ These are atom gaps deferred to V1.5:
 - Conditional alert creation (manual — 3-form combined POST)
 
 The skill produces `manual-steps.md` listing exactly what the operator still needs to do.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Initial V1 — atom matrix complete except 4 deferred items | ACE team |

@@ -110,7 +110,9 @@ record others will read: cite the organisation's answers, never a person.
 
 ## Process
 
-**On a connect-labs page** (the caller envelope's `site` block names `connect-labs` — the Connect Labs agent panel, whoever asked, ACE's owner included): every labs read and write below goes through canopy's `site_tools` / `site_call`, as the person who sent — never the native `connect-labs` MCP, which is unauthenticated there. See [`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
+**On a connect-labs page** (caller envelope `site` names `connect-labs`): every labs read and write
+below goes through `site_call` as the person who sent, never the native `connect-labs` MCP —
+[`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
 
 **On that page, step 12 is one proposal, not a loop of `create_review` calls.** Publish the two reports first (the publishing half of step 13, so you hold the internal report's url), then call `site_call` → `workflow_edit_propose` once with `tool: "marketplace_reviews_write"` and `arguments: {round_slug, reviews: [<every calibrated out-<n>.json entry as a create_review input, minus `kind` and `public_record_acknowledged`, which this tool refuses>], summary_url: <internal report url>}`. Nothing is written until the person confirms the card, as them, so tell them what it will write and wait. The reviews are then their AI pass (replacing their own earlier AI pass on each response; other people's reviews stay), and the 30-writes-a-minute pacing below does not apply. If labs refuses the proposal for a quote, fix it as step 12 describes and propose again. Skip the separate `marketplace_round_summary_set` call: `summary_url` does it in the same confirm.
 
@@ -561,7 +563,7 @@ record others will read: cite the organisation's answers, never a person.
       both there ("has fields a review does not take", observed 2026-12-01 on
       chp-rfi-2026). Off a labs page the payload is far above the 128 KB a single shell
       argument can carry, so pass it from a file:
-      `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-call.ts"
+      `ace-tsx scripts/labs-call.ts
       marketplace_reviews_write @write-<n>.json`. 408 reviews went in as 24 calls of 17.
     - **Pace the writes.** The connect-labs MCP allows 30 writes per minute per user,
       counted across every session writing as that user. In the dry run, 14 of 44
@@ -648,8 +650,7 @@ record others will read: cite the organisation's answers, never a person.
       then add the Overview as the first tab and name the second:
 
       ```bash
-      ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/gdoc-tab.ts" --doc <docId> --md overview.md \
+      ace-tsx scripts/gdoc-tab.ts --doc <docId> --md overview.md \
         --title "Overview" --index 0 --rename-tab "Tab 1=Review details"
       ```
 
@@ -871,25 +872,3 @@ platform is "Connect".
 
 - `eoi-criteria-proposal` writes the round's criteria from the pool; run it first when the
   round has none.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-12-01 | The internal report explains and defends its criteria: Review details gains "The criteria, explained and defended" (per criterion: what it measures and how a score is read, why the call needs it, why its weight, the evidence it separated the pool, its weaknesses; then what was dropped and where the criteria could be wrong), and the Overview gains a plain-language "How we judged". Requested by Jonathan on the Community Health RFI review (chp-rfi-2026) | ACE team |
-| 2026-11-08 | Revising a summary whose Review details changed publishes a new doc and moves the round's link (`marketplace_round_summary_set`); `--replace` broke the ULAB summary's tables and tabs (ace#3397, canopy #451) | ACE team |
-| 2026-11-08 | Claims compare with the pool, never "this batch": `check_claims.py` refuses batch talk. In the ULAB v5 run nine such claims ("the only applicant in this batch with …") reached labs past calibration, several false of the pool | ACE team |
-| 2026-11-07 | Labs' Review tab replaced the Scores page: links go to `…/review/ai-analysis/`, comparisons read the AI's reviews alone (`marketplace_round_scores(reviews="ai")`), outcome rules come from the version's `outcome_rules`, and step 12 writes the **AI Observations** on the version just scored (`marketplace_round_observations_set`), shown first on AI Analysis | ACE team |
-| 2026-11-06 | On a labs page the review is written by one confirmed proposal (`marketplace_reviews_write` through `workflow_edit_propose`), not by `create_review` calls: a page reaches labs only as the person, and only their click writes. Reports are published first so the proposal carries `summary_url` | ACE team |
-| 2026-10-19 | The internal report's first tab is an analyst Overview: the outcome and the case for each recommendation, with the program-wide questions the pool raised, and no scoring mechanics; how it was scored, versions, calibration and rubric health move to the second tab, Review details. The two tabs are now actually produced: `scripts/gdoc-tab.ts` (lib `markdown-docs-tab.ts`) writes the Overview tab, which `gdoc-writer` could not. Requested by Jonathan on the ULAB summary | ACE team |
-| 2026-10-19 | Human review: four ways, not three — labs' response page also offers **Add to it** (stance `adds`), verified against `templates/solicitations/round_response.html` (connect-labs `docs/marketplace-round-review.md`, #2615) | ACE team |
-| 2026-10-19 | Versions: a re-score on replaced criteria supersedes the earlier AI review (kept as history on the old version); when an earlier version exists, the reply and internal report quote labs' own comparison (`marketplace_round_scores(compare_with=…)`) and link the Scores page, never a hand-built diff | ACE team |
-| 2026-10-18 | A Recommended backup must clear the Recommended bar and is only behind the recommended applicant(s) for its slot; an applicant next in score order that fails it goes to Waitlist or Not recommended | ACE team |
-| 2026-10-18 | Outcome labels renamed in labs (`vocabulary.py`): `backup` is Recommended backup (was Backup), `waitlist` is Waitlist (was Keep in view); keys unchanged | ACE team |
-| 2026-10-18 | `rubric_health.py` reports each criterion's correlation with answer length (from the responses in `round.json`) and notes r ≥ 0.5 in its recommendation: method criteria were rewarding longer answers | ACE team |
-| 2026-10-18 | Labs' defined vocabulary: flags are a fixed list of ten keys (labs refuses any other; `check_claims.py` refuses it first, and requires a `flag` claim naming each flag); outcomes keep their keys but are shown as Recommended / Backup / Keep in view / Not recommended in reports, claims and `rubric_health.py`; new § Outcomes and flags; step 13 links the internal report on the round with `marketplace_round_summary_set` | ACE team |
-| 2026-10-18 | Explicit rubric and rubric health: step 3 checks the round's rubric with `check_rubric.py`; criterion claims name the anchor they were read against (`Anchor <n>: ` / `Silent: `, enforced by `check_claims.py`); calibration settles outcomes by the outcome rules in `criteria_basis` and writes `calibration.json`; new step 9 runs `rubric_health.py` (distribution, separation, effective weight, evidence, correlation, slate overrides, calibration and human changes) and writes keep/reweight/split/drop/add with numbers; the internal report gains Rubric health and "Program design: what this pool tells us" | ACE team |
-| 2026-10-18 | Learnings from a 44-response dry run: shipped `check_claims.py` (labs' quote matching plus structure checks) that every batch runs until OK; batch in/out shapes (`cost_per_site_usd`, `cost_note`, `one_line`); a separate calibration agent before any labs write (distributions, blind spot-check of 6, claim support, outcomes settled per slot, `calibration.md`); labs writes paced ≥2.5 s and retried after 60 s on the 30/m limit; internal and de-identified external reports, both published with sharing off after a de-identification scan; the three human review modes and the round page's Start reviewing walk | ACE team |
-| 2026-10-17 | Evidence: every statement in an AI review is a claim citing the response's exact words (`question_id` + verbatim quote), an absent or whole answer, or labs/web history; strengths, concerns and criterion notes go in `claims` (labs fills the flat fields); fix-and-retry on `BAD_REQUEST`; reviewers click a claim to see its passages | ACE team |
-| 2026-10-17 | Scores on the round's saved criteria (1–10, via `eoi-criteria-proposal`; no private rubric), writes one AI review per response to labs (`create_review(kind="ai")`), links the doc to the round page, explains the human review flow in labs | ACE team |
-| 2026-10-16 | Initial version, modelled on the team's ULAB shortlist and Sagar's ULAB EOI prompt; reads round responses through connect-labs `marketplace_round_responses` (connect-labs#2586) | ACE team |

@@ -65,7 +65,10 @@ Take the approved PDD and decisions.yaml and produce a contractual Work Order dr
 
 4. **Append `wo-*` rows to `decisions.yaml`** via the `decisions_append_rows` MCP atom (ace-decisions server). Do not hand-construct YAML and do not use `update_yaml_file` for this file — the dedicated atom validates each row against `lib/decisions-schema.ts` v6 at the call boundary and is idempotent on re-runs.
 
-   **Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. Contract values fixed at signature are `value_set_by: external`; say so in `plain` ("set when the contract is signed"). The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice. Contract values fixed at
+signature are `value_set_by: external`; say so in `plain` ("set when the contract is signed").
 
 
    Tool call:
@@ -340,7 +343,7 @@ Take the approved PDD and decisions.yaml and produce a contractual Work Order dr
    default `text/plain` export and save it locally):
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/design-doc-share-plan.ts" <local confidentiality.yaml | none>
+   ace-tsx scripts/design-doc-share-plan.ts <local confidentiality.yaml | none>
    ```
 
    - `anyone-with-link` (no confidentiality file):
@@ -515,20 +518,9 @@ was also the last day of the period.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Add `references/writing-style.md` + `references/style-guide.md`, adapted from `sarvesh-tewari/ace-skills-stewari`; wire writing-style.md into step 1 + prose-token synthesis | ACE team |
-| 2026-05-21 | Drop bold-span rule from prose-token synthesis preamble + add explicit "do not emit markdown bold" warning (template uses plain-text replaceAllText; no bold finalizer yet). Track docs-finalize-bold post-processor as backlog. | ACE team |

@@ -92,8 +92,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     (dimagi-internal/ace#2429).
 
     ```bash
-    ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-stencil-token-drift.ts" \
+    ace-tsx scripts/check-stencil-token-drift.ts \
       --deck <copied presentationId>
     ```
 
@@ -139,7 +138,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     `ACE_TRAINING_DECK_TEMPLATE_ID` needs no rotation:
 
     ```bash
-    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-stencil-token-drift.ts" \
+    ace-tsx scripts/check-stencil-token-drift.ts \
       --repair
     ```
 
@@ -240,7 +239,7 @@ Before rendering:
 - All Drive fileIds in manifest must be shared `anyone-with-link`. Use
   `drive_set_anyone_with_link` on each. (Slides image import won't
   work without this.)
-- Template must exist and be accessible by the SA.
+- Template must exist and be accessible to ACE's Google identity (ace@dimagi-ai.com).
 
 ## Self-eval
 
@@ -328,8 +327,7 @@ the shared link. Use the in-place re-render script instead
 (dimagi-internal/ace#864):
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/rerender-training-deck-in-place.ts" \
+ace-tsx scripts/rerender-training-deck-in-place.ts \
   --deck <presentationId> \
   --spec <new-spec.yaml> \
   --old-spec <spec.yaml that produced the CURRENT slides>
@@ -387,24 +385,3 @@ node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/rerender-train
 - `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-deck-render_verdict.yaml`
   — standard verdict shape (see `lib/verdict-schema.ts`); `passed:`
   true if parse + batchUpdate succeeded
-
-## Change Log
-
-- 2026-10-18: `## Inputs` are parameters (`spec`, `out_folder_id`); step 10's run_state handoff runs only when a run is bound (#3148 batch 3).
-- v3 (2026-10-01): Step 2b — refuse a screen slide with no screen and any
-  `mobile_flow` (`checkDeckScreenBacking`); walkthrough phones drawn at ~91%
-  of the slide height (was 82%); body URLs rendered as link text styled onto
-  the slide's named body frame; `parseTrainingSpec` refuses a body taller
-  than its frame. From the render eval of spark-facilitator/20260926-1800
-  (4.66 / fail): ten screen slides with no screenshot, unreadable three-up
-  phones, and slide 53's raw URLs printed over its title.
-- v2: Step 7b — post-copy stencil placeholder-drift scan, blocking.
-  Catches builder/template drift in both directions at the one point
-  where both halves are in hand (dimagi-internal/ace#2429). Logic in
-  `lib/stencil-token-drift.ts`; `--repair` reconciles the template in
-  place, so no template id changes and no `.env` rotation.
-- v1: Initial skill. Replaces `training-deck-build`. Reads
-  `training-deck-spec.yaml` (from `training-deck-generate`) instead
-  of `training-deck-outline.md`. Single-pass render via
-  `buildSlidesRequestsV2` against 14-stencil template. No speaker
-  notes pass.

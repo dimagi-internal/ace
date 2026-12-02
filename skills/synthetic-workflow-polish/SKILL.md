@@ -171,8 +171,7 @@ call — see the seed skill's alias-consistency guardrail.
    and 3 of the 5 real misses were pre-existing):
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-render-code-utilities.ts" <post-patch-source> --substitute
+   ace-tsx scripts/check-render-code-utilities.ts <post-patch-source> --substitute
    # exit 0 = clean · exit 1 = MISSING, do NOT upload · exit 2 = stylesheet unreadable
    ```
 
@@ -332,10 +331,3 @@ as `dry-run-success`.
   names, anomaly descriptions) the patches embed.
 - `synthetic-workflow-polish-eval` (Stage 4) — vision-model eval of
   rendered screenshots; runs *after* this skill.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-06 | Initial Stage 3a skill — surgical render-code patches with L2-rewrite fallback. | ACE team (Plan B Stage 3) |
-| 2026-08-26 | **Utility-resolution gate before `workflow_patch_render_code` / `workflow_update_render_code` (ace#1662).** Lint the post-patch source with `scripts/check-render-code-utilities.ts`; a utility labs' own templates never use is purged from the shipped bundle and renders as the unstyled baseline with no error. | ACE team |

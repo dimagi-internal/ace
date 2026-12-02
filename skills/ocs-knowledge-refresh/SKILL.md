@@ -225,10 +225,9 @@ writeToPath: <abs tmp path>})` into ONE directory, then — before any upload
 call — run the strip pass over that directory:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/strip-inline-data-uris.ts" <download-dir>
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/redact-kb-answer-keys.ts" <download-dir>
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/screen-kb-deny-list.ts" <confidentiality.yaml|none> <download-dir>
+ace-tsx scripts/strip-inline-data-uris.ts <download-dir>
+ace-tsx scripts/redact-kb-answer-keys.ts <download-dir>
+ace-tsx scripts/screen-kb-deny-list.ts <confidentiality.yaml|none> <download-dir>
 ```
 
 The third screens every file against the opp's `inputs/confidentiality.yaml`
@@ -398,10 +397,3 @@ No paired `-eval`. The check is structural and lives in the product artifact:
 documents uploaded vs. documents expected. A count mismatch is a `[WARN]` with
 the missing filenames; zero uploaded when Phase 6 produced documents is a
 `[BLOCKER]`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-10-19 | Step 1 runs `scripts/screen-kb-deny-list.ts` over the download dir before upload; exit 1 (a file names a party in `inputs/confidentiality.yaml`'s `llo_facing_deny_list`) blocks the upload. Repro `connect-fi/20261018-1440`, chatbot 14329. ace#3223. | ACE team |
-| 2026-10-18 | Inputs are parameters (`experiment_id`, `collection_id`, `files[]`) with the Phase 5/6 run paths as defaults; live-program mode (no run) for Step 0 and Step 4; `## Existing objects` (publish is live for every embedder, uploads append, shared collections). ace#3148. | ACE (build-vs-maintain audit) |

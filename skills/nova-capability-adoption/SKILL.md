@@ -80,8 +80,7 @@ most important line in this procedure.
 ### Step 1 — Confirm the surface exists
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-nova-contract.ts"   # live tool count
+ace-tsx scripts/probe-nova-contract.ts   # live tool count
 ```
 
 Compare against the last count recorded in
@@ -185,7 +184,7 @@ Three things to know:
   library that exists *because of* the gap (`lib/option-register.ts`'s CSV
   emitter, the 471-line media patcher). Its header comment usually states the
   false premise outright.
-- **Changelog rows inside a SKILL.md are read as fact.** They are history, but
+- **Changelog rows (a skill's `CHANGELOG.md`) are read as fact.** They are history, but
   an agent reads the file whole, and a present-tense "Nova has no X" in a dated
   row misleads exactly as much as one in the body. Supersede it in place with a
   date; do not rewrite what happened.
@@ -245,7 +244,7 @@ Two traps this file will teach you the hard way:
 Where the capability is inert, also land a **tripwire probe** with a pure
 verdict function and exit codes that say what to do next
 (`scripts/probe-nova-fixtures.ts`: `0` adopt fully, `2` still blocked, `3`
-regression; invoke it through `$ACE_ROOT` as above). Prose asks to be re-read; an exit code gets checked.
+regression; invoke it through `ace-tsx` as above). Prose asks to be re-read; an exit code gets checked.
 
 ### Step 6 — Close the loop upstream
 
@@ -290,11 +289,3 @@ strength of Step 1 alone.
 - `shipping` — branch → PR → wait → merge → verify.
 - `_app-component-library.md` — where Nova build primitives are named for the
   architect; usually a consumer of whatever this skill adopts.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-09-28 | **First run against a BREAKING release rather than a granted capability (ace#2526).** `voidcraft-labs/commcare-nova#693` moved every mutation into private work and removed `create_app`, and nova-plugin v2 dropped its `headersHelper`. The procedure held, with two refinements. First, Step 1 is `probe-nova-contract.ts` for a reason: it went red with 19 violations before any doc was read, and that is the fastest route to "what changed". Second, Step 2's rule *verify by read-back* found its sharpest case yet. A staged edit answers `ok: true`, a stale save answers `saved: false` with no `isError`, and only a `get_field({app_id})` read after the save shows what actually shipped. The fixtures probe's teardown also re-derived itself again, as Step 2 warns: a save that would empty a form is refused, so its unbind could not be saved until the probe added a second field. Two tables leaked (pinned for 30 days) before that was found. | ACE team |
-| 2026-09-06 | **Step 2 gains two rules the first run needed and did not have (ace#1886).** Adopting the fixtures BIND four days after `voidcraft-labs/commcare-nova#545` closed exposed both. (1) *Verify by read-back, never by the mutation's response.* `scripts/probe-nova-fixtures.ts` had scored the bind as `!error` since it was written, and Nova answers a correctly-bound lookup field with `"options": []` — so that check could neither confirm nor deny, in either direction, and would have certified the adoption without ever observing a bind. (2) *Re-derive the teardown when a capability lands.* The skill already said to clean up and run twice, which the probe did; what it could not anticipate is that the object it creates stops being inert. Once the bind worked, the bound field became a reference, `remove_lookup_table` began failing `referenced` on every green run, and no ordering of it with `delete_app` helps because a SOFT-deleted app holds the reference for ~30 days. Three tables leaked before this was understood. Both rules generalise past Nova: a probe that stops tidying up manufactures the exact symptom it exists to detect. | ACE team |
-| 2026-09-01 | **Created, from the fixtures adoption.** Generalises the procedure run by hand three times — the i18n channel (2026-08-17), the media channel (2026-08-27, three months late), and fixtures (2026-09-01). The fixtures run is why Step 2 exists as a separate gate rather than a footnote to Step 1: `create_lookup_table` was live and complete, and binding a select to its output was refused every time (`voidcraft-labs/commcare-nova#545`), so a tool-list-only adoption would have retired `pdd-to-deliver-app § Step 4f`'s partner-register halt and shipped invented options into a partner's app. Step 5's ratchet and both of its traps come from adding the fixtures row: the citation check had hardcoded the previous entry's symbol, and `create_lookup_table` collides with ACE's unrelated HQ atom. | ACE team |

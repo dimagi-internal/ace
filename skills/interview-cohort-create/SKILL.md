@@ -1,10 +1,7 @@
 ---
 name: interview-cohort-create
 description: >
-  Per-cohort launch automation for Connect Interviews. Takes a cohort
-  YAML spec; produces linked-app copies, lookup-table rows, the Connect
-  opportunity + payment unit, and per-cohort OCS bot routing. Implements
-  the per_cohort section of docs/connect-interviews/checklist-schema.yaml.
+  Launch one Connect Interviews cohort from its cohort spec: linked app copies, lookup rows, the opportunity and payment unit, and the cohort's bot routing.
 disable-model-invocation: true
 ---
 
@@ -214,9 +211,3 @@ V1 manual steps surface in `manual-steps.md`:
 - cohort_id user-field choice add (atom gap — hidden-JSON form)
 - Conditional alert create (atom gap — 3-form combined POST)
 - OCS router-node keywords update (atom gap)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Initial V1 — atom matrix complete except 4 deferred items | ACE team |

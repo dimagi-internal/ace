@@ -379,9 +379,9 @@ is structurally blind to that. So, for a `pending`/`in_progress`
   pair. Fetch ONLY the files the helper names, then reconcile:
 
   ```bash
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/recover-product-ids.ts" commcare-setup --list
+  ace-tsx scripts/recover-product-ids.ts commcare-setup --list
   # drive_read_file each listed path that exists (raw markdown) to a local file, then:
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/recover-product-ids.ts" commcare-setup \
+  ace-tsx scripts/recover-product-ids.ts commcare-setup \
     --run-state <local run_state.yaml> --artifact <run-path>=<local-file> [--artifact …]
   ```
 
@@ -1300,7 +1300,7 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
    or joined since then is missing until Refresh is pressed on the CommCare HQ
    card at `https://commcare.app/settings`. **ACE presses it itself, headless:**
    when the space is missing, run ONCE
-   `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-refresh-hq-domains.ts" --domain <hq_domain>`
+   `ace-tsx scripts/nova-refresh-hq-domains.ts --domain <hq_domain>`
    (`ACE_ROOT` resolved as in the `check-products-gap` block below; it signs in
    as ace@ with ACE's own Google login, presses Refresh, re-reads
    `get_hq_connection`), then re-call `get_hq_connection` in-session. Exit 0 →
@@ -1603,7 +1603,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
    — an `in_progress` Phase 7 carrying a hand-off is WAITING ON THE LOOP, not a
    silent failure, and re-dispatching the build half regenerates its data.
    - `dispatch-ddd` → first (re)write the loop config and get the env block:
-     `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/write-ddd-loop-config.ts"
+     `ace-tsx scripts/write-ddd-loop-config.ts
      --runs-dir <runs_dir> --ddd-dir <ddd_dir> --workspace <workspace>` (all from the hand-off;
      `phase7DddStep` derives `ddd_dir` for an older hand-off). It writes
      `<ddd_dir>/config.yaml` from `config/ddd-loop.yaml` and prints two `export`

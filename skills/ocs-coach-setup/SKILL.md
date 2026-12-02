@@ -93,8 +93,7 @@ report or bot id from another run's state.
 4. **Render** the prompt:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/render-coach-prompt.ts" --measures <json> --app-summary <md> \
+   ace-tsx scripts/render-coach-prompt.ts --measures <json> --app-summary <md> \
      --program "<programme>" --worker <noun> --workers <plural> --knowledge-base yes|no --out <prompt.md>
    ```
 
@@ -111,7 +110,7 @@ report or bot id from another run's state.
 5. **Build:**
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/ocs-coach-build.ts" --team <team> --experiment <id> \
+   ace-tsx scripts/ocs-coach-build.ts --team <team> --experiment <id> \
      --prompt <prompt.md> --collections <opp collection id> --connect-bot-name "<Programme> Coach (<run-id>)"
    ```
 
@@ -182,7 +181,7 @@ report or bot id from another run's state.
    then:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/coach-select.ts" --indicators <json> \
+   ace-tsx scripts/coach-select.ts --indicators <json> \
      --measures <json> --program "<programme>" --workers <plural> [--named "<a>,<b>"] --out <items.json>
    ```
 
@@ -275,10 +274,3 @@ call: the mother when the case has a number, else the workflow's
 ## Terminology
 
 Worker-facing text follows `skills/_terminology.md` — the platform is "Connect".
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-10-18 | Inputs are parameters (`source_experiment_id`, `registry_id`, `app_summary`, `collection_id`, `report_workflow_ids[]`) with the run's Phase 5/7 state as defaults; live-program mode names and records outside the run; `## Existing objects` for live-report patching and rebuilds. ace#3148. | ACE (build-vs-maintain audit) |
-| 2026-11-21 | § Superseded by Messaging: a program that moves to labs Messaging gets `messaging-playbook-setup` playbooks answered by `connect-coach`; this skill stays for programs still on OCS. | ACE |

@@ -73,10 +73,3 @@ quantities are realistic, is `supply-chain-procure-eval`'s judgement.
 - connect-labs: `supply_chain_tender_get`, `supply_chain_quote_list`, `supply_chain_award_list`,
   `supply_chain_contract_list`, `supply_chain_tender_compare`, `supply_chain_checks_list`
 - ace-gdrive: `drive_read_file` (plan), `drive_create_file` (result)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-12-01 | Partner-supplied sourcing: `verdict: skipped`, never a failure for an absent tender, award or contract (ace#3347) | ACE |
-| 2026-10-18 | Initial version (optional-track PR7): 9 static checks over a fresh labs read, grounded on a live capture of labs program 10605 tender 60 | ACE |

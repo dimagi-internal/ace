@@ -96,9 +96,3 @@ No `run_state.yaml` is needed.
 
 When `--dry-run` is active, run step 2, and `workflow_rebuild_history` with `dry_run: true` for
 the plan. Make no other writes.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version: repoint a workflow or freeze/refollow its template, with a history rebuild (audit item 6) | ACE (build-vs-maintain audit) |

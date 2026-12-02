@@ -136,11 +136,6 @@ See `skills/_eval-template.md § Mode Behavior`.
 
 See `skills/_eval-template.md § Dry-Run Behavior`.
 
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-09-06 | **Stop routing concerns to a gate brief that does not exist (dimagi-internal/ace#1884).** 0.13.116 removed the per-skill gate-brief file class and the ace#1880 sweep removed the remaining `*.md` PATHS, but prose directives naming the gate brief as a DESTINATION survived in 15 files — a concern "surfaced in the gate brief" is surfaced nowhere. Repointed at the verdict YAML's `auto_surfaced` block, which is what the orchestrator actually renders the pause summary from. Gated by the new destination check in `test/skills/gate-brief-removal-complete.test.ts`. | ACE team |
 ```
 
 ## Verdict YAML contract
@@ -287,8 +282,7 @@ Every eval whose producer publishes a Google Doc (`rendered: true` in
 Doc before it grades a single dimension:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-published-doc-render.ts" <published Doc URL> [--expect-images]
+ace-tsx scripts/check-published-doc-render.ts <published Doc URL> [--expect-images]
 ```
 
 It reads the Doc's anonymous txt + html exports (what a reader outside ACE

@@ -7,7 +7,7 @@ description: >
 
 # App Media Coverage
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 Put pictures in front of the frontline worker. Three sources, one plan:
 
@@ -94,7 +94,7 @@ makes the scratch match.
 
 Read `nova_app_id` per app from the Step 1 summaries. **With a
 `nova_snapshot` (Phase 3 Step 1.4, ace#3132), run
-`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check`
+`ace-tsx scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --app <nova_app_id> --check`
 first; on exit 0 (`FRESH`) read every form from it
 (`scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --forms`, or
 `--form <formUuid>` one at a time) instead of `get_form`.** Step 9's
@@ -117,8 +117,7 @@ List it with `drive_list_folder`, write the listing to `$WORK/listing.json`,
 and classify:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-media-classify.ts" "$WORK/listing.json" --out "$WORK/classification.json"
+ace-tsx scripts/run-media-classify.ts "$WORK/listing.json" --out "$WORK/classification.json"
 ```
 
 You get `{assets, guidance, unsupported, ignored}`. Report `unsupported` and
@@ -226,7 +225,7 @@ For each `generated` row, compute `prompt_hash` over the trimmed
 `3-commcare/app-media-coverage_generated/<app>/<prompt_hash>.png`; on a miss:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-content-generator.ts" "$WORK/gen/<prompt_hash>.json" "$WORK/gen/<prompt_hash>.png"
+ace-tsx scripts/run-content-generator.ts "$WORK/gen/<prompt_hash>.json" "$WORK/gen/<prompt_hash>.png"
 ```
 
 Input JSON — written to `$WORK/gen/<prompt_hash>.json`, never a shared path —
@@ -257,7 +256,7 @@ and a badge reading `FLW-UG045`.
 Two commands per asset. First bound its size for the device:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-media-prepare.ts" <file> --out-dir "$WORK/prepared"
+ace-tsx scripts/run-media-prepare.ts <file> --out-dir "$WORK/prepared"
 ```
 
 It downscales to 800px longest edge and falls back to JPEG when a photograph
@@ -269,7 +268,7 @@ not get there — surface the message; do not attach an oversized asset.
 Then upload, and record the returned `asset_id` into the plan row:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-nova-media-upload.ts" <prepared-file> --filename <name> --project-id <the app's project_id>
+ace-tsx scripts/run-nova-media-upload.ts <prepared-file> --filename <name> --project-id <the app's project_id>
 ```
 
 **Upload into the app's own Nova Project** (ace#3126, [`skills/_nova-project.md`](../_nova-project.md)):
@@ -393,15 +392,3 @@ with status and the counts above (only when run-bound; there is no run to update
 
 **Libs:** `lib/media-guidance.ts`, `lib/media-plan.ts`, `lib/media-prepare.ts`,
 `lib/multimedia-prompt-hash.ts`, `lib/content-generator-client.ts`
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-23 | **Reads the Phase 3 Nova app snapshot instead of re-walking Nova (ace#3132, P12).** Step 1.4's `nova-app-lint --snapshot-out` reads the app once; with a `nova_snapshot` this skill makes one `nova-app-snapshot.ts --check` call and takes step 1's form reads from the file. Not `FRESH` → read live as before. Step 9's read-back stays live (`LIVE_READS`). Before this, checker re-walks were 953 of 1,254 `get_form` calls. *Enforced:* `test/lib/nova-app-snapshot.test.ts`. | ACE team |
-| 2026-10-19 | **Form-tile revert guard retired (ace#3201).** Upstream `voidcraft-labs/commcare-nova#625` closed 2026-09-20, and the fix held live on `connect-fi/20261018-1440` (11 form tiles staged; candidate and saved `get_form` both returned the icon, no `invalid_input`). Step 8 now sends module and form tiles in one `set_menu_media` batch and saves once; step 9's candidate read and revert-to-null procedure, the failure-mode row and the `form_tiles` frontmatter field are gone. The saved-app `get_form({app_id})` read-back stays. `test/skills/media-form-tile-revert-guard.test.ts` deleted with it. | ACE team |
-| 2026-10-16 | **Generated imagery is pinned to the programme's locale (ace#2895).** Step 6's directive had no country constraint, so a Ghana (`GHS`) programme (`turmeric-market-study-ghana/20261012-1749`) shipped a guidance photo of a Ugandan `UGX 1000` MTN card and a `FLW-UG045` badge — the one image a new worker studies to learn the procedure. Every directive now carries `opportunity_country` / `opportunity_currency` read from the PDD § Program Parameters (not Phase 4's run_state block, which does not exist yet): depicted currency, badges, documents and identifiers match that country, or the image depicts none. *Enforced:* `test/skills/media-locale-constraint.test.ts`. | ACE team |
-| 2026-10-16 | **Per-app scratch root and per-app report name (ace#2142).** Every transient file (listing, classification, downloads, Content Generator input/output, prepared uploads) now lives under `<scratch>/app-media-coverage/<opp>/<app>/`, because two concurrent per-app runs in one session rewrote each other's generation inputs (`spark-facilitator/20260906-2233`). The report is `_report-<app>.md` instead of `_report-<YYYY-MM-DD>.md`, which collided on same-day per-app runs (`smallholder-seasonal/20261014-0859`) and never matched the manifest's `_report.md`. *Enforced:* `test/skills/app-media-coverage-per-app-paths.test.ts`. | ACE team |
-| 2026-09-28 | **Attaches are private-work edits, saved in two checkpoints (voidcraft-labs/commcare-nova#693).** Every attach tool now takes `work_id` + `request_id` (no `app_id`) and stages until `save_work`. Step 8 opens one work, saves field/option/module-tile/logo media as checkpoint 1, then stages the form tiles alone; step 9 reads the CANDIDATE with `get_form({work_id})` to catch the #625 icon defect before saving checkpoint 2, and the final read-back uses `app_id` (saved state). Uploads stay immediate Project-library writes. | ACE team |
-| 2026-09-16 | **Form-tile icons are guarded, not trusted (ace#2413).** Step 4(b) promised built-in menu icons were free and side-effect-free; that holds for module tiles but not form tiles — `set_menu_media` accepts a form-tile slug from its own published enum and every subsequent `get_form` on the app then fails `invalid_input` "Choose one valid value at icon" (`voidcraft-labs/commcare-nova#625`, reproduced live on both apps of `poverty-graduation/20260915-1518`). That took out `app-deploy`'s XML-escape lint, `app-test-cases`, `app-release-qa` and both `pdd-to-*-app-eval` skills four steps later, surfacing as "Nova broke" in a skill that never touched media. Step 8 now sends module and form tiles as separate batches so a form-tile problem cannot cost the module tiles; step 9 does a `get_form` read-back straight after the form-tile batch and, on that rejection, re-sends the batch with `icon: null`, records `form_tiles: reverted-upstream-defect`, and continues rather than halting. *Enforced* until 2026-10-19 by `test/skills/media-form-tile-revert-guard.test.ts` (retired with the guard, ace#3201). | ACE team |
-| 2026-08-27 | Initial version, replacing `app-multimedia-coverage`. Nova shipped a first-class media channel (`voidcraft-labs/nova-plugin#8`, closed 2026-06-03) — asset library, per-slot field media, option media, menu icons, app logo — and `compile_app`/`upload_app_to_hq` carry it to HQ. Verified live end-to-end 2026-08-27: attached image reached the released CCZ at `commcare/<sha256>.png` with matching `<value form="image">` itext, and built-in icon slugs materialised as real bundled assets. That retires the whole post-release XML-patch pipeline, its orphan-pruning ordering hazard, and its loss-on-every-rebuild. Adds two capabilities the old skill had no way to reach: supplied files from `inputs/media/` with free-form operator guidance, and picture-choice select options. Upload goes through a server-side proxy script because base64 through a tool call costs ~1 token/char. | ACE team |

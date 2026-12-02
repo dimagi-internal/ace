@@ -136,8 +136,7 @@ from PDD's Evidence Model.>
    **Preflight the common pool first (ace#3060):**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/doctor-common-screenshot-pool.ts" --format=json
+   ace-tsx scripts/doctor-common-screenshot-pool.ts --format=json
    ```
 
    Exit 0 means the pinned APK's pool is usable. Exit 1 means it
@@ -227,45 +226,19 @@ from PDD's Evidence Model.>
    overwritten IN PLACE, so the fileId — and any sharing already applied to it —
    survives. (dimagi-internal/ace#1338; sibling of the PDD fix, ace#1061.)
 
-   **Then persist the source markdown — the same string, written twice.**
-   Immediately after the render, write the EXACT bytes you just passed to
-   `drive_create_doc_from_markdown` to
-   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-flw-guide.source.md` via
-   `drive_upload_binary` with `mimeType: 'text/markdown'` — the same atom
-   `skills/_training-template.md` prescribes. **NOT
-   `drive_create_doc_from_markdown`**, which renders the source copy into a
-   Doc and destroys the very bytes this step exists to preserve; and **NOT
-   `drive_create_file`**, which does exactly the same thing while LOOKING like
-   the safe choice. `drive_create_file` always creates a Google Doc and has no
-   `mimeType` to change that — the key used to be dropped by its schema, so
-   this step produced a second rendered Doc and the DOC-FIDELITY check compared
-   one Doc against another built by the same importer (ace#1991). It now
-   refuses the key and names this call. `drive_upload_binary` uses Drive's
-   media-upload path, so the file lands as `text/markdown` and
-   `drive_read_file` returns it verbatim.
-
-   Why it is not optional: the renderer CONSUMES its input. Once the Doc
-   exists the markdown you composed exists nowhere, and the `.md` in the
-   published name is display text, not a file — `drive_list_folder` over a
-   finished run returns every one of these as
-   `application/vnd.google-apps.document` with no sibling markdown. That is
-   what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
-   check that compares what was PUBLISHED against what was WRITTEN, and the
-   only one that could have caught a guide silently losing 44 screenshots and
-   224 words with every other check green (ace#1418) — permanently
-   unresolvable, because its `--doc-source` remediation has nothing real to
-   point at. One extra call turns a blocking gate from decorative into
-   operable. (ace#1687 half 2; declared `sourcePersisted` in
-   `lib/artifact-manifest.ts`, enforced by
-   `test/lib/source-persisted-artifacts.test.ts`.)
+   **Then persist the source markdown — the same string, written twice.** Write the
+   EXACT bytes you passed to `drive_create_doc_from_markdown` to
+   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-flw-guide.source.md` via `drive_upload_binary`
+   with `mimeType: 'text/markdown'` — never through a rendering atom
+   (`drive_create_doc_from_markdown`, `drive_create_file`; ace#1991). Why, and why it
+   is not optional: `skills/_training-template.md § Persist the source markdown`.
 
 7b. **Embed the screenshots into the rendered doc.** Step 7 publishes prose
    and captions; this is what puts the pictures on the page. Required —
    `training-flw-guide.md` is `illustrated: true`.
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/embed-doc-screenshots.ts" <docId from step 7> \
+   ace-tsx scripts/embed-doc-screenshots.ts <docId from step 7> \
      --screenshots <drive_folders.previews_learn from app-screenshot-capture_manifest.yaml> \
      --screenshots <drive_folders.previews_deliver from app-screenshot-capture_manifest.yaml> \
      --screenshots <folderId of ACE/_common/connect-screenshots/<v>/, if the prose cites common frames>
@@ -423,13 +396,8 @@ This is the **second of the per-artifact training skills**, after
 ## Payment figures and payment channel (shared contract)
 
 Follow `skills/_training-template.md § Payment figures and payment channel — one
-contract, all six skills` (dimagi-internal/ace#2683, #2684). A rate, fee, budget
-or date the PDD marks `[PROPOSED]` is printed as proposed, with who sets the
-final figure — the payment unit's configured amount is named only as what the
-app shows for now. The payment channel is described in the template's
-canonical wording (Connect accrues the earned total; the organisation sends the
-payment and records it in Connect), never as "Connect pays automatically" and
-never as "off-platform".
+contract, all six skills` (dimagi-internal/ace#2683, #2684): a `[PROPOSED]` figure is
+printed as proposed, and the payment channel uses the template's canonical wording.
 
 ## Support channel (shared contract)
 
@@ -467,24 +435,9 @@ The self-eval criterion must assert duplicate handling explicitly.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.
-
-## Change Log
-
-- v1 (0.10.83): Initial skill. Owns `training-flw-guide.md` only.
-  Common + per-opp screenshot layering. Archetype-aware structure.
-- 2026-05-07: Per-opp screenshot path corrected from `ACE/<opp>/screenshots/` to `ACE/<opp>/runs/<run-id>/6-qa-and-training/screenshots/` to match the runs/<run-id>/<phase>/ scheme producers actually use. Doc-only fix; matches what `app-screenshot-capture` writes.
-- 2026-05-15: Expand `focus-group` archetype branch (Step 4) from one-line "session-based" note to full shape spec: (1) acknowledge sentinel readiness form instead of full Learn-app walkthrough, (2) two-step session workflow (run FGD verbally → submit attestation within 24h → write gdoc within 72h), (3) add OCS chatbot subsection (primary writing-guidance surface), (4) drop form-fill pitfalls + add FGD-specific pitfalls (leading questions, premature Section 5 preview). Prompted by `malaria-itn-fgd/20260514-2352` Phase 6 observations.
-- 2026-08-14: Added Step 7b — embed the screenshots into the rendered doc via `scripts/embed-doc-screenshots.ts` (Docs API `insertInlineImage`). The link form added for ace#1338 restored the WORDS but published 44 links and zero pictures; a CBF reading the guide mid-visit cannot use that. Artifact flagged `illustrated: true`; enforced by `test/lib/illustrated-artifacts.test.ts` (ace#1418).
-- 2026-09-06: **The `.source.md` companion goes through `drive_upload_binary`, not `drive_create_file` (ace#1991).** `drive_create_file` ALWAYS creates a Google Doc; it has no `mimeType` that changes that, and the key a caller passed to try was dropped by the MCP schema. So this step produced a SECOND rendered Doc and `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` compared one Doc against another built by the same importer — passing structurally while unable to detect the content loss it exists to catch. Measured on `poverty-graduation/20260905-0924`: 57,178 bytes sent, 58,470 read back, every `#`/`**`/`>`/pipe-table marker gone. `skills/_training-template.md` had prescribed `drive_upload_binary` since 2026-09-01; the six producers had not followed it. `drive_create_file` now REFUSES a `mimeType` and names the `drive_upload_binary` call in the refusal. *Enforced:* `test/lib/source-persisted-artifacts.test.ts` (`PLAIN_WRITE_MARKERS` no longer accepts `drive_create_file`) + `test/mcp/gdrive/create-file-mimetype.test.ts`.
-- 2026-09-07: **Dropped the in-app GRM/grievance escalation route from the worker-facing support line (ace#2106).** The shared contract in `skills/_training-template.md` asserted "the app's own in-app grievance route (the **GRM menu**), which the PDD already designates as the complaint channel" as settled fact. Both halves are false: `templates/pdd-template.md` and both shipped example PDDs grep ZERO for `grievance|GRM|complaint` (there is no PDD section that would designate one), and the released Deliver CCZ of `hh-poverty-targeting` (HQ `ce668763ad6c4b48ac5f4cd4502f3f8c`, `connect-ace-prod`) greps zero across `suite.xml`, `modules-0/forms-0.xml` and both `app_strings.txt` — its whole menu is one module and one form. A worker sent to a menu that is not there stops escalating rather than falling back. The support line is now the coordinator name + phone fill-in the LLO completes at onboarding; an in-app route may be named only when this run's own CCZ grep or ui-dump shows one. *Enforced:* `test/skills/in-app-control-existence-claims.test.ts` (corpus ratchet, `.md` + `.ts`) + `unverified-in-app-control` in `lib/support-channel-guard.ts`.
-- 2026-09-29: Per-opp screenshots are reached by `file_id` through the capture manifest; the PNGs moved to `3-commcare/previews/<app-output-slug>/` (output previews contract v1). No behaviour change for a skill that already resolved by id.

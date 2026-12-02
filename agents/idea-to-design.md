@@ -84,7 +84,7 @@ Phase 3 builds on it — `verify_phase_artifacts(phase='design')` fails the
 boundary on any live one without `resolved_by: source|api` and a
 `resolution_citation` (`lib/platform-behaviour-decisions.ts`).
 
-1. **Check the table first.** `npx tsx "$ACE_ROOT/scripts/platform-constraints.ts" --pdd <pdd.md> --rows`
+1. **Check the table first.** `ace-tsx scripts/platform-constraints.ts --pdd <pdd.md> --rows`
    prints the findings of every cited rule in `config/platform-constraints.yaml`
    as ready decision rows (already `resolved_by: source`) — append them with
    `decisions_append_rows`. A `blocker` finding is also what failed

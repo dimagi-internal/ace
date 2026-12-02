@@ -72,9 +72,3 @@ See `skills/_eval-template.md § Mode Behavior`.
 ## Dry-Run Behavior
 
 See `skills/_eval-template.md § Dry-Run Behavior`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-09-26 | Created, provisional (ace#2510). | ACE team |

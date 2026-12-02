@@ -1,11 +1,7 @@
 ---
 name: program-input-sweep
 description: >
-  Read a messy working folder in Drive, compare its contents to a set of
-  opportunity `inputs/` folders, and write a single review-friendly Google
-  Doc proposing per-opp adds/replaces/removes plus net-new opps. Drives
-  the `/ace:program-update` propose+apply flow. Lifecycle-adjacent — not
-  part of `/ace:run`.
+  Compare a messy Drive working folder with the opportunities' inputs and propose per-opp adds, replaces and removes in one review doc. Use for a program-wide input update.
 disable-model-invocation: true
 ---
 

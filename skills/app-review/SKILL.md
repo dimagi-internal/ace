@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # App review (Phase 3 Step 1.8)
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 The `pdd-to-*-app-eval` skills ask **"was the brief built?"** This step asks the question
 none of them asks: **"is the result a good CommCare app?"** It judges the app the way a field
@@ -39,7 +39,7 @@ If Step 1.7 attached any media, re-run the Step 1.4 lint with `--snapshot-out` f
 write is followed by a re-lint, and that rewrites the snapshot). Then, once per app:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
 $TSX "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check
 ```

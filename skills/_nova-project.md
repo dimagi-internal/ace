@@ -11,7 +11,7 @@ written once, like `connect.program`, and reused by every run of the opp. Phase 
 resolves it before any build (`agents/commcare-setup.md § Step 0.96`):
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-project.ts" \
+ace-tsx scripts/nova-project.ts \
   --opp <opp> --workspace <ws> [--recorded <opp.yaml nova.project_id>] --create
 ```
 

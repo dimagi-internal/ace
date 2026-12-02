@@ -73,7 +73,7 @@ describe('Nova brief: lookup catalog is read once and scoped to this run', () =>
     expect(lib).toContain('`<RUN_ID>` is the exception');
     expect(read('skills/pdd-to-deliver-app/SKILL.md')).toMatch(/put this run's id\s+in the `name`/);
     const setup = read('agents/commcare-setup.md');
-    expect(setup).toMatch(/nova-app-lint\.ts" \\\s+--app <nova_app_id> --type learn\|deliver --run-id <run-id>/);
+    expect(setup).toMatch(/nova-app-lint\.ts \\\s+--app <nova_app_id> --type learn\|deliver --run-id <run-id>/);
     expect(read('scripts/nova-app-lint.ts')).toContain("runId: arg('run-id')");
   });
 });

@@ -199,9 +199,3 @@ When `--dry-run` is active:
 - Read inputs normally (read-only operations are safe in dry-run).
 - Write the verdict YAML to Drive normally (human-facing artifact; safe to write in dry-run).
 - State tracks as `dry-run-success`.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. Four dimensions: arc_match (0.30), grounding (0.40), completeness (0.20), visual_polish (0.10). Hard BLOCKER on grounding ≤ 3 (fabrication) and arc_match ≤ 3 (deck-video misalignment). Gated by partnership-deck-build inline QA. Produce-phase folder: 8-deck-build/. | ACE team |

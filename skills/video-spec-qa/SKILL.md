@@ -87,8 +87,7 @@ checks pick the new rules up automatically.
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \\
+   ace-tsx scripts/qa-run.ts \\
      --skill video-spec-qa \\
      --artifact "$TMP" \\
      --target "<workspace>/<slug>/<run-id>" \\
@@ -111,29 +110,18 @@ grades quality.
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` (to fetch spec.yaml)
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...`
+- Bash: `ace-tsx scripts/qa-run.ts ...`
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-15 | Initial skill paired with /ace:video-from-program-page (PR #307 in ace plugin). 13 static checks; template-aware via TEMPLATE_RULES. Supports `60s-campaign-overview` out of the box. | ACE team |

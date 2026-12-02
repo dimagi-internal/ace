@@ -36,7 +36,7 @@ Pipeline-only: grades a run's onboarding-email draft, which exists only in a run
 ## Process
 
 1. Read inputs from Drive. Read the artifact under judgment from its PUBLISHED file, never your local draft, and re-read it after any republish — see `skills/_eval-template.md § Grade the published revision (stock)` (an empty published artifact is a BLOCKER, ace#2592).
-1b. **Run the published-render gate before grading anything:** `scripts/check-published-doc-render.ts <published Doc URL>` — see `skills/_eval-template.md § Published-render gate (stock)`. A non-zero exit (raw markdown on the page, or a doc an anonymous reader cannot open) makes this eval's verdict `fail`, whatever the prose would score (ace#2213). Write the Doc URL you checked to the verdict as top-level `published_url`, and the result as `published_render` — `capture_path` keeps naming the run-folder source, so the verdict records both what was composed and what a reader opened.
+1b. **Published-render gate, before grading anything:** `ace-tsx scripts/check-published-doc-render.ts <published Doc URL>` per `skills/_eval-template.md § Published-render gate (stock)` — non-zero exit ⇒ verdict `fail` (ace#2213); record `published_url` and `published_render` as it says.
 
 2. Extract the email's structural beats (greeting, context, what-we're-asking,
    what-we-provide, CTA, sign-off).
@@ -97,11 +97,3 @@ See `skills/_eval-template.md § Mode Behavior (stock)`.
 ## Dry-Run Behavior
 
 See `skills/_eval-template.md § Dry-Run Behavior (stock)`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-10-15 | **The CTA link is the partner's opportunity or a labelled placeholder — never ACE's own (ace#3000).** Since the PM→NM flow (ace#2419) the Phase 4 opportunity is held by ACE's NM org and is unreachable to the partner; the rubric now rewards `selected_llo.opportunity_url` or the verbatim placeholder and caps the CTA at 3 for any URL under `connect_orgs.pm_org` / `connect_orgs.nm_org`. | ACE team |
-| 2026-08-26 | **Length is scored in exactly one dimension.** `clarity` carried `10 = ≤ 200 words` / `6 = ≥ 350 words` at weight 0.30 while `length_discipline` (0.05) carried an 80–350 band — so length was double-counted at 6× its own weight, and the producer's 200-word FLOOR was clarity's 10-anchor CEILING: no compliant email could score 10 on clarity. Re-anchored `clarity` on structure; length now lives only in `length_discipline`. The producer band was tightened 200-400 → 200-350 to match (the eval stays authoritative, per ace#1654). Enforced by `test/skills/onboarding-email-word-band.test.ts`. ace#1673. | ACE team |
-| 2026-05-09 | Initial version. 5 dimensions: warmth (0.25), clarity (0.30), call_to_action_effectiveness (0.25), context_fidelity (0.15), length_discipline (0.05). Provisional rubric — calibration TBD until first real run grades the artifact; future external signal from Phase 9 `llo-onboarding` response rates. | ACE team (qa-eval-registry initial buildout) |

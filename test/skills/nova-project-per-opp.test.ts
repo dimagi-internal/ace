@@ -58,7 +58,7 @@ describe('one Nova Project per opp (ace#3126)', () => {
 
   it('media uploads go into the app\'s Project (media is Project-scoped)', () => {
     const s = read('skills/app-media-coverage/SKILL.md');
-    expect(s).toMatch(/run-nova-media-upload\.ts" <prepared-file> --filename <name> --project-id/);
+    expect(s).toMatch(/run-nova-media-upload\.ts <prepared-file> --filename <name> --project-id/);
   });
 
   it('only Phase 3 may create a Project: no other agent/skill/command passes --create or calls create_project', () => {

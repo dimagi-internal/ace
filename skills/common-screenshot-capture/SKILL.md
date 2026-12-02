@@ -186,8 +186,8 @@ This version string keys the output folder and manifest (e.g.
 ACE/_common/connect-screenshots/<version>/
 ```
 
-via `drive_create_folder`. Parent MUST live on a Shared Drive (SA
-quota is 0 in My Drive — `assertParentOnSharedDrive` guards this).
+via `drive_create_folder`. Parent MUST live on a Shared Drive
+(`assertParentOnSharedDrive` guards this).
 
 ### Step 4: Run baseline recipes in sequence
 
@@ -383,8 +383,8 @@ composited frame in any evidence manifest.
 3. Render each frame:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/composite-pool-frame.ts" \
+   ACE_ROOT="$(ace-root)"
+   ace-tsx scripts/composite-pool-frame.ts \
      --spec "$ACE_ROOT/templates/training-deck/_common/composites/connect-<version>.yaml" \
      --frame connect-home --base <capture.png> --dump <capture.xml> \
      --font <dir>/Roboto-Regular.ttf --out <poolDir>/connect-home.png
@@ -610,15 +610,7 @@ auto_surfaced:
   re-calibrate selectors in `mcp/mobile/selectors/connect-<version>.yaml`
   before re-running.
 - **Drive upload fails (Shared-Drive guard).** Verify `ACE/_common/`
-  lives on a Shared Drive; SA quota is 0 in My Drive.
+  lives on a Shared Drive (`assertParentOnSharedDrive` refuses anything else).
 - **Screenshot < 30 KB.** Likely a blank or corrupt capture (the
   `learn-install` mid-flight dialog is the only known sub-100KB
   legitimate capture; everything else >100KB).
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-23 | Initial version. Focused common-screenshot skill for training deck common modules, aligned to `platform-setup.yaml` alias contract. Complements `connect-baseline-screenshots` (broader baseline) and `app-screenshot-capture` (per-opp). | ACE team |
-| 2026-05-24 | **Live-recipe baseline shipped.** 5 navigation+sync recipes (00-connect-home, 01-claim-opp, 02-learn-install, 03-sync-button) + 1 PersonalID recipe (04-personal-id) drive 8 of 16 alias captures end-to-end. SKILL.md rewritten with explicit per-recipe orchestration, Step 0 `/ace:fork-run` integration for deterministic OPP_NAME pinning, GMS-enable prerequisite, lowered 30KB quality threshold (was 100KB) to admit the legitimately-small `learn-install` mid-flight capture, and per-alias `source: live|fixture` manifest schema with `placeholder: true` warn-only gap reporting. 8 fixture aliases (5 PersonalID unreachable + 3 Play Store auth-blocked) documented in templates/training-deck/_common/fixtures/README.md. (0.13.361) | ACE team |
-| 2026-09-06 | **Pool-distinctness gate + `sync-button` quarantined (dimagi-internal/ace#1832).** The pool published two aliases resolving to ONE image: `sync-button` was a byte-identical copy of `connect-home` (md5 `4d1c205591270cc4638b439c3a9981ff`, 242,393 bytes, 1080x2400, both fetched unauthenticated 2026-09-06 and `cmp`-identical). Not a flake — `03-sync-button.yaml` fires its `takeScreenshot` BEFORE its own `tapOn: action_sync`, from a pre-state its header declares identical to `00-connect-home.yaml`'s post-state, so it reproduces on every capture. The four existing self-eval criteria were all satisfied by the duplicate (it exists, it is >30KB, it is shared) — existence and distinctness are different properties. New Step 5.5 hashes every asset and gates on `classifyPoolDistinctness` (`lib/screenshot-pool-distinctness.ts`, hard FAIL, never a redirect — a pool alias is a semantic promise, so `duplicate_of` is the defect not the fix), new self-eval criterion 5, and `sync-button` marked QUARANTINED in the Coverage table until its recipe is repaired and re-validated on a device. | ACE team |

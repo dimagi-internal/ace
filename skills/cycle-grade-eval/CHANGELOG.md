@@ -1,0 +1,11 @@
+# cycle-grade-eval — change history
+
+History for [`SKILL.md`](SKILL.md), kept out of the skill body so it is not loaded on every invocation. Append new rows here.
+
+## Change Log
+
+| Date | Change | Author |
+|------|--------|--------|
+| 2026-04-28 | Initial version. 5 dimensions: self_eval_agreement (0.25), learnings_concreteness (0.25), recommendation_specificity (0.20), evidence_citation_discipline (0.15), trajectory_framing (0.15). Inflation guard at 8.5. Explicit `incomplete` verdict for opps where Phase 10 hasn't run. Ships at provisional calibration until a closed cycle produces ground truth. Together with connect-program-setup-eval (0.9.8), gives the eval framework rubrics ready for all 6 opp-eval categories — once a cycle runs end-to-end through Phase 10, opp-eval can produce a fully-covered verdict (4+ tier). | ACE team (eval system buildout — 0.9.8) |
+| 2026-05-29 | Hardened `self_eval_agreement` (0.25) into a true out-of-chain dimension: added a required step (new Process step 2.5) to independently re-derive ≥1 cycle outcome from RAW run data (FLW records, observation log, per-phase artifacts, run-state product blocks) rather than from the per-skill `<skill>-eval_verdict.yaml` files — which are the same possibly-inflated AI chain `cycle-grade` already read. Added a hard block (≤ 3) when `cycle-grade`'s PASS cannot be corroborated by any raw-data re-derivation, plus a matching `[BLOCKER]` and a `per_item` "Raw-data re-derivation" row. No weight change (process/criteria only; weights remain 0.25/0.25/0.20/0.15/0.15 = 1.0). Per `docs/superpowers/specs/2026-05-29-eval-fitness-gap.md` — the eval's failure-mode check was reading the same inflated verdicts the cycle-grade did, so it could only ever ratify them. | ACE team |
+| 2026-09-06 | **Stop routing concerns to a gate brief that does not exist (dimagi-internal/ace#1884).** 0.13.116 removed the per-skill gate-brief file class and the ace#1880 sweep removed the remaining `*.md` PATHS, but prose directives naming the gate brief as a DESTINATION survived in 15 files — a concern "surfaced in the gate brief" is surfaced nowhere. Repointed at the verdict YAML's `auto_surfaced` block, which is what the orchestrator actually renders the pause summary from. Gated by the new destination check in `test/skills/gate-brief-removal-complete.test.ts`. | ACE team |

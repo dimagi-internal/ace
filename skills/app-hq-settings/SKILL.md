@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # App HQ Settings
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 Post-build, post-deploy step that **applies** the two HQ-layer
 standing-instruction settings Nova has no schema for and therefore
@@ -196,8 +196,7 @@ For each app in scope, enumerate its forms and modules against the
 **draft** with `run-form-walk`:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-WALK_OUT="$(node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-form-walk.ts" <hq_domain> <hq_app_id> --draft-only --with-fields --out-scratch)"
+WALK_OUT="$(ace-tsx scripts/run-form-walk.ts <hq_domain> <hq_app_id> --draft-only --with-fields --out-scratch)"
 jq . "$WALK_OUT"
 ```
 
@@ -347,12 +346,12 @@ Then, per form:
 2. Apply the attribute **on disk**:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-xform-acquire.ts" \
+   ace-tsx scripts/run-xform-acquire.ts \
      "$D/<form_unique_id>.xml" -o "$D/<form_unique_id>.acquire.xml"
    ```
 
-   (`$ACE_ROOT` is the plugin root resolved in Step 2 — reuse it, do not
-   re-derive it, and never invoke a bare relative `scripts/` path.)
+   (`ace-tsx` resolves the installed plugin root itself — never invoke a
+   bare relative `scripts/` path.)
 
    It rewrites only the matched `<upload>` start tags and leaves every
    other byte identical (`lib/xform-acquire.ts`, unit-tested in
@@ -711,11 +710,11 @@ the camera-only residual if one exists, annotating
     `docs/atom-schemas.md`; do not paraphrase it here.
 
 - **Scripts (Bash, not MCP):**
-  - `"$ACE_ROOT/scripts/run-xform-acquire.ts" <form.xml> [-o <out.xml>]` — the Step-3
+  - `ace-tsx scripts/run-xform-acquire.ts <form.xml> [-o <out.xml>]` — the Step-3
     edit, performed ON DISK so the XForm never enters context. Wraps
     `lib/xform-acquire.ts`; JSON summary on stderr; exit 3 on a
     conflicting appearance hint.
-  - `"$ACE_ROOT/scripts/run-form-walk.ts"` — Step 2's draft uid + field
+  - `ace-tsx scripts/run-form-walk.ts` — Step 2's draft uid + field
     inventory.
   - `commcare_set_menu_display({domain, app_id, module_unique_id,
     display_style?}) → {status, app_version?}` — set a module's menu to
@@ -733,12 +732,3 @@ the camera-only residual if one exists, annotating
     + per-field `kind` (`image` for image `<upload>`s), plus the
     top-level `form_unique_id_source` gate. This skill relies on the
     `module_unique_id` + `kind: image` outputs added for it.
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-07-17 | Initial version. Post-build/post-deploy apply-step for the two HQ-layer standing-instruction settings Nova can't set: camera-only `appearance="acquire"` on Deliver image uploads (#867) and grid menu display per module (both apps). Runs between `app-deploy` and `app-release`; mutates the draft only (app-release ships it, app-release-qa backstops it). Resolves the camera-only + grid `phases.commcare-setup.residuals[]` entries. Backed by the new `commcare_get_form_source` + `commcare_set_menu_display` atoms and a `run-form-walk` extension that emits draft `module_unique_id` + `kind: image`. Halts on `suite_xml` uid source (#108). App-root menu-display grid remains an unimplemented, deliberately-not-invented caveat surfaced as a follow-up. | ACE team |
-| 2026-08-13 | **DELETED the pre-patch `<case>`-block halt; `commcare_make_build` is now the authority (ace#1238).** The guard predicted another system's rejection with a substring scan and was never checked against that system. It had **no recorded reproducer**: it cited `pdd-to-learn-app/reference.md`, which does not contain it; the error string "Cannot use Case Management UI…" appeared exactly once in the repo — inside the guard's own justification; and its wording ("this should never fire on a Deliver photo form") reads as hypothesis, not observation. Meanwhile Nova uploads these apps to HQ **with** a `<case>` element (its `SaveToCase` operation under `__nova_operations`) and HQ builds them, so the guard fired on essentially every ACE Deliver app that writes case properties: camera-only never applied, `app-release-qa` Step 2.8 then halted on `camera-only-appearance-missing`, and Phase 3 deadlocked on every run. Best read on the error's origin is the Vellum **Case Management UI** tab — a human opening that tab on a hand-authored case block — which ACE never touches (patch by API, build by API). A *narrower* scan would still be a guess, so the scan is gone: Step 3 patches unconditionally, new **Step 3.5** builds and treats an HQ rejection as the real signal, and a case block outside `__nova_operations` leaves a non-blocking `[INFO]` breadcrumb. Repro: `spark-facilitator/20260812-1635`, form `bf7eab18f4ad458286dc0e6b05b05f4d`. | ACE team |
-| 2026-10-16 | **Camera-only: "applies" → "ensures" (ace#2953).** § Why this skill exists claimed a Nova-built app lands with gallery-upload-permitting photo questions; on `tekzal/20261013-2314` all five Deliver image uploads arrived in the HQ draft already carrying `appearance="acquire"` (emitted by Nova's compiler — the blueprint has no appearance key) and Step 3 recorded `already-acquire` with no patch. Reworded to "ensures: Nova observed emitting acquire; the step verifies and patches only if missing". Step 3 and the `app-release-qa` gate are unchanged. | ACE team |
-| 2026-07-30 | **Grid Step 4 now sets BOTH halves (closes the apply side of dimagi-internal/ace#1082).** spark-facilitator/20260730-1718 proved the app-root flag was never set (`use_grid_menus: false` on both apps while all 8 modules read `display_style: grid`) — and HQ source proved worse: per-module `display_style` is INERT in the suite until app-level `grid_form_menus == 'some'` (`suite_xml/sections/menus.py:86-92`), so the "applied" per-module grids were doing nothing. New Step 4b calls the new `commcare_set_app_menu_display` atom (`edit_app_attr/<app_id>/all/` + JSON `{"hq": {...}}` — the only route; the flags are not in the per-attr allowlist, `views/apps.py:762,810-811`); new Step 4c verifies all three fields from `GET /apps/source/<app_id>/` (session-cookie auth — ApiKey 401s). Live-validated 2026-07-30 on the spark-facilitator apps. The `app-root-menu-grid-unverified` follow-up class is retired. | ACE team |

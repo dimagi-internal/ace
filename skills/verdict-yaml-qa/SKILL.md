@@ -1,11 +1,7 @@
 ---
 name: verdict-yaml-qa
 description: >
-  Static QA on verdict YAML files written by any `-eval` skill.
-  Validates schema (lib/verdict-schema.ts) plus cross-field invariants
-  (weight sum, weighted-mean consistency, verdict-tier ranges, gate
-  disposition, live_state_verified cap). Binary verdict; static-only,
-  no LLM. Single shared helper covering all 27 -eval skills.
+  Pass/fail schema and invariant check of any eval's verdict YAML. Use after an eval writes its verdict.
 disable-model-invocation: true
 ---
 
@@ -57,8 +53,7 @@ The static check functions live at `skills/verdict-yaml-qa/checks.ts` as importa
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill verdict-yaml-qa --artifact "$TMP" --target "<opp-name>" --capture-path "<phase>/<producer>-eval_verdict.yaml"
+   ace-tsx scripts/qa-run.ts --skill verdict-yaml-qa --artifact "$TMP" --target "<opp-name>" --capture-path "<phase>/<producer>-eval_verdict.yaml"
    ```
 
    The runner:
@@ -98,7 +93,7 @@ The auto-fix loop is more constrained than producer-facing QA — most `-eval` s
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file`, `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -118,25 +113,14 @@ Covers all 27 `-eval` skills' verdicts (see `_eval-decisions.md`). Cross-referen
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-09 | Initial skill. Closes the "eval-self-QA" deferred workstream from `_eval-decisions.md`. 7 static checks: yaml_parses, schema_validates (calls `VerdictSchema`), dimension_weights_sum_to_one, overall_score_consistent_with_dimensions, verdict_tier_matches_score, live_state_verified_consistency, gate_disposition_consistent. Single shared helper covers all 27 -eval skills' verdicts. | ACE team (qa-eval-registry initial buildout follow-up) |

@@ -112,7 +112,7 @@ consequence for the worker. Cite the verification-panel frame from
   `[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]`
   (`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER`) instead, never the OCS console URL
 - For Connect platform issues: <support contact>
-- ACE program team: <ACE_GMAIL_ACCOUNT>
+- ACE program team: ace@dimagi-ai.com (ACE's mailbox — `email` in `config/agent.json`)
 - <partner/funder escalation contact. Name a person only if the run's
   inputs, PDD or run_state carry one; otherwise use the marked placeholder
   in § "Escalation contacts — no inferred backstory" below>
@@ -311,45 +311,19 @@ response time.
    overwritten IN PLACE, so the fileId — and any sharing already applied to it —
    survives. (dimagi-internal/ace#1338; sibling of the PDD fix, ace#1061.)
 
-   **Then persist the source markdown — the same string, written twice.**
-   Immediately after the render, write the EXACT bytes you just passed to
-   `drive_create_doc_from_markdown` to
-   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-llo-guide.source.md` via
-   `drive_upload_binary` with `mimeType: 'text/markdown'` — the same atom
-   `skills/_training-template.md` prescribes. **NOT
-   `drive_create_doc_from_markdown`**, which renders the source copy into a
-   Doc and destroys the very bytes this step exists to preserve; and **NOT
-   `drive_create_file`**, which does exactly the same thing while LOOKING like
-   the safe choice. `drive_create_file` always creates a Google Doc and has no
-   `mimeType` to change that — the key used to be dropped by its schema, so
-   this step produced a second rendered Doc and the DOC-FIDELITY check compared
-   one Doc against another built by the same importer (ace#1991). It now
-   refuses the key and names this call. `drive_upload_binary` uses Drive's
-   media-upload path, so the file lands as `text/markdown` and
-   `drive_read_file` returns it verbatim.
-
-   Why it is not optional: the renderer CONSUMES its input. Once the Doc
-   exists the markdown you composed exists nowhere, and the `.md` in the
-   published name is display text, not a file — `drive_list_folder` over a
-   finished run returns every one of these as
-   `application/vnd.google-apps.document` with no sibling markdown. That is
-   what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
-   check that compares what was PUBLISHED against what was WRITTEN, and the
-   only one that could have caught a guide silently losing 44 screenshots and
-   224 words with every other check green (ace#1418) — permanently
-   unresolvable, because its `--doc-source` remediation has nothing real to
-   point at. One extra call turns a blocking gate from decorative into
-   operable. (ace#1687 half 2; declared `sourcePersisted` in
-   `lib/artifact-manifest.ts`, enforced by
-   `test/lib/source-persisted-artifacts.test.ts`.)
+   **Then persist the source markdown — the same string, written twice.** Write the
+   EXACT bytes you passed to `drive_create_doc_from_markdown` to
+   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-llo-guide.source.md` via `drive_upload_binary`
+   with `mimeType: 'text/markdown'` — never through a rendering atom
+   (`drive_create_doc_from_markdown`, `drive_create_file`; ace#1991). Why, and why it
+   is not optional: `skills/_training-template.md § Persist the source markdown`.
 
 7b. **Embed the screenshots into the rendered doc.** Step 7 publishes prose
    and citations; this is what puts the pictures on the page. Required —
    `training-llo-guide.md` is `illustrated: true`.
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/embed-doc-screenshots.ts" <docId from step 7> \
+   ace-tsx scripts/embed-doc-screenshots.ts <docId from step 7> \
      --screenshots <drive_folders.previews_learn from app-screenshot-capture_manifest.yaml> \
      --screenshots <drive_folders.previews_deliver from app-screenshot-capture_manifest.yaml> \
      --screenshots <folderId of ACE/_common/connect-screenshots/<v>/, if the prose cites common frames>
@@ -478,13 +452,8 @@ This is the **third of the per-artifact training skills**, after
 ## Payment figures and payment channel (shared contract)
 
 Follow `skills/_training-template.md § Payment figures and payment channel — one
-contract, all six skills` (dimagi-internal/ace#2683, #2684). A rate, fee, budget
-or date the PDD marks `[PROPOSED]` is printed as proposed, with who sets the
-final figure — the payment unit's configured amount is named only as what the
-app shows for now. The payment channel is described in the template's
-canonical wording (Connect accrues the earned total; the organisation sends the
-payment and records it in Connect), never as "Connect pays automatically" and
-never as "off-platform".
+contract, all six skills` (dimagi-internal/ace#2683, #2684): a `[PROPOSED]` figure is
+printed as proposed, and the payment channel uses the template's canonical wording.
 
 ## Screenshot citations (shared contract)
 
@@ -546,30 +515,9 @@ as a requirement they did not agree to.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.
-
-## Change Log
-
-- v1 (0.10.84): Initial skill. Owns `training-llo-guide.md` only.
-- 2026-10-19: **The Phase 4 frames are an example captured by ACE's PM org, not the LLO's own screens (ace#3234).** The Inputs row said they were "captured as the holding (Network Manager) org", but `output-preview-capture` opens the opportunity at the PM org's url on a `pm-nm` run (ace#2893), and on connect-fi/20261018-1440 the frames' header named the PM org as "Program Manager". The guide now captions them as an example of the page. The same run's frames were SA-only and failed step 7b with Docs' generic "problem retrieving the image". `scripts/embed-doc-screenshots.ts` now reads each frame's sharing before writing and names any unshared frame, and `output-preview-capture`'s `index` refuses a frame whose upload did not come back `anyone-with-link`. *Enforced:* `test/lib/doc-image-embed.test.ts`, `test/lib/preview-capture.test.ts`, `test/skills/llo-guide-phase4-frames-honest.test.ts`.
-- 2026-10-16: **The word band excludes the verbatim UAT checklist, and the eval is authoritative (ace#2311).** The band was 500-1200 words for the whole guide, but the mandated verbatim checklist alone was 583 words on a 7-journey PDD, and the eval hard-gates troubleshooting depth the remaining budget could not fund. *Enforced:* `test/skills/llo-guide-word-band.test.ts`.
-- 2026-10-15: **"Where the data lives" no longer links the Phase 4 opportunity (ace#3000).** That opportunity is ACE's build/QA vehicle, held by ACE's own NM org since ace#2419, and the partner cannot open it. The line now carries `selected_llo.opportunity_url` (Phase 9) or a verbatim labelled placeholder. *Enforced:* `test/skills/partner-artifacts-no-phase4-opp-url.test.ts`.
-- 2026-08-14: Added Step 7b — embed the screenshots into the rendered doc via `scripts/embed-doc-screenshots.ts` (Docs API `insertInlineImage`), plus a format rule making filename citations first-class and a `screenshot grounding` self-eval criterion keyed to the PUBLISHED image count. The guide cited nine frames in prose and rendered none. Artifact flagged `illustrated: true`; enforced by `test/lib/illustrated-artifacts.test.ts` (ace#1418).
-- 2026-09-06: **The `.source.md` companion goes through `drive_upload_binary`, not `drive_create_file` (ace#1991).** `drive_create_file` ALWAYS creates a Google Doc; it has no `mimeType` that changes that, and the key a caller passed to try was dropped by the MCP schema. So this step produced a SECOND rendered Doc and `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` compared one Doc against another built by the same importer — passing structurally while unable to detect the content loss it exists to catch. Measured on `poverty-graduation/20260905-0924`: 57,178 bytes sent, 58,470 read back, every `#`/`**`/`>`/pipe-table marker gone. `skills/_training-template.md` had prescribed `drive_upload_binary` since 2026-09-01; the six producers had not followed it. `drive_create_file` now REFUSES a `mimeType` and names the `drive_upload_binary` call in the refusal. *Enforced:* `test/lib/source-persisted-artifacts.test.ts` (`PLAIN_WRITE_MARKERS` no longer accepts `drive_create_file`) + `test/mcp/gdrive/create-file-mimetype.test.ts`.
-- 2026-10-02: **Window from the opportunity, false paid records, LLO screens, honest contacts (ace#2610).** On `spark/spark-facilitator/20261001-2208` the guide had four defects. It printed "149 days to complete", which is the app's countdown on the capture date (`ConnectJobRecord.getDaysRemaining()`), next to a 116-day window. It had no procedure for a paid meeting later found fabricated. It showed only CBF phone screens. It could not name a Spark contact without inventing one. Fixes:
-  - Step 2 reads `start_date`/`end_date` via `connect_get_opportunity` and computes the length with `lib/opportunity-window.ts`; `findDayCountDrift` is the pre-write check.
-  - A new required "When a paid record turns out to be false" section is built on the Connect mechanism read from source (`commcare-connect` @ `27223cc5`).
-  - `4-connect/previews` is now an input for LLO-side grounding.
-  - A named contact must trace to the inputs; otherwise the guide uses a marked placeholder.
-
-  *Enforced:* `test/lib/opportunity-window.test.ts`, `test/skills/training-llo-guide-contract.test.ts`.
-- 2026-10-05: **No self-service completed-work rejection (ace#2613).** Step 2 of § "A paid record found false" told the LLO to export the completed-work status sheet, set the row to `rejected` and re-import it, a path the LLO cannot reach. On `commcare-connect` main @ `046c7fd7` the `completed_work_export` / `completed_work_import` routes exist but no template links to them. The guide now says: hold the payment, send the record and evidence to the escalation contact to get it rejected, and do not pay until the Worker Payments total drops. *Enforced:* `test/skills/no-completed-work-import-ui.test.ts`.

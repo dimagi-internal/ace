@@ -62,9 +62,3 @@ Write `9-execution-manager/simulated-weekly-review-eval_verdict-week-<w>.yaml` p
   `workflow_run_indicators` read, covering each PDD target, must score figure fidelity 9-10.
 - **Negative control:** the same review with one enrolment figure changed by one must hit the
   `[BLOCKER]` and fail.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR10), anchored on labs' own weekly figures | ACE |

@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # App Release QA
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 **Run workspace:** when the dispatch carries a `run_workspace:` block, its values replace the `.env` ones this skill names — `ACE_HQ_DOMAIN` → `run_workspace.hq_domain` — and a partner workspace never falls back to `.env`. Contract: [`skills/_run-workspace.md`](../_run-workspace.md).
 
@@ -2172,20 +2172,14 @@ defects.
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 

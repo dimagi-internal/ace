@@ -52,8 +52,7 @@ mirror of the solicitation, whose quality `solicitation-create-eval` grades. See
 3. Run the checks:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \
+   ace-tsx scripts/qa-run.ts \
      --skill solicitation-google-form-qa --artifact <bundle.json> \
      --target <opp>/<run-id> \
      --capture-path 8-solicitation-management/solicitation-google-form_record.md
@@ -64,7 +63,7 @@ mirror of the solicitation, whose quality `solicitation-create-eval` grades. See
    `outcomes.json`, then:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+   ace-tsx scripts/qa-result.ts write \
      --skill solicitation-google-form-qa --target <opp>/<run-id> \
      --capture-path 8-solicitation-management/solicitation-google-form_record.md \
      --outcomes outcomes.json --out <local result.yaml>
@@ -84,9 +83,3 @@ mirror of the solicitation, whose quality `solicitation-create-eval` grades. See
 ## Mode Behavior
 
 Same in every mode: read, check, write the result. It never changes the form.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR5b): 8 checks over the live form, an anonymous fetch and the record | ACE (optional labs E2E) |

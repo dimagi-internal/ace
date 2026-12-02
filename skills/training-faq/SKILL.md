@@ -247,37 +247,12 @@ others. See `skills/_program-facts.md` § Payment flows.
    overwritten IN PLACE, so the fileId — and any sharing already applied to it —
    survives. (dimagi-internal/ace#1338; sibling of the PDD fix, ace#1061.)
 
-   **Then persist the source markdown — the same string, written twice.**
-   Immediately after the render, write the EXACT bytes you just passed to
-   `drive_create_doc_from_markdown` to
-   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-faq.source.md` via
-   `drive_upload_binary` with `mimeType: 'text/markdown'` — the same atom
-   `skills/_training-template.md` prescribes. **NOT
-   `drive_create_doc_from_markdown`**, which renders the source copy into a
-   Doc and destroys the very bytes this step exists to preserve; and **NOT
-   `drive_create_file`**, which does exactly the same thing while LOOKING like
-   the safe choice. `drive_create_file` always creates a Google Doc and has no
-   `mimeType` to change that — the key used to be dropped by its schema, so
-   this step produced a second rendered Doc and the DOC-FIDELITY check compared
-   one Doc against another built by the same importer (ace#1991). It now
-   refuses the key and names this call. `drive_upload_binary` uses Drive's
-   media-upload path, so the file lands as `text/markdown` and
-   `drive_read_file` returns it verbatim.
-
-   Why it is not optional: the renderer CONSUMES its input. Once the Doc
-   exists the markdown you composed exists nowhere, and the `.md` in the
-   published name is display text, not a file — `drive_list_folder` over a
-   finished run returns every one of these as
-   `application/vnd.google-apps.document` with no sibling markdown. That is
-   what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
-   check that compares what was PUBLISHED against what was WRITTEN, and the
-   only one that could have caught a guide silently losing 44 screenshots and
-   224 words with every other check green (ace#1418) — permanently
-   unresolvable, because its `--doc-source` remediation has nothing real to
-   point at. One extra call turns a blocking gate from decorative into
-   operable. (ace#1687 half 2; declared `sourcePersisted` in
-   `lib/artifact-manifest.ts`, enforced by
-   `test/lib/source-persisted-artifacts.test.ts`.)
+   **Then persist the source markdown — the same string, written twice.** Write the
+   EXACT bytes you passed to `drive_create_doc_from_markdown` to
+   `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-faq.source.md` via `drive_upload_binary`
+   with `mimeType: 'text/markdown'` — never through a rendering atom
+   (`drive_create_doc_from_markdown`, `drive_create_file`; ace#1991). Why, and why it
+   is not optional: `skills/_training-template.md § Persist the source markdown`.
 
 9. **Self-evaluate (LLM-as-Judge).** Five criteria:
    - **Coverage:** every PDD escalation trigger + every Layer-A
@@ -353,13 +328,8 @@ Fifth of the per-artifact training skills.
 ## Payment figures and payment channel (shared contract)
 
 Follow `skills/_training-template.md § Payment figures and payment channel — one
-contract, all six skills` (dimagi-internal/ace#2683, #2684). A rate, fee, budget
-or date the PDD marks `[PROPOSED]` is printed as proposed, with who sets the
-final figure — the payment unit's configured amount is named only as what the
-app shows for now. The payment channel is described in the template's
-canonical wording (Connect accrues the earned total; the organisation sends the
-payment and records it in Connect), never as "Connect pays automatically" and
-never as "off-platform".
+contract, all six skills` (dimagi-internal/ace#2683, #2684): a `[PROPOSED]` figure is
+printed as proposed, and the payment channel uses the template's canonical wording.
 
 ## Support channel (shared contract)
 
@@ -384,23 +354,9 @@ the composed markdown before writing and rewrite any finding.
 
 ## Program facts
 
-Facts that **more than one artifact asserts** — who pays the field worker, the caps, the payment
-conditions, consent order, the name of each captured field — have exactly one correct value per
-run. They are defined in [`skills/_program-facts.md`](../_program-facts.md).
+Facts that **more than one artifact asserts** — who pays the field worker, the caps, the
+payment conditions, consent order, the name of each captured field — have one correct value
+per run, defined in [`skills/_program-facts.md`](../_program-facts.md). Read it from the PDD;
+never re-derive or infer it from another artifact, and if the PDD has not settled it, propose
+a value there instead of deciding here (`tekzal/20261013-2314`).
 
-Read the settled value from the PDD. Never re-derive it here, and never infer it from another
-artifact — that is how drift starts. If the PDD has not settled it, propose a value there for
-confirmation rather than deciding silently in this document.
-
-Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
-on who pays the worker. The partner stopped there and rated the round 2/4.
-
-## Change Log
-
-- v1 (0.10.84): Initial skill. Owns `training-faq.md` only.
-- 2026-05-15: Replace the one-line "Participant Interaction" focus-group note in Step 5 with a full archetype-branched 4-category set: Facilitation & Consent / Attestation Form & Layer A / Gdoc Writing & Layer B / Payment & Logistics. Atomic-visit / multi-stage keep the default Vendor-Subject-Interaction / App-Device / Payment-Verification / Logistics categories. Prompted by `malaria-itn-fgd/20260514-2352` Phase 6 observation.
-- 2026-08-26: **Consent coverage becomes a required item, keyed on the PDD rather than on the archetype (ace#1687).** Consent previously reached this FAQ only through step 5's `focus-group` category set ("Facilitation & Consent"); every `atomic-visit` / `multi-stage` opp depended on a consent question happening to survive the seeding in steps 2–4. On `hh-poverty-targeting/20260824-1404` none did — `grep -in consent` over the published document returned zero hits across 11,822 characters, on an `atomic-visit` PDD that mentions consent 35 times, mandates a six-element read-aloud script in § 7.5, and makes refusal one of three non-payable visit outcomes; an upstream test prompt about the script went unanswered too. The independent `training-faq-eval` found it; nothing in this skill did. New step 4b requires at least two `[FLW]` entries (the script, and the refusal/withdrawal path) whenever `_app-component-library.md § consent-script-floor` fires — the same trigger the build and the Deliver-app eval already share, cited rather than restated, so a PDD that never says "consent" still fires it. Step 5 now states that the category set changes where consent is filed, not whether it is covered; step 7 makes it a grep-and-read check rather than a recollection; step 9 adds a BLOCKER dimension. Graded symmetrically by `training-faq-eval § consent_coverage`. *Enforced:* `test/skills/training-faq-consent-coverage.test.ts`.
-- 2026-08-26: **Persist the composed markdown as `training-faq.source.md` (ace#1687 half 2).** `drive_create_doc_from_markdown` consumes its input, so after step 8 the markdown existed nowhere and `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only check comparing PUBLISHED against WRITTEN — could only ever report UNVERIFIED, leaving a blocking gate permanently unresolvable. Step 8 now writes the same string a second time as a plain `text/markdown` file. (That entry originally named `drive_create_file`, which cannot do it — superseded by the 2026-09-06 entry below; ace#1991.) Declared `sourcePersisted` in `lib/artifact-manifest.ts`; *enforced:* `test/lib/source-persisted-artifacts.test.ts`.
-- 2026-09-06: **The `.source.md` companion goes through `drive_upload_binary`, not `drive_create_file` (ace#1991).** `drive_create_file` ALWAYS creates a Google Doc; it has no `mimeType` that changes that, and the key a caller passed to try was dropped by the MCP schema. So this step produced a SECOND rendered Doc and `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` compared one Doc against another built by the same importer — passing structurally while unable to detect the content loss it exists to catch. Measured on `poverty-graduation/20260905-0924`: 57,178 bytes sent, 58,470 read back, every `#`/`**`/`>`/pipe-table marker gone. `skills/_training-template.md` had prescribed `drive_upload_binary` since 2026-09-01; the six producers had not followed it. `drive_create_file` now REFUSES a `mimeType` and names the `drive_upload_binary` call in the refusal. *Enforced:* `test/lib/source-persisted-artifacts.test.ts` (`PLAIN_WRITE_MARKERS` no longer accepts `drive_create_file`) + `test/mcp/gdrive/create-file-mimetype.test.ts`.
-- 2026-09-07: **Dropped the in-app GRM/grievance escalation route from the worker-facing support line (ace#2106).** The shared contract in `skills/_training-template.md` asserted "the app's own in-app grievance route (the **GRM menu**), which the PDD already designates as the complaint channel" as settled fact. Both halves are false: `templates/pdd-template.md` and both shipped example PDDs grep ZERO for `grievance|GRM|complaint` (there is no PDD section that would designate one), and the released Deliver CCZ of `hh-poverty-targeting` (HQ `ce668763ad6c4b48ac5f4cd4502f3f8c`, `connect-ace-prod`) greps zero across `suite.xml`, `modules-0/forms-0.xml` and both `app_strings.txt` — its whole menu is one module and one form. A worker sent to a menu that is not there stops escalating rather than falling back. The support line is now the coordinator name + phone fill-in the LLO completes at onboarding; an in-app route may be named only when this run's own CCZ grep or ui-dump shows one. *Enforced:* `test/skills/in-app-control-existence-claims.test.ts` (corpus ratchet, `.md` + `.ts`) + `unverified-in-app-control` in `lib/support-channel-guard.ts`.
-- 2026-10-15: **Blank line between each bold question and its answer (ace#2998).** The § Format template put each answer on the line directly under its `**[..] Q: ...**` line; markdown joins adjacent lines into one paragraph, so the published Doc of `smallholder-seasonal/20261015-1402` ran every answer into its question until a blank line was added and the Doc republished. The template now has the blank line and § Format rules requires it. *Enforced:* `test/skills/training-faq-template-blank-line.test.ts`.

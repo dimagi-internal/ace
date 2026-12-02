@@ -172,9 +172,3 @@ it in the Worker Brief on each message.
 
 "Connect" in every opening and in the program context, never the retired long form; "Connect
 Worker" (or "worker") for the people the playbooks reach (`_terminology.md`).
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-11-21 | Initial version: the starter approaches from the PersonalID agent chat design (Part C), handlers on `connect-helper` / `connect-coach`, disabled write then dry run then approved enable, record in the program context doc or run state. | ACE |

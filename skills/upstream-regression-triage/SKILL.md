@@ -177,9 +177,3 @@ that is an outward-facing action against another team's tracker.
 `superpowers:systematic-debugging` owns "what is wrong with this code"; this
 skill owns "what changed underneath it". `skills/shipping` ships whatever
 ACE-side adaptation this concludes with.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-08-18 | Created. Motivated by ace#1492, where three separate triages concluded "blocked on a live OCS probe" while the cause — OCS #4202 adding `enabled` to `ChannelForm.Meta.fields`, merged 2026-08-17 — was readable in a public diff the whole time. Repo table verified reachable the same day. | ACE |

@@ -208,9 +208,3 @@ When `--dry-run` is active:
 - Read inputs normally (read-only operations are safe in dry-run).
 - Write the verdict YAML to Drive normally (human-facing artifact; safe to write in dry-run).
 - State tracks as `dry-run-success`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-06-06 | Initial version. Four dimensions: spec_validity (0.20), grounding (0.45), render_success (0.20), brand_safety (0.15). Hard BLOCKER floors on grounding ≤ 3 (prospect-facing fabrication) and brand_safety ≤ 3 (impersonation risk). Gated by partnership-video-build inline QA. Phase folder: 8-video-build/. | ACE team |

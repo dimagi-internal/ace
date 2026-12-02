@@ -166,7 +166,7 @@ after the fork point, the fork came from an old deploy — retire those rows
 BEFORE the re-run starts, the same transform ace-web applies:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/decisions-retire-for-rerun.ts" \
+ace-tsx scripts/decisions-retire-for-rerun.ts \
   --decisions <local decisions.yaml> --from-ordinal <fork phase ordinal> \
   --label <source_run_id> --out <local out>
 ```
@@ -337,8 +337,7 @@ Both env vars are pre-flighted by `/ace:doctor` `[Auth liveness]`.
 
    ```bash
    # read costs zero context with writeToPath; then classify locally
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-products-gap.ts" \
+   ace-tsx scripts/check-products-gap.ts \
      /tmp/forked_run_state.yaml --label "<run_id>"
    ```
 
@@ -502,11 +501,3 @@ something a caller can act on — not just that the route exists.
   artifact design this endpoint implements.
 - ace-web source: `apps/opps/api.py`, `apps/opps/schemas.py`,
   `apps/opps/opp_forker.py`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-10-03 | **Build memo retired — decisions.yaml is the review artifact (schema v6).** Step 6b (re-compose the memo after a fork past Phase 4) and the report's `Build memo:` line are removed — a fork's review artifact is its decisions log, whose re-run rows are already retired and re-emitted per phase. Contract: docs/decisions-contract.md. | ACE team |
-| 2026-10-02 | **A fork keeps the decision history but retires what it re-runs (ace#2582).** Rows at/after the fork point are moved to `<id>-<source-run-id>` and marked `superseded_by: <id>` + `inherited_from_run` by ace-web, instead of staying live under their canonical ids (where they silently beat the re-run's appends) — `spark-facilitator/20261001-2208` carried 33 Phase 4/5/8 rows it never ran and hand-minted 27 `-2208` corrections. Schema declares `inherited_from_run`; the Doc labels such rows as inherited. | ACE team |
-| 2026-10-01 | **Step 6b: re-compose the build memo after a fork past Phase 4.** `spark-facilitator/20260926-1800` (forked from 20260925-1536) carried its source's memo titled "run 20260925-1536", and its `products.connect.build_memo` pointed at the SOURCE run's Doc rather than the copy in its own `4-connect/` — so the run page showed a memo for a different run, and build-memo-eval flagged the label. `/ace:step build-memo <opp>/<run_id>` now runs after any fork whose `connect-setup` is done; the report states it. | ACE team |

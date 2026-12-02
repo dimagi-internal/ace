@@ -221,7 +221,9 @@ skill); state tracks as `dry-run-success`.
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice.
 
 This skill writes load-bearing defaults to the per-run
 `ACE/<opp-name>/runs/<run-id>/decisions.yaml`. The bar criterion and
@@ -246,10 +248,3 @@ at end of every phase.
 
 Each row this skill writes uses `phase: 7-synthetic-data-and-workflows` and
 `skill: synthetic-narrative-plan`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-06 | Initial Stage 2 skill — LLM-authored manifest + narrative companion | ACE team (Plan B Stage 2) |
-| 2026-05-08 | Add `## Decisions Log` section: 3 anchor rows (persona-count, scenario-count, narrative-arc-shape) + bar-criterion reference. Pairs with decisions-log PR #4 (Phase 3-10 writes). | ACE team (decisions-log PR #4) |

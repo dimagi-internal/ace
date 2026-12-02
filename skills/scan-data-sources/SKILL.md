@@ -117,9 +117,3 @@ national total.
   verdict and any adopted source's validation gap.
 - **Review:** present the alternatives table and the recommendation for approval
   before adopting a source or writing a loader.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-08-29 | Initial version — sweep procedure, licence-first vetting, verdict vocabulary, check design | ACE team |

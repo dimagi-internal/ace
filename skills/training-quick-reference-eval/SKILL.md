@@ -46,7 +46,7 @@ Pipeline-only: grades a run's quick-reference card, which exists only in a run.
 ## Process
 
 1. Read inputs from Drive. Read the artifact under judgment from its PUBLISHED file, never your local draft, and re-read it after any republish — see `skills/_eval-template.md § Grade the published revision (stock)` (an empty published artifact is a BLOCKER, ace#2592).
-1b. **Run the published-render gate before grading anything:** `scripts/check-published-doc-render.ts <published Doc URL>` — see `skills/_eval-template.md § Published-render gate (stock)`. A non-zero exit (raw markdown on the page, or a doc an anonymous reader cannot open) makes this eval's verdict `fail`, whatever the prose would score (ace#2213). Write the Doc URL you checked to the verdict as top-level `published_url`, and the result as `published_render` — `capture_path` keeps naming the run-folder source, so the verdict records both what was composed and what a reader opened.
+1b. **Published-render gate, before grading anything:** `ace-tsx scripts/check-published-doc-render.ts <published Doc URL>` per `skills/_eval-template.md § Published-render gate (stock)` — non-zero exit ⇒ verdict `fail` (ace#2213); record `published_url` and `published_render` as it says.
 
 2. Build a "must-include numbers" checklist from the PDD: daily-visit
    cap, payment per visit (or per session/stage by archetype), payment
@@ -111,10 +111,3 @@ See `skills/_eval-template.md § Mode Behavior (stock)`.
 ## Dry-Run Behavior
 
 See `skills/_eval-template.md § Dry-Run Behavior (stock)`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-09 | Initial version. 5 dimensions: scannability (0.30), key_number_coverage (0.30), numeric_accuracy (0.15), printability (0.15), glance_priority_ordering (0.10). Provisional rubric — calibration TBD until first real run grades the artifact. | ACE team (qa-eval-registry initial buildout) |
-| 2026-05-29 | Added out-of-chain fitness dimension `field_utility` (0.25, hard-gate on a mechanical checklist-table) — judges real mid-visit usefulness + field salience of the surfaced numbers, beyond the fixed checklist. Reweighted conformance dims down: scannability 0.30→0.20, key_number_coverage 0.30→0.20, printability 0.15→0.10. Sum = 1.00. Per `docs/superpowers/specs/2026-05-29-eval-fitness-gap.md`. | ACE team (eval-fitness-gap) |

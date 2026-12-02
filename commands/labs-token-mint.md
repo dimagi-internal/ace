@@ -56,8 +56,8 @@ Default — mint the canonical `ACE-plugin` token with the maximum
 365-day TTL, store it in ACE's Canopy vault, and rewrite `.env`:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-RAW=$(node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-mint-token.ts" ACE-plugin 365)
+ACE_ROOT="$(ace-root)"
+RAW=$(ace-tsx scripts/labs-mint-token.ts ACE-plugin 365)
 
 # Store $RAW as LABS_MCP_TOKEN in ACE's Canopy vault (value on stdin, never
 # argv; needs a vault wrap on this device — else paste it into canopy-web,
@@ -100,8 +100,7 @@ Custom name + 30-day TTL (e.g. for a separate machine alongside the
 canonical one):
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-mint-token.ts" "ACE-plugin-laptop" 30
+ace-tsx scripts/labs-mint-token.ts "ACE-plugin-laptop" 30
 ```
 
 A scoped token, e.g. the `coach-images` token an OCS team's `connect-labs`
@@ -111,7 +110,7 @@ a file. The script refuses rather than mint a different scope if the page does
 not offer the one asked for:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-mint-token.ts" "OCS <team> coach pictures" 365 coach-images | <into the OCS Auth Provider>
+ace-tsx scripts/labs-mint-token.ts "OCS <team> coach pictures" 365 coach-images | <into the OCS Auth Provider>
 ```
 
 CommCare HQ's consent screen keeps "Authorize" disabled until a project space is

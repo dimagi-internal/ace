@@ -118,8 +118,7 @@ procurement and fulfilment.
       manifest is the one labs received:
 
       ```bash
-      ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-labs-synthetic-generate.ts" <plan's manifest> --opportunity-id <synthetic opp> --registry-eval-verdict <registry_eval_verdict>
+      ace-tsx scripts/run-labs-synthetic-generate.ts <plan's manifest> --opportunity-id <synthetic opp> --registry-eval-verdict <registry_eval_verdict>
       ```
    3. Record labs' returned `record_counts` verbatim in the plan, never the manifest's authored
       totals: on connect-fi/20261018-1440 the generator kept 1,557 of 1,614 authored visits.
@@ -236,12 +235,3 @@ procurement and fulfilment.
 ## Dry-Run Behavior
 
 Steps 1-2 and Step 5's eligibility read only. Write the plan; create nothing in labs. (Step 4 needs the generated visits, so a dry run writes no issue-events file.)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-21 | One synthetic programme holds visits AND supply chain (Steps 1-3 move to Phase 9 S0b, before supply-chain-setup); manifest carries geography and handovers at the PDD's share; workers carry a float (`planWorkerTopUps`); a dispensing rule reads the handovers (write-all, rule, read-all); programme + partner + worker reports; `assessSupplyMotion` gate; summary links the supply pages (owner audit of connect-fi/20261018-1440, ace#3265) | ACE |
-| 2026-10-19 | `template_workflow` defaults to `cascade.programme_report` (the worker review is never history-eligible); Step 3 creates the labs-only opportunity first and generates into it, never into the real Phase 4 opportunity; Step 4 repoints the linked clone at the synthetic opportunity (ace#3263) | ACE |
-| 2026-10-19 | Step 3a: per-worker, per-week issue events from each commodity's declared `issue_event` drive the week's distribution (`week_activity`), generated from the PDD's eligibility share because the synthetic stream carries no per-form visits (ace#3216) | ACE |
-| 2026-10-18 | Initial version (optional-track PR10): backdated N-week simulation on a labs-only copy under the ACE winner, weekly stock and saved report runs, one review per week | ACE |

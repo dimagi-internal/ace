@@ -24,7 +24,7 @@ describe("demo sets publish decision rows and read feedback rounds", () => {
 
   it("both skills define ACE_ROOT and CANOPY_RT before using them", () => {
     for (const body of [demo, iterate]) {
-      expect(body).toMatch(/^\s*ACE_ROOT="\$\{CLAUDE_PLUGIN_ROOT:-/m);
+      expect(body).toMatch(/^\s*ACE_ROOT="\$\(ace-root\)"$/m);
       expect(body).toMatch(/^\s*CANOPY_RT="\$\(bash /m);
     }
     expect(demo).toMatch(/"\$ACE_ROOT\/bin\/ace-canopy-web" --workspace <ws> -- uv run python -m scripts\.ddd\.demo_set publish/);

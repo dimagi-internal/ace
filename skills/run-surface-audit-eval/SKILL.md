@@ -233,9 +233,3 @@ to send it at all); `--deep` grades all five.
 Reads only. Writes the verdict YAML to Drive and nothing else — it never
 changes sharing, never edits a deliverable, and never sends. Under `--dry-run`
 it prints the verdict instead of writing it.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-08-15 | Created alongside `run-surface-audit`, from the twelve defects found by hand on `spark-facilitator/20260813-2126`. | ACE |

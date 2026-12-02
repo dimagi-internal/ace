@@ -116,7 +116,7 @@ exactly the thing that goes stale.
 
 Before seeding, call `checkGoldenFreshness` from `lib/golden-staleness.ts`
 with the golden's recorded eval verdicts and each `-eval` skill's newest
-change-log date (`latestRubricRevision`). **If it returns `fresh: false`, do
+change-log date (`latestRubricRevision` over `skills/<eval>/CHANGELOG.md`, where skill history lives). **If it returns `fresh: false`, do
 not seed** — re-validate the golden against today's rubrics per
 `--new-golden` steps 2 + 2b, or mint a new one.
 
@@ -187,7 +187,7 @@ So: **status/verdict is a necessary check, never a sufficient one.**
    worktree updated this doc, so a mint that followed this section literally
    refused goldens the live rubric passes (measured on
    `bednet-check-2-visit/20260813-2101`: legacy ratio 5/6 = 0.83 → old gate
-   fails, current rubric passes). Read the eval's changelog table for what
+   fails, current rubric passes). Read the eval's `CHANGELOG.md` table for what
    the assessment gates are TODAY, and probe the golden PDD's item banks
    against those. As of 2026-08-13 that means, judged structurally from the
    PDD (no dispatched readers):

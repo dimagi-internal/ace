@@ -359,8 +359,8 @@ Publishing one of these is a **two-step write**, and step 2 is not optional:
 2. **Embed the frames into the converted doc:**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/embed-doc-screenshots.ts" <docId> \
+   ACE_ROOT="$(ace-root)"
+   ace-tsx scripts/embed-doc-screenshots.ts <docId> \
      --screenshots <drive_folders.previews_learn from app-screenshot-capture_manifest.yaml> \
      --screenshots <drive_folders.previews_deliver from app-screenshot-capture_manifest.yaml> \
      --screenshots <folderId of ACE/_common/connect-screenshots/<v>/, if the prose cites common frames>
@@ -464,10 +464,6 @@ confirmation rather than deciding silently in this document.
 Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
 on who pays the worker. The partner stopped there and rated the round 2/4.
 
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
 ```
 
 ## Per-artifact decomposition rationale
@@ -546,6 +542,39 @@ deliverables themselves: those SHOULD be Docs
 (`drive_create_doc_from_markdown`), with the exact source bytes persisted
 alongside as `<name>.source.md` via `drive_upload_binary`
 (`mimeType: 'text/markdown'`).
+
+## Persist the source markdown (every rendered training doc)
+
+**Then persist the source markdown — the same string, written twice.**
+Immediately after the render, write the EXACT bytes you just passed to
+`drive_create_doc_from_markdown` to
+`ACE/<opp>/runs/<run-id>/6-qa-and-training/<skill>.source.md` via
+`drive_upload_binary` with `mimeType: 'text/markdown'`. **NOT
+`drive_create_doc_from_markdown`**, which renders the source copy into a
+Doc and destroys the very bytes this step exists to preserve; and **NOT
+`drive_create_file`**, which does exactly the same thing while LOOKING like
+the safe choice. `drive_create_file` always creates a Google Doc and has no
+`mimeType` to change that — the key used to be dropped by its schema, so
+this step produced a second rendered Doc and the DOC-FIDELITY check compared
+one Doc against another built by the same importer (ace#1991). It now
+refuses the key and names this call. `drive_upload_binary` uses Drive's
+media-upload path, so the file lands as `text/markdown` and
+`drive_read_file` returns it verbatim.
+
+Why it is not optional: the renderer CONSUMES its input. Once the Doc
+exists the markdown you composed exists nowhere, and the `.md` in the
+published name is display text, not a file — `drive_list_folder` over a
+finished run returns every one of these as
+`application/vnd.google-apps.document` with no sibling markdown. That is
+what leaves `run-surface-audit`'s `DOC-FIDELITY-UNVERIFIED` — the only
+check that compares what was PUBLISHED against what was WRITTEN, and the
+only one that could have caught a guide silently losing 44 screenshots and
+224 words with every other check green (ace#1418) — permanently
+unresolvable, because its `--doc-source` remediation has nothing real to
+point at. One extra call turns a blocking gate from decorative into
+operable. (ace#1687 half 2; declared `sourcePersisted` in
+`lib/artifact-manifest.ts`, enforced by
+`test/lib/source-persisted-artifacts.test.ts`.)
 
 ## Verdict shape
 

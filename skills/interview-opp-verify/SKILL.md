@@ -1,11 +1,7 @@
 ---
 name: interview-opp-verify
 description: >
-  Read-only verifier for a configured Connect Interviews opportunity.
-  Walks docs/connect-interviews/checklist-schema.yaml, calls the read
-  atoms, and grades each rule pass / fail / unverifiable. Cross-system
-  consistency checks (e.g. OCS custom action target URL == HQ Inbound
-  API URL) are included.
+  Check a configured Connect Interviews opportunity against the interviews checklist, rule by rule, including cross-system consistency. Read-only.
 disable-model-invocation: true
 ---
 
@@ -176,10 +172,3 @@ For V1 these grade `⚠️ unverifiable` with action-item prompts to operator. V
 - `0` — all rules pass or out_of_band
 - `1` — at least one fail
 - `2` — no fails but some unverifiable (operator should review action items)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Initial V1 — read-only verifier; ~80% of rules implementable with current atoms | ACE team |
-| 2026-06-19 | Migrated every OCS rule (~8 rules) to a single `ocs_inspect_chatbot` call via OCS PR #3536. Closes the 24-hr `TimeoutTrigger` gap that drove our companion issue #3458. Adds `ocs_get_me` precheck for team scope. | ACE team |

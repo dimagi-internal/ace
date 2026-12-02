@@ -8,7 +8,7 @@ disable-model-invocation: false
 
 # PDD to Learn App
 
-**Worker role (multi-role runs):** when the dispatch carries a `worker_role: {key, label}` block, scope this run to that role's apps and its part of the PDD, and read and write every `3-commcare/` (or `4-connect/`) file at the same name under `3-commcare/roles/<key>/` (`4-connect/roles/<key>/`). No block = a single-role run, unchanged. Contract: [`skills/_worker-roles.md`](../_worker-roles.md).
+**Worker role (multi-role runs):** a dispatch `worker_role:` block scopes this run to that role — [`skills/_worker-roles.md`](../_worker-roles.md) § When a skill is dispatched for a role. No block = single-role, unchanged.
 
 Generate the Learn (training) app from the PDD using the Nova plugin
 (`voidcraft-labs/nova-marketplace`, slash command `/nova:autobuild`).
@@ -668,7 +668,7 @@ written.
     context), or reuse the caller's:
 
     ```bash
-    ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+    ACE_ROOT="$(ace-root)"
     TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
     # caller passed nova_snapshot: it must be FRESH (exit 0), else take your own
     $TSX "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check
@@ -1383,7 +1383,11 @@ When `--dry-run` is active:
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. Every framework gap the build hit (§6(5)) is a row too, with `review_ask: recommended-confirmation` when only the design owner or operator can close it. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice. Every framework gap the
+build hit (§6(5)) is a row too, with `review_ask: recommended-confirmation` when only the design
+owner or operator can close it.
 
 This skill writes to the per-run `ACE/<opp-name>/runs/<run-id>/decisions.yaml`
 — the register ace-web renders on the public run page, where a reviewer
@@ -1507,14 +1511,3 @@ The rejection is atomic — one row whose `ai-default` is not in its `options`
 costs the whole batch — so check each row before sending. If the atom is
 unbound this session, hand-write per `skills/idea-to-pdd/SKILL.md § Schema and
 write semantics` (top-level `decisions:`, not `rows:`).
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-12-02 | **Step 4b moved to `connect_activity` fields (voidcraft-labs/commcare-nova#949, ace#3563).** The heal is now `configure_connect({roles: ["learn"]})` plus `learning-module` / `assessment` activities added with `add_fields` (`edit_field` / `remove_field` for existing ones); the retired `configure_connect({mode, participants})` / `update_form({connect})` path is refused by Nova. Residual: the brief REQUIRED paragraphs still say `connect.learn_module` / `connect.assessment`, with a mapping note in 4b. | ACE team |
-| 2026-10-16 | **Step 6 opens with the `nova-app-lint` exit gate; a repair round re-lints and never runs on a warn.** App name, post-submit navigation, the Connect-marker floor (exactly one assessment), learn-module display gating (ace#3036) and preloads are checked in code on the saved app before return — the kaduna Learn blueprint (`56057841-…`) lints FAIL with 14 display-gating blockers, the defect the eval passed. *Enforced:* `test/lib/nova-app-lint.test.ts`. | ACE team |
-| 2026-10-16 | **Step 2a: never role-gate a `connect.learn_module` form when one opportunity carries more than one worker role (ace#3036).** Connect computes Learn completion over every `learn_module`; `kaduna-graduation/20261015-1411` gated 9 modules to FLWs and 5 to enumerators, so an FLW who passed read 9/14 = 64.3%, `learn_complete: false`, Deliver locked, under a pass label promising the work app opens. The build now keeps every marked module visible to every worker, puts the restructuring choice to the owner as `learn-gap-multi-role-learn-completion` (`required-before`, `needed_by: go-live`), and the pass label may not promise the work app opens unless every marked module is reachable. *Enforced:* `pdd-to-learn-app-eval § 5b learn_module_display_gating`, `app-release-qa` `learn-module-display-gated` (`lib/learn-module-display-gating.ts`), `test/skills/learn-module-role-gating-rule.test.ts`. | ACE team |
-| 2026-10-03 | **Build memo retired — decisions.yaml is the review artifact (schema v6).** Step 7a no longer writes `3-commcare/pdd-to-learn-app_build-memo.md`: `[ACE]` latitudes, `[FIXED]` ambiguities and every framework gap (`learn-gap-<slug>`, with `review_ask` + `confirm_reason` when only the design owner can close it) are decision rows only, and the language layer, repairs applied and assessment self-check move to a `## Build notes` section of the summary; the Phase 3 boundary now fails a summary with zero rows under `skill: pdd-to-learn-app`. Contract: docs/decisions-contract.md. | ACE team |
-| 2026-09-28 | **ACE-direct edits move to Nova private work (`voidcraft-labs/commcare-nova#693`).** Nova's 2026-09-27 deploy removed `create_app` and made every mutation staged: `work_id` + `request_id`, no `app_id`, nothing lands until `save_work`, and a refused save answers `saved: false` as data. §§ 4b / 4c / 4e and § Repair mode now open work, stage, save (requiring `saved: true`) and read back with `app_id` after the save; Step 4 treats an architect report naming unsaved work as an unfinished build; `no-starter-module` is re-framed as a regression guard (new apps are unseeded). Contract: `playbook/integrations/nova-integration.md § The private-work authoring contract`. | ACE team |
-| 2026-09-11 | **Added § Decisions Log: every build-memo `[ACE]` latitude and `[FIXED]` ambiguity is also a `decisions.yaml` row (ace#2384, regression of #399).** The skill had no Decisions Log section, so the Learn build contributed zero rows to the register a reviewer comments on and answers — 61 and 66 rows on the two poverty-graduation runs, none from Phase 3. Rows derive from the same entry list as Step 7a's tables, with the spot-check location in `reasoning` because ace-web drops unknown keys. The Phase 3 boundary now fails a memo with entries and no rows. *Enforced:* `lib/build-phase-decisions.ts` via `verify_phase_artifacts`, `test/lib/build-phase-decisions.test.ts`, `test/skills/build-phase-decision-rows.test.ts`. | ACE team |

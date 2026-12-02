@@ -107,7 +107,7 @@ and takes them only from environment variables it is told to read, or from stdin
 Run the scripts from the installed plugin:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
 ```
 
@@ -217,11 +217,3 @@ granted.
   run without stopping. Retiring a worker that
   someone holds is never done: wait for the holder.
 - **Review:** the same, and the plan from step 1 is shown before any device walk.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-15 | Initial version: named pool + exclusive checkout via canopy-web `test-worker`, add/retire procedure (ace#2955) | ACE team |
-| 2026-10-15 | Credentials move to canopy-web per-slot data delivered with the lease; `test-worker-set.ts`; the env pool path is dropped; manifest declares worker-1..4 (ace#2955) | ACE team |
-| 2026-10-16 | Pool extended to 10 workers (worker-5..10 = +74260000105..110) on the owner's request | ACE team |

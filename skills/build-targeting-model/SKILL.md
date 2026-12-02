@@ -107,9 +107,3 @@ returned.
   and the headline figure.
 - **Review:** present the document draft and the model's assumptions for
   approval before uploading to a shared Drive location.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-08-29 | Initial version — model-not-export principle, five-sheet layout, formula-driven costs, rounding disclosure | ACE team |

@@ -101,8 +101,7 @@ The static check functions live at `skills/idea-to-pdd-qa/checks.ts` as importab
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill idea-to-pdd-qa --artifact "$TMP" --target "<opp-name>" --capture-path "1-design/idea-to-pdd.md" --artifact-mime-type "<mimeType from step 1>" --pdd-description "<run_state.yaml phases.idea-to-design.products.pdd.description>" --decisions "<local copy of the run's decisions.yaml>"
+   ace-tsx scripts/qa-run.ts --skill idea-to-pdd-qa --artifact "$TMP" --target "<opp-name>" --capture-path "1-design/idea-to-pdd.md" --artifact-mime-type "<mimeType from step 1>" --pdd-description "<run_state.yaml phases.idea-to-design.products.pdd.description>" --decisions "<local copy of the run's decisions.yaml>"
    ```
 
    **`--decisions` is REQUIRED** whenever § Program Parameters has a
@@ -147,7 +146,7 @@ QA is **necessary but not sufficient**. A passing QA result means the PDD is gra
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` (always with `exportAs: 'text/markdown'` — the PDD is a rendered gdoc), `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -163,26 +162,14 @@ When `--dry-run` is active:
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-08 | Initial skill. First migration of the QA/Eval split principle (PR #146). Six static checks: required sections, archetype declaration, stress-test appendix, success-metrics table, evidence-model layers, reviewer-comment table-if-referenced. Companion `idea-to-pdd-eval` slimmed to quality-only dimensions in the same PR. | ACE team (0.13.88) |
-| 2026-10-16 | **Check 12 `program_parameters_provenance` (ace#2364).** Every § Program Parameters row now carries `read:` / `derived:` / `borrowed:` provenance, and a `derived:` row must name an existing `decisions.yaml` row (or, for a mechanical value, the table keys it is computed from). The QA invocation gains `--decisions`. Reproducer: poverty-graduation/20260908-0510, where ACE-chosen assessment counts read like author values and no decision row recorded them. | ACE team |

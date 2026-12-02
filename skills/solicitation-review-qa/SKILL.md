@@ -1,11 +1,7 @@
 ---
 name: solicitation-review-qa
 description: >
-  Structural QA on the solicitation-review recommendation + scoring
-  artifacts before the HITL award_response gate. Binary pass/fail.
-  Catches missing recommendation, unnamed awardee, incomplete scoring,
-  unresolved tie-breaks. Static-only; no LLM. Gates the HITL human
-  reviewer — runs BEFORE the irreversible award_response call.
+  Pass/fail structural check of a solicitation review's recommendation and scoring before the award. Use before the human approves an award.
 disable-model-invocation: true
 ---
 
@@ -147,8 +143,7 @@ The static check functions live at `skills/solicitation-review-qa/checks.ts` as 
 
 5. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \
+   ace-tsx scripts/qa-run.ts \
      --skill solicitation-review-qa \
      --artifact "$REC" \
      --context-recommendation "$REC" \
@@ -201,7 +196,7 @@ quality; QA's job is to ensure they have a fair input.
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` — **always with `exportAs: 'text/plain'`** for BOTH the recommendation and scoring artifacts (see § Process step 1; the same as `pdd-to-work-order-qa` and `pdd-to-test-prompts-qa`, the inverse of `idea-to-pdd-qa`, which requires `text/markdown`), `drive_list_folder`, `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -220,26 +215,14 @@ When `--dry-run` is active:
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-09 | Initial skill. Closes the deferred has-QA candidate row in `_qa-decisions.md` for `solicitation-review`. Eight static checks: recommendation_section_present, awardee_named, awardee_reasoning_substantive, all_responses_scored, criteria_coverage_table_populated, scoring_table_well_formed, tie_break_resolved, no_award_action_yet. The last check (no_award_action_yet) is the load-bearing one for safety: QA must run BEFORE the HITL human triggers the irreversible `award_response`, so the doc must not yet claim award. | ACE team |
-| 2026-09-07 | **Steps 1–2 now mandate `exportAs: 'text/plain'`, and `checks.ts` normalises markdown-export escaping (ace#2178).** Fourth instance of the class already fixed by name in ace#1609 / ace#1617 / ace#2169; this one was latent, not live — the atom's default happened to be the format the checks want. Derived from the producer's writer atom: `solicitation-review` writes both artifacts with `drive_create_file`, which leaves the `#` / `**` / `|` markers literal, so the markdown export escapes exactly what the checks anchor on. Measured on a correct 3-response recommendation + scoring pair: 8/8 plain vs 2/8 markdown, with `no_award_action_yet` — the safety check gating the irreversible `award_response` — passing **vacuously** on a doc that carries `awarded_at:`. *Enforced:* `test/skills/qa-export-format.test.ts` (this skill moved from `KNOWN_UNFIXED` to `MANDATED`, emptying the ratchet's allowlist). | ACE team |

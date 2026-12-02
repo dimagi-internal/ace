@@ -92,7 +92,7 @@ Grading bands: 0 strikes = `pass`; 1–3 strikes = `partial`; 4+ strikes = `fail
 
 1. **Check the gating signal.** Read `pdd-to-work-order-qa_result.yaml`. If `verdict: incomplete`, emit `pdd-to-work-order-eval_verdict.yaml` with `verdict: incomplete` and return. If `verdict: fail`, proceed (QA's failures are auto-fixable; eval still grades the substantive concerns of the latest draft).
 
-1b. **Run the published-render gate before grading anything:** `scripts/check-published-doc-render.ts <published Doc URL>` — see `skills/_eval-template.md § Published-render gate (stock)`. A non-zero exit (raw markdown on the page, or a doc an anonymous reader cannot open) makes this eval's verdict `fail`, whatever the prose would score (ace#2213). Write the Doc URL you checked to the verdict as top-level `published_url`, and the result as `published_render` — `capture_path` keeps naming the run-folder source, so the verdict records both what was composed and what a reader opened.
+1b. **Published-render gate, before grading anything:** `ace-tsx scripts/check-published-doc-render.ts <published Doc URL>` per `skills/_eval-template.md § Published-render gate (stock)` — non-zero exit ⇒ verdict `fail` (ace#2213); record `published_url` and `published_render` as it says.
 
    **On a confidential opp (ace#3191) the anonymous read fails by design** — the producer deliberately did not link-share the doc (`inputs/confidentiality.yaml` exists; `lib/opp-confidentiality.ts`). Do not fail the eval for that, and do not share the doc to make it pass. Read the doc with ACE's credentials (`drive_read_file`, default `text/plain`), save it and the opp's `confidentiality.yaml` locally, and run the gate in confidential mode: `scripts/check-published-doc-render.ts <Doc URL> --confidential <confidentiality.yaml> --text <export>`. It still fails on raw markdown, and refuses (exit 2) on an opp with no confidentiality file. Record `published_render.anonymous_access: not-applicable (confidential opp)`.
 
@@ -120,10 +120,3 @@ Grading bands: 0 strikes = `pass`; 1–3 strikes = `partial`; 4+ strikes = `fail
      writing_style:           { weight: 0.15 }
    # weights sum to 1.00
    ```
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Add `writing_style` 6th dimension scoped to renderable conventions (acronyms, modals, voice, partner-naming, terminology). Reweight: 5 content dims × 0.17 + writing_style × 0.15 = 1.00. Bold deferred until docs-finalize-bold post-processor ships. | ACE team |
-| 2026-05-29 | Strengthen the out-of-chain fitness axis per `docs/superpowers/specs/2026-05-29-eval-fitness-gap.md`. (1) Raised `verification_realism` 0.17→0.20 and made it an explicit out-of-chain fitness dimension graded against the live Connect platform (not the PDD); `fail` is now a `[BLOCKER]`. (2) Added `commercial_realism` (0.17, new) — payment-schedule / NTE sanity against external market benchmarks + enforceability from a contracts-counsel "would a real Dimagi contracts person sign this?" lens; `fail` is a `[BLOCKER]`. Reweighted in-chain conformance dims down: contractual_clarity 0.17→0.15, pdd_alignment 0.17→0.13, decisions_traceability 0.17→0.10, archetype_fit 0.17→0.10; writing_style held at 0.15. Seven dimensions; weights sum to 1.00. A faithful-but-unshippable draft can no longer clear `pass`. | ACE team |

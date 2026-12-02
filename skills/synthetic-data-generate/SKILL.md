@@ -285,7 +285,7 @@ caller's record (a program project's context doc).
      pointer to `/ace:doctor` `[Connect Labs]`.
 
 3a. **Verify the fixture folder.** Once labs's GDrive parent is shared with
-    `ace-service-account@connect-labs.iam.gserviceaccount.com` (one-time
+    `ace@dimagi-ai.com`, ACE's Google identity (ace#3310; one-time
     Drive admin action — see Plan B issue table item #1), the folder labs
     just created becomes visible to ACE. Call:
 
@@ -301,7 +301,7 @@ caller's record (a program project's context doc).
     If `drive_list_folder` returns `[]` (folder exists but is empty / not
     shared), surface this as a `[WARN]` in step 4 with text: "Labs fixture
     folder is not shared with ACE — verification skipped. Add
-    `ace-service-account@connect-labs.iam.gserviceaccount.com` as a
+    `ace@dimagi-ai.com` as a
     Reader on `LABS_SYNTHETIC_GDRIVE_PARENT_FOLDER_ID` (or its parent
     Shared Drive) to enable per-file verification on future runs." Do
     not halt — the labs-side `record_counts` are authoritative; this
@@ -461,7 +461,7 @@ When `--dry-run` is active:
 | `form_schema_questions = 0` | step 4 warn | Visit data is generated with empty `form_json`; if the demo needs schema-coherent fields, debug the deliver app's HQ availability and re-run. |
 | `payment_unit_count = 0` | step 1a warn → step 4 banner | `completed_works`/`completed_module` will be 0. Add payment units via `connect-opp-setup` and re-run if a stakeholder demo needs payments visualized. Otherwise the demo still works for visit-based dashboards. |
 | payment unit has empty `required_deliver_units` (count ≥ 1) | step 1a warn → step 4 banner | `completed_works`/`completed_module` will be 0 even though a unit exists — the engine attributes completed work to a unit's required DUs (jjackson/ace#843). Fix upstream: `connect-opp-setup` must wire the DU `server_id` onto the unit at create time; re-run Phase 4 for the opp if the demo needs pay accrual. |
-| Labs fixture folder not shared with ACE SA | step 3a `[]` empty list | Per-file verification skipped; `record_counts` from the labs MCP is still authoritative. To enable verification, share `LABS_SYNTHETIC_GDRIVE_PARENT_FOLDER_ID` (or its parent Shared Drive) with `ace-service-account@connect-labs.iam.gserviceaccount.com`. |
+| Labs fixture folder not shared with ACE (ace@dimagi-ai.com) | step 3a `[]` empty list | Per-file verification skipped; `record_counts` from the labs MCP is still authoritative. To enable verification, share `LABS_SYNTHETIC_GDRIVE_PARENT_FOLDER_ID` (or its parent Shared Drive) with `ace@dimagi-ai.com`. |
 | Re-run on an opp that already has `synthetic.enabled = true` | step 5 overwrite | Old folder retained labs-side. The summary file overwrites in place (find-or-update). To fully tear down, call `synthetic_disable(opp_int_id)` directly; no skill yet. |
 
 ## Tear-down
@@ -481,11 +481,3 @@ The fixture folder is retained labs-side for forensics. Stage 4 may add a
 - `synthetic-summary` — Stage 1 sibling that composes a one-page,
   reviewer-facing summary from this skill's output. Run `/ace:step
   synthetic-summary --opp <slug>` after this skill completes.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-10-18 | `## Inputs` are parameters with resolvers. New `--opportunity-uuid`, `--organization-slug`, `--out-folder-id`; with `--opp-int-id`, `--manifest` and `--out-folder-id` the skill runs without a run folder and skips the run_state writes. | ACE (#3148 batch 3) |
-| 2026-05-06 | Initial Stage 1 MVP skill — default manifest + labs MCP call + opp.yaml update | ACE team (Plan B Stage 1) |
-| 2026-05-06 | Post-smoke fixes: payment-unit pre-flight (step 1a), fixture verification (step 3a), read-merge-write run_state update (step 6 — replaces naïve `update_yaml_file` patch that would clobber sibling phases), warning banner in run summary for payment-unit/schema/share gaps. | ACE team (Plan B Stage 1.1) |

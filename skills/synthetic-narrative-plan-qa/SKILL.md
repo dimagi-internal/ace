@@ -69,8 +69,7 @@ The static check functions live at `skills/synthetic-narrative-plan-qa/checks.ts
 
 4. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill synthetic-narrative-plan-qa --artifact "$TMP" --target "<opp-name>" --capture-path "7-synthetic/synthetic-narrative-plan.yaml"
+   ace-tsx scripts/qa-run.ts --skill synthetic-narrative-plan-qa --artifact "$TMP" --target "<opp-name>" --capture-path "7-synthetic/synthetic-narrative-plan.yaml"
    ```
 
    The runner imports `CHECKS` from `skills/synthetic-narrative-plan-qa/checks.ts`,
@@ -99,7 +98,7 @@ QA is **necessary but not sufficient**. A passing QA result means the manifest i
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file`, `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -115,26 +114,14 @@ When `--dry-run` is active:
 
 ## Writing the result (shared writer — every `-qa` skill)
 
-Write the result file through the shared writer, never by hand:
-collect one outcome per check you evaluated (`{check, type, result: {pass,
-detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
-input does not exist yet) into a local JSON file, then
+Never by hand: put one outcome per check into a local JSON file, run
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```
 
-and upload that file. It derives `stats` from the outcomes and a result that
-evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
-ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
-`INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
-"Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
+and upload that file. Outcome shape, `not_judged`, and why any other shape is
+refused: `skills/_qa-template.md § QA result YAML contract`.
 
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-09 | Initial skill — closes the deferred has-QA row in `_qa-decisions.md` for `synthetic-narrative-plan`. Eight static checks anchored on a Zod schema mirror of the connect-labs `synthetic_generate_from_manifest` manifest contract: YAML parse, required keys, flw_personas shape + archetype enum, KPI field-path resolvability (context-dependent), anomaly traceability, coaching-arc cross-ref, random_seed presence, timeline date consistency. | ACE team |
-| 2026-05-09 | **Cross-checked Zod against upstream Pydantic** at `commcare_connect/labs/synthetic/generator/manifest.py` (connect-labs origin/main commit `c20a91b6`). Five drift fixes: (1) `anomalies[].flw_ids` is a list, not singular `flw_id` (was the highest-cost drift — earlier draft would have failed on every valid manifest); (2) `flw_personas[].id` is REQUIRED upstream (was optional); (3) `random_seed` is `NonNegativeInt` (0 OK), was `PositiveInt` (≥1); (4) `opportunity_name` added to required keys; (5) `kpi_config` is min_length=1, was unbounded. AnomalyZ now also requires `id` and `type` (enum). KpiZ requires `kpi`, `field_path`, `aggregation` (enum). Schema-skeleton approach: mirror upstream's required field structure (names, arity, list-vs-scalar) but don't re-validate every value constraint upstream enforces. | ACE team |

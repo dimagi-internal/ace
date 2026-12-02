@@ -564,7 +564,7 @@ describe('planPreviewFolderClear (ace#3044)', () => {
   it('the skill trashes only what clear-plan names — the "trash every child" prose is gone', () => {
     const skill = readFileSync(join(__dirname, '../../skills/output-preview-capture/SKILL.md'), 'utf8');
     expect(skill).not.toMatch(/drive_trash_file`?\s+every child/);
-    expect(skill).toMatch(/output-preview-capture\.ts" clear-plan/);
+    expect(skill).toMatch(/output-preview-capture\.ts clear-plan/);
     expect(skill).toMatch(/app-screenshot-capture_manifest\.yaml=/);
   });
 

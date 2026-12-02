@@ -13,7 +13,9 @@ actually done — delivered as blocks a human clicks to open in Gmail.
 
 ## Before anything: get the selection, do not ask for it
 
-**On a connect-labs page** (the caller envelope's `site` block names `connect-labs` — the Connect Labs agent panel, whoever asked, ACE's owner included): every labs read and write below goes through canopy's `site_tools` / `site_call`, as the person who sent — never the native `connect-labs` MCP, which is unauthenticated there. See [`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
+**On a connect-labs page** (caller envelope `site` names `connect-labs`): every labs read and write
+below goes through `site_call` as the person who sent, never the native `connect-labs` MCP —
+[`skills/_labs-on-a-page.md`](../_labs-on-a-page.md).
 
 
 When this comes from the canopy agent panel, the page has already said which organisations
@@ -167,9 +169,5 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 ## Before anything leaves ACE
 
 **Nothing goes to a person until you have opened it yourself, as they will open it** —
-`skills/_verify-before-send.md`. In short: a `200` is not evidence (a wrong-id page returns
-200 with the right title and no data); verify as the RECIPIENT, not as yourself, because a
-link that resolves against the reader's own selection is a broken link; never ask someone to
-do something you have not confirmed they can do; and never remove a surface without naming
-the one that replaces it. `bin/ace-email` refuses an unverified body — use
-`bin/ace-verify-links` first.
+follow [`skills/_verify-before-send.md`](../_verify-before-send.md). `bin/ace-email` refuses an
+unverified body; run `bin/ace-verify-links` first.

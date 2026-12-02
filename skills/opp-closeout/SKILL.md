@@ -43,8 +43,8 @@ context doc's Decisions. The decisions-log rows below are run-only.
    - Calculate total payment amount
    - **If the invoice list is empty AND the opportunity has completed
      deliveries**, the invoice page shape may have evolved since
-     0.8.1's probe — re-run `scripts/probe-connect-invoice.ts` to
-     update the parser, or fall back to manual UI export until then.
+     0.8.1's probe — file an ACE issue against the `connect_list_invoices`
+     parser (`mcp/connect/`), and fall back to manual UI export until it is fixed.
 
 3. **Create Jira ticket** for payment processing:
    - Project: appropriate Jira project for Connect payments
@@ -77,7 +77,9 @@ When `--dry-run` is active:
 
 ## Decisions Log
 
-**Review fields (schema v6 — REQUIRED).** The decisions log is the run's review artifact (the build memo is retired). Every row this skill appends carries `plain` — one plain-language line for a programme partner who has never seen ACE — and, where the choice is visible somewhere a reviewer can open, `check_at` + `correct_looks_like`. The atom rejects a partner-facing row without `plain`, or with jargon in it. Rules, a worked row and the `review_ask` semantics: [`skills/_decisions-review-fields.md`](../_decisions-review-fields.md); field contract: `docs/decisions-contract.md`.
+**Review fields (schema v6 — REQUIRED)** — follow
+[`skills/_decisions-review-fields.md`](../_decisions-review-fields.md): every row carries `plain`,
+and `check_at` + `correct_looks_like` where a reviewer can open the choice.
 
 This skill writes load-bearing defaults to the per-run
 `ACE/<opp-name>/runs/<run-id>/decisions.yaml`. The bar criterion and
@@ -110,11 +112,3 @@ puts in front of a human. The full rule, including the carve-outs for CommCare t
 mobile app, CommCare HQ and code-level identifiers, is
 [`skills/_terminology.md`](../_terminology.md). Read it before writing prose; it is
 binding on this skill's output.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-04-28 | Replace HITL workaround with `connect_list_invoices` + `connect_get_invoice` (ace-connect 0.8.1). Note: invoice page shape was not yet probed at 0.8.1 ship; atoms return conservative defaults until the page has been observed live | ACE team |
-| 2026-10-18 | Add `## Inputs` as parameters (`opportunity_id`, `organization_slug`, LLO) with run defaults; live-program mode reads the opportunity live and records outside the run. ace#3148. | ACE (build-vs-maintain audit) |
-| 2026-05-08 | Add `## Decisions Log` section: 2 anchor rows (closeout-depth, learnings-summary-scope) + bar-criterion reference. Pairs with decisions-log PR #4 (Phase 3-10 writes). | ACE team (decisions-log PR #4) |

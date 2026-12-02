@@ -52,7 +52,7 @@ function scan(test: (line: string) => boolean, dirs: string[] = DIRS): string[] 
 
 const REMEDY =
   'Resolve tsx directly instead:\n' +
-  '  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" <script.ts>\n';
+  '  ace-tsx scripts/<script.ts>   (bin/ace-tsx; in bin/ itself: node "$ROOT/node_modules/tsx/dist/cli.mjs")\n';
 
 describe('tsx is never resolved through the plugin cache .bin shim', () => {
   it('the scanner actually sees this repo (guards against a vacuous pass)', () => {

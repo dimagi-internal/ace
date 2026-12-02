@@ -76,8 +76,7 @@ The functions live in `skills/solicitation-seed-responses-qa/checks.ts`. Each re
 5. **Run the checks:**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \
+   ace-tsx scripts/qa-run.ts \
      --skill solicitation-seed-responses-qa \
      --artifact "$BUNDLE" \
      --target "<opp>/<run-id>" \
@@ -96,7 +95,7 @@ The functions live in `skills/solicitation-seed-responses-qa/checks.ts`. Each re
 Write the result file through the shared writer, never by hand:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill solicitation-seed-responses-qa --target <opp>/<run-id> \
   --capture-path 8-solicitation-management/solicitation-seed-responses_roster.md \
   --outcomes <outcomes.json> --out <local result.yaml>
@@ -119,9 +118,3 @@ and upload that file. A result that evaluated nothing is a FAIL (`aggregateQARes
 
 Reads are unchanged, and the result is written (it is internal). With a dry-run producer there
 are no live responses, so checks 1, 3 and 7 fail by construction. Report `incomplete` instead.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial skill (optional labs E2E PR4). Positive control built from the live probe captured on private call 1000003. | ACE team |

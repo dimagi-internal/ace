@@ -97,8 +97,7 @@ also carry the picture inline (`image.data_uri`), which nothing here needs.
 ### 2. Web mode
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/coach-capture-web.ts" \
+ace-tsx scripts/coach-capture-web.ts \
   --preview preview.json --experiment-pk <pk> --version <published> --persona agree \
   [--turns turns.json] --out <dir>
 ```
@@ -146,8 +145,7 @@ rather than animating — do not use web footage in a demo.
 2. **Resolve and guard.** `commcare_list_users(domain: ACE_HQ_DOMAIN)` → `users.json`, then
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/coach-capture-mobile-plan.ts" \
+   ace-tsx scripts/coach-capture-mobile-plan.ts \
      --preview preview.json --hq-users users.json --out plan.json
    ```
 
@@ -161,7 +159,7 @@ rather than animating — do not use web footage in a demo.
    not delivery, ace#3362):
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/ocs-delivery-failures.ts" \
+   ace-tsx scripts/ocs-delivery-failures.ts \
      --participant <ace_test_username> --since-minutes 5
    ```
 
@@ -198,14 +196,3 @@ refused in code.
 ## Terminology
 
 Worker-facing text follows `skills/_terminology.md` — the platform is "Connect".
-
-## Change Log
-
-- 2026-10-07 — Created. First live run: chlorine Coach (OCS 14002, v3), worker Ibrahim
-  Lawal (`10092::cr_g02`), mobile session `d492a571-34e4-4b6c-98e5-f0a6c9065870` on
-  CommCare 2.64.0, web sessions for all three personas.
-- 2026-10-07 — ace#2804: default worker turns made programme-neutral (they named a
-  waterpoint and a village on every opp); per-opp turns via `--turns`.
-- 2026-10-18 — Inputs rewritten as parameters with resolvers (run_state is the default,
-  not the only source); `out_folder_id` added so a live Coach can be captured outside a
-  run. ace#3148.

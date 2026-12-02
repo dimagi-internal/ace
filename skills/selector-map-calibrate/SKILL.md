@@ -1,11 +1,7 @@
 ---
 name: selector-map-calibrate
 description: >
-  Calibrate the mobile selector map (mcp/mobile/selectors/connect-<apk>.yaml)
-  against a live device for a Connect APK version: cold-boot a fresh device and
-  walk it through every state, harvest ui-dumps, reconcile the map (promote
-  unverified rows, fix drift), migrate static recipes off raw resource-ids,
-  and re-run on-device to confirm. Manual, cross-opp, per-APK-version.
+  Calibrate the mobile selector map for a Connect APK version against a live device and confirm it on-device. Use when a new APK version ships or selectors drift.
 disable-model-invocation: true
 ---
 
@@ -161,8 +157,7 @@ reuse one whose Learn the demo phone already finished; #568).
 ### Step 3 — Harvest drift (headless)
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-atlas-drift.ts" <dump-dir> --apk <apk> --out <report>.md
+ace-tsx scripts/probe-atlas-drift.ts <dump-dir> --apk <apk> --out <report>.md
 ```
 
 Read the two sections: **resource-ids in dumps but NOT in the map** (candidate
@@ -259,9 +254,3 @@ coverage + the backlog that still needs the full cold-boot walk.
   fails). Validate live or record that you couldn't.
 - **Authoring unused rows.** Adding map rows no recipe references bloats the map
   and gives false coverage. Add only what a recipe needs.
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-01 | Initial version. Created to make selector-map calibration a systematic state-walk instead of reactive one-surface-at-a-time fixes that never converge (the 2.63.0 placeholder problem; #591/#593/#650). Distinct from `connect-baseline-screenshots` (training PNGs). | ACE team |

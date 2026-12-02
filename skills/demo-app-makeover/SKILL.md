@@ -121,7 +121,7 @@ keep their spelling.
     - Publish the teaching coverage doc.
     - Clean up test submissions, or list them.
     - Add each decision to the context doc's Decisions with the date and who made it.
-    - When the reviewer's taste moved past the rubric, update [`_demo-app-taste.md`](../_demo-app-taste.md) in the same PR as any procedure change, and add a Change Log line here.
+    - When the reviewer's taste moved past the rubric, update [`_demo-app-taste.md`](../_demo-app-taste.md) in the same PR as any procedure change, and add a row to this skill's [`CHANGELOG.md`](CHANGELOG.md).
     - File an issue for each ACE gap hit along the way (CLAUDE.md § File ACE issues mid-run).
 
 ### Renames
@@ -153,7 +153,7 @@ A module name appears in more places than its tile. For each rename:
 - **Keep real photos** that fit. **Keep a detailed clinical diagram** over any generated
   replacement, cropping out text that contradicts the app (rubric §6).
 - Generate the rest with Dimagi's Content Generator, invoked the way `app-media-coverage` does
-  (`run-content-generator.ts <input.json> <out.png>` under the resolved `$ACE_ROOT`), with one
+  (`ace-tsx scripts/run-content-generator.ts <input.json> <out.png>`), with one
   shared style directive plus one scene sentence per image.
   Observed limits (2026-10-26):
   - **No reference-image input.** It can't copy a diagram's level of detail, and its prompt
@@ -208,9 +208,3 @@ A module name appears in more places than its tile. For each rename:
   share the limits listed under § Images.
 - `demo-data-setup` / `/ace:demo`: Labs dashboard demos with synthetic data. That is a different
   kind of demo.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-26 | Initial version, distilled from Lily Olson's Learn Kangaroo Care demo session (EU `connect-demo`, builds 31–99) at Jonathan's request | ACE |

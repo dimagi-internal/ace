@@ -92,8 +92,7 @@ same code as the atom and signs in as ace@ with canopy's Google token
 (`lib/ace-google-auth.ts`), the identity the MCP uses.
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-email-blocks.ts" <documentId> <blocks.json>
+ace-tsx scripts/run-email-blocks.ts <documentId> <blocks.json>
 ```
 
 ## Terminology
@@ -109,9 +108,5 @@ chrome-sales), `eva:gdoc-review` (a visual check worth running before a link goe
 ## Before anything leaves ACE
 
 **Nothing goes to a person until you have opened it yourself, as they will open it** —
-`skills/_verify-before-send.md`. In short: a `200` is not evidence (a wrong-id page returns
-200 with the right title and no data); verify as the RECIPIENT, not as yourself, because a
-link that resolves against the reader's own selection is a broken link; never ask someone to
-do something you have not confirmed they can do; and never remove a surface without naming
-the one that replaces it. `bin/ace-email` refuses an unverified body — use
-`bin/ace-verify-links` first.
+follow [`skills/_verify-before-send.md`](../_verify-before-send.md). `bin/ace-email` refuses an
+unverified body; run `bin/ace-verify-links` first.
