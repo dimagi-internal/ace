@@ -693,7 +693,7 @@ Only the dispatcher sees them, so record them here or they are lost
 1. Save the text of each `Agent` result for this app's architect, and of each
    `SendMessage` resume, to its own file (at least the trailing
    `agentId: …` line and the `<usage>…</usage>` block).
-2. Run `npx tsx scripts/architect-usage.ts --app <learn|deliver> --result-file <f1> [--result-file <f2> …]`
+2. Run `ace-tsx scripts/architect-usage.ts --app <learn|deliver> --result-file <f1> [--result-file <f2> …]`
    (`lib/architect-usage.ts`). It finds the architect's own transcript by
    agent id (`~/.claude/projects/*/*/subagents/agent-<id>.jsonl`) for turns,
    peak context and compactions. A field it cannot derive is `null` with a

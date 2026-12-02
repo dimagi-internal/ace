@@ -21,7 +21,7 @@ describe('Phase 3 records architect usage (ace#3078)', () => {
 
   it('commcare-setup runs the helper after each dispatch and writes run_state + summary', () => {
     expect(agent).toContain('#### Record architect usage (ace#3078)');
-    expect(agent).toContain('npx tsx scripts/architect-usage.ts --app');
+    expect(agent).toContain('ace-tsx scripts/architect-usage.ts --app');
     expect(agent).toContain('phases.commcare-setup.products.apps.<app>.architect_usage');
     expect(agent).toContain(ARCHITECT_USAGE_HEADING);
     expect(agent).toMatch(/never fill a null by\s+hand/);
