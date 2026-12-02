@@ -6,6 +6,7 @@ History for [`SKILL.md`](SKILL.md), kept out of the skill body so it is not load
 
 | Date | Change |
 |---|---|
+| 2026-12-02 | § 3 "Labels": a label names the thing measured — a yes/no label states what is true ("Consent confirmed", not "Still agrees"), a gap names both events and the unit, no threshold with no subject; the 3-word indicator cap stays. Checked as a QA `display-text` warn by `lib/registry-label-clarity.ts`. Found on bednet-check-2-visit/20261202-1251 (ace#3619, evidence ace#3615). | ACE team |
 | 2026-10-18 | `## Inputs` are parameters: an `indicator_spec` (a PDD, or a spec for a live program), the released app ids, real `--opportunity-id` partners and `out_folder_id`. The run_state write happens only when a run is bound. | ACE (#3148 batch 3) |
 | 2026-10-16 | § After a registry edit: the run_state relink is the WHOLE Phase 7 products block via `relink-rebuilt-history --run-state` (`relinkRunStateProducts`), not a hand list of fields — the list missed `source.dashboards[].par_url` and left seven dead dashboard links on spark-facilitator/20261004-1706 (ace#2739). | ACE team |
 | 2026-10-13 | § 1: the entity key's path is the one the RELEASED app writes — Nova operation forms put it under `form.__nova_operations.<op>.case.@case_id` — declared as `paths` with the generator's `form.case.@case_id` last; new product `semantic-registry-author_layer1.json`. Enforced by `entity-key` / `layer1-paths` in QA (`lib/layer1-path-check.ts`). Found on smallholder-seasonal/20261012-1549, registry 8527 (ace#2883). | ACE team |
