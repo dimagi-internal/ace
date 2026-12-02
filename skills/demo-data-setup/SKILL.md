@@ -1458,7 +1458,8 @@ plan carries a roster a viewer can read:
   `partners[].workers`); `username` stays the generator's identity, the key the
   snapshot rows carry; `display_name` is an invented, culturally plausible human
   name for the PDD's geography (`Chikondi Banda`, `Tadala Phiri`), distinct across
-  the roster.
+  the roster, with no surname on more than two of one partner's workers (four
+  `Sandoval`s in a team of twelve reads as a generator artefact — ace#3603).
 - `entities: [{id, name, worker}]` — one per followed entity (Spark: a
   community); `name` is an invented human place/group name (`Kalemba`), never the
   hashed id.

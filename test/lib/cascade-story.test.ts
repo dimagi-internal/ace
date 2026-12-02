@@ -176,6 +176,22 @@ describe('the display roster (ace#2727) — rows a viewer reads, not codes', () 
     expect(details(clone())).toBe('');
   });
 
+  it('fails one surname covering a partner (ace#3603, bednet-check-2-visit/20261202-1251)', () => {
+    const p = clone();
+    const partner = p.partners[0].label;
+    const mine = p.workers!.filter((w) => w.partner === partner);
+    const filmed = [
+      'Mireille Jovanovic', 'Zola Sandoval', 'Tamsin Sandoval', 'Saul Ortiz', 'Nia Bekele', 'Anouk Kowalczyk',
+      'Keziah Sandoval', 'Tendai Dlamini', 'Lerato Sandoval', 'Yara Takyi', 'Renata Novak', 'Kalinda Kowalczyk',
+    ];
+    expect(mine.length).toBeGreaterThanOrEqual(filmed.length);
+    filmed.forEach((n, i) => { mine[i].display_name = n; });
+    const msg = details(p);
+    expect(msg).toMatch(/4 workers of partner ".*" share the surname "sandoval"/);
+    expect(msg).not.toMatch(/kowalczyk/); // two is a family, not an artefact
+    expect(details(clone())).toBe('');
+  });
+
   it("fails a real person's name from the inputs", () => {
     const p = clone();
     p.workers![0].display_name = 'Anne Mwale';
