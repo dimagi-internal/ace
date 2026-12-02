@@ -683,6 +683,30 @@ After **each** Nova `Agent` dispatch returns, verify an app was created
 Apply this check after the Learn dispatch and again after the Deliver
 dispatch — they fail independently.
 
+#### Record architect usage (ace#3078) — after EVERY architect dispatch and resume
+
+ace#3078 compares one long architect against per-module architects, and it
+needs each build's turns, peak context, wall-clock and auto-compaction count.
+Only the dispatcher sees them, so record them here or they are lost
+(`bednet-check-2-visit/20261202-1251`'s summary had none).
+
+1. Save the text of each `Agent` result for this app's architect, and of each
+   `SendMessage` resume, to its own file (at least the trailing
+   `agentId: …` line and the `<usage>…</usage>` block).
+2. Run `ace-tsx scripts/architect-usage.ts --app <learn|deliver> --result-file <f1> [--result-file <f2> …]`
+   (`lib/architect-usage.ts`). It finds the architect's own transcript by
+   agent id (`~/.claude/projects/*/*/subagents/agent-<id>.jsonl`) for turns,
+   peak context and compactions. A field it cannot derive is `null` with a
+   reason in `null_reasons`. Write it as it comes back: never fill a null by
+   hand, and never use `total_tokens` (the size of the last request) as the
+   peak.
+3. Write the value to `phases.commcare-setup.products.apps.<app>.architect_usage`
+   (multi-role: `apps.roles.<key>.<app>.architect_usage`) with
+   `merge: 'deep'`. Put the `--markdown` output for every app under
+   `## Architect usage (ace#3078)` in `commcare-setup_summary.md`.
+
+This is recording only: a null field never blocks the phase.
+
 **Step 2 assumes the failure is TRANSIENT. Check that first (ace#2408).**
 Re-dispatching helps only when the architect actually ran and produced
 nothing. If it died *before its first tool call* — the tell is an API 400
@@ -1240,7 +1264,8 @@ create that role's opportunity without its released apps.
 
 Then per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back: summary at
 `3-commcare/commcare-setup_summary.md`, then the `phases.commcare-setup` block.
-Phase 3 is a subagent (`CLAUDE.md § Agent topology`), so this agent owns the
+The summary carries the `## Architect usage (ace#3078)` section from § Record
+architect usage. Phase 3 is a subagent (`CLAUDE.md § Agent topology`), so this agent owns the
 write. (No `gates.*` flip — pause-point status derives from the phase block +
 per-skill verdicts.)
 
