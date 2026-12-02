@@ -3050,7 +3050,7 @@ as the latitude and ambiguity rows.
 | `option-source-binding` | For each PDD-declared select/lookup field, where did its options come from — a Project data table, an inline enumeration, or a named gap? | Step 4f `option_source_gaps`; `pdd-to-deliver-app-eval § Capture fitness` |
 
 The Phase 3 boundary fence enforces these rows
-(`agents/orchestrator-reference.md § Phase Write-Back Contract § Decisions
+(`docs/orchestrator-reference.md § Phase Write-Back Contract § Decisions
 log clause`); the renderer (`skills/decisions-render`) regenerates the gdoc
 at end of every phase.
 

@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * Class-level preventer for the hand-rolled PR wait.
  *
  * ACE had no shipping skill, so every dispatcher re-invented "wait for the PR"
- * as a foreground poll loop — and `agents/orchestrator-reference.md` prescribed
+ * as a foreground poll loop — and `docs/orchestrator-reference.md` prescribed
  * one verbatim. That shape does not work: a foreground `sleep` used to wait is
  * blocked by the harness Bash contract, and the fallback burns the full 10-minute
  * Bash timeout (`Exit code 143`) on a PR that merges in ~70 seconds.
@@ -82,7 +82,7 @@ describe('no hand-rolled foreground PR-wait loops', () => {
   });
 
   it('the fix-and-ship dispatch template delegates rather than inlining a wait', () => {
-    const ref = readFileSync('agents/orchestrator-reference.md', 'utf8');
+    const ref = readFileSync('docs/orchestrator-reference.md', 'utf8');
     const section = ref.slice(ref.indexOf('## Fix-and-ship subagent template'));
     const body = section.slice(0, section.indexOf('\n## ', 3));
     expect(body).toMatch(/skills\/shipping/);

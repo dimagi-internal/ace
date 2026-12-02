@@ -3,7 +3,7 @@
  * phase agent writes via the Phase Write-Back Contract.
  *
  * Source-of-truth contract:
- *   - `agents/orchestrator-reference.md § Phase Write-Back Contract`
+ *   - `docs/orchestrator-reference.md § Phase Write-Back Contract`
  *
  * This module is intentionally **pure** — no I/O, no Drive access, no
  * yaml-parsing. Callers parse the YAML themselves (via `yaml`'s `parse`
@@ -556,7 +556,7 @@ function validateStepBlock(
     // ANY `*_artifact` key counts (dimagi-internal/ace#1293). What skills and
     // agent docs consistently write is `summary_artifact` / `verdict_artifact`
     // / `catalog_artifact` — the shape every SKILL.md Products section and
-    // every write-back example in `agents/orchestrator-reference.md` models.
+    // every write-back example in `docs/orchestrator-reference.md` models.
     // Demanding a differently-named bare `artifact` was the validator
     // inventing a shape nothing was told to produce, which is why the miss was
     // 100% uniform (18 of 18 steps on a run with zero errors) rather than

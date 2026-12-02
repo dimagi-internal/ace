@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const ROOT = join(__dirname, '..', '..');
 const ORCH = readFileSync(join(ROOT, 'agents', 'ace-orchestrator.md'), 'utf8');
 const IDEA = readFileSync(join(ROOT, 'agents', 'idea-to-design.md'), 'utf8');
-const REFERENCE = readFileSync(join(ROOT, 'agents', 'orchestrator-reference.md'), 'utf8');
+const REFERENCE = readFileSync(join(ROOT, 'docs', 'orchestrator-reference.md'), 'utf8');
 const EVAL_TEMPLATE = readFileSync(join(ROOT, 'skills', '_eval-template.md'), 'utf8');
 
 /**

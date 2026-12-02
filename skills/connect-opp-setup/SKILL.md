@@ -43,7 +43,7 @@ on an existing opportunity.
 ## Phase folder anchor
 
 The connect-setup agent passes a `phaseFolderId` (the `4-connect` folder ID,
-anchored to the run folder per `agents/orchestrator-reference.md § Per-Phase
+anchored to the run folder per `docs/orchestrator-reference.md § Per-Phase
 Folder Lifecycle`). **Every `drive_create_file` write in this skill MUST set
 `parentFolderId = phaseFolderId`** — `drive_create_file`'s `parentFolderId` is
 required and must be a folder ID, never a path string. Writing by path-string

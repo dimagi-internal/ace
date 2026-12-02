@@ -13,7 +13,7 @@
  * What skills and agent docs actually write, consistently, is
  * `summary_artifact` / `verdict_artifact` / `catalog_artifact` — the shape
  * every SKILL.md Products section and every write-back example in
- * `agents/orchestrator-reference.md` models. So:
+ * `docs/orchestrator-reference.md` models. So:
  *
  *  - The validator now accepts ANY `*_artifact` key as the step's artifact
  *    pointer. Demanding a differently-named `artifact` field was the

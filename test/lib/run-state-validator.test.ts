@@ -4,7 +4,7 @@
  * whether a phase agent wrote its block correctly.
  *
  * Source-of-truth contract:
- *   - `agents/orchestrator-reference.md § Phase Write-Back Contract`
+ *   - `docs/orchestrator-reference.md § Phase Write-Back Contract`
  *
  * Coverage:
  *   - Empty / null run_state.yaml is valid (run-init state)

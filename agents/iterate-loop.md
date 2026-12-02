@@ -293,7 +293,7 @@ effect. Treat a missing value as "never validated", not as "valid".
    targets 3,4,6: pending; gap+tail 5,7,8,9,10: skipped}`, then drive a plain
    resume. The orchestrator's resume path runs the `pending` phases in order,
    steps over `skipped`, and ends when no `pending` phase remains — so "run
-   only 3,4,6 then stop" is structural (§ orchestrator-reference.md § Run shape
+   only 3,4,6 then stop" is structural (§ docs/orchestrator-reference.md § Run shape
    rationale).
    - **web**: POST the **workspace-scoped** `seeded-run` action — it forks +
      shapes the new run + injects the plain resume command, all server-side,
@@ -461,12 +461,12 @@ that isn't landing the class.
 Dispatch ONE `Agent` (a level-1 fix+ship subagent) **with
 `isolation: "worktree"`** and with the failing verdict's Drive `fileId` +
 the transcript excerpt **inline** (do NOT paraphrase — see
-`orchestrator-reference.md § On phase retry, pass the verdict fileId inline`).
+`docs/orchestrator-reference.md § On phase retry, pass the verdict fileId inline`).
 
 The flag is not optional here and the header above is why: this loop runs
 "always local, against the ACE checkout", so an un-isolated subagent branches,
 `git add -A`s and bumps VERSION in the loop's own worktree while the loop is
-still driving runs from it. See `orchestrator-reference.md § Dispatch it into
+still driving runs from it. See `docs/orchestrator-reference.md § Dispatch it into
 its OWN worktree` (ace#2001, recurrence ace#2233).
 
 The subagent:
@@ -475,7 +475,7 @@ The subagent:
    cause).
 2. Makes the **minimal** fix in the failing skill / recipe / atom.
 3. Ships via `skills/shipping` (dispatch wrapper:
-   `orchestrator-reference.md § Fix-and-ship subagent template`):
+   `docs/orchestrator-reference.md § Fix-and-ship subagent template`):
    `bash scripts/version-bump.sh` → commit → push → `gh pr create` →
    `gh pr merge <pr> --auto --merge` → **wait per `skills/shipping`
    § Step 2** (one backgrounded command that exits on the condition —
@@ -534,7 +534,7 @@ the deliverable, not a footnote.
   a local process), but the **seed step still calls the ace-web fork endpoint**
   (via the `fork-run` skill — the shipped fork path); the local control then
   shapes `run_state.yaml` and spawns the plain resume. A pure-local fork
-  (manual phase-folder copy per `orchestrator-reference.md § Fork at phase
+  (manual phase-folder copy per `docs/orchestrator-reference.md § Fork at phase
   boundary`) is a possible future fallback.
 - **Web vs local seeding parity.** On `web`, the `seeded-run` action does the
   fork + shape + plain-resume server-side and returns the new `run_id`. On

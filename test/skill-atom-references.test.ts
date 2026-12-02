@@ -206,7 +206,12 @@ function extractDocMentions(): Map<string, Set<string>> {
     const p = path.join(skillsDir, d, 'SKILL.md');
     if (fs.existsSync(p)) sources.push(p);
   }
-  for (const dirRel of ['agents', 'playbook/integrations']) {
+  // docs/orchestrator-reference.md and docs/orchestrator/ hold orchestrator
+  // procedure that moved out of agents/ (anything there registers as a
+  // subagent); their atom references are checked exactly as before.
+  const ref = path.join(REPO_ROOT, 'docs', 'orchestrator-reference.md');
+  if (fs.existsSync(ref)) sources.push(ref);
+  for (const dirRel of ['agents', 'playbook/integrations', 'docs/orchestrator']) {
     const dirAbs = path.join(REPO_ROOT, dirRel);
     if (!fs.existsSync(dirAbs)) continue;
     for (const f of fs.readdirSync(dirAbs)) {

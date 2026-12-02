@@ -626,7 +626,7 @@ until the last device step:
 **0b — phase folder.**
 
 Resolve-or-create this phase's artifact subfolder before any producer
-skill runs (per `agents/orchestrator-reference.md` § Per-Phase Folder
+skill runs (per `docs/orchestrator-reference.md` § Per-Phase Folder
 Lifecycle → Phase-agent defensive folder contract):
 `drive_create_folder({name: '6-qa-and-training', parentFolderId: <run-folder id>, findOrCreate: true})`
 — idempotent, returns the existing `6-qa-and-training/` id on re-runs.
@@ -855,7 +855,7 @@ After Step 2 finishes:
 
 1. **Write the phase summary** to `ACE/<opp-name>/runs/<run-id>/6-qa-and-training/qa-and-training_summary.md`. The summary lists the screenshot bundle, the 5 training docs (with Drive URLs from `products.training.docs.*`), the optional deck render (when `ACE_TRAINING_DECK_TEMPLATE_ID` was set), the onboarding email, and any open `phases.commcare-setup.residuals[]` entries (per the pre-flight checklist — repeated until cleared). This file is the operator-facing handoff for Phase 9.
 
-2. **Write the `phases.qa-and-training` block** per [`agents/orchestrator-reference.md § Phase Write-Back Contract`](../agents/orchestrator-reference.md#phase-write-back-contract). Set `phases.qa-and-training.status: done` + a verdict like `proceed` or `proceed-with-warn`, populate `summary_artifact:` with the file ID from step 1, and include the per-skill `steps:` map. Required top-level keys on the patch: `phases`, `last_actor`, `last_actor_at`.
+2. **Write the `phases.qa-and-training` block** per [`docs/orchestrator-reference.md § Phase Write-Back Contract`](../docs/orchestrator-reference.md#phase-write-back-contract). Set `phases.qa-and-training.status: done` + a verdict like `proceed` or `proceed-with-warn`, populate `summary_artifact:` with the file ID from step 1, and include the per-skill `steps:` map. Required top-level keys on the patch: `phases`, `last_actor`, `last_actor_at`.
 
    **Release the dispatch claim in the same write (§ Dispatch claim, ace#3352).** Immediately before this write, read `run_state.yaml` fresh and run `phase-dispatch-claim.ts release --id <dispatch_id> --outcome <the status you are writing>`. Exit 3 (`DISPATCH_CLAIM_LOST`) → another dispatch holds the phase: write NOTHING and return the error — your block would interleave with theirs. Exit 0 → copy its `phases.qa-and-training.dispatch` object into this write-back patch, and pass `ifMatchRevisionId` from that read.
 
@@ -871,16 +871,7 @@ After Step 2 finishes:
 
 ### Output previews (best effort — after the write-back, before you return)
 
-Every output this phase built must end up either a doc ace-web can draw or with
-one or more good screenshots (ace-web `docs/specs/2026-09-29-output-previews-design.md`,
-addendum). **After** the `phases.qa-and-training` write-back above — ace-web reads this
-phase's outputs from `run_state.yaml` — invoke `Skill(output-preview-capture)` with
-`opp`, `run_id`, `captured_phase: qa-and-training` and the phase filter `qa-and-training`. Then invoke it a SECOND time with the phase filter `commcare-setup` (still `captured_phase: qa-and-training`): the emulator walk above is the apps' primary preview writer, so only now can the skill tell an app it left WITHOUT frames (a failed or skipped leg) and give that app its fallback, the HQ form summary. An app the walk did photograph is not in the gap list and is never touched.
-It photographs what ace-web's gap list still shows for this phase, looks at every
-frame, and files the good ones under this phase's `previews/` folder. It **never
-fails or blocks the phase**: whatever it returns, put its one line —
-`previews: N captured, M gaps left (<why>)` — in the phase summary (update
-`<phase>_summary.md` if it is already written) and in the text you return.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Output previews with `<phase>` = `qa-and-training`. Then invoke it a SECOND time with the phase filter `commcare-setup` (still `captured_phase: qa-and-training`): the emulator walk above is the apps' primary preview writer, so only now can the skill tell an app it left WITHOUT frames (a failed or skipped leg) and give that app its fallback, the HQ form summary. An app the walk did photograph is not in the gap list and is never touched.
 
 Phase 6 has no named gate (`/ace:qa-deep` is the actual quality gate, run separately before Phase 9 `llo-launch`).
 

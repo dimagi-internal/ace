@@ -153,14 +153,6 @@ export const CALLER_REGISTRY: RegistryEntry[] = [
       'It reads the rendered doc; it never calls the atom, so there is no result to check.',
   },
   {
-    file: 'agents/idea-to-design.md',
-    kind: 'reference',
-    reason:
-      'Names the atom in a parentFolderId placement warning ("`drive_create_file` / ' +
-      '`docs_copy_template` lands every artifact flat at ..."). The actual call is made by ' +
-      'the pdd-to-work-order skill this phase dispatches.',
-  },
-  {
     file: 'agents/partnership-video.md',
     kind: 'reference',
     reason:

@@ -44,13 +44,6 @@ const PROCEDURE_DOC_MARKER = /^#\s+.*\((?:Phase \d+ )?[Pp]rocedure [Dd]oc(?:umen
 /** A dispatch of the Agent tool. */
 const AGENT_DISPATCH = /Agent\(/;
 
-/**
- * Docs under `agents/` that are never dispatched at all — pure reference
- * companions. They describe the topology (including `Agent(...)` call sites), so
- * the no-dispatch rule does not apply to them. Kept explicit and tiny: a new
- * entry here is a deliberate, reviewable exemption, not a silent one.
- */
-const REFERENCE_ONLY = new Set(['orchestrator-reference.md']);
 
 interface AgentDoc {
   file: string;
@@ -61,7 +54,6 @@ interface AgentDoc {
 function loadAgentDocs(): AgentDoc[] {
   return readdirSync(AGENTS_DIR)
     .filter((f) => f.endsWith('.md'))
-    .filter((f) => !REFERENCE_ONLY.has(f))
     .map((file) => {
       const text = readFileSync(join(AGENTS_DIR, file), 'utf8');
       return { file, text, isProcedureDoc: PROCEDURE_DOC_MARKER.test(text) };
@@ -75,10 +67,15 @@ describe('agent topology — declared form matches the docs', () => {
     expect(docs.length).toBeGreaterThan(5);
   });
 
-  it('every REFERENCE_ONLY exemption names a file that exists', () => {
-    const all = new Set(readdirSync(AGENTS_DIR));
-    const stale = [...REFERENCE_ONLY].filter((f) => !all.has(f));
-    expect(stale, 'stale exemption — remove it').toEqual([]);
+  it('every agents/*.md carries frontmatter — reference docs live outside agents/', () => {
+    // Claude Code registers EVERY .md under a plugin's agents/ as a dispatchable
+    // subagent. A frontmatter-less reference doc there showed up as
+    // `ace:orchestrator-reference` ("Agent from ace plugin") — an ~18k-word doc
+    // any model could dispatch. It now lives at docs/orchestrator-reference.md.
+    const bare = readdirSync(AGENTS_DIR)
+      .filter((f) => f.endsWith('.md'))
+      .filter((f) => !/^---\n(?:[\s\S]*?\n)?name:\s*\S+[\s\S]*?\n---/.test(readFileSync(join(AGENTS_DIR, f), 'utf8')));
+    expect(bare, 'move reference docs out of agents/ (e.g. to docs/)').toEqual([]);
   });
 
   it('accounts for every Agent( dispatch a subagent doc makes', () => {

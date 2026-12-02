@@ -123,7 +123,13 @@ describe('self-heal sweep exhausts or discloses', () => {
     expect(start, 'the Self-heal sweep section vanished').toBeGreaterThan(-1);
     const rest = ORCH.slice(start + 4);
     const end = rest.indexOf('\n## ');
-    return end === -1 ? rest : rest.slice(0, end);
+    const stub = end === -1 ? rest : rest.slice(0, end);
+    // The sweep body is a read-when-needed doc; the orchestrator's section
+    // must still send the reader there (agents-streamline).
+    expect(stub, 'the Self-heal sweep section no longer points at its doc').toContain(
+      'read `docs/orchestrator/self-heal-sweep.md` now and follow it',
+    );
+    return readFileSync(join(ROOT, 'docs', 'orchestrator', 'self-heal-sweep.md'), 'utf8');
   }
 
   it('states the exhaust-or-report-N-of-M contract', () => {

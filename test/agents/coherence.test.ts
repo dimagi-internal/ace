@@ -83,7 +83,7 @@ function rawSkillsBlocks(parsed: Record<string, unknown>): unknown[] {
 function readFrontmatter(agentFile: string): AgentFrontmatter | null {
   const src = fs.readFileSync(path.join(AGENTS_DIR, agentFile), 'utf-8');
   const m = src.match(/^---\n([\s\S]*?)\n---/);
-  // No frontmatter = reference doc, not an agent (e.g. orchestrator-reference.md).
+  // No frontmatter = not an agent (agent-topology.test.ts now forbids that under agents/).
   if (!m) return null;
   const parsed = yaml.parse(m[1]) as Record<string, unknown>;
   // Three claim-lists in current frontmatter (all optional):
@@ -121,9 +121,9 @@ function readAgentBody(agentFile: string): string {
 // and `## Pause Points` sections. Procedure-doc agents must NOT carry
 // instruction-style mentions — those were removed in the cleanup PR that
 // preceded this test.
-const GATE_BRIEF_FILENAME_ALLOWLIST = new Set<string>([
-  'orchestrator-reference.md',
-]);
+// (The reference doc that documents the removal moved to docs/ — ace
+// agents-streamline — so no agents/ file needs the exemption now.)
+const GATE_BRIEF_FILENAME_ALLOWLIST = new Set<string>([]);
 const GATE_BRIEF_FILENAME_RE = /gate-brief\.md/;
 
 const ALL_AGENTS: AgentFrontmatter[] = fs

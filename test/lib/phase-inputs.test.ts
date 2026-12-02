@@ -180,7 +180,9 @@ describe('checkPhasePreconditions — the resume fence itself', () => {
 
 describe('the orchestrator resume fence uses the phase-input helper', () => {
   it('names scripts/phase-inputs.ts and no longer routes the fence through artifactsConsumedBy', () => {
-    const doc = readFileSync(join(REPO, 'agents', 'ace-orchestrator.md'), 'utf8');
+    const doc = readFileSync(join(REPO, 'docs', 'orchestrator', 'resume-checks.md'), 'utf8');
+    const orch = readFileSync(join(REPO, 'agents', 'ace-orchestrator.md'), 'utf8');
+    expect(orch).toContain('read\n     `docs/orchestrator/resume-checks.md` now and run both checks');
     const fence = doc.slice(doc.indexOf('**Structural precondition check'), doc.indexOf('**Products-presence check'));
     expect(fence).toContain('scripts/phase-inputs.ts');
     expect(fence).not.toMatch(/per\s+`lib\/artifact-manifest\.ts`\s+`artifactsConsumedBy`/);

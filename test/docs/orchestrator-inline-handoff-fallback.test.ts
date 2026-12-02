@@ -173,7 +173,7 @@ describe('orchestrator phase-handoff guard is current with drive_read_file (ace#
   });
 
   it('no agent doc re-asserts the capped/degraded Drive fallback', () => {
-    const agentDocs = ['agents/ace-orchestrator.md', 'agents/orchestrator-reference.md'];
+    const agentDocs = ['agents/ace-orchestrator.md', 'docs/orchestrator-reference.md'];
     const offenders: string[] = [];
 
     for (const file of agentDocs) {

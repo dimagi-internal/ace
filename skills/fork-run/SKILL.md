@@ -410,7 +410,7 @@ What each fixed:
   older than the consuming PR, or a plugin older than 0.13.1431, the forker
   falls back to carrying the block whole with an `UNATTRIBUTED` note; on such a
   run, re-derive `narrative` / `ddd_*` rather than trusting the carried value.
-  Contract: `agents/orchestrator-reference.md § Product-key producers`.
+  Contract: `docs/orchestrator-reference.md § Product-key producers`.
 
 The gap was easy to miss because **every fence read it green.**
 `verify_phase_artifacts` passes (the Drive files really were copied),
@@ -498,7 +498,7 @@ something a caller can act on — not just that the route exists.
 
 - `upload-transcript` — same shape (POST to ace-web with PAT), same env vars.
 - `/ace:ace-web-pat-mint` — provisions `ACE_WEB_PAT_TOKEN`.
-- `agents/orchestrator-reference.md § Fork Points` — the per-opp vs per-run
+- `docs/orchestrator-reference.md § Fork Points` — the per-opp vs per-run
   artifact design this endpoint implements.
 - ace-web source: `apps/opps/api.py`, `apps/opps/schemas.py`,
   `apps/opps/opp_forker.py`.

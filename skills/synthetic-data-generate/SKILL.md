@@ -45,7 +45,7 @@ caller's record (a program project's context doc).
 - `7-synthetic/synthetic-data-generate_manifest.yaml` — the manifest sent to labs (default or operator-edited)
 - `7-synthetic/synthetic-data-generate.md` — run summary (folder ID, record counts, labs URL, warnings)
 - `7-synthetic/synthetic-data-generate_error.md` — written instead of the summary on `INVALID_SCHEMA` failures
-- `run_state.yaml.phases.synthetic-data-and-workflows.products.synthetic` block populated/extended with `enabled`, `current_folder_id`, `current_run_id`, `generated_at`, `fixture_record_counts`, `labs_opp_id` (read-modify-write to preserve sibling sub-keys from `synthetic-workflow-seed` and `synthetic-walkthrough-run`; see `agents/orchestrator-reference.md § Phase Write-Back Contract`). Per-run only.
+- `run_state.yaml.phases.synthetic-data-and-workflows.products.synthetic` block populated/extended with `enabled`, `current_folder_id`, `current_run_id`, `generated_at`, `fixture_record_counts`, `labs_opp_id` (read-modify-write to preserve sibling sub-keys from `synthetic-workflow-seed` and `synthetic-walkthrough-run`; see `docs/orchestrator-reference.md § Phase Write-Back Contract`). Per-run only.
 - `run_state.yaml.phases.synthetic-data-and-workflows.steps.synthetic-data-generate.status: done`
 
 ## Process

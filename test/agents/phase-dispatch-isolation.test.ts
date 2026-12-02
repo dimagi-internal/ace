@@ -56,7 +56,7 @@ const REPO = join(__dirname, '..', '..');
 const FLAG = 'isolation: "worktree"';
 
 /** Owns the incident write-up; every dispatch site cites it by name. */
-const ANCHOR_OWNER = 'agents/orchestrator-reference.md';
+const ANCHOR_OWNER = 'docs/orchestrator-reference.md';
 const ANCHOR = 'Dispatch it into its OWN worktree';
 const ANCHOR_HEADING = `### ${ANCHOR}`;
 const ANCHOR_END = '### The dispatch prompt';

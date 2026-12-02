@@ -21,8 +21,8 @@ const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('close-out comms-log: written at the run root, read by triage routing', () => {
   it('the orchestrator names run-closeout_comms-log.md at the run root for the close-out draft', () => {
-    const orch = read('agents/ace-orchestrator.md');
-    const step = orch.slice(orch.indexOf('draft the\n     close-out reply'), orch.indexOf('Three rules:'));
+    const orch = read('docs/orchestrator/run-end.md'); // § Run end's read-when-needed doc
+    const step = orch.slice(orch.indexOf('draft the\nclose-out reply'), orch.indexOf('Three rules:'));
     expect(step).toContain('run-closeout_comms-log.md');
     expect(step).toMatch(/run root/);
     expect(step).toMatch(/never the `comms-log\/` subfolder/);

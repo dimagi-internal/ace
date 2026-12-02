@@ -118,7 +118,7 @@ describe('the phase agents enumerate the rows (#399: the agent file is the check
 
 describe('the fence', () => {
   it('the Decisions log clause names its implementation instead of a catalogue condition', () => {
-    const ref = read('agents/orchestrator-reference.md');
+    const ref = read('docs/orchestrator-reference.md');
     const clause = slice(ref, '**Decisions log clause', '**Run-init ingest');
     expect(clause).not.toBe('');
     // The old gate, quoted in the history sentence, must no longer be the RULE.

@@ -120,6 +120,7 @@ Durable post-mortems in `docs/learnings/`. Each surface doc links its own as wel
 - [`2026-06-01-seeded-run-structural-not-flags.md`](../docs/learnings/2026-06-01-seeded-run-structural-not-flags.md)
 - [`2026-07-27-plugin-version-dir-label-drift.md`](../docs/learnings/2026-07-27-plugin-version-dir-label-drift.md)
 - [`2026-08-17-device-gate-is-a-preference.md`](../docs/learnings/2026-08-17-device-gate-is-a-preference.md)
+- [`2026-12-02-orchestrator-incident-narratives.md`](../docs/learnings/2026-12-02-orchestrator-incident-narratives.md)
 
 *Enforced:* `test/docs/playbook-index.test.ts` fails CI if an integration doc or a learning
 is missing from this file.

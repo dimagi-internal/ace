@@ -52,20 +52,9 @@ this subagent's steps have these read-redundancy rules:
 
 ### Step 0: Phase folder setup (do this FIRST)
 
-Resolve-or-create this phase's artifact subfolder before any producer
-skill runs (per `agents/orchestrator-reference.md` § Per-Phase Folder
-Lifecycle → Phase-agent defensive folder contract):
-`drive_create_folder({name: '2-scenarios', parentFolderId: <run-folder id>, findOrCreate: true})`
-— idempotent, returns the existing `2-scenarios/` id on re-runs. **Every
-artifact this phase produces** — the test-prompts doc, the app-journeys
-doc, their QA + eval verdicts, and the phase summary — writes into THIS
-`2-scenarios/` folder id. Pass it to the producer skills as their artifact
-parent; never hand them the run-folder id as the write parent. A producer
-handed the run-folder id lands every file flat at the run root, which
-fails the Phase boundary's `verify_phase_artifacts` (it walks
-`2-scenarios/`) and forces the orchestrator to relocate the files
-post-hoc — the exact bednet-spot-check/20260616-0618 failure
-(jjackson/ace#791).
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Phase folder with `<folder>` = `2-scenarios`. Every artifact
+this phase produces — the test-prompts doc, the app-journeys doc, their QA +
+eval verdicts, and the phase summary — writes into that folder id.
 
 ### Step 0.5: Read the approved PDD
 
@@ -124,6 +113,6 @@ Unless `--no-evals` was passed, invoke `pdd-to-app-journeys-eval`.
 - 7 quality dimensions: persona specificity, archetype alignment, coverage completeness, happy-path narrative voice, edge-case recoverability, pass-criteria measurability, and `deployability_fitness` (25%, out-of-chain) — the largest single weight, which **hard-gates the suite to `fail` at ≤3**, regardless of the other six.
 
 ### Completion
-Write phase summary to `ACE/<opp-name>/runs/<run-id>/2-scenarios/scenarios-and-acceptance_summary.md`,
-then write the `phases.scenarios-and-acceptance` block per `agents/orchestrator-reference.md § Phase
-Write-Back Contract`. Required top-level keys on the patch: `phases`, `last_actor`, `last_actor_at`.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back: summary at
+`2-scenarios/scenarios-and-acceptance_summary.md`, then the
+`phases.scenarios-and-acceptance` block with `status: done`.

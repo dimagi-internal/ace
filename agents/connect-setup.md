@@ -45,7 +45,7 @@ outside the run folder (jjackson/ace#635 — `verify_phase_artifacts(phase='conn
 returned 0/4).
 
 - If the orchestrator threaded a `phaseFolderId` into this agent's prompt
-  (per `agents/orchestrator-reference.md § Per-Phase Folder Lifecycle`), use it.
+  (per `docs/orchestrator-reference.md § Per-Phase Folder Lifecycle`), use it.
 - Otherwise, create-or-find the `4-connect` subfolder yourself:
   `drive_create_folder(name='4-connect', parentFolderId=<run_folder_id>, findOrCreate=true)`
   and capture the returned folder ID as `phaseFolderId`. `findOrCreate=true`
@@ -169,17 +169,12 @@ Deliver app), so the second could never create its payment units (ace#573).
 
 ### Completion
 
-**Write each external identifier the moment its create call returns — do NOT
-batch it into this block (ace#2412).** The opportunity UUID and `int_id`, each
-payment-unit id, and the test-user invite are external Connect objects, and a
-re-dispatch mints a SECOND opportunity — which also permanently burns a shared
-`DeliverUnit` binding against the same released Deliver app, so the duplicate
-cannot create its payment units at all. A phase killed before reaching this
-section leaves `products: null` while the opportunity already exists.
-`verify_phase_products` validates an in-flight phase for shape only
-(`mode: fragment`), so the incremental write passes the fence. Rationale:
-`agents/orchestrator-reference.md § Write an EXTERNAL identifier in the step
-that mints it`.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back. Its step 1 applies with force here (ace#2412):
+the opportunity UUID and `int_id`, each payment-unit id, and the test-user
+invite are external Connect objects, and a re-dispatch mints a SECOND
+opportunity — which also permanently burns a shared `DeliverUnit` binding
+against the same released Deliver app, so the duplicate cannot create its
+payment units at all.
 
 Write the phase summary to `connect-setup_summary.md` with
 `parentFolderId = phaseFolderId` (the `4-connect` folder, surfaced under
@@ -204,28 +199,13 @@ Write the phase summary to `connect-setup_summary.md` with
 
 ### Output previews (best effort — after the write-back, before you return)
 
-Every output this phase built must end up either a doc ace-web can draw or with
-one or more good screenshots (ace-web `docs/specs/2026-09-29-output-previews-design.md`,
-addendum). **After** the `phases.connect-setup` write-back above — ace-web reads this
-phase's outputs from `run_state.yaml` — invoke `Skill(output-preview-capture)` with
-`opp`, `run_id`, `captured_phase: connect-setup` and the phase filter `connect-setup`. Expect the Connect program (its card on the Programs page) and the opportunity (overview + verification).
-It photographs what ace-web's gap list still shows for this phase, looks at every
-frame, and files the good ones under this phase's `previews/` folder. It **never
-fails or blocks the phase**: whatever it returns, put its one line —
-`previews: N captured, M gaps left (<why>)` — in the phase summary (update
-`<phase>_summary.md` if it is already written) and in the text you return.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Output previews with `<phase>` = `connect-setup`. Expect the Connect program (its card on the Programs page) and the opportunity (overview + verification).
 
 ### Self-check (fail loud if artifacts didn't land in 4-connect)
 
-Before returning, call
-`verify_phase_artifacts(runFolderId, phase='connect')` and confirm `ok: true` —
-all **4** required artifacts present (`connect-program-setup.md`,
-`connect-opp-setup.md`, `connect-program-setup-eval_verdict.yaml`,
-`connect-setup_summary.md`). If anything is missing, either the
-writes landed outside the run folder (the `phaseFolderId` anchor was missed) or a
-step never wrote its artifact — STOP and fail loud with the missing-artifact
-list; do NOT report the phase complete. This self-check is the structural
-preventer for jjackson/ace#635.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Self-check with manifest key `connect` — all **4** required
+artifacts present (`connect-program-setup.md`, `connect-opp-setup.md`,
+`connect-program-setup-eval_verdict.yaml`, `connect-setup_summary.md`).
 
 ## Failure Modes
 

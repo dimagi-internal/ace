@@ -149,9 +149,7 @@ dashboards show that role's work.
 
 ### Step 0: Phase folder setup (FIRST)
 
-`drive_create_folder({name: '7-synthetic', parentFolderId: <run-folder id>, findOrCreate: true})`
-— idempotent. Every artifact this phase produces writes into THIS `7-synthetic/`
-folder id (never the run-folder root — fails `verify_phase_artifacts`, jjackson/ace#791).
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Phase folder with `<folder>` = `7-synthetic`.
 
 ### Step 1: The semantic-layer cascade — registry, programme, trio (ace#2510)
 
@@ -537,14 +535,14 @@ deliberate single-pass smoke check, never as the phase's convergence step.
 - **Accuracy findings are fixed, never escalated.** A finding where the narration
   asserts something the artifact itself contradicts (a wrong word over a labelled
   panel; a claim that exceeds its own n) is forced to `fix_kind: mechanical` by
-  `scripts/ddd/finding_class.py` and cannot reach the `concept_change` gate. Only
+  canopy's `scripts/ddd/finding_class.py` (canopy repo) and cannot reach the `concept_change` gate. Only
   **strategy** findings — where the artifact is wrong, not the wording — surface.
 - **The loop owns its termination.** `compute_auto_iterate` stops on convergence,
   a noise-banded score stall, a finding plateau, or the hard cap, and stamps
   `state.terminal_status`: `converged_clean` / `converged_with_open_questions` /
   `stopped_not_converged` / `diverging`. Report that status verbatim in the phase
   summary — "converged, good" and "converged, still failing" must not print the same.
-- **No gate hangs an unattended run.** `scripts/ddd/gates.py` gives each gate a
+- **No gate hangs an unattended run.** canopy's `scripts/ddd/gates.py` (canopy repo) gives each gate a
   no-human default (`concept_change` → `defer`, `external_release` → `hold`), so
   an `/ace:run` with nobody watching finishes and reports instead of stalling.
 - **The verdict is de-noised.** Per-cell judge variance is ±1 on identical frames,
@@ -754,7 +752,7 @@ template_program_id, follow: true})` per report.
 
 Every dashboard this phase built is an OUTPUT, and the DDD render has already
 photographed it. Put a picture of each next to it, so ace-web can show what the
-dashboard looks like where it lists it (output previews contract v1, ace-web
+dashboard looks like where it lists it (output previews contract v1, ace-web repo
 `docs/specs/2026-09-29-output-previews-design.md`; helpers `lib/output-previews.ts`,
 pinned by `test/lib/output-previews.test.ts`):
 
@@ -830,17 +828,12 @@ would render as a bogus one. The index is found by its folder.
 
 ### Step 4: Write-back + summary
 
-**Write each external identifier the moment its create call returns — do NOT batch
-it into this block (ace#2412).** The labs env, `labs_opp_id`, workflow and run ids are external labs objects that a re-run duplicates. A phase killed before reaching this
-section leaves `products: null` while the external object already exists, and the
-resume path then reads the run as having created nothing.
-`verify_phase_products` validates an in-flight phase for shape only
-(`mode: fragment`), so the incremental write passes the fence. Rationale:
-`agents/orchestrator-reference.md § Write an EXTERNAL identifier in the step that
-mints it`.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back. Its step 1 applies here (ace#2412): the labs env,
+`labs_opp_id`, workflow and run ids are external labs objects that a re-run
+duplicates.
 
 Write the `phases.synthetic-data-and-workflows` block per
-[`§ Phase Write-Back Contract`](../agents/orchestrator-reference.md#phase-write-back-contract).
+[`§ Phase Write-Back Contract`](../docs/orchestrator-reference.md#phase-write-back-contract).
 **Populate `products.synthetic` in the shape ace-web reads**
 (`apps/opps/summary.py::_read_walkthroughs`): `labs_opp_id`, `workflows{}` (one per
 dashboard `demo-data-setup` built — map `dashboards[]` to `{workflow_id, run_url}`),

@@ -84,7 +84,7 @@ outside the versioned cache, so updates carry it forward. Release notes:
   gotchas. Start here before changing ACE.
 - [`playbook/README.md`](playbook/README.md) — how to do X on each surface, with the
   per-integration references under [`playbook/integrations/`](playbook/integrations/).
-- [`agents/orchestrator-reference.md`](agents/orchestrator-reference.md) — run-state schemas,
+- [`docs/orchestrator-reference.md`](docs/orchestrator-reference.md) — run-state schemas,
   the phase write-back contract, pause points.
 - [`skills/README.md`](skills/README.md) — how skills are written, including the `-qa` /
   `-eval` pattern.

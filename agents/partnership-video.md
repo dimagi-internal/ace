@@ -105,7 +105,7 @@ phases:
 All `update_yaml_file` calls MUST use `merge: 'deep'` when patching a
 nested sub-block (e.g. adding one step to an existing phase block) to
 avoid the wholesale-replace footgun. Use `merge: 'two-level'` only when
-resending the phase's complete child block. See `agents/orchestrator-reference.md
+resending the phase's complete child block. See `docs/orchestrator-reference.md
 § Phase Write-Back Contract` for the full contract and the CAS retry semantics.
 
 ---

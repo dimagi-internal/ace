@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 // CLASS-LEVEL PREVENTER — 0.13.116 removed the `<skill>_gate-brief[-<mode>].md`
 // artifact across every phase. `lib/artifact-manifest.ts` registers none, and
 // the orchestrator synthesizes pause-time summaries from the per-skill QA +
-// eval verdict YAMLs instead (agents/orchestrator-reference.md § Pause Points).
+// eval verdict YAMLs instead (docs/orchestrator-reference.md § Pause Points).
 //
 // That removal has now been swept THREE times and regrown twice, because each
 // sweep looked at one directory:

@@ -38,7 +38,8 @@ const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 
 const SKILL = read('skills/idea-to-pdd/SKILL.md');
-const ORCHESTRATOR = read('agents/ace-orchestrator.md');
+// Step 5c moved with Steps 4-9 to the read-when-needed run-init doc.
+const ORCHESTRATOR = read('docs/orchestrator/new-run.md');
 const GDRIVE = read('mcp/google-drive-server.ts');
 const LEDGER = read('lib/feedback-ledger.ts');
 

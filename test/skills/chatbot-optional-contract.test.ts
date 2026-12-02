@@ -34,7 +34,7 @@ describe('chatbot scope declaration (ace#3320)', () => {
     // The ace#2897 rule itself is intact.
     expect(o).toContain('**Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897)');
     expect(read('commands/run.md')).toContain('`--without chatbot [--reason "<why>"]`');
-    expect(read('agents/orchestrator-reference.md')).toContain('source: pdd|operator|default');
+    expect(read('docs/orchestrator-reference.md')).toContain('source: pdd|operator|default');
   });
 
   it('Phase 5 records a declared skip with the scope reason', () => {

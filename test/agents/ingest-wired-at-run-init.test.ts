@@ -17,9 +17,14 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const ORCHESTRATOR = readFileSync("agents/ace-orchestrator.md", "utf8");
-const RUN_INIT = ORCHESTRATOR.slice(
+const RESOLUTION = ORCHESTRATOR.slice(
   ORCHESTRATOR.indexOf("## Starting a New Opportunity"),
+  ORCHESTRATOR.indexOf("## Workflow"),
 );
+// Steps 4-9 of run-init live in a read-when-needed doc the orchestrator
+// points at from § Resolution (agents-streamline). The pins follow them there.
+const NEW_RUN = readFileSync("docs/orchestrator/new-run.md", "utf8");
+const RUN_INIT = NEW_RUN.slice(NEW_RUN.indexOf("## Steps 4–9"));
 
 describe("run-init wires the decisions ingest", () => {
   it("names ingestPriorRun as a step, not just in the reference", () => {
@@ -52,10 +57,12 @@ describe("run-init wires the decisions ingest", () => {
 
   it("keeps the run-init steps sequentially numbered", () => {
     // A duplicated or skipped number is how a step gets silently dropped
-    // when the next person inserts one.
-    const nums = [...RUN_INIT.matchAll(/^(\d+)\. \*\*/gm)]
-      .map((m) => Number(m[1]))
-      .slice(0, 10);
-    expect(nums).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    // when the next person inserts one. Steps 1-3 and 10 stay inline in the
+    // orchestrator; 4-9 sit behind one pointer line that must still name them.
+    const inline = [...RESOLUTION.matchAll(/^(\d+)\. \*\*/gm)].map((m) => Number(m[1]));
+    expect(inline).toEqual([1, 2, 3, 10]);
+    expect(RESOLUTION).toMatch(/^4–9\. \*\*Fresh mode: read `docs\/orchestrator\/new-run\.md § Steps 4–9` now/m);
+    const nums = [...RUN_INIT.matchAll(/^(\d+)\. \*\*/gm)].map((m) => Number(m[1]));
+    expect(nums).toEqual([4, 5, 6, 7, 8, 9]);
   });
 });
