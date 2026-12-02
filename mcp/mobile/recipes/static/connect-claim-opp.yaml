@@ -578,6 +578,51 @@ appId: org.commcare.dalvik
 # recipe far enough to actually tap Start; prior halts terminated
 # upstream. 180s gives a comfortable margin without masking a genuinely
 # wedged download (which would still throw, just later).
+# ── CommCare 2.65.0 opportunity flow (ace#3404) ──────────────────────────
+# 2.65.0 removed btn_resume, btn_view_opportunity and btn_start (resource
+# table, docs/mobile-atlas/evidence/connect-2.65.0/), so on 2.65.0 the two
+# branches above never fire and the device is still on the jobs list. A
+# 2.65.0 card is a single tap target that opens one of three screens, each
+# with a bottom CTA bar around the same `cta_button` (map rows opp-*):
+#   new opportunity   -> job intro      (opp-intro-cta-bar, 'Download App')
+#   Learn in progress -> Learn progress (opp-learn-progress-cta-bar, 'Start')
+#   Learn complete    -> delivery home  (opp-delivery-cta-bar)
+# The first two lead to the Learn home: tap the CTA. The third is the
+# already-Learn-complete case (#570) and is left for the branch below,
+# which captures it (deliver-download-button is that screen's CTA on
+# 2.65.0). On 2.64.0 the jobs list is gone by now and this block is
+# skipped; the three bar ids do not exist in 2.64.0 at all.
+# Live-verified 2026-12-02 on CommCare 2.65.0: card -> job intro (05b) ->
+# CTA -> 'Launching App' (06b) -> Learn home nsv_home_screen (06c, ~30 s).
+- runFlow:
+    when:
+      visible:
+        id: "${SELECTOR:home-jobs-list}"
+    commands:
+      - takeScreenshot: "claim-opp-card"
+      - tapOn:
+          text: ".*${OPP_RUN_ID}.*"
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd:
+          timeout: 8000
+- runFlow:
+    when:
+      visible:
+        id: "${SELECTOR:opp-intro-cta-bar}"
+    commands:
+      - takeScreenshot: "claim-opp-intro"
+      - tapOn:
+          id: "${SELECTOR:opp-cta-button}"
+          retryTapIfNoChange: true
+- runFlow:
+    when:
+      visible:
+        id: "${SELECTOR:opp-learn-progress-cta-bar}"
+    commands:
+      - takeScreenshot: "claim-opp-learn-progress"
+      - tapOn:
+          id: "${SELECTOR:opp-cta-button}"
+          retryTapIfNoChange: true
 # Let the post-Start transition begin to settle before branching.
 - waitForAnimationToEnd:
     timeout: 10000

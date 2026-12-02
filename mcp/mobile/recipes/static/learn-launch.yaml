@@ -23,7 +23,7 @@
 # list container alone. Never narrow it back to one container.
 #
 # The selector map is ground truth; the atlas below is narrative only.
-# Atlas reference: docs/mobile-atlas/connect-2.64.0.md § 6 — StandardHomeActivity
+# Atlas reference (historical, the 2.64.0 walk; 2.65.0 is docs/mobile-atlas/connect-2.65.0.md): docs/mobile-atlas/connect-2.64.0.md § 6 — StandardHomeActivity
 # and the grid MenuActivity WERE re-walked on 2.64.0 (evidence dumps 37-39),
 # with zero selector drift. The Learn ASSESSMENT and its result screen were
 # not, and remain uncovered there (R1).

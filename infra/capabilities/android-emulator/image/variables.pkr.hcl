@@ -73,12 +73,12 @@ variable "commcare_versions" {
     and every version needs a pinned URL + sha256 in scripts/40-commcare-apk.sh.
 
     2.63.0 is deliberately absent: it is the crash-loop build (ace#938).
-    2.65.0 is LAST on purpose (ace#3404): it is offered as a state, but the
-    default stays 2.64.0 until a live calibration walk on a cc-2.65.0 lease
-    promotes it (skills/connect-apk-upgrade). Moving it first is that flip.
+    2.65.0 is FIRST (ace#3404): Nova-built apps require it, and its selector
+    map was live-calibrated 2026-12-02 (skills/connect-apk-upgrade), which
+    made it the pin (DEFAULT_APK_VERSION). 2.64.0 stays baked for rollback.
   EOT
   type        = list(string)
-  default     = ["2.64.0", "2.62.0", "2.65.0"]
+  default     = ["2.65.0", "2.64.0", "2.62.0"]
 }
 
 variable "ssh_source_cidrs" {

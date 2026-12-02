@@ -235,6 +235,19 @@ adb -s <serial> shell dumpsys package org.commcare.dalvik | grep versionName
 If the cache has no `commcare-<new>.apk` yet, one `mobile_ensure_avd_running`
 downloads it (that also exercises Step 1's asset resolution end to end).
 
+**On the lease backend (the default with no local AVD), there is no raw adb.**
+The lease exec allowlist is the `ace-mobile` CLI, so there is no `uninstall` and
+no `dumpsys`. What works (2.65.0, 2026-12-02): lease the current state, then
+`mobile_install_apk` with the new APK (the in-VM `install-apk` is
+`adb install -r`, an in-place upgrade). To walk registration on the new
+version, prewarm a lease (`mobile_ensure_avd_running` with `prewarm: true`),
+install the APK once the lease is ready, then `mobile_register_test_user`.
+Confirm the version on the device by launching an app whose CCZ requires the
+new version: no version gate means the new CommCare is running. The running
+MCP resolves recipes against the OLD pin, so run a migrated recipe by
+resolving it yourself against the new map (`resolveSelectorsInYaml(yaml,
+'<new>')`) and passing the resolved file to `mobile_run_recipe`.
+
 **Re-enable Google Play Services first, and use the command that exists.**
 `mobile_ensure_avd_running` deliberately leaves GMS **disabled** so in-app
 face capture falls back to ManualMode. `PersonalIdActivity` then declines to
@@ -681,6 +694,7 @@ The upgrade is designed to be reversible because the old map is never deleted.
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-02 | Second execution (2.65.0, ace#3404), on the **lease backend**: no cc-2.65.0 image state existed, so 2.65.0 was installed over a cc-2.64.0 lease with `mobile_install_apk` (Step 2.0 now says how, and how to confirm the version without `dumpsys`). Step 1b paid off again: 2.65.0 renames nothing in registration but REBUILDS the Connect opportunity flow (cards lose their buttons; a CTA bar replaces `btn_start` / `btn_resume` / the Download Delivery gate), found in the resource table before any device time. Report: `docs/mobile-calibration/connect-2.65.0-2026-12-02.md`. | ACE team |
 | 2026-10-16 | **The Drive common screenshot pool is now a version-keyed family member (dimagi-internal/ace#3060).** 2.64.0 shipped with no `ACE/_common/connect-screenshots/2.64.0/`. The skill listed the two screenshot skills only as `doc-example` ("may legitimately lag"), and the families list named only the git-side families. Nothing failed, so `_common/platform-setup` decks could not render and the tekzal/20261013-2314 FLW guide fell back to prose. Added the pool to Products and Families, a new § Step 7b that produces it, and checklist row C6, which is gated by doctor's `common_screenshot_pool`. | ACE team |
 | 2026-09-06 | First execution (2.64.0), and everything it produced. **Premise errors the skill would have propagated:** the asset-convention table implied newest-wins (2.64.0 REVERTED to the 2.62.0 name — measured, now a 4th row + `test/mcp/mobile/apk-asset-conventions.test.ts`); Step 1 gated on `isDraft` (2.63.3 is published with an `.aab`-only asset, so the real test is "has an `.apk` asset"); Step 2b prescribed TAPPING `do_later_button` (changed to recognise-and-fail — the button's existence is recorded evidence, what dismissing permits is not, and a dismissed gate risks false-green Phase 6 artifacts), and the `...issue629` capture was split so both causes cannot be reachable on one screen. **Steps the first execution found MISSING:** **Step 1b** (resource-table `comm` diff — the only step that can see an ADDED screen, which is what 2.64.0 actually shipped: zero id drift, one new registration surface, ace#2029) and **Step 2.0** (install the new APK on the device + verify, before calibrating — nothing else did, and `mobile_ensure_avd_running` installs whatever the INSTALLED `.env` says; includes the `pm enable` GMS note, since `pm enable-user` does not exist). **Checklist rows reframed:** **A2** (`rows_unverified: 0` is unreachable in one pass and not required by doctor — the named residual is the bar) and **B6** (structurally unverifiable during the upgrade that removes the version skew; capture it in the NEXT upgrade's Step 0). Recorded that the `selector-map-calibrate` delegation is still unexercised. Full review: `docs/mobile-calibration/connect-2.64.0-2026-09-06.md`; filled-in checklist: `docs/mobile-calibration/connect-2.64.0-upgrade-verification.md`. | ACE team |
 | 2026-09-05 | Initial version. Authored because the previous APK upgrade had no explicit update-version step, so pin sites were missed and nothing verified the new version end-to-end. Orchestrates `selector-map-calibrate`; adds the pin flip, the ace#1998 version-prompt coverage, the activation ORDER, the verification checklist, and rollback. Pin-site enumeration is machine-discovered by `lib/apk-pin-sites.ts` + `test/lib/apk-pin-sites.test.ts`, so this checklist cannot silently rot. | ACE team |

@@ -13,10 +13,12 @@
 # when the two drift; bake.sh and deploy.sh also refuse an AMI whose `ace:states`
 # tag differs from this enum.
 #
-# cc-2.65.0 (ace#3404) is offered here before an image bakes it: canopy-web
-# only sees this file when deploy.sh publishes it, and deploy.sh refuses until
-# bake.sh has produced an AMI tagged with all three states. README § CommCare
-# 2.65.0 has the owner's run.
+# cc-2.65.0 (ace#3404) is the DEFAULT, and was set here before an image bakes
+# it: canopy-web only sees this file when deploy.sh publishes it, and deploy.sh
+# refuses until bake.sh has produced an AMI tagged with all three states. Until
+# then canopy-web holds the previous manifest (default cc-2.64.0, no cc-2.65.0),
+# and ACE, which pins 2.65.0, asks for cc-2.65.0 and is refused
+# (LEASE_STATE_UNAVAILABLE). README § CommCare 2.65.0 has the owner's run.
 #
 # `limits` are mirrored as constants in image/cli/ace_mobile.py (the boot hook's
 # max-lifetime halt, ready budget and idle backstop); the same test holds them
@@ -34,6 +36,6 @@ limits:
   idle_release_s: 900
   ready_timeout_s: 900
 params:
-  state: {type: string, default: cc-2.64.0, enum: [cc-2.64.0, cc-2.62.0, cc-2.65.0]}
+  state: {type: string, default: cc-2.65.0, enum: [cc-2.65.0, cc-2.64.0, cc-2.62.0]}
 exec:
   allow: [ace-mobile]

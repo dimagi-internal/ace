@@ -327,12 +327,24 @@ export function mergeTestUserOverride(
  * The selector-map APK version that recipe resolution targets.
  *
  * Reads `ACE_CONNECT_APK_VERSION` (the same env var that pins the APK
- * download in `runLocalBootstrap`), falling back to `2.64.0` when unset
+ * download in `runLocalBootstrap`), falling back to `2.65.0` when unset
  * or empty so the default tracks the validated baseline. Bump the
  * default here in lockstep with the vault's value when a new
  * selector baseline is verified and promoted. `skills/connect-apk-upgrade`
  * owns the whole transition; `lib/apk-pin-sites.ts` enumerates every other
  * place the version is written down, so this constant never moves alone.
+ *
+ * 2.65.0 was promoted 2026-12-02 (ace#3404): Nova-built apps declare a
+ * 2.65.0 minimum, so 2.64.0 hit CommCare's version gate on every Phase 6
+ * claim. Calibrated on a canopy-web lease with 2.65.0 installed over the
+ * cc-2.64.0 image (`selectors/connect-2.65.0.yaml`,
+ * `docs/mobile-calibration/connect-2.65.0-2026-12-02.md`). 2.65.0 rebuilt
+ * the Connect opportunity flow (cards are one tap target; a CTA bar replaces
+ * btn_start / btn_resume); registration, claim, learn-launch, resume and
+ * deliver-launch were re-run on-device against it. The lease only offers
+ * cc-2.65.0 once the owner bakes the image (infra/capabilities/
+ * android-emulator/README.md); until then a lease acquire fails
+ * `LEASE_STATE_UNAVAILABLE` for cc-2.65.0.
  *
  * 2.64.0's live calibration walk ran 2026-09-06 on ACE_Pixel_API_34 — see
  * `selectors/connect-2.64.0.yaml`'s header and
@@ -362,7 +374,7 @@ export function mergeTestUserOverride(
  * different reason. Anyone re-deriving the old claim from `isDraft` would
  * read `false` and pin it. Check for an `.apk` asset, not for `isDraft`.
  */
-export const DEFAULT_APK_VERSION = '2.64.0';
+export const DEFAULT_APK_VERSION = '2.65.0';
 export function getConfiguredApkVersion(): string {
   const v = process.env.ACE_CONNECT_APK_VERSION;
   return v && v.length > 0 ? v : DEFAULT_APK_VERSION;
@@ -1745,6 +1757,7 @@ export class MobileClient {
     //   2.63.0 / 2.63.1          → `commcare-<v>-release.apk`
     //   2.63.2                   → `commcare-<v>.apk`   (this form, exactly once)
     //   2.63.4 / 2.63.5 / 2.64.0 → `app-commcare-release.apk`   ← REVERTED
+    //   2.65.0                   → `app-commcare-release.apk`   (gh release view, 2026-12-02)
     //
     // (2.63.3 ships no `.apk` at all — only `app-lts-release.aab` — so it is
     // unpinnable regardless of naming.)

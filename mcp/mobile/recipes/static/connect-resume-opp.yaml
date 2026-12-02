@@ -187,7 +187,7 @@ appId: org.commcare.dalvik
 #      tap cleared it, and the next full dispatch got through this prefix,
 #      `deliver-launch` and leg A to submission.
 #   2. RAISED BY OUR OWN BACK PRESS, when the device is sitting in a form with
-#      no dialog yet. `connect-2.64.0.yaml`'s `form-exit-dialog-button` row
+#      no dialog yet. The historical `connect-2.64.0.yaml`'s `form-exit-dialog-button` row
 #      records exactly this ("what a back-press lands on when form-submit did
 #      not finalize"), observed live on the spark-facilitator/20260813-2126
 #      Deliver smoke. A dismissal placed only BEFORE the loop is a no-op here,
@@ -207,8 +207,8 @@ appId: org.commcare.dalvik
 # numeric suffix, so the id alone is ambiguous and the text is what
 # disambiguates. Both were observed together on the failing device above. The
 # row exists from the 2.63.2 map onward (this is historical — it was
-# calibrated there and re-verified on `connect-2.64.0.yaml`, the runtime
-# default); on an older map the placeholder does not resolve, the guard simply
+# calibrated there and re-verified on `connect-2.64.0.yaml`, historical since the
+# 2.65.0 pin, where it is carried but not re-observed); on an older map the placeholder does not resolve, the guard simply
 # never fires, and the recipe degrades to its pre-ace#2227 behaviour rather
 # than to a new failure.
 - runFlow:
@@ -393,7 +393,7 @@ appId: org.commcare.dalvik
 # Same second-budget mechanism as connect-claim-opp.yaml, but WITHOUT a
 # section anchor. This recipe's target is an In-Progress card in the FIRST
 # section, and NO verified selector exists for that section's header — grep
-# `mcp/mobile/selectors/connect-2.64.0.yaml` for `in.progress` /
+# `mcp/mobile/selectors/connect-2.65.0.yaml` for `in.progress` /
 # `section_header` and the only hits are prose. (First run against
 # connect-2.63.2.yaml, now historical; it returned the same nothing, and
 # 2.64.0 introduced no id drift anywhere in this map.) Inventing the string
@@ -587,6 +587,47 @@ appId: org.commcare.dalvik
                 childOf:
                   containsChild:
                     text: ".*${OPP_RUN_ID}.*"
+                retryTapIfNoChange: true
+
+# ── CommCare 2.65.0 opportunity flow (ace#3404) ──────────────────────────
+# 2.65.0 removed btn_resume (and has no "Proceed" button either): a card is
+# one tap target, so on 2.65.0 nothing above fired and the device is still
+# on the jobs list. Tap the card, then, like 2.64.0's Resume, launch the
+# app: Learn in progress -> Learn-progress CTA ('Start') -> Learn home;
+# Learn complete -> delivery-home CTA -> Deliver home (deliver-launch.yaml
+# accepts an already-launched Deliver home). A Learn-complete opp that has
+# not reached the delivery home yet (learnCompleteView, NOT walked on
+# 2.65.0) is left on its own screen for deliver-launch.yaml, whose
+# deliver-download-button is that CTA on 2.65.0.
+# On 2.64.0 the jobs list is gone by now and this block is skipped.
+# Live-verified 2026-12-02 on CommCare 2.65.0: card -> 09a Learn progress,
+# card -> 09b delivery home -> CTA -> 10a Deliver home.
+- runFlow:
+    when:
+      visible:
+        id: "${SELECTOR:home-jobs-list}"
+    commands:
+      - takeScreenshot: "connect-resume-opp-card"
+      - tapOn:
+          text: ".*${OPP_RUN_ID}.*"
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd:
+          timeout: 8000
+      - runFlow:
+          when:
+            visible:
+              id: "${SELECTOR:opp-learn-progress-cta-bar}"
+          commands:
+            - tapOn:
+                id: "${SELECTOR:opp-cta-button}"
+                retryTapIfNoChange: true
+      - runFlow:
+          when:
+            visible:
+              id: "${SELECTOR:opp-delivery-cta-bar}"
+          commands:
+            - tapOn:
+                id: "${SELECTOR:opp-cta-button}"
                 retryTapIfNoChange: true
 
 # FAIL LOUD (#591): a correct CTA tap leaves the jobs list. If we are still

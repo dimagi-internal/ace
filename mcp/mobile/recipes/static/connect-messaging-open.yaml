@@ -16,7 +16,7 @@ appId: org.commcare.dalvik
 #                  "Chlorine Coach"; ocs-coach-build.ts --connect-bot-name).
 #   PIN          — the test user's device PIN, for the "Unlock PersonalID" prompt.
 #
-# Live-verified 2026-10-07 on CommCare 2.64.0 and 2026-11-25 on 2.66 (selectors: connect-2.64.0.yaml
+# Live-verified 2026-10-07 on CommCare 2.64.0 and 2026-11-25 on 2.66 (selectors: connect-2.64.0.yaml, historical; carried into connect-2.65.0.yaml
 # § PersonalID messaging).
 - launchApp
 - waitForAnimationToEnd:

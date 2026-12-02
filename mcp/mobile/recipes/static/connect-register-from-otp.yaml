@@ -469,7 +469,7 @@ appId: org.commcare.dalvik
 # WHY RAW IDS AND NOT A SELECTOR PLACEHOLDER HERE. A placeholder is
 # resolved against `connect-<pin>.yaml` BEFORE Maestro ever sees the
 # recipe, and an unresolvable name makes `prepareRecipeForMaestro` THROW
-# on the top-level recipe. These rows exist only in connect-2.64.0.yaml —
+# on the top-level recipe. These rows exist only from connect-2.64.0.yaml on (2.63.2 is historical) —
 # back-copying them into the historical connect-2.63.2.yaml would be a map
 # asserting a selector that provably is not in that APK. So on a rollback
 # to 2.63.2 the placeholder form would fail at RESOLVE time, before the
@@ -479,7 +479,7 @@ appId: org.commcare.dalvik
 # `com.android.settings:id/lock_pin` branches elsewhere in this file.
 # The mirrored map rows are `personalid-email-skip` and
 # `personalid-email-skip-confirm-yes` in
-# mcp/mobile/selectors/connect-2.64.0.yaml — keep the values in step.
+# mcp/mobile/selectors/connect-2.65.0.yaml (and the historical 2.64.0 map) — keep the values in step.
 #
 # DO NOT fill `email_text_value` and DO NOT tap
 # `personalid_email_continue_button`: an entered address forks into the
