@@ -372,3 +372,43 @@ describe.skipIf(!RUNTIME || !HAS_UV)('canopy loop_config.load reads the written 
     }
   });
 });
+
+/**
+ * ACE's deliverable is the demo video, so every DDD loop config ACE ships must optimize
+ * the DEMO. canopy's default objective is `product` (`scripts/ddd/objective.py`) and it
+ * drops a missing or malformed value without a word, so a config that loses this line
+ * silently judges the run against the product rubric. Covers every DDD config in the
+ * repo: the Phase 7 template (and what the writer renders from it) and the repo's own
+ * `.canopy/ddd/` configs.
+ */
+describe('every ACE DDD loop config declares objective: demo', () => {
+  function dddConfigs(): string[] {
+    const found: string[] = [];
+    const canopyDdd = path.join(REPO, '.canopy', 'ddd');
+    if (fs.existsSync(canopyDdd)) {
+      for (const f of fs.readdirSync(canopyDdd, { recursive: true }) as string[]) {
+        if (/\.ya?ml$/.test(f)) found.push(path.join(canopyDdd, f));
+      }
+    }
+    for (const f of fs.readdirSync(path.join(REPO, 'config'))) {
+      if (/^ddd-.*\.ya?ml$/.test(f)) found.push(path.join(REPO, 'config', f));
+    }
+    return found.sort();
+  }
+
+  it('finds the configs it pins', () => {
+    const rel = dddConfigs().map((f) => path.relative(REPO, f));
+    expect(rel).toContain(path.join('config', 'ddd-loop.yaml'));
+    expect(rel).toContain(path.join('.canopy', 'ddd', 'config.yaml'));
+  });
+
+  it.each(dddConfigs().map((f) => [path.relative(REPO, f), f]))('%s', (_rel, file) => {
+    const parsed = parseYaml(fs.readFileSync(file, 'utf8')) as Record<string, any>;
+    expect(parsed?.loop?.objective).toBe('demo');
+  });
+
+  it('survives the writer: the rendered $DDD_DIR/config.yaml keeps it', () => {
+    const parsed = parseYaml(renderDddLoopConfig(TEMPLATE_TEXT, 'connect')) as Record<string, any>;
+    expect(parsed.loop.objective).toBe('demo');
+  });
+});
