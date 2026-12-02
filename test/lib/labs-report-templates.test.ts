@@ -357,4 +357,16 @@ describe('dddDispatchBlock — every write path, this run\'s ids', () => {
     expect(text).toMatch(/relink-rebuilt-history/);
     expect(text).not.toMatch(/a figure Labs does not compute/);
   });
+
+  // ace#3615: bednet-check-2-visit/20261202-1251 ended stopped_prediction_failed.
+  // The loop declined the [REGISTRY] relabels ("do not run a rebuild (it mints
+  // new run ids the demo URLs depend on)") yet predicted those same clarity cells
+  // up on the strength of render fixes; the unfixed labels held them (3.0, 2.0).
+  it('says new run ids are no reason to skip a registry fix, and never to predict past an unfixed registry finding', () => {
+    const text = dddDispatchBlock(CFG, null, { ...KADUNA, registry: { registry_id: 10510, program_id: 10152 }, visits_pipeline_id: 10511 });
+    expect(text).toMatch(/new run ids are NOT a reason to skip or revert a registry fix/);
+    expect(text).toMatch(/relink[\s\S]{0,200}rewrites every scene URL/);
+    expect(text).toMatch(/\[REGISTRY\]\/\[DATA\]\/\[SEED\] finding on the same cell[\s\S]{0,300}predict declare/);
+    expect(text).toMatch(/stopped_prediction_failed/);
+  });
 });
