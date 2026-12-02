@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--
+  Opportunity dashboard as served to the HOLDING (NM) org of a cross-org
+  opportunity (dimagi-internal/ace#3585, bednet-check-2-visit/20261202-1251).
+  Reduced to the elements the parser reads. Shape from the live chrome every
+  captured fixture in this directory carries (the brand <h1>Connect</h1>) plus
+  upstream `commcare_connect/templates/opportunity/dashboard.html` (title h1
+  class "text-2xl font-medium block", followed by the description p).
+-->
+<html>
+<head><title>Connect</title></head>
+<body>
+  <nav class="sidebar">
+    <div class="flex items-center gap-2">
+      <h1 class="text-lg text-brand-deep-purple font-medium">Connect</h1>
+    </div>
+    <p class="text-xs">ACE NM Org</p>
+  </nav>
+  <main>
+    <div x-data="{isTest: true, showDetails: false}">
+      <div class="flex flex-col">
+        <h3 class="text-sm font-medium text-brand-sky flex-1">Bednet Use Spot-Check</h3>
+        <h1 class="text-2xl font-medium block"
+            :class="isTest? 'text-brand-deep-purple': 'text-white' ">20261202-1251 · Bednet Use Spot-Check — Two-Visit Household Follow-Up</h1>
+        <p class="text-sm font-regular w-6/12"
+           :class="isTest ? 'text-gray-600' : 'text-gray-100'">Field workers register households &amp; return to check bednet use.</p>
+        <span class="badge badge-md positive-dark">Active</span>
+      </div>
+      <div class="basic_details grid grid-cols-3">
+        <div><h6 class="text-xs">Delivery Type</h6><p class="text-sm">Household Visit</p></div>
+        <div><h6 class="text-xs">Start Date</h6><p class="text-sm">2026-12-02</p></div>
+        <div><h6 class="text-xs">End Date</h6><p class="text-sm">2027-01-31</p></div>
+        <div><h6 class="text-xs">Max Connect Workers</h6><p class="text-sm">10</p></div>
+        <div><h6 class="text-xs">Max Service Deliveries</h6><p class="text-sm">200</p></div>
+        <div><h6 class="text-xs">Max Budget</h6><p class="text-sm">USD 2,000</p></div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

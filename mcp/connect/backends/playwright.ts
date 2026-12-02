@@ -990,16 +990,18 @@ export class PlaywrightBackend implements ConnectClient {
     return {
       id: opportunity_id,
       name: v['name'] ?? dash.name ?? '',
-      // NOT on the dashboard — stays empty on the degraded path rather than
-      // being inferred from `description`.
-      short_description: v['short_description'] ?? '',
+      // NOT on the dashboard — UNDEFINED on the degraded path (viewer tier, or
+      // the holding NM org of a cross-org opp, where the edit form 404s), never
+      // `''` and never inferred from `description`. An empty string read as a
+      // real (blank) value to callers (dimagi-internal/ace#3585).
+      short_description: v['short_description'],
       description: v['description'] ?? dash.description ?? '',
       organization_slug,
       managed: true,
       active: isActive,
       currency: v['currency'] ?? dash.currency ?? '',
-      // NOT on the dashboard either.
-      country: v['country'] ?? '',
+      // NOT on the dashboard either — same rule.
+      country: v['country'],
       end_date: v['end_date'] ?? dash.end_date ?? '',
       // ace#1448. Field names verified LIVE against the real edit form on
       // 2026-08-15 (ai-demo-space / 34703fdb-…), which carries exactly:

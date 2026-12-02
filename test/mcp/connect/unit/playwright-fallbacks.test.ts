@@ -1499,9 +1499,10 @@ describe('getOpportunity viewer-tier degrade (#1461)', () => {
   });
 
   it('does NOT fabricate the two fields the dashboard lacks', async () => {
-    // short_description and country are not on the dashboard. Empty is the
-    // honest answer; inferring them from `description` would be worse than
-    // the 404 this fix replaces.
+    // short_description and country are not on the dashboard. UNDEFINED is
+    // the honest answer (ace#3585: `''` read as a real blank value to callers);
+    // inferring them from `description` would be worse than the 404 this fix
+    // replaces.
     const captured: CapturedRequest[] = [];
     const request = makeRequestContext(
       [
@@ -1512,8 +1513,8 @@ describe('getOpportunity viewer-tier degrade (#1461)', () => {
     );
     const backend = new PlaywrightBackend({ baseUrl, csrfToken, request });
     const opp = await backend.getOpportunity({ organization_slug: 'o', opportunity_id: 'i' });
-    expect(opp.short_description).toBe('');
-    expect(opp.country).toBe('');
+    expect(opp.short_description).toBeUndefined();
+    expect(opp.country).toBeUndefined();
   });
 
   it('the edit form still WINS when the caller has write tier', async () => {

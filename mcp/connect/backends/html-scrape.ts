@@ -1588,22 +1588,44 @@ export function classifyDashboardRead(
   return 'ok';
 }
 
+/**
+ * The dashboard's opportunity-title `<h1>` — `opportunity/dashboard.html`
+ * renders it `class="text-2xl font-medium block"`. The site chrome's brand
+ * `<h1 class="text-lg text-brand-deep-purple font-medium">Connect</h1>`
+ * precedes it on every live page and must never be read as the title
+ * (dimagi-internal/ace#3585). Undefined when the page has no title `<h1>`.
+ * `(?:^|\s)class=` so the Alpine `:class="…"` binding is not mistaken for it.
+ */
+function findDashboardTitleH1(html: string): { inner: string; end: number } | undefined {
+  for (const m of html.matchAll(/<h1\b([^>]*)>([\s\S]*?)<\/h1>/g)) {
+    const cls = m[1].match(/(?:^|\s)class="([^"]*)"/)?.[1] ?? '';
+    if (/(?:^|\s)text-2xl(?:\s|$)/.test(cls)) return { inner: m[2], end: m.index! + m[0].length };
+  }
+  return undefined;
+}
+
 export function parseOpportunityDashboard(html: string): OpportunityDashboardFields {
   const out: OpportunityDashboardFields = {};
 
   // <h1 class="text-2xl font-medium block" ...>{{ object.name }}</h1>
-  const h1 = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/);
+  //
+  // NOT the page's first <h1> (dimagi-internal/ace#3585): every live Connect
+  // page opens with the chrome's brand <h1>Connect</h1>, so a first-<h1>
+  // match read every live dashboard's name as "Connect". At the holding (NM)
+  // org the edit form 404s and this parse is the only name source, so
+  // `checkOppPostcondition` passed on `read back "Connect"`. No title <h1>
+  // means the name is UNKNOWN (undefined), never the chrome's brand.
+  const h1 = findDashboardTitleH1(html);
   if (h1) {
-    const name = decodeHtmlEntities(stripTagsAttributeAware(h1[1]));
+    const name = decodeHtmlEntities(stripTagsAttributeAware(h1.inner));
     if (name) out.name = name;
-  }
-
-  // The description is the <p> immediately following that <h1> in the same
-  // block. Anchor on the h1 so an unrelated <p> elsewhere can't win.
-  const descAfterH1 = html.match(/<h1[^>]*>[\s\S]*?<\/h1>\s*<p[^>]*>([\s\S]*?)<\/p>/);
-  if (descAfterH1) {
-    const d = decodeHtmlEntities(stripTagsAttributeAware(descAfterH1[1]));
-    if (d) out.description = d;
+    // The description is the <p> immediately following the title <h1> in the
+    // same block. Anchor on it so an unrelated <p> elsewhere can't win.
+    const descAfterH1 = html.slice(h1.end).match(/^\s*<p[^>]*>([\s\S]*?)<\/p>/);
+    if (descAfterH1) {
+      const d = decodeHtmlEntities(stripTagsAttributeAware(descAfterH1[1]));
+      if (d) out.description = d;
+    }
   }
 
   // <h3 class="text-sm font-medium text-brand-sky flex-1">{{ object.program.name }}</h3>
