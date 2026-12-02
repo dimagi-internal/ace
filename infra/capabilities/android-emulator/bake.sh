@@ -21,7 +21,7 @@
 # 3) are kept, and so are the one the parameter now points at and the one it
 # pointed at before (the rollback target). --no-prune skips this.
 #
-# Needs: packer >= 1.10 (the amazon plugin, pinned to 1.8.3, is installed by
+# Needs: packer >= 1.16 (1.16.3 verified; 1.11 fails `packer init`) — the amazon plugin, pinned to 1.8.3, is installed by
 # `packer init`), aws CLI v2, jq, git; the account's default VPC with a public
 # subnet (Packer's bake host is reached over SSH from this machine). The bake
 # host is an m8i.xlarge with nested virtualization, like a lease.
