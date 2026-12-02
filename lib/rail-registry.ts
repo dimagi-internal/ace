@@ -407,6 +407,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/phase6-dispatch-claim-wiring.test.ts': { issues: ['ace#3352'], observed: 'connect-fi/20261030-0315' },
   'test/skills/architect-usage-recorded.test.ts': { issues: ['ace#3078'], observed: 'bednet-check-2-visit/20261202-1251' },
   'test/docs/no-service-account-key.test.ts': { issues: ['ace#3535', 'ace#3310'] },
+  'test/skills/program-country-default.test.ts': { issues: ['ace#3618'], observed: 'bednet-check-2-visit/20261202-1251' },
 };
 
 /**

@@ -1,0 +1,19 @@
+  - id: opportunity-country
+    phase: 1-design
+    skill: idea-to-pdd
+    question: Which country and currency is the program created in?
+    ai-default: USA / USD test placeholder
+    options:
+      - USA / USD test placeholder
+      - Implementing country and its currency
+    reasoning: Connect requires a country and currency at program creation and neither can be changed afterwards. The opportunity lives in ACE's own test organizations and pays no one; a real deployment needs a replacement program in the implementing country's currency.
+    source: inputs/idea.md (no geography named)
+    status: ai-default
+    value_set_by: external
+    evidence_basis: inferred
+    review_ask: required-before
+    confirm_reason: Country and currency cannot be changed once the program is created, and the brief names neither.
+    plain: No country is named, so the test program is set up as United States and US dollars purely as a placeholder.
+    owner: dimagi
+    needed_by: award
+    answer_channel: review

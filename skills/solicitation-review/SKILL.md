@@ -151,6 +151,16 @@ Default resolution inside a run — read from the current run's `run_state.yaml.
    skill. A `recommended-confirmation` ask never blocks the award. Contract:
    `docs/decisions-contract.md § Open asks`.
 
+   **A missing country is not an award blocker once the default is applied
+   and recorded (ace#3618).** When the design names no country, Phase 1
+   resolves it to Nigeria/NGN through `resolveProgramLocale`
+   (`lib/program-locale.ts`; owner default 2026-12-02) and records the
+   `opportunity-country` row as `recommended-confirmation`. List that ask in
+   `recommendation.md` under things to confirm, and award — do not hold the
+   award for a country answer, and do not raise your own country ask. On
+   bednet-check-2-visit/20261202-1251 a `required-before` country row with a
+   stand-in USA/USD value stopped the award; the default replaces it.
+
 6. **HITL gate.** First resolve the **awardee's Connect organisation id**
    (`org_id`). This is the Connect org that will hold the partner's
    opportunity in Phase 9. Labs stores it on the response as "the Connect

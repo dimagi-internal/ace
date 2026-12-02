@@ -723,7 +723,26 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
      confirm the delivery-type slug against `connect_list_delivery_types` on the
      PM org, and denominate the currency in the LOCAL money of
      `opportunity_country` (Nigeria → `NGN`, India → `INR`; never default to
-     USD). Take the
+     USD).
+
+     **Resolve the country through `resolveProgramLocale` (`lib/program-locale.ts`),
+     the one resolver every phase reads (ace#3618).** A country the inputs name
+     wins. **If the inputs and design name no country, use Nigeria** (owner,
+     2026-12-02: *"use Nigeria if there is no country."*): write
+     `| opportunity_country | NGA | default — owner default 2026-12-02; the design names no country |`
+     and `| opportunity_currency | NGN | … |`, denominate every payment figure
+     in NGN, and append the decisions row `countryDefaultDecisionRow` builds:
+     `id: opportunity-country`, `review_ask: recommended-confirmation`,
+     `confirm_reason: "The design names no country; ACE used Nigeria (owner default 2026-12-02)"`.
+     **Never `required-before`** — a country ask with a working default does
+     not gate the award, and on bednet-check-2-visit/20261202-1251 a
+     `required-before` country row with a USA/USD placeholder blocked Phase 8.
+     **Never write a placeholder country** (USA, `[PROPOSED — placeholder]`):
+     the program's country is create-time only, so a placeholder becomes the
+     real program. Default ONLY the country and currency — infer nothing else
+     about Nigeria (language, states, partners, wage levels; `CLAUDE.md § No
+     inferred backstory`). *Enforced:* `idea-to-pdd-qa § launch_parameters_present`
+     fails a placeholder country. Take the
      canonical key vocabulary and the per-key guidance from `## Program
      Parameters` in `templates/pdd-template.md` — snake_case keys, unknown keys
      allowed, omit a row only when this PDD genuinely does not decide it.

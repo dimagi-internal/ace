@@ -291,3 +291,199 @@ export function checkProgramLocale(args: {
 
   return { ok: true, country: alpha3, expected, actual, detail: '' };
 }
+
+// ── The ONE resolver: what country + currency is this program created in? ──
+
+/**
+ * The owner's default when a design names no country (Jonathan Jackson,
+ * 2026-12-02: *"use Nigeria if there is no country."*; ace#3618).
+ *
+ * Before it, nothing resolved a MISSING country: `checkProgramLocale` halts on
+ * one, so whoever filled the PDD row invented a placeholder. On
+ * bednet-check-2-visit/20261202-1251 that was `USA / USD test placeholder` —
+ * Phase 4 created the Connect program as USA/USD (create-time only, so it can
+ * never be repaired) and Phase 8's solicitation-review refused the award on the
+ * `required-before` row that recorded it.
+ *
+ * Only the country and its currency are defaulted. Nothing else about Nigeria
+ * (language, geography, partners, wage levels) is implied — `CLAUDE.md § No
+ * inferred backstory`.
+ */
+export const OWNER_DEFAULT_COUNTRY = Object.freeze({
+  alpha3: 'NGA',
+  alpha2: 'NG',
+  name: 'Nigeria',
+  currency: 'NGN',
+  decided: '2026-12-02',
+  decided_by: 'Jonathan Jackson',
+});
+
+/** The decision row's confirm_reason when the default is applied — skills quote it verbatim. */
+export const COUNTRY_DEFAULT_CONFIRM_REASON =
+  'The design names no country; ACE used Nigeria (owner default 2026-12-02)';
+
+const LOCALE_MARKER = /\[(?:PROPOSED|TBD)\b[^\]]*\]/gi;
+/** A cell that SAYS it holds no value. Compared after markers are stripped. */
+const NO_VALUE = /^(?:|-|—|none|n\/?a|tbd|unknown|unspecified|not (?:named|specified|stated)|placeholder)$/i;
+
+/** Strip `[PROPOSED…]` / `[TBD…]` markers (ace#2775); report whether a marker called the value a placeholder. */
+function readLocaleCell(raw: string | null | undefined): { value: string | null; placeholder: boolean } {
+  if (raw == null) return { value: null, placeholder: false };
+  const markers = raw.match(LOCALE_MARKER) ?? [];
+  const placeholder = markers.some((m) => /placeholder/i.test(m));
+  const value = raw.replace(LOCALE_MARKER, '').trim();
+  if (NO_VALUE.test(value)) return { value: null, placeholder };
+  return { value, placeholder };
+}
+
+/** ISO 3166-1 alpha-3 -> alpha-2, derived from the alias table so the two cannot drift. */
+export function alpha2ForCountry(alpha3: string | null | undefined): string | null {
+  if (alpha3 == null) return null;
+  const want = alpha3.trim().toUpperCase();
+  for (const [k, v] of Object.entries(COUNTRY_ALIASES)) {
+    if (k.length === 2 && v === want) return k;
+  }
+  return null;
+}
+
+export interface ResolvedProgramLocale {
+  /** false = HALT and ask; `detail` says why. Never papered over with a default. */
+  ok: boolean;
+  /** `pdd`: the design named the country. `default`: it did not, so the owner default applied. */
+  source: 'pdd' | 'default';
+  /** ISO 3166-1 alpha-3, or null when not ok. */
+  country: string | null;
+  /** ISO 3166-1 alpha-2. */
+  alpha2: string | null;
+  /** The `Country.name` to SEND to `connect_create_program` (ace#2486). */
+  connect_name: string | null;
+  /** ISO 4217 — always the local currency of `country`. */
+  currency: string | null;
+  /** One sentence: where the value came from. */
+  reason: string;
+  /** Why it halted; empty when ok. */
+  detail: string;
+}
+
+/**
+ * Resolve a program's `{country, currency}` from the PDD's § Program Parameters
+ * cells (`opportunity_country`, `opportunity_currency` — pass the raw cells,
+ * markers and all). Every consumer reads this; none re-derives it.
+ *
+ *   - A named, recognised country wins (`source: pdd`). Its currency is the
+ *     local one: a missing currency is derived, a different one halts.
+ *   - A named but UNRECOGNISED country halts. A country the resolver cannot
+ *     read is not "no country", and defaulting it would hide the error.
+ *   - No country — empty, `none`/`n/a`/`TBD`, or a value whose marker calls it
+ *     a placeholder (`USA [PROPOSED — placeholder; …]`, the ace#2775 shape) —
+ *     resolves to Nigeria / NG / NGN with `source: default` and a reason.
+ *     A placeholder currency goes with it; a currency stated WITHOUT a
+ *     placeholder marker that is not NGN halts, because it contradicts the
+ *     default and may be the only trace of the real country.
+ *
+ * There is no USA/USD placeholder anywhere in this function, by construction.
+ */
+export function resolveProgramLocale(args: {
+  country: string | null | undefined;
+  currency: string | null | undefined;
+}): ResolvedProgramLocale {
+  const country = readLocaleCell(args.country);
+  const currency = readLocaleCell(args.currency);
+  const halt = (source: 'pdd' | 'default', detail: string, reason = ''): ResolvedProgramLocale => ({
+    ok: false, source, country: null, alpha2: null, connect_name: null, currency: null, reason, detail,
+  });
+
+  if (country.value !== null && !country.placeholder) {
+    const alpha3 = normalizeCountry(country.value);
+    if (alpha3 === null) {
+      return halt(
+        'pdd',
+        `country ${JSON.stringify(country.value)} is not a recognised ISO 3166-1 country. ` +
+          `The Nigeria default is ONLY for a design that names no country — correct the ` +
+          `country, or add it to COUNTRY_CURRENCY in lib/program-locale.ts.`,
+      );
+    }
+    const expected = COUNTRY_CURRENCY[alpha3];
+    if (currency.value !== null) {
+      const v = checkProgramLocale({ country: alpha3, currency: currency.value });
+      if (!v.ok) return halt('pdd', v.detail);
+    }
+    return {
+      ok: true,
+      source: 'pdd',
+      country: alpha3,
+      alpha2: alpha2ForCountry(alpha3),
+      connect_name: connectCountryName(alpha3),
+      currency: expected,
+      reason:
+        `The design names ${alpha3}` +
+        (currency.value === null ? `; its local currency ${expected} is derived.` : '.'),
+      detail: '',
+    };
+  }
+
+  const d = OWNER_DEFAULT_COUNTRY;
+  const reason =
+    `The design names no country, so ACE used ${d.name} (${d.alpha3}/${d.currency}), ` +
+    `the owner default of ${d.decided}.`;
+  const stated = currency.value?.toUpperCase() ?? null;
+  if (stated !== null && !currency.placeholder && !country.placeholder && stated !== d.currency) {
+    return halt(
+      'default',
+      `the design names no country but states currency ${stated}. A currency is the local ` +
+        `money of a country, so name that country — the ${d.name}/${d.currency} default would ` +
+        `contradict it.`,
+      reason,
+    );
+  }
+  return {
+    ok: true,
+    source: 'default',
+    country: d.alpha3,
+    alpha2: d.alpha2,
+    connect_name: connectCountryName(d.alpha3),
+    currency: d.currency,
+    reason,
+    detail: '',
+  };
+}
+
+/**
+ * The decisions.yaml row Phase 1 writes when the default applied — or `null`
+ * when the design named its country (nothing to confirm). A
+ * `recommended-confirmation` ask, NEVER `required-before`: the program is
+ * built on Nigeria and the award proceeds while someone with authority confirms
+ * it (`docs/decisions-contract.md § Open asks`). The `required-before` row on
+ * bednet-check-2-visit/20261202-1251 is what blocked that run's award.
+ */
+export function countryDefaultDecisionRow(
+  resolved: ResolvedProgramLocale,
+  opts: { phase?: string; skill?: string; source?: string } = {},
+) {
+  if (!resolved.ok || resolved.source !== 'default') return null;
+  const d = OWNER_DEFAULT_COUNTRY;
+  const pick = `${d.name} / ${d.currency}`;
+  return {
+    id: 'opportunity-country',
+    phase: opts.phase ?? '1-design',
+    skill: opts.skill ?? 'idea-to-pdd',
+    question: 'Which country and currency is the program created in?',
+    'ai-default': pick,
+    options: [pick, 'The implementing country and its currency'],
+    reasoning:
+      `${resolved.reason} Connect fixes a program's country and currency at creation, so the ` +
+      `value cannot be left open; only the country and currency are defaulted.`,
+    source: opts.source ?? `inputs (no country named); owner default ${d.decided}`,
+    status: 'ai-default' as const,
+    // ACE applies the owner's rule; Connect fixes it at create, so nothing
+    // later (a solicitation answer, a contract) can set it instead.
+    value_set_by: 'ace' as const,
+    evidence_basis: 'inferred' as const,
+    review_ask: 'recommended-confirmation' as const,
+    confirm_reason: COUNTRY_DEFAULT_CONFIRM_REASON,
+    plain: `No country is named, so the program is set up in ${d.name} and pays in Nigerian naira (NGN).`,
+    plain_value: `${d.name}, paid in Nigerian naira (NGN)`,
+    owner: 'dimagi',
+    answer_channel: 'review',
+  };
+}
