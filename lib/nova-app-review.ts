@@ -117,20 +117,58 @@ function leaves(fields: any[] | undefined, prefix = ''): Leaf[] {
   return out;
 }
 
-interface FormView { module: any; meta: any; form: any; fields: Leaf[] }
+interface FormView { module: any; meta: any; form: any; resp: any; fields: Leaf[] }
 
 function formViews(b: NovaAppBundle): FormView[] {
   const out: FormView[] = [];
   for (const m of b.app?.modules ?? []) {
     for (const f of m.forms ?? []) {
       const fr = b.forms.find((x: any) => x?.formUuid === f.uuid);
-      out.push({ module: m, meta: f, form: fr?.form ?? {}, fields: leaves(fr?.form?.fields) });
+      out.push({ module: m, meta: f, form: fr?.form ?? {}, resp: fr ?? {}, fields: leaves(fr?.form?.fields) });
     }
   }
   return out;
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/**
+ * Case operations in both Nova shapes (ace#3574). The older snapshot put
+ * `caseType` on each op and used `action: 'create'`. The current one is
+ * `{uuid, id, action: 'own', writes}` with NO caseType: the type lives in
+ * `operationSemantics.operations[]` (matched by operationUuid, which also says
+ * whether the op creates a record or acts on a selected one) and in each
+ * field's `caseWrites[]`.
+ */
+interface CaseOp { caseType: string; creates: boolean; writes: any[] }
+
+function caseOps(fr: any, formType?: string): CaseOp[] {
+  const form = fr?.form ?? {};
+  const sems: any[] = fr?.operationSemantics?.operations ?? [];
+  const fieldTypes = new Map<string, string>();
+  for (const l of leaves(form.fields)) {
+    for (const w of l.field?.caseWrites ?? []) if (w?.operationUuid && w?.caseType) fieldTypes.set(w.operationUuid, w.caseType);
+  }
+  const out: CaseOp[] = [];
+  for (const op of form.caseOperations ?? []) {
+    const sem = sems.find((x) => x?.operationUuid && x.operationUuid === op?.uuid);
+    const caseType = str(op?.caseType) || str(sem?.caseType) || fieldTypes.get(op?.uuid) || '';
+    const kind = sem?.target?.kind;
+    // With no semantics, an `own` op on a registration form is the record it opens.
+    const creates = op?.action === 'create' || kind === 'created-record'
+      || (!kind && op?.action === 'own' && (formType ?? form.type) === 'registration');
+    out.push({ caseType, creates, writes: op?.writes ?? [] });
+  }
+  return out;
+}
+
+/** The form runs on a record picked from a case list (followup, close, or any form that requires a selection). */
+function selectsRecord(v: FormView): boolean {
+  const t = v.meta?.type ?? v.form?.type;
+  return t === 'followup' || t === 'close'
+    || (Array.isArray(v.form?.caseSelections) && v.form.caseSelections.length > 0)
+    || v.resp?.navigation?.recordSelection === 'required';
+}
 
 /** Two or more inlined language blocks in one label: `**EN.** … **Chichewa.** …`. */
 const LANG_MARK = /\*\*\s*[A-Z][A-Za-z]{1,15}\s*[.:]\s*\*\*/g;
@@ -140,7 +178,7 @@ export function shapeOf(b: NovaAppBundle, app: AppKind): AppShape {
   const all = views.flatMap((v) => v.fields);
   const caseTypes = new Set<string>();
   for (const m of b.app?.modules ?? []) if (m.caseType) caseTypes.add(m.caseType);
-  for (const v of views) for (const op of v.form.caseOperations ?? []) if (op?.caseType) caseTypes.add(op.caseType);
+  for (const v of views) for (const op of caseOps(v.resp, v.meta?.type)) if (op.caseType) caseTypes.add(op.caseType);
   const langs = (b.app?.languages?.available ?? []).map((l: any) => String(l?.language ?? l)).filter(Boolean);
   return {
     app,
@@ -172,9 +210,15 @@ function writtenProperties(b: NovaAppBundle): Map<string, Set<string>> {
     out.get(t)!.add(p);
   };
   for (const fr of b.forms as any[]) {
-    for (const l of leaves(fr?.form?.fields)) add(l.field?.caseWrite?.caseType, l.field?.caseWrite?.property);
-    for (const op of fr?.form?.caseOperations ?? []) for (const w of op?.writes ?? []) add(op?.caseType, w?.property);
-    for (const aw of fr?.answerWrites ?? []) for (const a of aw?.answers ?? []) add(aw?.caseType, a?.property);
+    for (const l of leaves(fr?.form?.fields)) {
+      add(l.field?.caseWrite?.caseType, l.field?.caseWrite?.property);
+      for (const w of l.field?.caseWrites ?? []) add(w?.caseType, w?.property);
+    }
+    for (const op of caseOps(fr)) for (const w of op.writes) add(op.caseType, w?.property);
+    for (const aw of fr?.answerWrites ?? []) {
+      for (const a of aw?.answers ?? []) add(aw?.caseType, a?.property);
+      for (const w of aw?.writes ?? []) add(w?.caseType, w?.property);
+    }
   }
   return out;
 }
@@ -281,20 +325,24 @@ export function reviewApp(b: NovaAppBundle, app: AppKind): ReviewFinding[] {
 
   // §3 / §9-G: every case type is written AND read.
   const opened = new Set<string>();
-  for (const m of modules) {
-    if (m.caseType && (m.forms ?? []).some((f: any) => f?.type === 'followup')) opened.add(m.caseType);
+  const selectingModules = new Set<string>();
+  for (const v of views) {
+    if (!selectsRecord(v)) continue;
+    selectingModules.add(v.module.uuid);
+    if (v.module.caseType) opened.add(v.module.caseType);
+    for (const s of v.form.caseSelections ?? []) if (typeof s?.caseType === 'string' && s.caseType) opened.add(s.caseType);
   }
   // A child type a later form updates or closes by expression (Smallholder's
   // `membership`, updated per roster row) is acted on, just not from a case list.
   const actedOn = new Set(opened);
   for (const v of views) {
-    for (const op of v.form.caseOperations ?? []) if (op?.action !== 'create' && op?.caseType) actedOn.add(op.caseType);
+    for (const op of caseOps(v.resp, v.meta?.type)) if (!op.creates && op.caseType) actedOn.add(op.caseType);
   }
   const created = new Map<string, string[]>();
   for (const v of views) {
     const add = (t: string) => created.set(t, [...(created.get(t) ?? []), v.meta.name]);
     if (v.meta.type === 'registration' && v.module.caseType) add(v.module.caseType);
-    for (const op of v.form.caseOperations ?? []) if (op?.action === 'create' && op.caseType) add(op.caseType);
+    for (const op of caseOps(v.resp, v.meta?.type)) if (op.creates && op.caseType) add(op.caseType);
   }
   for (const [t, forms] of created) {
     if (actedOn.has(t)) continue;
@@ -315,7 +363,7 @@ export function reviewApp(b: NovaAppBundle, app: AppKind): ReviewFinding[] {
 
   // §3: a follow-up case list with no search inputs.
   const unsearchable = modules.filter((m) => {
-    if (!m.caseType || !(m.forms ?? []).some((f: any) => f?.type === 'followup')) return false;
+    if (!m.caseType || !selectingModules.has(m.uuid)) return false;
     const gm = getModule(m.uuid);
     const inputs = gm?.case_list_config?.searchInputs;
     return !(Array.isArray(inputs) && inputs.length) && !gm?.case_search_config;

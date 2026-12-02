@@ -1,0 +1,670 @@
+{
+ "_provenance": "Nova get_app / get_module / get_form for bednet-check-2-visit/20261202-1251 Deliver app ff514b8c-6704-4f2b-93b1-81cb7bc8893c, read live 2026-12-02 (ace#3574). Trimmed to the keys nova-app-review reads (long labels shortened, media, field uuids and recordView prose dropped); caseOperations, caseSelections, navigation, caseWrites, answerWrites and operationSemantics keep Nova's current shape: ops carry no caseType, and the follow-up form is type close.",
+ "appId": "ff514b8c-6704-4f2b-93b1-81cb7bc8893c",
+ "app": {
+  "name": "Bednet Spot-Check 20261202-1251 Deliver app",
+  "languages": {
+   "available": [
+    {
+     "language": "eng"
+    }
+   ]
+  },
+  "modules": [
+   {
+    "uuid": "9b766469-dbfa-483e-a3a8-cd718d787ff0",
+    "name": "Register household",
+    "caseType": "household",
+    "forms": [
+     {
+      "uuid": "682f8c86-eaa0-4f72-ad41-34dc30df3360",
+      "name": "Register Household",
+      "type": "registration"
+     }
+    ]
+   },
+   {
+    "uuid": "babe38f4-c25e-4481-b7fb-725cf641de0a",
+    "name": "Follow-up visits",
+    "caseType": "household",
+    "forms": [
+     {
+      "uuid": "4ceb7096-67ed-46fe-bc5d-d230df4b5fa6",
+      "name": "Follow-Up Visit",
+      "type": "close"
+     }
+    ]
+   }
+  ]
+ },
+ "modules": [
+  {
+   "uuid": "9b766469-dbfa-483e-a3a8-cd718d787ff0",
+   "name": "Register household",
+   "case_type": "household",
+   "case_list_config": {
+    "columns": [
+     {
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Household head"
+     }
+    ],
+    "searchInputs": []
+   },
+   "case_search_config": null
+  },
+  {
+   "uuid": "babe38f4-c25e-4481-b7fb-725cf641de0a",
+   "name": "Follow-up visits",
+   "case_type": "household",
+   "case_list_config": {
+    "columns": [
+     {
+      "kind": "plain",
+      "field": "case_name",
+      "header": "Household head"
+     },
+     {
+      "kind": "date",
+      "field": "bednet_date",
+      "header": "Bednet given"
+     },
+     {
+      "kind": "date",
+      "field": "registration_date",
+      "header": "Registered on"
+     },
+     {
+      "kind": "id-mapping",
+      "field": "household_state",
+      "header": "Status",
+      "mapping": [
+       {
+        "value": "registered_awaiting_followup",
+        "label": "Registered, awaiting spot-check"
+       },
+       {
+        "value": "spot_checked_closed",
+        "label": "Spot-checked and closed"
+       },
+       {
+        "value": "declined_at_registration",
+        "label": "Declined consent at registration"
+       }
+      ]
+     }
+    ],
+    "filter": "(#case/household_state = 'registered_awaiting_followup')",
+    "searchInputs": []
+   },
+   "case_search_config": null
+  }
+ ],
+ "forms": [
+  {
+   "moduleUuid": "9b766469-dbfa-483e-a3a8-cd718d787ff0",
+   "formUuid": "682f8c86-eaa0-4f72-ad41-34dc30df3360",
+   "form": {
+    "uuid": "682f8c86-eaa0-4f72-ad41-34dc30df3360",
+    "id": "register_household",
+    "name": "Register Household",
+    "type": "registration",
+    "caseOperations": [
+     {
+      "uuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083",
+      "id": "household",
+      "action": "own",
+      "name": "#form/case_name_source",
+      "writes": [
+       {
+        "property": "consent_given",
+        "value": "#form/consent_given"
+       },
+       {
+        "property": "bednet_date",
+        "value": "#form/bednet_date"
+       },
+       {
+        "property": "household_size",
+        "value": "#form/household_size"
+       },
+       {
+        "property": "registration_date",
+        "value": "#form/registration_date"
+       },
+       {
+        "property": "household_state",
+        "value": "#form/household_state"
+       }
+      ]
+     }
+    ],
+    "caseSelections": [],
+    "fields": [
+     {
+      "id": "consent",
+      "kind": "group",
+      "label": "Consent",
+      "children": [
+       {
+        "id": "consent_script",
+        "kind": "label",
+        "label": "**Please read this aloud to the household.** (consent script trimmed)"
+       },
+       {
+        "id": "consent_given",
+        "kind": "single_select",
+        "label": "Does this household agree to take part?",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "value": "yes",
+           "label": "Yes, the household agrees"
+          },
+          {
+           "value": "no",
+           "label": "No, the household does not agree"
+          }
+         ]
+        },
+        "caseWrites": [
+         {
+          "caseType": "household",
+          "property": "consent_given",
+          "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "household_details",
+      "kind": "group",
+      "label": "Household details",
+      "relevant": "#form/consent/consent_given = 'yes'",
+      "children": [
+       {
+        "id": "head_name",
+        "kind": "text",
+        "label": "Household head name"
+       },
+       {
+        "id": "bednet_date",
+        "kind": "date",
+        "label": "Date bednet was given to this household",
+        "caseWrites": [
+         {
+          "caseType": "household",
+          "property": "bednet_date",
+          "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+         }
+        ]
+       },
+       {
+        "id": "household_size",
+        "kind": "int",
+        "label": "How many people live in this household?",
+        "caseWrites": [
+         {
+          "caseType": "household",
+          "property": "household_size",
+          "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "registration_date",
+      "kind": "hidden",
+      "calculate": "today()",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "registration_date",
+        "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+       }
+      ]
+     },
+     {
+      "id": "household_state",
+      "kind": "hidden",
+      "calculate": "if(#form/consent/consent_given = 'yes', 'registered_awaiting_followup', 'declined_at_registration')",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "household_state",
+        "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+       }
+      ]
+     },
+     {
+      "id": "case_name_source",
+      "kind": "hidden",
+      "calculate": "if(#form/household_details/head_name = '', 'Declined household', #form/household_details/head_name)",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "case_name",
+        "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+       }
+      ]
+     }
+    ]
+   },
+   "navigation": {
+    "recordSelection": "none"
+   },
+   "answerWrites": [
+    {
+     "path": "consent_given",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "consent_given",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    },
+    {
+     "path": "bednet_date",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "bednet_date",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    },
+    {
+     "path": "household_size",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "household_size",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    },
+    {
+     "path": "registration_date",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "registration_date",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    },
+    {
+     "path": "household_state",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "household_state",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    },
+    {
+     "path": "case_name",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "case_name",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083"
+      }
+     ]
+    }
+   ],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083",
+      "id": "household",
+      "action": "own",
+      "caseType": "household",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "e9506e39-3ca0-4f5f-ac3b-b8c7a4f79083",
+       "identity": "generated"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "writes": [
+       "consent_given",
+       "bednet_date",
+       "household_size",
+       "registration_date",
+       "household_state",
+       "case_name"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "moduleUuid": "babe38f4-c25e-4481-b7fb-725cf641de0a",
+   "formUuid": "4ceb7096-67ed-46fe-bc5d-d230df4b5fa6",
+   "form": {
+    "uuid": "4ceb7096-67ed-46fe-bc5d-d230df4b5fa6",
+    "id": "follow_up_visit",
+    "name": "Follow-Up Visit",
+    "type": "close",
+    "caseOperations": [
+     {
+      "uuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f",
+      "id": "household",
+      "action": "own",
+      "writes": [
+       {
+        "property": "last_slept_under_net",
+        "value": "#form/last_slept_under_net"
+       },
+       {
+        "property": "last_net_hanging",
+        "value": "#form/last_net_hanging"
+       },
+       {
+        "property": "last_location",
+        "value": "#form/last_location"
+       },
+       {
+        "property": "last_gps_accuracy_m",
+        "value": "#form/last_gps_accuracy_m"
+       },
+       {
+        "property": "last_consent_confirmed",
+        "value": "#form/last_consent_confirmed"
+       },
+       {
+        "property": "household_state",
+        "value": "#form/household_state"
+       }
+      ]
+     }
+    ],
+    "caseSelections": [
+     {
+      "uuid": "5a35bcd6-c32c-5440-bb03-4240faa6116c",
+      "name": "Follow-up visits",
+      "caseType": "household",
+      "source": {
+       "kind": "choose",
+       "module": "babe38f4-c25e-4481-b7fb-725cf641de0a"
+      }
+     }
+    ],
+    "fields": [
+     {
+      "id": "household_case_id",
+      "kind": "hidden",
+      "calculate": "#household/case_id"
+     },
+     {
+      "id": "registration_date",
+      "kind": "hidden",
+      "calculate": "#household/registration_date"
+     },
+     {
+      "id": "consent",
+      "kind": "group",
+      "label": "Consent",
+      "children": [
+       {
+        "id": "consent_confirmed",
+        "kind": "single_select",
+        "label": "Does this household still agree to take part?",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "value": "yes",
+           "label": "Yes, the household still agrees"
+          },
+          {
+           "value": "no",
+           "label": "No, the household withdraws"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "bednet_use",
+      "kind": "group",
+      "label": "Bednet use",
+      "children": [
+       {
+        "id": "slept_under_net",
+        "kind": "single_select",
+        "label": "Does the household say they slept under the bednet last night?",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        }
+       },
+       {
+        "id": "net_hanging",
+        "kind": "single_select",
+        "label": "Was the bednet visibly hanging over the sleeping area?",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "value": "yes",
+           "label": "Yes"
+          },
+          {
+           "value": "no",
+           "label": "No"
+          }
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "household_location",
+      "kind": "geopoint",
+      "label": "Record the household's location"
+     },
+     {
+      "id": "net_photo",
+      "kind": "image",
+      "label": "Take a photo of the bednet hanging over the sleeping area"
+     },
+     {
+      "id": "last_slept_under_net",
+      "kind": "hidden",
+      "calculate": "#form/last_slept_under_net",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "last_slept_under_net",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "last_net_hanging",
+      "kind": "hidden",
+      "calculate": "#form/last_net_hanging",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "last_net_hanging",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "last_location",
+      "kind": "hidden",
+      "calculate": "#form/last_location",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "last_location",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "last_gps_accuracy_m",
+      "kind": "hidden",
+      "calculate": "#form/last_gps_accuracy_m",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "last_gps_accuracy_m",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "last_consent_confirmed",
+      "kind": "hidden",
+      "calculate": "#form/last_consent_confirmed",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "last_consent_confirmed",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "household_state",
+      "kind": "hidden",
+      "calculate": "'spot_checked_closed'",
+      "caseWrites": [
+       {
+        "caseType": "household",
+        "property": "household_state",
+        "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+       }
+      ]
+     },
+     {
+      "id": "followup_visit",
+      "kind": "connect_activity",
+      "activity": {
+       "kind": "delivery",
+       "name": "Follow-up visit",
+       "entityId": "#form/entity_key",
+       "entityName": "#form/entity_label"
+      }
+     }
+    ]
+   },
+   "navigation": {
+    "recordSelection": "required"
+   },
+   "answerWrites": [
+    {
+     "path": "last_slept_under_net",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "last_slept_under_net",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    },
+    {
+     "path": "last_net_hanging",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "last_net_hanging",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    },
+    {
+     "path": "last_location",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "last_location",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    },
+    {
+     "path": "last_gps_accuracy_m",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "last_gps_accuracy_m",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    },
+    {
+     "path": "last_consent_confirmed",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "last_consent_confirmed",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    },
+    {
+     "path": "household_state",
+     "writes": [
+      {
+       "caseType": "household",
+       "property": "household_state",
+       "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f"
+      }
+     ]
+    }
+   ],
+   "operationSemantics": {
+    "operations": [
+     {
+      "operationUuid": "eb2d8f3f-e709-4374-a1b5-560fb4902c8f",
+      "id": "household",
+      "action": "own",
+      "caseType": "household",
+      "target": {
+       "kind": "selected-record"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "one"
+      },
+      "writes": [
+       "last_slept_under_net",
+       "last_net_hanging",
+       "last_location",
+       "last_gps_accuracy_m",
+       "last_consent_confirmed",
+       "household_state",
+       "status"
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "tables": {},
+ "readErrors": []
+}

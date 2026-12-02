@@ -212,3 +212,40 @@ describe('reads only the snapshot', () => {
     expect(skill).toMatch(/hal/);
   });
 });
+
+// ace#3574: the current Nova snapshot shape. Case ops are `{uuid, id, action:
+// 'own', writes}` with NO caseType (it lives in operationSemantics and in each
+// field's caseWrites[]), answerWrites[] carry writes[], and the follow-up form
+// is `type: close`. Read as the old shape, this correct app produced a false
+// case-type-never-opened and a false case-list-reads-unwritten-property, and
+// skipped case-list-no-search. Fixture: bednet-check-2-visit/20261202-1251.
+describe('current Nova case-operations shape (ace#3574)', () => {
+  const b = fixture('bednet-deliver-ff514b8c-current-shape');
+
+  it('a close form on a selected record opens the type; registration writes satisfy the case list', () => {
+    const fs = reviewApp(b, 'deliver');
+    expect(fs.find((f) => f.check === 'case-type-never-opened')).toBeUndefined();
+    expect(fs.find((f) => f.check === 'case-list-reads-unwritten-property')).toBeUndefined();
+    expect(fs.find((f) => f.check === 'case-type-never-created')).toBeUndefined();
+  });
+
+  it('the follow-up list with no search inputs is evaluated, not skipped', () => {
+    const fs = reviewApp(b, 'deliver');
+    expect(fs.find((f) => f.check === 'case-list-no-search')?.module).toBe('Follow-up visits');
+  });
+
+  it('the shape reads the case type from operationSemantics', () => {
+    expect(reviewApps({ deliver: b }).shapes[0].caseTypes).toEqual(['household']);
+  });
+
+  it('negative control: drop the registration writes and the unwritten-property finding returns', () => {
+    const stripped = JSON.parse(JSON.stringify(b));
+    const reg = stripped.forms[0];
+    reg.form.caseOperations[0].writes = [];
+    reg.answerWrites = [];
+    const strip = (fs: any[]) => fs.forEach((f) => { delete f.caseWrites; strip(f.children ?? []); });
+    strip(reg.form.fields);
+    const f = reviewApp(stripped, 'deliver').find((x) => x.check === 'case-list-reads-unwritten-property');
+    expect(f?.fields).toEqual(['bednet_date', 'registration_date']);
+  });
+});
