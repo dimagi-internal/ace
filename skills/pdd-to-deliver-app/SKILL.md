@@ -72,23 +72,27 @@ code-level phrase that stays as written.
      more robust path is for this brief to be unambiguous up front.
      See `docs/learnings/2026-04-29-nova-connect-marker-bugs.md`
      § Bug 1 for the prompt-quality dependency.
-   - **State the marker MECHANISM: a Deliver app must carry an APP-LEVEL
-     Connect mode of `deliver` — set via
-     `configure_connect({work_id, request_id, mode: "deliver", participants})` — AND
-     every paid form must carry a `connect.deliver_unit` block.** The
-     app-level mode is what makes Nova's compiler emit the
-     `<learn:deliver>` marker into the released CCZ. **Leaving the app
-     with no Connect mode ships a marker-less CCZ even when each form
-     already has a `connect.deliver_unit` block** — Connect surfaces zero
-     deliver units → Phase 4 cannot create a payment unit. Per form, set
-     `connect.deliver_unit: {name, id, entity_id, entity_name}` — via the
-     `participants[]` entry on `configure_connect`, or via
-     `update_form({moduleUuid, formUuid, connect})` after build; the form
-     stays `type: registration` — there is no special deliver form type.
-     This mirrors the Learn app, which compiles its `learn_module` /
-     `assessment` markers because its app-level mode is `learn`. Name
-     `mode: "deliver"` explicitly in the brief so the architect sets it as
-     part of the build, not as an afterthought.
+   - **State the marker MECHANISM: a Deliver app must carry the Connect
+     ROLE `deliver` — set via
+     `configure_connect({work_id, request_id, roles: ["deliver"]})` — AND
+     every paid form must carry a `delivery` Connect activity.** Since
+     voidcraft-labs/commcare-nova#949 (2026-11-27, ace#3563) a Connect
+     marker is a FIELD: `add_fields` with `{kind: "connect_activity", id:
+     "<short slug>", activity: {kind: "delivery", name, entityId:
+     "#form/<path>", entityName: "#form/<path>"}}`, placed in the paid form
+     (`get_app` shows the role as `app.connectRoles: ["deliver"]`). There
+     is no `form.connect` block any more, `configure_connect` takes no
+     `mode` / `participants`, and `update_form` takes no `connect` — the
+     live schema refuses all three. Where this brief says
+     `connect.deliver_unit`, read "a `delivery` `connect_activity` field".
+     The role is what makes the app a Connect app; the activity field is
+     what Nova compiles into the `<learn:deliver>` marker — Connect surfaces
+     zero deliver units without it and Phase 4 cannot create a payment unit.
+     The form stays `type: registration` (or whatever it is) — there is no
+     special deliver form type. This mirrors the Learn app (role `learn`,
+     `learning-module` / `assessment` activities). Name `roles:
+     ["deliver"]` explicitly in the brief so the architect sets it as part
+     of the build, not as an afterthought.
      - **A registration form must OPEN its record (ace#3383).** Insert
        this verbatim into the brief:
 
@@ -122,9 +126,9 @@ code-level phrase that stays as written.
      - **`update_app` no longer carries `connect_type`** — it was removed
        in Nova's 2026-07-31 redeploy (dimagi-internal/ace#1133) and
        `update_app({work_id, request_id, name})` now sets the display name only.
-       `configure_connect` is the ONLY path to the app-level mode, and it
-       is **REPLACE-ALL**: every form omitted from `participants[]` has
-       its Connect block CLEARED. See Step 4e.
+       `configure_connect({roles})` is the ONLY path to the app's Connect
+       role; it touches no form (no longer replace-all since Nova #949).
+       Markers are `connect_activity` fields. See Step 4e.
      - **The `get_app` / `get_form` `[Connect enabled]` flag is a FALSE
        POSITIVE for compile** — it shows whenever a form carries a
        `connect.deliver_unit` block, even when `connect_type: ""` means the
@@ -992,7 +996,7 @@ code-level phrase that stays as written.
     new snapshot with the same lint command** before re-reading — the old
     file predates the edit. Reads that verify this skill's OWN write stay live
     (`LIVE_READS`, `lib/nova-app-snapshot.ts`): the `get_form` inside each
-    `/nova:edit` prompt, and the post-save `get_app` re-fetch in 4e step 3 (it stays live: it proves the save landed and that `configure_connect` cleared no form).
+    `/nova:edit` prompt, and the post-save `get_app` re-fetch in 4e step 3 (it stays live: it proves the save landed and the Connect role + delivery activities read back).
 
     2. **Read the built app** via one `get_app({app_id})` call. Compare
        module + form names against the expected map. **Halt** if any
@@ -1216,99 +1220,74 @@ code-level phrase that stays as written.
     declares a case type + case list should have some form that actually opens
     a case.
 
-4e. **Deliver-marker compile pre-check (catch a missing app-level Connect
-    type before deploy) — runs ACE-DIRECT.** Mirror of
+4e. **Deliver-marker compile pre-check (catch a missing Connect role or
+    delivery marker before deploy) — runs ACE-DIRECT.** Mirror of
     `pdd-to-learn-app` § 4b. The autonomous architect
-    (`Agent(nova:nova-architect-autonomous)`) can land a Deliver app with
-    **no app-level Connect mode** even though every form already carries
-    its `connect.deliver_unit` block. The per-form `[Connect enabled]`
-    flag is a **FALSE POSITIVE for compile**: with no app-level mode the
-    released CCZ ships with ZERO `<learn:deliver>` markers, Connect
-    surfaces zero deliver units, and Phase 4 fails at payment-unit
-    creation. `app-release-qa` (Phase 3 Step 2.8) catches it
+    (`Agent(nova:nova-architect-autonomous)`) can land a Deliver app without
+    the `deliver` Connect role, or without a `delivery` activity on a paid
+    form; either way the released CCZ ships with ZERO `<learn:deliver>`
+    markers, Connect surfaces zero deliver units, and Phase 4 fails at
+    payment-unit creation. `app-release-qa` (Phase 3 Step 2.8) catches it
     post-release, but that is a full deploy→build→release cycle too late
     — assert it here, cheaply, on the already-built app.
 
-    1. Read the app's Connect type and complete form list from the § 4a
-       snapshot (`--outline`: `connect` + `forms[]` with uuids); no
-       `get_app`. Live fallback only when 4a left no `FRESH` snapshot: call
-       `get_app({app_id})` — its summary header prints the Connect type
-       (e.g. `Connect type: deliver`; a standard app prints none) — and
-       **keep that response** for its form list and `[uuid …]` markers.
-    2. **Assert the header reads `Connect type: deliver`.** Do NOT rely
-       on the per-form `[Connect enabled]` flag — it is a false positive
-       for compile (see above, and Step 3's marker-mechanism bullet).
-    3. On a miss, heal ACE-direct with **`configure_connect`**, which is
-       available to the ACE session that executes this skill.
-       `update_app` no longer carries `connect_type` — it was removed in
-       Nova's 2026-07-31 redeploy (dimagi-internal/ace#1133);
-       `configure_connect` replaced it and sets the app-level mode AND
-       every form's Connect block in one atomic call.
+    **Connect's shape since voidcraft-labs/commcare-nova#949 (2026-11-27,
+    ace#3563)** — the role is `app.connectRoles`; each marker is a
+    `connect_activity` FIELD (possibly inside a group). Live example (app
+    `112e88d0-…`): `{"kind":"connect_activity","id":"chlor_visit",
+    "activity":{"kind":"delivery","name":"Follow-up visit",
+    "entityId":"#form/entity_key","entityName":"#form/entity_label"}}`.
 
-       > **⚠ `configure_connect` is REPLACE-ALL, not a patch.** Upstream:
-       > *"learn/deliver requires the complete nonempty UUID-addressed
-       > participant set, and every unlisted form becomes auxiliary."*
-       > **Every form you omit from `participants[]` has its existing
-       > Connect block CLEARED.** A partial participant list turns this
-       > marker-repair into a marker-deletion — strictly worse than the
-       > problem you came to fix. This is the OPPOSITE of
-       > `update_form({connect})`, which is per-form and additive.
-
-       So: **enumerate the COMPLETE participating set from the step-1
-       `get_app` response first**, then call once:
+    1. Read the app's roles and complete form list from the § 4a snapshot
+       (`--outline`: `connectRoles` + `forms[]` with uuids and each form's
+       marker kinds under `connect`); no `get_app`. Live fallback only when
+       4a left no `FRESH` snapshot: `get_app({app_id})` (`app.connectRoles`)
+       plus each form's `get_form` (walk `fields` and `children` for
+       `connect_activity`; `formConnectMarkers` in
+       `lib/nova-connect-activity.ts` does it).
+    2. **Assert `connectRoles` includes `"deliver"` and every paid form
+       carries a `delivery` activity with non-empty `entityId` and
+       `entityName`.** The Step 1.4 lint (`connect-type`, `connect-markers`)
+       asserts the same floor; this step is the heal.
+    3. On a miss, heal ACE-direct in ONE private work:
 
        ```
-       configure_connect({
-         work_id, request_id,
-         mode: "deliver",
-         participants: [
-           // EVERY paid form in the app, addressed by formUuid.
-           { formUuid: "<paid form uuid>",
-             connect: { deliver_unit: { name, entity_id, entity_name } } },
-           …
-         ]
-       })
+       begin_work({ app_id, request_id })          // → work_id
+       configure_connect({ work_id, request_id, roles: ["deliver"] })   // only if the role is missing
+       add_fields({ work_id, request_id, moduleUuid, formUuid /* the paid form */, fields: [
+         { kind: "connect_activity", id: "<short slug>",
+           activity: { kind: "delivery", name: "<form name>",
+                       entityId: "#form/<path>", entityName: "#form/<path>" } } ] })
+       save_work({ work_id, request_id, expected_revision })  // require saved: true
        ```
 
-       Note the **expression shape** — since voidcraft-labs/commcare-nova#693
-       `entity_id` / `entity_name` (like `relevant`, `calculate`,
-       `default_value`) are expression STRINGS that name answers as
-       `#form/<path>`; a bare id is refused as an unknown reference.
-       Omit each block's `id` and let Nova derive it.
+       `configure_connect` touches no form — it is no longer replace-all,
+       and `mode` / `participants` are refused by the live schema. A
+       `delivery` with an empty or wrong expression is repaired with
+       `edit_field({…, fieldUuid, updates: {activity: <the COMPLETE
+       activity>}})` — upstream: *"Replacing an activity replaces all of its
+       settings"*, and a delivery value left out submits empty text. One on
+       an unpaid form is dropped with `remove_field`. Expressions are plain
+       strings naming answers as `#form/<path>`; a bare id is refused. A
+       `delivery` inside a repeat needs a per-row unique id question — read
+       the `add_fields` `activity` description before building one.
 
-       Then `save_work` (require `saved: true`), re-run `get_app({app_id})`
-       and re-assert BOTH the header and that every
-       form that carried a Connect block before still carries one.
-       **This re-fetch stays live** (`LIVE_READS`): it verifies this
-       step's own write, which the § 4a snapshot predates.
-       **Bounded loop, max 3 iterations.** The per-form
-       `connect.deliver_unit` blocks the architect already built stay
-       intact, so the marker compiles on the next deploy with **no
-       rebuild and no fresh app id**. If the header still does not read
-       `Connect type: deliver` after the third attempt (or
-       `configure_connect` is itself unavailable), halt with a clear
-       `deliver-marker-wont-compile` failure and do NOT write the success
-       summary.
-
-    Use `update_form({moduleUuid, formUuid, connect})` **only** to refine
-    one sub-config on a form that ALREADY participates — it cannot enable
-    Connect, switch mode, or add a participant, and it refuses a
-    whole-slot null. Full division of labour:
-    `playbook/integrations/nova-integration.md § configure_connect
-    replaced update_app({connect_type})`.
+       Then re-read with `app_id` and re-assert step 2. **This re-fetch
+       stays live** (`LIVE_READS`): it verifies this step's own write,
+       which the § 4a snapshot predates. **Bounded loop, max 3
+       iterations.** If step 2 still fails after the third attempt, halt
+       with a clear `deliver-marker-wont-compile` failure and do NOT write
+       the success summary.
 
     Reproducer: `malaria-rdt/20260603-1600` — the Deliver app landed with
     no app-level Connect mode; both the original and a fresh
-    re-upload+re-release produced `connect_markers.deliver = 0` (that
-    session predated the L0 heal and fell back to a rebuild, blocked by a
-    concurrent Nova `create_app` outage — a tool since removed, #693). See jjackson/ace#694. The L0
-    heal in step 3 above was confirmed live on
-    `bednet-spot-check/20260616-0618` — one call flipped the header from
-    absent to `Connect type: deliver` with the per-form blocks intact, no
-    rebuild. See jjackson/ace#792. (That heal was
-    `update_app({connect_type: "deliver"})` at the time; the parameter was
-    removed 2026-07-31 and `configure_connect` is now the only path —
-    dimagi-internal/ace#1133.)
+    re-upload+re-release produced `connect_markers.deliver = 0`. See
+    jjackson/ace#694. The L0 heal was confirmed live on
+    `bednet-spot-check/20260616-0618` with no rebuild (jjackson/ace#792).
+    (That heal was `update_app({connect_type: "deliver"})` at the time,
+    then `configure_connect({mode, participants})` from 2026-07-31
+    (ace#1133); since 2026-11-27 it is `configure_connect({roles})` +
+    `connect_activity` fields (ace#3563).)
 
 4f. **Option-source pre-check (PDD-declared selects must not ship as free
     text).** The structural preventer for ace#1136. `structured-capture` puts
@@ -2920,10 +2899,10 @@ form, Stage 2 = atomic household-visit form).
   `playbook/integrations/nova-integration.md § The private-work authoring contract`. Nova is
   **uuid-addressed** since 2026-07-31 (dimagi-internal/ace#1132) —
   `moduleUuid` / `formUuid` / `fieldUuid`, never indexes; resolve the whole
-  map with ONE `get_app({app_id})` at Step 4a and reuse it. The app-level
-  Connect mode is set by `configure_connect({work_id, request_id, mode, participants})`,
-  which is **REPLACE-ALL** (ace#1133) — `update_app` no longer carries
-  `connect_type`. Enforced by `test/skills/nova-uuid-addressing.test.ts`.
+  map with ONE `get_app({app_id})` at Step 4a and reuse it. The app's
+  Connect role is set by `configure_connect({work_id, request_id, roles: ["deliver"]})`
+  and each marker is a `connect_activity` field (voidcraft-labs/commcare-nova#949,
+  ace#3563) — `update_app` no longer carries `connect_type`. Enforced by `test/skills/nova-uuid-addressing.test.ts`.
 
 See `playbook/integrations/nova-integration.md` for plugin status.
 
@@ -3082,6 +3061,7 @@ Each row this skill writes uses `phase: 3-commcare` and
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-02 | **Step 4e + the marker-mechanism bullet moved to `connect_activity` fields (voidcraft-labs/commcare-nova#949, ace#3563).** Nova removed `form.connect`, the app `connect` type, `configure_connect({mode, participants})` and `update_form({connect})`. The heal is now `configure_connect({roles: ["deliver"]})` plus a `delivery` activity added with `add_fields` (repaired with `edit_field`, whole activity resent). Residual: the brief still says `connect.deliver_unit` in places, with a mapping note. | ACE team |
 | 2026-10-19 | **Step 4l sub-step 8 — tile values no form writes BY DESIGN are recorded, not dropped (ace#3220).** connect-fi's Deliver app labels `stage = handed_over` "Handed over at close-out"; no form writes it because the PDD sets it by the Phase 10 close-out bulk case update, so `app-release-qa` check 3 graded a `case-list-enum-drift` BLOCKER on every re-release. Operator decision (2026-10-19): keep the label. The summary now carries `externally_written_case_values` (`{property, values, writer, source}`, each tied to a PDD statement), which `checkCczCaseListEnumFidelity` accepts as `[INFO]` for exactly those values on exactly that property; anything undeclared still fails. *Enforced:* `test/lib/ccz-enum-fidelity.test.ts § declared out-of-form writers`. | ACE team |
 | 2026-10-16 | **Step 7 writes a `nova_uuids` block, copied from § 4a step 2's `get_app` and read back (ace#2144).** `app-deploy` Step 2.5 and `app-connect-coverage` both read the Deliver summary's `nova_uuids:` instead of calling `get_app`, but Step 7 never specified one (Learn's Step 7 did). On `spark-facilitator/20260906-2233` the map that was written had all four module/form uuids pattern-truncated (`11110000-…` for `11111111-…`) and the lint's `get_form` failed. The block is now part of the required frontmatter, sourced verbatim from the `get_app` response, with a one-pair `get_form` read-back after the write. *Enforced:* `test/skills/deliver-summary-nova-uuids.test.ts`. | ACE team |
 | 2026-10-16 | **§ entity_id: a date-only key component is a per-worker-per-day grain (ace#2935).** The quoted-separator example used `#form/visit_date`, which keys per worker per day; it now uses a time-bearing timestamp and says so, and names the bare-`now()` trap (a hidden field renders it date-only). | ACE team |

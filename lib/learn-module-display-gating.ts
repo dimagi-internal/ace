@@ -32,6 +32,7 @@
 //
 
 import { checked, unable, type CheckOutcome } from './check-outcome';
+import { formConnectMarkers } from './nova-connect-activity';
 
 export interface LearnModuleRef {
   /** Connect slug (`projected_connect_state.learn_modules[].slug`). */
@@ -209,7 +210,8 @@ export function checkLearnModuleDisplayGatingFromBlueprint(input: {
   let marked = 0;
   for (const mod of modules) {
     for (const form of mod.forms ?? []) {
-      const slug = form.connect?.learn_module?.id;
+      // legacy form.connect block, or a learning-module connect_activity field (Nova ≥ #949, ace#3563).
+      const slug = formConnectMarkers(form as any).find((m) => m.kind === 'learn_module')?.id || undefined;
       if (!slug) continue;
       marked++;
       const formId = form.uuid ?? form.id ?? slug;

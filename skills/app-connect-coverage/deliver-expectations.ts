@@ -16,8 +16,9 @@
  * app and tested by an item in the gating assessment. Type-keyed, that form
  * classified `missing` and Step 4 would have FIXED it: a deliver_unit on a
  * form the programme says is never payable, which Phase 4 can then wire a
- * payment unit to. And the repair runs through `configure_connect`, which is
- * REPLACE-ALL — so a wrong expectation rewrites the whole participant set.
+ * payment unit to. (Before Nova #949 the repair also ran through a REPLACE-ALL
+ * `configure_connect`; since ace#3563 it is a per-form `connect_activity`
+ * field edit, but a wrong expectation still adds or drops a payment unit.)
  *
  * The mirror failure is quieter: the paid form on that app is `type: close`,
  * which no row covered, so it reached the right answer by DEFAULTING rather

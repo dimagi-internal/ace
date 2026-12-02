@@ -30,6 +30,7 @@
  * nova-app-snapshot.test.ts` pins that every named skill still says so.
  */
 import type { NovaAppBundle, NovaCall } from './nova-app-bundle.js';
+import { formConnectKinds } from './nova-connect-activity.js';
 
 /** Snapshot metadata, written onto the bundle by `stampSnapshot`. */
 export interface SnapshotMeta {
@@ -105,7 +106,8 @@ export function snapshotOutline(bundle: NovaAppBundle): OutlineForm[] {
   for (const m of bundle.app?.modules ?? []) {
     for (const f of m.forms ?? []) {
       const fr = bundle.forms.find((x: any) => x?.formUuid === f.uuid);
-      const connect = fr?.form?.connect ? Object.keys(fr.form.connect).filter((k) => fr.form.connect[k] != null) : [];
+      // connect_activity fields (Nova ≥ #949) or the legacy form.connect block (ace#3563).
+      const connect: string[] = formConnectKinds(fr?.form);
       out.push({
         module: m.name,
         moduleUuid: m.uuid,
@@ -146,8 +148,8 @@ export function snapshotForm(bundle: NovaAppBundle, selector: string): any {
 export const LIVE_READS: ReadonlyArray<{ skill: string; step: string; why: string }> = [
   {
     skill: 'app-connect-coverage',
-    step: 'Step 4c',
-    why: 'post-mutation re-fetch proves configure_connect / update_form landed (and that configure_connect did not clear an omitted form)',
+    step: 'Step 4e',
+    why: 'post-mutation re-fetch proves configure_connect / add_fields / edit_field landed (connect_activity fields, Nova #949)',
   },
   {
     skill: 'app-media-coverage',
@@ -157,11 +159,11 @@ export const LIVE_READS: ReadonlyArray<{ skill: string; step: string; why: strin
   {
     skill: 'pdd-to-learn-app',
     step: '4b',
-    why: 'post-save get_app re-fetch proves configure_connect landed and cleared no form; 4c step 3 and Repair mode step 3 re-read their own save the same way',
+    why: 'post-save get_app re-fetch proves the Connect role + activity fields landed; 4c step 3 and Repair mode step 3 re-read their own save the same way',
   },
   {
     skill: 'pdd-to-deliver-app',
     step: '4e',
-    why: 'post-save get_app re-fetch proves configure_connect landed and cleared no form',
+    why: 'post-save get_app re-fetch proves the Connect role + activity fields landed',
   },
 ];

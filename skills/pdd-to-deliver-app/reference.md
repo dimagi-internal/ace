@@ -8,27 +8,34 @@ skill (to keep the per-run context small) is not lost.
 
 ## Marker mechanism
 
-The `<learn:deliver>` marker compiles into the released CCZ only when the
-app carries an **app-level Connect mode of `deliver`** — set by
-`configure_connect({work_id, request_id, mode: "deliver", participants})`
-(a staged private-work edit, saved by `save_work` — voidcraft-labs/commcare-nova#693) — plus a
-per-form `connect.deliver_unit` block on each paid form. The app-level
-mode is the lever; the per-form block alone is **not** sufficient — with
-no app-level mode the compiler emits zero markers even though every form
-carries a `connect.deliver_unit` and `get_app` / `get_form` report
-`[Connect enabled]`. This mirrors the Learn app, which compiles
-`learn_module` / `assessment` markers because its app-level mode is
-`learn`.
+**Current shape (voidcraft-labs/commcare-nova#949, 2026-11-27, ace#3563):**
+the app carries the Connect ROLE `deliver` — `configure_connect({work_id,
+request_id, roles: ["deliver"]})`, read back as `app.connectRoles` — and each
+paid form carries a `connect_activity` FIELD with `activity: {kind:
+"delivery", name, entityId, entityName}`, added with `add_fields`. There is
+no `form.connect` block, no app `connect` type, and `configure_connect` no
+longer takes `mode` / `participants` (it touches no form). Everything below
+about an "app-level mode" and a "per-form `connect.deliver_unit` block" is
+the history of the same two levers under their earlier names.
+
+The `<learn:deliver>` marker compiled into the released CCZ only when the
+app carried an **app-level Connect mode of `deliver`** — set (2026-07-31 to
+2026-11-27) by `configure_connect({work_id, request_id, mode: "deliver",
+participants})` — plus a per-form `connect.deliver_unit` block on each paid
+form. The app-level mode was the lever; the per-form block alone was **not**
+sufficient — with no app-level mode the compiler emitted zero markers even
+though every form carried a `connect.deliver_unit` and `get_app` / `get_form`
+reported `[Connect enabled]`. This mirrors the Learn app, which compiles
+`learn_module` / `assessment` markers because its role is `learn`.
 
 (Before Nova's 2026-07-31 redeploy the app-level mode was a
 `connect_type` property set at scaffold time and healable via
 `update_app({connect_type})`. Both are gone: `update_app` now takes
-a display `name` only (inside private work since 2026-09-27), and
-`configure_connect` is the sole path —
-dimagi-internal/ace#1133. It is **REPLACE-ALL**: a form omitted from
-`participants[]` has its Connect block cleared. Historical run notes
-below that speak of `connect_type: ""` describe the same defect —
-"the app has no Connect mode".)
+a display `name` only (inside private work since 2026-09-27) —
+dimagi-internal/ace#1133. From 2026-07-31 to 2026-11-27 `configure_connect`
+was REPLACE-ALL over `participants[]`; since #949 it sets roles only.
+Historical run notes below that speak of `connect_type: ""` describe the
+same defect — "the app has no Connect role".)
 
 **Controlled disproof of the old "module-level via `module_type`"
 framing — `malaria-rdt/20260603-1600`:** in ONE run, same compiler, the

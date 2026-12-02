@@ -79,6 +79,8 @@ const ATOM_PREFIXES = [
  * issue or fix the skill.
  */
 const ALLOWLIST = new Set([
+  // Nova field kind carrying a Connect marker since voidcraft-labs/commcare-nova#949 (ace#3563) — a field kind, not an atom.
+  'connect_activity',
   // labs `supply_chain_org_upsert` data field binding a LabsOrg to its Connect org (solicitation-create Step 5a, ace#3049) — a field, not an atom.
   'connect_organization_id',
   // its sibling data field on the same upsert (playbook/integrations/connect-labs-supply-chain.md, runner sequence) — a field, not an atom.

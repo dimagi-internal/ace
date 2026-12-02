@@ -26,6 +26,7 @@ import { readFileSync } from 'node:fs';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { novaCall } from '../lib/nova-rpc.js';
 import { withNovaRetry } from './nova-app-lint.js';
+import { appConnectRoles } from '../lib/nova-connect-activity.js';
 import {
   readAppUpdatedAt,
   snapshotForm,
@@ -58,7 +59,7 @@ async function main(): Promise<number> {
     return f.state === 'fresh' ? 0 : f.state === 'stale' ? 4 : 3;
   }
   if (flag('outline')) {
-    process.stdout.write(JSON.stringify({ appId: bundle.appId, name: bundle.app?.name, connect: bundle.app?.connect, forms: snapshotOutline(bundle) }, null, 1) + '\n');
+    process.stdout.write(JSON.stringify({ appId: bundle.appId, name: bundle.app?.name, connect: bundle.app?.connect, connectRoles: appConnectRoles(bundle.app), forms: snapshotOutline(bundle) }, null, 1) + '\n');
     return 0;
   }
   const form = arg('form');

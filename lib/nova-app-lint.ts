@@ -54,6 +54,7 @@ import {
 import { checkCaseListEnumDrift, checkMarkdownEatenLabels, type ChoiceLabel } from './choice-label-integrity.js';
 import { enumerateCalculateLiterals } from './ccz-enum-fidelity.js';
 import { auditReleasedModules } from './starter-module.js';
+import { appConnectRoles, describeAppConnect, formConnectMarkers } from './nova-connect-activity.js';
 
 export type AppType = 'learn' | 'deliver';
 export type LintSeverity = 'blocker' | 'warn';
@@ -145,7 +146,7 @@ export interface NovaAppLintResult {
 }
 
 export interface LintOptions {
-  /** The app type the caller built. Defaults to the blueprint's own `connect`. */
+  /** The app type the caller built. Defaults to the blueprint's sole Connect role (`connectRoles`, legacy `connect`). */
   appType?: AppType;
   /** Field ids or `#form/…` paths the brief consciously preloads from the case. */
   allowPreload?: readonly string[];
@@ -621,7 +622,7 @@ function ruleLearnDisplayGating(bundle: NovaAppBundle, findings: LintFinding[]):
   let markers = 0;
   for (const fr of bundle.forms) {
     const form = fr?.form ?? {};
-    if (!form.connect?.learn_module) continue;
+    if (!formConnectMarkers(form).some((m) => m.kind === 'learn_module')) continue;
     markers += 1;
     const gates = [modCond.get(fr.moduleUuid), form.displayCondition ?? form.display_condition].filter(
       (g): g is string => typeof g === 'string' && g.trim() !== '',
@@ -674,33 +675,37 @@ function ruleConnectMarkers(bundle: NovaAppBundle, appType: AppType, findings: L
     n += 1;
     findings.push({ rule: 'connect-markers', severity, location, message });
   };
-  const forms = bundle.forms.map((fr) => fr?.form ?? {});
+  // Both shapes: `connect_activity` fields (Nova ≥ #949, ace#3563) and the legacy `form.connect` block.
+  const marks = bundle.forms.flatMap((fr) => {
+    const f = fr?.form ?? {};
+    return formConnectMarkers(f).map((m) => ({ ...m, form: String(f.name ?? f.id ?? '?') }));
+  });
+  const at = (m: (typeof marks)[number]) =>
+    m.source.startsWith('#form/') ? `form "${m.form}" › ${m.source.replace(/^#form\//, '')}` : `form "${m.form}"`;
   if (appType === 'learn') {
-    const lm = forms.filter((f) => f.connect?.learn_module);
-    const as = forms.filter((f) => f.connect?.assessment);
-    if (lm.length === 0) push('blocker', 'app', 'no form carries connect.learn_module — Connect would see zero Learn modules.');
-    for (const f of lm) {
-      const b = f.connect.learn_module;
-      if (!nonEmpty(b.name) || !nonEmpty(b.time_estimate ?? b.timeEstimate)) {
-        push('blocker', `form "${f.name}"`, 'connect.learn_module is missing its name or time_estimate.');
+    const lm = marks.filter((m) => m.kind === 'learn_module');
+    const as = marks.filter((m) => m.kind === 'assessment');
+    if (lm.length === 0) push('blocker', 'app', 'no learning-module Connect activity (or legacy connect.learn_module) — Connect would see zero Learn modules.');
+    for (const m of lm) {
+      if (!nonEmpty(m.name) || !nonEmpty(m.timeEstimate)) {
+        push('blocker', at(m), 'learning-module activity is missing its name or estimatedHours (legacy: time_estimate).');
       }
     }
     if (as.length !== 1) {
-      push('blocker', 'app', `${as.length} forms carry connect.assessment (${as.map((f) => f.name).join(', ') || 'none'}); ` +
+      push('blocker', 'app', `${as.length} assessment activities (${as.map((m) => m.form).join(', ') || 'none'}); ` +
         'exactly one — the gating post-test — may (ace#1131/#1205: any-passed semantics make a pre-test a Deliver-unlock gate).');
     }
-    for (const f of as) {
-      if (!nonEmpty(f.connect.assessment.user_score)) push('blocker', `form "${f.name}"`, 'connect.assessment has no user_score expression.');
+    for (const m of as) {
+      if (!nonEmpty(m.score)) push('blocker', at(m), 'assessment activity has no score expression (legacy: user_score).');
     }
   } else {
-    const du = forms.filter((f) => f.connect?.deliver_unit);
-    if (du.length === 0) push('blocker', 'app', 'no form carries connect.deliver_unit — Connect sync would yield zero deliver units.');
+    const du = marks.filter((m) => m.kind === 'deliver_unit');
+    if (du.length === 0) push('blocker', 'app', 'no delivery Connect activity (or legacy connect.deliver_unit) — Connect sync would yield zero deliver units.');
     const ids = new Map<string, string[]>();
-    for (const f of du) {
-      const b = f.connect.deliver_unit;
-      ids.set(b.id ?? '', [...(ids.get(b.id ?? '') ?? []), f.name]);
-      if (!nonEmpty(b.entity_id) || !nonEmpty(b.entity_name)) {
-        push('blocker', `form "${f.name}"`, 'connect.deliver_unit has an empty entity_id or entity_name expression — CCHQ refuses the build.');
+    for (const m of du) {
+      ids.set(m.id, [...(ids.get(m.id) ?? []), m.form]);
+      if (!nonEmpty(m.entityId) || !nonEmpty(m.entityName)) {
+        push('blocker', at(m), 'delivery activity has an empty entityId or entityName expression — CCHQ refuses the build.');
       }
     }
     for (const [id, names] of ids) {
@@ -762,8 +767,9 @@ function ruleLookupRunScope(bundle: NovaAppBundle, runId: string | undefined, fi
 export function lintNovaApp(bundle: NovaAppBundle, opts: LintOptions = {}): NovaAppLintResult {
   const findings: LintFinding[] = [];
   const checks: RuleCheck[] = [];
-  const blueprintType: AppType | null =
-    bundle.app?.connect === 'learn' || bundle.app?.connect === 'deliver' ? bundle.app.connect : null;
+  // `connectRoles` (Nova ≥ #949) or the legacy single `connect` type (ace#3563).
+  const roles = appConnectRoles(bundle.app);
+  const blueprintType: AppType | null = roles.length === 1 ? roles[0] : null;
   const appType: AppType | null = opts.appType ?? blueprintType;
   const appName: string = bundle.app?.name ?? '';
 
@@ -774,7 +780,7 @@ export function lintNovaApp(bundle: NovaAppBundle, opts: LintOptions = {}): Nova
   );
 
   if (!appType) {
-    checks.push({ rule: 'app-name', status: 'unable', reason: 'app type unknown: the blueprint declares no connect type and none was passed (--type)' });
+    checks.push({ rule: 'app-name', status: 'unable', reason: 'app type unknown: the blueprint declares no single Connect role (connectRoles) and none was passed (--type)' });
   } else {
     const want = appType === 'learn' ? 'Learn app' : 'Deliver app';
     const ok = appName.toLowerCase().includes(want.toLowerCase());
@@ -783,13 +789,13 @@ export function lintNovaApp(bundle: NovaAppBundle, opts: LintOptions = {}): Nova
   }
 
   if (appType) {
-    const ok = blueprintType === appType;
+    const ok = roles.includes(appType);
     if (!ok) {
       findings.push({
         rule: 'connect-type',
         severity: 'blocker',
         location: 'app',
-        message: `blueprint connect type is "${bundle.app?.connect ?? 'absent'}", expected "${appType}" — Connect would not read this app's markers.`,
+        message: `blueprint Connect roles are ${describeAppConnect(bundle.app)}, expected to include "${appType}" — Connect would not read this app's markers.`,
       });
     }
     checks.push({ rule: 'connect-type', status: 'checked', findings: ok ? 0 : 1 });
