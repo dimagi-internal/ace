@@ -23,6 +23,7 @@ import {
   previewGapsUrl,
   productNodeAt,
   screenPage,
+  screenDuplicateFrame,
   selectGaps,
   withLabsProgramContext,
   planPreviewFolderClear,
@@ -473,6 +474,26 @@ describe('screenPage', () => {
     expect(screenPage({ ...ok, status: 503 }).reason).toBe('maintenance');
     expect(screenPage({ ...ok, text: 'Connect' }).reason).toBe('blank');
     expect(screenPage({ ...ok, text: 'Loading report data, please wait… ' + 'x'.repeat(80) }).reason).toBe('loading');
+  });
+});
+
+describe('screenDuplicateFrame (ace#3588)', () => {
+  it('passes the first frame and any frame with new bytes', () => {
+    expect(screenDuplicateFrame('aaa', new Map()).ok).toBe(true);
+    expect(screenDuplicateFrame('bbb', new Map([['aaa', '01-overview.png']])).ok).toBe(true);
+  });
+  it('rejects a frame byte-identical to an earlier frame of the same output, naming it', () => {
+    const r = screenDuplicateFrame('aaa', new Map([['aaa', '01-overview.png']]));
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('duplicate');
+    expect(r.detail).toContain('01-overview.png');
+  });
+  it('is wired into the page capture: every frame is hashed and screened before it is kept', () => {
+    const src = readFileSync(join(__dirname, '../../scripts/output-preview-capture.ts'), 'utf8');
+    const body = src.slice(src.indexOf('async function capturePage'), src.indexOf('async function captureChat'));
+    expect(body).toMatch(/createHash\('sha256'\)/);
+    expect(body).toMatch(/screenDuplicateFrame\(hash, seen\)/);
+    expect(body).toMatch(/fs\.rmSync\(file/);
   });
 });
 

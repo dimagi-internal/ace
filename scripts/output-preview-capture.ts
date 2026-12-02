@@ -47,6 +47,7 @@
 
 import { chromium, type Browser, type BrowserContext, type ElementHandle, type Page } from 'playwright';
 import * as fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import * as path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { google } from '../lib/google-shim.js';
@@ -64,6 +65,7 @@ import {
   previewGapsUrl,
   productNodeAt,
   screenPage,
+  screenDuplicateFrame,
   selectGaps,
   unsharedUploads,
   CAPTURED_BY,
@@ -279,11 +281,23 @@ async function capturePage(ctx: BrowserContext, plan: CapturePlan, dir: string):
     if (!screen.ok) return { frames: [], fail: `${screen.reason}: ${screen.detail}` };
     const frames: FrameOut[] = [];
     const misses: string[] = [];
+    const seen = new Map<string, string>(); // content hash -> accepted frame name (ace#3588)
     let n = 0;
     for (const shot of plan.shots) {
       const name = captureFileName(n + 1, shot);
       const file = path.join(dir, name);
-      const { miss, heading } = await shoot(page, shot, file);
+      const shotResult = await shoot(page, shot, file);
+      const { heading } = shotResult;
+      let { miss } = shotResult;
+      if (!miss && fs.existsSync(file)) {
+        const hash = createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+        const dup = screenDuplicateFrame(hash, seen);
+        if (dup.ok) seen.set(hash, name);
+        else {
+          fs.rmSync(file, { force: true });
+          miss = `${dup.reason}: ${dup.detail}`;
+        }
+      }
       if (miss) {
         log(`${plan.gap.id}: shot ${shot.step} skipped — ${miss}`);
         misses.push(miss);

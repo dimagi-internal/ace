@@ -125,7 +125,9 @@ reads any mapping there with a `file_id` as an output.
    the WRONG thing (a different opportunity, program or chatbot than the gap's
    title). Also reject one whose caption does not describe what is actually on
    it — or rewrite the caption to what it shows. The deterministic screen only
-   catches the obvious; passing it proves nothing.
+   catches the obvious; passing it proves nothing. (It does drop a frame
+   byte-identical to an earlier frame of the same output, e.g. a scroll shot
+   that never moved off the overview: `screenDuplicateFrame`, ace#3588.)
    - **All frames of a gap rejected:** re-run step 2 ONCE for that gap alone
      (`--only <gap id>`); a second rejection means write NOTHING for that output
      and record why (what the frame showed).

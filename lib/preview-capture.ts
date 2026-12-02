@@ -668,7 +668,7 @@ export interface PageSignals {
 
 export interface ScreenResult {
   ok: boolean;
-  reason?: 'login' | 'error' | 'not-found' | 'maintenance' | 'blank' | 'loading';
+  reason?: 'login' | 'error' | 'not-found' | 'maintenance' | 'blank' | 'loading' | 'duplicate';
   detail?: string;
 }
 
@@ -703,6 +703,20 @@ export function screenPage(s: PageSignals): ScreenResult {
     return { ok: false, reason: 'loading', detail: 'the page is still loading' };
   }
   return { ok: true };
+}
+
+/**
+ * A frame byte-identical to an earlier frame of the SAME output shows nothing
+ * the earlier one did not, so its caption is a claim the image cannot back
+ * (ace#3588: a Connect opportunity's `02-verification` scroll-to-text shot
+ * landed on the unscrolled page, came out the same bytes as `01-overview`, and
+ * passed with `ok: true`). `hash` is the frame file's content hash; `earlier`
+ * maps each already-accepted frame's hash to its file name.
+ */
+export function screenDuplicateFrame(hash: string, earlier: ReadonlyMap<string, string>): ScreenResult {
+  const same = earlier.get(hash);
+  if (same === undefined) return { ok: true };
+  return { ok: false, reason: 'duplicate', detail: `byte-identical to ${same}; the shot never moved off the earlier view` };
 }
 
 // ---------------------------------------------------------------------------
