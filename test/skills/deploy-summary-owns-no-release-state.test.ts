@@ -35,6 +35,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { orchestratorDocs, readRepo } from '../helpers/repo';
 
 const SKILLS_DIR = join(__dirname, '..', '..', 'skills');
 const AGENTS_DIR = join(__dirname, '..', '..', 'agents');
@@ -202,6 +203,7 @@ describe('agents/ and skills/ read release state from its owner (ace#2938)', () 
       ...readdirSync(AGENTS_DIR)
         .filter((f) => f.endsWith('.md'))
         .map((f) => ({ name: `agents/${f}`, text: readFileSync(join(AGENTS_DIR, f), 'utf8') })),
+      ...orchestratorDocs().map((r) => ({ name: r, text: readRepo(r) })),
       ...allSkillDocs().map((d) => ({ name: `skills/${d.name}`, text: d.text })),
     ];
     expect(docs.some((d) => d.name === 'agents/commcare-setup.md')).toBe(true);

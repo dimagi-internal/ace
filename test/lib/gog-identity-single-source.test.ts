@@ -22,7 +22,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
 
 const IDENTITY_KEYS = ['ACE_GMAIL_ACCOUNT', 'ACE_GMAIL_CLIENT'];
 
@@ -75,6 +75,7 @@ describe('gog identity has one source of truth (ace#1147)', () => {
       }
     };
     for (const dir of ['skills', 'commands', 'agents']) walk(dir);
+    docs.push(...orchestratorDocs());
     expect(docs.length).toBeGreaterThan(50);
     const offenders: string[] = [];
     for (const rel of docs) {

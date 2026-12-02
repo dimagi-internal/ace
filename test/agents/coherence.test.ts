@@ -35,6 +35,7 @@ import { fileURLToPath } from 'node:url';
 import yaml from 'yaml';
 
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest.js';
+import { orchestratorDocs } from '../helpers/repo';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const AGENTS_DIR = path.join(REPO_ROOT, 'agents');
@@ -369,6 +370,13 @@ describe('agent coherence', () => {
         if (GATE_BRIEF_FILENAME_RE.test(line)) {
           violations.push(`${agentFile}:${i + 1}: ${line.trim()}`);
         }
+      });
+    }
+    // The orchestrator's split-out procedure (ace#3573) is held to the same rule;
+    // docs/orchestrator-reference.md is the reference doc, exempt by design.
+    for (const rel of orchestratorDocs().filter((r) => r !== 'docs/orchestrator-reference.md')) {
+      fs.readFileSync(path.join(REPO_ROOT, rel), 'utf-8').split('\n').forEach((line, i) => {
+        if (GATE_BRIEF_FILENAME_RE.test(line)) violations.push(`${rel}:${i + 1}: ${line.trim()}`);
       });
     }
     expect(violations,

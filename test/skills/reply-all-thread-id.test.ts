@@ -23,7 +23,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 
 /**
@@ -53,6 +53,7 @@ const SCANNED = [
   ...walk(path.join(REPO_ROOT, 'skills')),
   ...walk(path.join(REPO_ROOT, 'commands')),
   ...walk(path.join(REPO_ROOT, 'agents')),
+  ...orchestratorDocs().map((r) => path.join(REPO_ROOT, r)),
   path.join(REPO_ROOT, 'bin/ace-email'),
 ];
 

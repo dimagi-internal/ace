@@ -27,6 +27,7 @@ import {
   formatChains,
   maxDepth,
 } from '../../lib/agent-depth.js';
+import { orchestratorDocs } from '../helpers/repo';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -71,14 +72,7 @@ function dispatchTargetsInRepo(): Map<string, string[]> {
   }
   // Orchestrator reference docs live under docs/ (anything under agents/
   // registers as a subagent) but still carry dispatch templates — scan them.
-  const ref = path.join(REPO_ROOT, 'docs', 'orchestrator-reference.md');
-  if (fs.existsSync(ref)) files.push(ref);
-  const orchDocs = path.join(REPO_ROOT, 'docs', 'orchestrator');
-  if (fs.existsSync(orchDocs)) {
-    for (const f of fs.readdirSync(orchDocs)) {
-      if (f.endsWith('.md')) files.push(path.join(orchDocs, f));
-    }
-  }
+  for (const r of orchestratorDocs()) files.push(path.join(REPO_ROOT, r));
   const skillsDir = path.join(REPO_ROOT, 'skills');
   for (const e of fs.readdirSync(skillsDir, { withFileTypes: true })) {
     const p = path.join(skillsDir, e.name, 'SKILL.md');

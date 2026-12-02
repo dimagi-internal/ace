@@ -43,12 +43,14 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { orchestratorDocs } from '../helpers/repo';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Operator-facing surfaces that prescribe a Nova auth remedy. */
 const SURFACES = [
   'agents/ace-orchestrator.md',
+  ...orchestratorDocs(), // split out of ace-orchestrator.md (ace#3573)
   'agents/commcare-setup.md',
   'playbook/integrations/nova-integration.md',
   'bin/ace-doctor',

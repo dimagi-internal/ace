@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 import { loadPlatformConstraints } from '../../lib/platform-constraints';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 /**
  * A repeated `entity_id` is PAID AGAIN on Connect — prose must not say otherwise.
@@ -137,8 +137,12 @@ describe('repeated entity_id is paid again (ace#2512)', () => {
 
   it('no skill / template / agent / playbook prose asserts a repeated key is paid once', () => {
     const hits: string[] = [];
-    for (const root of SCAN_ROOTS) {
-      for (const file of walk(join(REPO_ROOT, root))) {
+    const groups = [
+      ...SCAN_ROOTS.map((root) => walk(join(REPO_ROOT, root))),
+      orchestratorDocs().map((r) => join(REPO_ROOT, r)), // moved out of agents/ (ace#3573)
+    ];
+    for (const group of groups) {
+      for (const file of group) {
         for (const v of violations(readFileSync(file, 'utf8'))) {
           hits.push(`${relative(REPO_ROOT, file)}:${v.line} [${v.id}] ${v.text}`);
         }

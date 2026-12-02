@@ -21,7 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT as REPO } from '../helpers/repo';
+import { REPO_ROOT as REPO, orchestratorDocs } from '../helpers/repo';
 
 
 /** Long flags the script's own arg parser compares against. */
@@ -52,7 +52,7 @@ function allDocs(dir: string, acc: string[] = []): string[] {
 }
 
 const SCRIPTS = ['scripts/run-form-walk.ts'];
-const DOCS = [...allDocs('skills'), ...allDocs('agents'), ...allDocs('commands')];
+const DOCS = [...allDocs('skills'), ...allDocs('agents'), ...allDocs('commands'), ...orchestratorDocs()];
 
 describe('no doc prescribes a flag its script does not parse (ace#1437)', () => {
   it.each(SCRIPTS)('%s', (scriptRel) => {

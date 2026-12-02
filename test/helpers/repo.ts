@@ -95,3 +95,37 @@ export function mdSection(md: string, heading: string): string {
   }
   return lines.slice(start + 1, end).join('\n');
 }
+
+/**
+ * Procedure text that USED to live in `agents/` and was moved out of it
+ * (ace#3573): `docs/orchestrator-reference.md` and every `docs/orchestrator/*.md`
+ * split out of `agents/ace-orchestrator.md`. Repo-relative paths, sorted.
+ *
+ * A rule scan that reads `agents/*.md` must read these too, or a rule the
+ * orchestrator carried silently stops being checked the moment its paragraph
+ * moves. The next move edits THIS list, not every scan.
+ */
+export function orchestratorDocs(): string[] {
+  const dir = 'docs/orchestrator';
+  const split = readdirSync(repoPath(dir))
+    .filter((n) => n.endsWith('.md'))
+    .map((n) => `${dir}/${n}`);
+  return ['docs/orchestrator-reference.md', ...split].sort();
+}
+
+/** Every `agents/*.md` plus {@link orchestratorDocs}, repo-relative, sorted. */
+export function agentProcedureDocs(): string[] {
+  const agents = readdirSync(repoPath('agents'))
+    .filter((n) => n.endsWith('.md'))
+    .map((n) => `agents/${n}`);
+  return [...agents, ...orchestratorDocs()].sort();
+}
+
+/**
+ * The orchestrator's whole procedure — `agents/ace-orchestrator.md` followed by
+ * every {@link orchestratorDocs} file — for content scans that used to read the
+ * one file.
+ */
+export function readOrchestratorProcedure(): string {
+  return ['agents/ace-orchestrator.md', ...orchestratorDocs()].map(readRepo).join('\n\n');
+}

@@ -25,7 +25,7 @@ import {
   type RegistryEntry,
   type SourceFile,
 } from '../../lib/copy-template-caller-audit.js';
-import { REPO_ROOT } from '../helpers/repo';
+import { REPO_ROOT, orchestratorDocs } from '../helpers/repo';
 
 
 // --------------------------------------------------------------------------
@@ -194,7 +194,10 @@ function walk(dir: string, acc: string[] = []): string[] {
 }
 
 function repoFiles(): SourceFile[] {
-  return SCAN_DIRS.flatMap((d) => walk(path.join(REPO_ROOT, d))).map((full) => ({
+  return [
+    ...SCAN_DIRS.flatMap((d) => walk(path.join(REPO_ROOT, d))),
+    ...orchestratorDocs().map((r) => path.join(REPO_ROOT, r)),
+  ].map((full) => ({
     path: path.relative(REPO_ROOT, full),
     text: fs.readFileSync(full, 'utf8'),
   }));

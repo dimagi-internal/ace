@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readOrchestratorProcedure } from '../helpers/repo';
 
 /**
  * ace#2897 — `app-QA-only` must be an EXPLICIT opt-in, never inferred from
@@ -34,6 +35,8 @@ import { join } from 'node:path';
 const root = process.cwd();
 const QA = readFileSync(join(root, 'agents/qa-and-training.md'), 'utf8');
 const ORCH = readFileSync(join(root, 'agents/ace-orchestrator.md'), 'utf8');
+/** The whole orchestrator procedure, split-out docs included (ace#3573) — for bans. */
+const ORCH_ALL = readOrchestratorProcedure();
 const ITER = readFileSync(join(root, 'agents/iterate-loop.md'), 'utf8');
 
 function modeSection(md: string): string {
@@ -62,7 +65,7 @@ describe('app-QA-only is explicit, not inferred (ace#2897)', () => {
     // context line". That sentence is the bug; it must not survive.
     expect(ORCH).toMatch(/READ it, never DERIVE it/i);
     expect(ORCH).toMatch(/Do NOT infer it from `phases\.ocs-setup\.status == skipped`/);
-    expect(ORCH).not.toMatch(
+    expect(ORCH_ALL).not.toMatch(
       /\*\*App-QA-only mode:\*\* when `phases\.ocs-setup\.status == skipped`/,
     );
   });

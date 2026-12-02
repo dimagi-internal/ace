@@ -26,12 +26,12 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { LEGACY_DEFAULT_PM_ORG } from '../../lib/connect-orgs.js';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
 
 const SLUG = LEGACY_DEFAULT_PM_ORG;
 
 const SCAN_DIRS = ['skills', 'agents', 'commands', 'templates', 'mcp', 'playbook', 'lib'];
-const SCAN_FILES = ['CLAUDE.md'];
+const SCAN_FILES = ['CLAUDE.md', ...orchestratorDocs()];
 const TEXT_EXT = /\.(md|ts|mts|js|mjs|yaml|yml|json|txt|sh)$/;
 
 /** [file, verbatim snippet of the line, reason]. */
@@ -120,7 +120,7 @@ describe("no skill or agent names one of the instance's own Connect orgs (pm / n
     const used = new Set<number>();
     const out: string[] = [];
     for (const d of INSTANCE_SCAN_DIRS) walk(join(ROOT, d), out);
-    out.push(join(ROOT, 'CLAUDE.md'));
+    for (const f of SCAN_FILES) out.push(join(ROOT, f));
     for (const rel of out.map((abs) => relative(ROOT, abs))) {
       const lines = readFileSync(join(ROOT, rel), 'utf8').split('\n');
       lines.forEach((line, i) => {

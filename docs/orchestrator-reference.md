@@ -1832,8 +1832,8 @@ the resolved path:
   echo "MISSING"
 ```
 
-(or, equivalently, derive the path from
-`installed_plugins.json["plugins"]["ace@ace"][0]["installPath"]`.) Do
+(or, equivalently, derive the path from `ace-root` — never a
+hand-written `installed_plugins.json` lookup, which misses `ace@<other marketplace>`.) Do
 NOT fan out 3–4 separate `ls`/`test -f` probes across `~/.claude/`,
 the worktree, and `.gws-sa-key.json`-adjacent paths — that's
 30s of latency for a value `bin/ace-doctor` already publishes as

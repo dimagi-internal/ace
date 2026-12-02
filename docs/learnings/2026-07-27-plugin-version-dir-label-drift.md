@@ -17,13 +17,15 @@ necessary but not sufficient: it must have started *after* the update landed.
 ## The check, and why its output can still lie
 
 ```bash
-ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "ace/ace/0\.[0-9.]*" | sort -u
+ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "cache/[^/]*/ace/[0-9.]*" | sort -u
 ```
 
 `$PPID` inside a Bash tool call is this session's `claude` pid, so this binds to this
-session's MCP children and ignores orphans from sibling sessions. (Under the
-`canopy-agents` marketplace the cache path is `cache/canopy-agents/ace/<v>/`; widen
-the grep to `ace/0\.[0-9.]*` there.)
+session's MCP children and ignores orphans from sibling sessions. The cache path is
+`cache/<marketplace>/ace/<v>/`, so the grep matches any marketplace. (It used to grep
+`ace/ace/0\.[0-9.]*`, which printed nothing for an `ace@canopy-agents` install; fixed
+2026-12-02 in CLAUDE.md and `agents/ace-orchestrator.md`, whose two copies
+`test/scripts/ace-root-tsx.test.ts` keeps identical.)
 
 It prints a DIRECTORY NAME. The cache dir is named from `.claude-plugin/plugin.json`,
 but filled from the marketplace clone's HEAD, and when those drift the label is wrong:
@@ -32,7 +34,7 @@ file said so), so the check reported stale code that was actually current. The
 authoritative read is the `VERSION` file inside the directory the process runs from:
 
 ```bash
-cat ~/.claude/plugins/cache/ace/ace/<dir-from-the-check-above>/VERSION
+cat ~/.claude/plugins/<cache/<marketplace>/ace/<v> from the check above>/VERSION
 ```
 
 The drift that caused this is gated in CI by `scripts/check-version-unique.ts`, run

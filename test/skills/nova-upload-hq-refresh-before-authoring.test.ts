@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
-import { REPO_ROOT as root } from '../helpers/repo';
+import { REPO_ROOT as root, agentProcedureDocs } from '../helpers/repo';
 
 // ace#3043. Nova's upload_app_to_hq refuses an HQ space missing from Nova's
 // stored domain list (`domain_not_authorized`), and a fresh space is missing
@@ -40,10 +40,8 @@ function entryPoints(): string[] {
   const skills = readdirSync(join(root, 'skills'))
     .filter((d) => !d.startsWith('_') && existsSync(join(root, 'skills', d, 'SKILL.md')))
     .map((d) => `skills/${d}/SKILL.md`);
-  const agents = readdirSync(join(root, 'agents'))
-    .filter((f) => f.endsWith('.md'))
-    .map((f) => `agents/${f}`);
-  return [...skills, ...agents];
+  // agents/*.md plus the orchestrator docs moved out of agents/ (ace#3573).
+  return [...skills, ...agentProcedureDocs()];
 }
 
 describe('Nova HQ-domain refresh runs before Nova authoring (ace#3043)', () => {

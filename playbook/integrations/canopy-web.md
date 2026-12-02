@@ -15,7 +15,7 @@ meant for `connect`, was posted as Jonathan into `dimagi`, its 8 cut videos foll
 session reported "connect" without reading it back.
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 WS="${WS:-$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['ddd_workspace'])" "$ACE_ROOT/config/canopy-web.json")}"
 
 "$ACE_ROOT/bin/ace-canopy-web" --workspace "$WS" check            # identity + editor-role preflight

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
+import { orchestratorDocs } from '../helpers/repo';
 
 // CLASS-LEVEL PREVENTER — dimagi-internal/ace#2300.
 //
@@ -68,8 +69,12 @@ describe('retired widget-handoff path form (ace#2300)', () => {
   it('no skill, agent, command or lib line names the retired form without also naming the current one', () => {
     const offenders: string[] = [];
 
-    for (const dir of SCAN_DIRS) {
-      for (const file of walk(dir)) {
+    const groups = [
+      ...SCAN_DIRS.map((dir) => walk(dir)),
+      orchestratorDocs().map((r) => path.join(REPO, r)), // moved out of agents/ (ace#3573)
+    ];
+    for (const group of groups) {
+      for (const file of group) {
         // The preventer must not flag itself: this file quotes both forms by design.
         if (path.basename(file) === 'retired-widget-handoff-path.test.ts') continue;
         const lines = fs.readFileSync(file, 'utf8').split('\n');

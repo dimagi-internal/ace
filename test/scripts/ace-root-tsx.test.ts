@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { orchestratorDocs } from '../helpers/repo';
 
 const REPO_ROOT = join(__dirname, '..', '..');
 const ACE_ROOT_BIN = join(REPO_ROOT, 'bin', 'ace-root');
@@ -133,8 +134,13 @@ describe('bin/ace-tsx', () => {
   });
 });
 
-describe('the inline one-liner stays gone from skills/, commands/ and agents/', () => {
-  const ONE_LINER = /\['ace@ace'\]\[0\]\['installPath'\]/;
+describe('the inline one-liner stays gone from skills/, commands/, agents/ and the orchestrator docs', () => {
+  // Every hand-written registry lookup pinned to `ace@ace` + the first entry:
+  //   python3 … d['plugins']['ace@ace'][0]['installPath']
+  //   node -e … d.plugins['ace@ace'][0].installPath  (or .version)
+  const ONE_LINER = /\['ace@ace'\]\[0\]/;
+  // Executing the plugin cache's dereferenced .bin/tsx copy (ace#2252).
+  const BIN_TSX = /^\s*"?\$\{?\w+\}?\/node_modules\/\.bin\/tsx"?\s/;
   function* md(d: string): Generator<string> {
     for (const e of readdirSync(d)) {
       const p = join(d, e);
@@ -145,18 +151,54 @@ describe('the inline one-liner stays gone from skills/, commands/ and agents/', 
   // The render-reset command canopy's recorder runs via `sh -c` from another
   // repo, where plugin bin/ is NOT on PATH — it must stay self-resolving and
   // mirrors lib/labs-run-state-reset.ts ACE_INSTALLED_ROOT_SHELL_EXPR (ace#2351).
-  const ALLOWED = new Set(['skills/demo-data-setup/SKILL.md', 'skills/demo-data-setup-qa/SKILL.md']);
+  // commands/update.md IS the updater: it rewrites the `ace@ace` registry entry
+  // it reads back, so a resolver would be the wrong tool there.
+  const ALLOWED = new Set([
+    'skills/demo-data-setup/SKILL.md',
+    'skills/demo-data-setup-qa/SKILL.md',
+    'commands/update.md',
+  ]);
+  const files = (): string[] => [
+    ...['skills', 'commands', 'agents', 'playbook'].flatMap((d) => [...md(join(REPO_ROOT, d))]),
+    ...orchestratorDocs().map((r) => join(REPO_ROOT, r)),
+  ];
+  it('the pattern catches both shapes that shipped (positive controls)', () => {
+    expect(`python3 -c "…print(d['plugins']['ace@ace'][0]['installPath'])"`).toMatch(ONE_LINER);
+    expect(`node -e "…console.log(d.plugins['ace@ace'][0].version)"`).toMatch(ONE_LINER);
+    expect(`"$ACE_ROOT/node_modules/.bin/tsx" -e "`).toMatch(BIN_TSX);
+    expect(`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" -e "`).not.toMatch(BIN_TSX);
+    expect(files().some((f) => f.endsWith('docs/orchestrator-reference.md'))).toBe(true);
+  });
   it('no markdown resolves the root by hand — call `ace-root` / `ace-tsx`', () => {
     const hits: string[] = [];
-    for (const d of ['skills', 'commands', 'agents']) {
-      for (const f of md(join(REPO_ROOT, d))) {
-        if (/CHANGELOG\.md$|\/_changelogs\//.test(f)) continue; // history quotes the old line
-        if (ALLOWED.has(f.slice(REPO_ROOT.length + 1))) continue;
-        readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
-          if (ONE_LINER.test(l)) hits.push(`${f.slice(REPO_ROOT.length + 1)}:${i + 1}`);
-        });
-      }
+    for (const f of files()) {
+      if (/CHANGELOG\.md$|\/_changelogs\//.test(f)) continue; // history quotes the old line
+      if (ALLOWED.has(f.slice(REPO_ROOT.length + 1))) continue;
+      readFileSync(f, 'utf8').split('\n').forEach((l, i) => {
+        if (ONE_LINER.test(l) || BIN_TSX.test(l)) hits.push(`${f.slice(REPO_ROOT.length + 1)}:${i + 1}`);
+      });
     }
     expect(hits, hits.join('\n')).toEqual([]);
+  });
+});
+
+describe('the live-MCP `$PPID` check', () => {
+  // Cache path is plugins/cache/<marketplace>/ace/<version>/ — `ace@ace` and
+  // `ace@canopy-agents` both. The old `ace/ace/0\.…` grep printed nothing for
+  // the second. CLAUDE.md and the orchestrator carry the same line; keep them so.
+  const line = (rel: string) =>
+    readFileSync(join(REPO_ROOT, rel), 'utf8').split('\n').find((l) => l.startsWith('ps -eo ppid,command'));
+  it('is identical in CLAUDE.md and agents/ace-orchestrator.md and matches any marketplace', () => {
+    const a = line('CLAUDE.md');
+    const b = line('agents/ace-orchestrator.md');
+    expect(a).toBeTruthy();
+    expect(b).toBe(a);
+    const pat = /grep -o "([^"]+)"/.exec(a!)![1];
+    const re = new RegExp(pat);
+    for (const mp of ['ace', 'canopy-agents']) {
+      const cmd = `node /home/u/.claude/plugins/cache/${mp}/ace/0.13.2509/mcp/connect-server.ts`;
+      expect(cmd.match(re)?.[0]).toBe(`cache/${mp}/ace/0.13.2509`);
+    }
+    expect('node /home/u/.claude/plugins/cache/canopy/canopy/0.2.9/x.ts').not.toMatch(re);
   });
 });

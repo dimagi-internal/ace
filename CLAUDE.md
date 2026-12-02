@@ -91,7 +91,6 @@ ACE is a fleet agent on canopy's agent operating model (spec: `docs/superpowers/
 npm test                                                          # vitest unit suites
 OCS_INTEGRATION=1 npm run test:integration                        # hits live OCS; requires ocs-login
 CONNECT_INTEGRATION=1 npm test -- test/mcp/connect/integration/   # requires connect-login
-LABS_INTEGRATION=1 npm test -- test/mcp/connect-labs/integration/ # requires LABS_MCP_TOKEN
 npm run eval                                                      # PDD evals via test/eval/run-eval.ts
 ```
 
@@ -122,7 +121,7 @@ MCP subprocesses bind their tool list, schemas and module code at startup. A ful
 **Check the running subprocess, not the version files** — a session that auto-updated at startup can have rewritten them after spawning its MCP children:
 
 ```bash
-ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "ace/ace/0\.[0-9.]*" | sort -u   # live MCP children
+ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "cache/[^/]*/ace/[0-9.]*" | sort -u   # live MCP children
 ```
 
 That prints a directory name, which can lie; the authoritative read is the `VERSION` file inside that directory. Recipes under `mcp/mobile/recipes/` are re-read per call from the directory the subprocess was LAUNCHED from, so hot-patch that one, not the newest. Story and cases: `docs/learnings/2026-07-27-plugin-version-dir-label-drift.md`; duplicate versions are gated by `scripts/check-version-unique.ts` in `clean-install` (ace#1593).

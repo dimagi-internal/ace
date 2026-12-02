@@ -47,8 +47,7 @@ whose statuses are copied and whose `products` blocks are not: on
 loaded run_state, **before dispatching the first `pending` phase**:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-products-gap.ts" \
+ace-tsx scripts/check-products-gap.ts \
   <local-run_state.yaml> --label <run-id>
 ```
 

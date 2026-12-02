@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { orchestratorDocs } from './helpers/repo';
 
 /**
  * Class-level preventer for the hand-rolled PR wait.
@@ -35,7 +36,8 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const files = ROOTS.flatMap((r) => walk(r)).filter((f) => !ALLOWED.has(f));
+// Plus the orchestrator docs moved out of agents/ (ace#3573) — where the loop was once prescribed.
+const files = [...ROOTS.flatMap((r) => walk(r)), ...orchestratorDocs()].filter((f) => !ALLOWED.has(f));
 
 describe('no hand-rolled foreground PR-wait loops', () => {
   it('no agent/skill/command doc prescribes a `sleep`-poll loop around a PR state check', () => {

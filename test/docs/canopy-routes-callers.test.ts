@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
 
 /**
  * Who may steer ACE is canopy-web's decision — never a file in this repo.
@@ -39,7 +39,11 @@ describe('canopy-web decides who may steer ACE', () => {
   });
 
   it('no live doc or code names config/allowlist.txt as an authority', () => {
-    const files = ['persona.md', ...['skills', 'agents', 'commands', 'lib', 'bin', 'hooks'].flatMap((d) => walk(d))];
+    const files = [
+      'persona.md',
+      ...['skills', 'agents', 'commands', 'lib', 'bin', 'hooks'].flatMap((d) => walk(d)),
+      ...orchestratorDocs(),
+    ];
     const hits = files.filter((f) => read(f).includes('config/allowlist.txt'));
     expect(hits.map((f) => relative(ROOT, join(ROOT, f)))).toEqual([]);
     // CLAUDE.md may name it once, as retired.
