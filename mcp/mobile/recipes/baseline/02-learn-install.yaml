@@ -22,12 +22,47 @@
 # ~2s of the tap), then a "Launching App / Contacting Server" dialog, then
 # the Learn home. It is a page, not the 2.63-era progress dialog.
 #
-# Selector palette: connect-2.64.0.yaml
+# THE 2.65.0 SURFACE (ace#3597): the claim surface is the job intro, and
+# its single cta_button ("Download App") replaces btn_start.
+#
+# Selector palette: connect-2.64.0.yaml, connect-2.65.0.yaml
 appId: org.commcare.dalvik
 ---
-# Confirm we're on opp-detail with the Start button visible.
+# Confirm we're on a claim surface: 2.64.0's opp-detail (btn_start) or
+# 2.65.0's job intro (connect_intro_cta_bar). Exactly one of the two tap
+# branches below runs.
 - assertVisible:
-    id: "org.commcare.dalvik:id/btn_start"
+    id: "org.commcare.dalvik:id/(btn_start|connect_intro_cta_bar)"
+
+# ── 2.65.0: tap the job intro's cta_button ("Download App") ONCE ──────
+# Tapped once, as Start is below (ace#3064). The re-tap crash was observed on
+# 2.64.0's Start, not on this button; the single tap is the conservative
+# choice, and it was enough on 2.65.0 (two claims, 2026-12-02).
+- runFlow:
+    when:
+      visible:
+        id: "org.commcare.dalvik:id/connect_intro_cta_bar"
+    commands:
+      - tapOn:
+          id: "org.commcare.dalvik:id/cta_button"
+      # 2.65.0 has NO full-screen "Downloading Learn App" page (walked
+      # 2026-12-02, cc-2.65.0 lease, worker-2, opp 20261202-1251). The
+      # download runs INLINE on the job intro: the CTA bar's subtitle reads
+      # "Starting Learn" -> "Step N of 15" (a spinner replaces the button) ->
+      # "Download complete, launching app..." under a "Launching App" dialog
+      # -> Learn home. The "Step N of M" bar is the learn-install frame. It
+      # lasts ~2s, so wait for it rather than probing once.
+      - extendedWaitUntil:
+          visible:
+            text: "Step [0-9]+ of [0-9]+"
+          timeout: 30000
+          optional: true
+      - runFlow:
+          when:
+            visible:
+              text: "Step [0-9]+ of [0-9]+"
+          commands:
+            - takeScreenshot: "learn-install"
 
 # Tap Start ONCE. No `retryTapIfNoChange` (ace#3064): Start fires
 # POST /users/start_learn_app/, and the hierarchy does not change while
@@ -42,8 +77,13 @@ appId: org.commcare.dalvik
 # CommCare dies on the main thread and restarts on first-start. Observed
 # with the retried tap on 2026-10-16 (ace#3064) and on spark-facilitator/
 # 20261001-2208 (ace#2584, same stack).
-- tapOn:
-    id: "org.commcare.dalvik:id/btn_start"
+- runFlow:
+    when:
+      visible:
+        id: "org.commcare.dalvik:id/btn_start"
+    commands:
+      - tapOn:
+          id: "org.commcare.dalvik:id/btn_start"
 
 # Wait FOR the download page rather than probing once right after the tap
 # (the old one-shot `when: visible` ran before the page rendered and was

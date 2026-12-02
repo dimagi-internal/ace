@@ -1,0 +1,102 @@
+# Composited common-pool frames for Connect 2.65.0 (dimagi-internal/ace#3597).
+#
+# ILLUSTRATION ONLY. Same rules as connect-2.64.0.yaml: each frame starts from a
+# real 2.65.0 capture (pinned by sha256) and replaces only the opp-specific
+# strings at the bounds the capture's own UI dump gives. Every other pixel is
+# the device's. Rules: lib/screenshot-composite.ts. Renderer:
+# scripts/composite-pool-frame.ts.
+#
+# Captured 2026-12-02 on a cc-2.65.0 lease (canopy-web android-emulator,
+# versionName 2.65.0) as pool test worker worker-2. The base captures show real
+# run names, so they live only in Drive at
+# ACE/_common/connect-screenshots/2.65.0/_base/ and never in this repo.
+#
+# Font: the device's /system/fonts/Roboto-Regular.ttf (Android 14 variable
+# Roboto). A lease has no `adb pull`, so the file was taken from AOSP
+# platform/external/roboto-fonts (android14-release); its sha256 equals the one
+# pulled from the 2.64.0 capture device, i.e. it is the same file.
+#
+# 2.65.0 makes claim-opp and learn-install the SAME screen. There is no
+# full-screen "Downloading Learn App" page any more: tapping the job intro's
+# "Download App" runs the download inline, and the CTA bar's subtitle turns into
+# "Step N of M" with a spinner in place of the button. Both frames therefore
+# come from one opportunity (20261101-1504 · Coach), and get identical generic
+# values, so the two slides tell one consistent story.
+#
+# learn-install's dump is claim-opp's (the same screen ~3 s earlier, before the
+# tap). The progress bar lasts about 2 s, and the runner's dump runs after the
+# chunk, by which time a "Launching App" dialog covers the screen. Every
+# element this spec REPLACES sits above the CTA bar and does not move between
+# the two frames; the CTA bar is the only region that differs, and it holds no
+# opp text. Its kept strings below are listed for coverage only (keep paints
+# nothing).
+#
+# Values are replaced, not kept, so no frame here is program-specific
+# (`program_specific` stays empty, unlike 2.64.0's claim-opp, ace#3236).
+# Replacement numbers keep the original's digit count: the label beside an info
+# card value is positioned after the value's width, and the compositor never
+# moves pixels.
+
+apk_version: "2.65.0"
+font:
+  source: "Android 14 /system/fonts/Roboto-Regular.ttf (AOSP platform/external/roboto-fonts android14-release; sha256-identical to the 2.64.0 device pull)"
+  sha256: "9ca9debb09459bf4e3e7f826f5cd0f35f253902b85684921fce2ba3f28dd0f50"
+
+frames:
+  connect-home:
+    # Base is static/connect-claim-opp.yaml's `claim-opp-list` (the jobs list
+    # straight after connect-login), not 00-connect-home's frame: that frame
+    # caught the transient green "Last synced: Just Now" banner, which had gone
+    # by the time its dump ran, so its dump sat ~100 px above its pixels. This
+    # capture's dump lines up with its pixels (header 'In Progress' at y=326).
+    base: { recipe: "connect-claim-opp.yaml", step: "claim-opp-list", sha256: "3df0a6afe5bcfdfccbc1b93c3b1a73803e51b9cbf36226c5dad22aa33dd445f0" }
+    keep:
+      - { id: "", text: "Connect" }
+      - { id: tv_error_message, text: "Last synced: .*" }
+      - { id: tv_section_header, text: "In Progress|New Opportunities|Completed" }
+      - { id: tvDateLabel, text: "Expires on" }
+      - { id: tvDate, text: "\\d{1,2}/\\d{1,2}/\\d{2}" }
+    replace:
+      # Line counts match the originals: 3, 1, 2, 2, 2, 2, and a clipped sliver
+      # at the bottom edge (one short line).
+      - id: tvTitle
+        text:
+          - "Sample Opportunity A · Household Follow-Up Visits — Two-Visit Spot Check of the Program"
+          - "Sample Opportunity B · Home Visits"
+          - "Sample Opportunity C · Community Training Program"
+          - "Sample Opportunity D · Market Survey Program"
+          - "Sample Opportunity E · Follow-Up Visit Program"
+          - "Sample Opportunity F · Household Visit Program"
+          - "Sample Opportunity G"
+        font_px: 42
+        weight: 400
+        line_px: 61
+
+  claim-opp:
+    base: { recipe: "01-claim-opp.yaml", step: "claim-opp", sha256: "be8113776b3983ec01df82f11ebe895fe1791bc03c6d6c869df6a0bb72371ea8" }
+    keep: &intro-keep
+      - { id: "", text: "Expires on|Maximum Earnings|Learn|Complete training to begin visits|Delivery|Complete visits and submit forms to receive payment" }
+      - { id: tv_opportunity_badge, text: "New Opportunity" }
+      - { id: info_card_title_text, text: "Learn Modules|Total Visits|Days to complete|Maximum earnings" }
+      - { id: cta_title_text, text: "Start Learning" }
+      - { id: cta_subtitle_text, text: "Download Learn" }
+      - { id: cta_button, text: "Download App" }
+    replace: &intro-replace
+      - { id: "", index: 0, text: "Sample Opportunity · Household…", font_px: 46, weight: 500, line_px: 57 }
+      - { id: tv_job_title, index: 0, text: "Sample Opportunity · Household Visit Program", font_px: 63, weight: 700, line_px: 71 }
+      - { id: tv_job_description, index: 0, text: "A short description of the work", font_px: 44, weight: 400, line_px: 51 }
+      - { id: tv_expiry_value, index: 0, text: "6/30/30", font_px: 44, weight: 400, line_px: 57 }
+      - { id: tv_max_earnings_value, index: 0, text: "250000 USD", font_px: 44, weight: 400, line_px: 57 }
+      - { id: info_card_value_text, index: 0, text: "12", font_px: 58, weight: 700, line_px: 68 }
+      - { id: info_card_subtitle_text, index: 0, text: "Estimated time: 12 hours", font_px: 32, weight: 500, line_px: 39 }
+      - { id: info_card_value_text, index: 1, text: "1200", font_px: 58, weight: 700, line_px: 68 }
+      - { id: info_card_subtitle_text, index: 1, text: "Up to 100 per day", font_px: 32, weight: 500, line_px: 39 }
+      - { id: info_card_value_text, index: 2, text: "1000", font_px: 58, weight: 700, line_px: 68 }
+      - { id: info_card_value_text, index: 3, text: "250000 USD", font_px: 58, weight: 700, line_px: 68 }
+      - { id: info_card_subtitle_text, index: 2, text: "10 payment units", font_px: 32, weight: 500, line_px: 39 }
+
+  learn-install:
+    base: { recipe: "02-learn-install.yaml", step: "learn-install", sha256: "e57d7590e62e38397604c556bb3559c2c420fc616e17ccfd74b120a2e2b3155d" }
+    dump_from: "01-claim-opp.yaml step claim-opp, same opportunity, same lease, immediately before the tap (see header)"
+    keep: *intro-keep
+    replace: *intro-replace

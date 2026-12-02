@@ -148,5 +148,17 @@ On-device on 2.65.0 (resolved against the 2.65.0 map by
 4. **Common screenshot pool for 2.65.0** (Step 7b): needs a cc-2.65.0 lease.
    Until it exists, `bin/ace-doctor common_screenshot_pool` reports the 2.65.0
    pool missing.
+
+### Follow-up, same day (ace#3597, baked cc-2.65.0 lease)
+
+- Residual 2 **closed**: the Learn-progress CTA tap reached the Learn home
+  (`12a-learn-progress-baked.xml` → `12b-after-learn-progress-cta-learn-home.xml`).
+- Residual 3 **closed**: everything above re-ran on the baked image.
+- Residual 4 **closed**: the pool is published at
+  `ACE/_common/connect-screenshots/2.65.0/`; `common_screenshot_pool` passes.
+- Residual 1 stays open.
+- Map: 10 more rows promoted to verified from baked-lease dumps (`14a`–`15c`).
+
+Checklist: `docs/mobile-calibration/connect-2.65.0-upgrade-verification.md`.
 5. **Registration rows** stay `unverified`: the recipes passed on 2.65.0 but no
    dumps were captured inside registration.

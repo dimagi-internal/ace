@@ -68,14 +68,12 @@ selectors:
   app-splash-message:
     type: id
     value: "org.commcare.dalvik:id/str_setup_message"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: CommCare splash / first-start message. Live-verified 2026-09-06 (2.64.0), 21-first-start.xml — text 'Welcome to CommCare!' on CommCareSetupActivity."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 14a-first-start-registered-baked.xml: asserted by 00-connect-home and 04-personal-id. | Carried from 2.64.0: CommCare splash / first-start message. Live-verified 2026-09-06 (2.64.0), 21-first-start.xml — text 'Welcome to CommCare!' on CommCareSetupActivity."
 
   app-first-start-main:
     type: id
     value: "org.commcare.dalvik:id/screen_first_start_main"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: CommCare first-start screen with the nav drawer. Live-verified 2026-09-06 (2.64.0), 21-first-start.xml — PROMOTED: this row was `unverified: true` on 2.63.2 because a warm post-login boot never renders it. A clean 2.64.0 install renders it directly."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 14a-first-start-registered-baked.xml: the first-start screen both recipes launch onto. | Carried from 2.64.0: CommCare first-start screen with the nav drawer. Live-verified 2026-09-06 (2.64.0), 21-first-start.xml — PROMOTED: this row was `unverified: true` on 2.63.2 because a warm post-login boot never renders it. A clean 2.64.0 install renders it directly."
 
   learn-home-screen:
     type: id
@@ -91,8 +89,7 @@ selectors:
   nav-drawer-sign-in:
     type: id
     value: "org.commcare.dalvik:id/nav_drawer_sign_in_button"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: Sign In / Register button in the nav drawer, visible when signed out. Live-verified 2026-09-06 (2.64.0), 22-nav-drawer.xml — text 'Sign In / Register', beside nav_drawer_signed_out_text 'You are not signed in to PersonalID'. Tapping it opened PersonalIdActivity."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15a-personalid-drawer-baked.xml: text 'Sign In / Register'; tapped by 04-personal-id, which opened PersonalID phone entry. | Carried from 2.64.0: Sign In / Register button in the nav drawer, visible when signed out. Live-verified 2026-09-06 (2.64.0), 22-nav-drawer.xml — text 'Sign In / Register', beside nav_drawer_signed_out_text 'You are not signed in to PersonalID'. Tapping it opened PersonalIdActivity."
 
   nav-drawer-opportunities:
     type: text
@@ -104,26 +101,22 @@ selectors:
   personalid-country-code:
     type: id
     value: "org.commcare.dalvik:id/countryCode"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: Country-code field on the phone-entry screen. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml. NOTE it renders as a plain EditText on 2.64.0 where the 2.63.2 note called it an AutoCompleteTextView; the id matcher is unaffected, but the GMS phone-hint sheet still fires on focus."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15b-personalid-phone-baked.xml: tapped, erased and typed by 04-personal-id. | Carried from 2.64.0: Country-code field on the phone-entry screen. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml. NOTE it renders as a plain EditText on 2.64.0 where the 2.63.2 note called it an AutoCompleteTextView; the id matcher is unaffected, but the GMS phone-hint sheet still fires on focus."
 
   personalid-phone-input:
     type: id
     value: "org.commcare.dalvik:id/connect_primary_phone_input"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: Phone-number AutoCompleteTextView. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml; filled to 4260000101 in 25-phone-filled.xml."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15b-personalid-phone-baked.xml: tapped and typed by 04-personal-id. | Carried from 2.64.0: Phone-number AutoCompleteTextView. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml; filled to 4260000101 in 25-phone-filled.xml."
 
   personalid-consent-check:
     type: id
     value: "org.commcare.dalvik:id/connect_consent_check"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: Consent checkbox below the phone field. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml. personalid-phone-continue is enabled=false until this is ticked — confirmed by the enabled=false/true pair across 23- and 25-."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15b-personalid-phone-baked.xml: tapped by 04-personal-id. | Carried from 2.64.0: Consent checkbox below the phone field. Live-verified 2026-09-06 (2.64.0), 23-personalid-phone-entry.xml. personalid-phone-continue is enabled=false until this is ticked — confirmed by the enabled=false/true pair across 23- and 25-."
 
   personalid-phone-continue:
     type: id
     value: "org.commcare.dalvik:id/personalid_phone_continue_button"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: CONTINUE on the phone-entry form. Live-verified 2026-09-06 (2.64.0), 25-phone-filled.xml. Tapping it with a +7426 number advanced to the App Lock screen within 3s — the demo-user OTP bypass is intact on 2.64.0."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15b-personalid-phone-baked.xml: tapped by 04-personal-id, which reached the app-lock screen. | Carried from 2.64.0: CONTINUE on the phone-entry form. Live-verified 2026-09-06 (2.64.0), 25-phone-filled.xml. Tapping it with a +7426 number advanced to the App Lock screen within 3s — the demo-user OTP bypass is intact on 2.64.0."
 
   personalid-name-input:
     type: id
@@ -134,8 +127,7 @@ selectors:
   personalid-pin-verify:
     type: id
     value: "org.commcare.dalvik:id/connect_verify_pin_button"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: The PIN option on the App Lock / Unlock Options screen. Live-verified 2026-09-06 (2.64.0), 26-app-lock-unlock-options.xml — its LABEL is 'AGREE & CONTINUE' (not 'Verify PIN'); the sibling is connect_verify_fingerprint_button 'CONFIGURE FINGERPRINT'. Tapping it raised the system unlock prompt. Note the screen is re-presented after the unlock returns, so the tap may be needed twice (28-after-unlock.xml)."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 15c-personalid-app-lock-baked.xml: tapped by 04-personal-id, which raised the device-PIN prompt. | Carried from 2.64.0: The PIN option on the App Lock / Unlock Options screen. Live-verified 2026-09-06 (2.64.0), 26-app-lock-unlock-options.xml — its LABEL is 'AGREE & CONTINUE' (not 'Verify PIN'); the sibling is connect_verify_fingerprint_button 'CONFIGURE FINGERPRINT'. Tapping it raised the system unlock prompt. Note the screen is re-presented after the unlock returns, so the tap may be needed twice (28-after-unlock.xml)."
 
   personalid-backup-code-input:
     type: id
@@ -219,8 +211,7 @@ selectors:
   personalid-login-button:
     type: id
     value: "org.commcare.dalvik:id/connect_login_button"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk); the id still exists in the 2.65.0 resource table. | Carried from 2.64.0: PROMOTED off unverified. Live-verified 2026-09-06 (2.64.0), 34-post-registration-setup.xml — on the post-registration CommCareSetupActivity it renders as 'GO TO CONNECT MENU', above login_or and the two install tiles. Tapping it (after clearing the 'Unlock PersonalID' prompt) reached ConnectActivity / rvJobList. The 2.63.2 note calling it 'the Connect sign-in screen' understates it: this is the setup-screen entry point into Connect, and it is the only route from CommCareSetupActivity to the jobs list."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 14a-first-start-registered-baked.xml: 'GO TO CONNECT MENU' on a registered first-start; tapped by 00-connect-home, connect-login and the learn-progress walk, each reaching the jobs list. | Carried from 2.64.0: PROMOTED off unverified. Live-verified 2026-09-06 (2.64.0), 34-post-registration-setup.xml — on the post-registration CommCareSetupActivity it renders as 'GO TO CONNECT MENU', above login_or and the two install tiles. Tapping it (after clearing the 'Unlock PersonalID' prompt) reached ConnectActivity / rvJobList. The 2.63.2 note calling it 'the Connect sign-in screen' understates it: this is the setup-screen entry point into Connect, and it is the only route from CommCareSetupActivity to the jobs list."
 
   personalid-name-continue:
     type: id
@@ -281,8 +272,7 @@ selectors:
   home-new-opportunities:
     type: text
     value: "New Opportunities"
-    unverified: true
-    purpose: "2.65.0: NOT re-observed on 2.65.0 (2026-12-02 walk). | Carried from 2.64.0: Section header for UNCLAIMED opportunities on the Connect jobs list. NOT OBSERVED on 2.64.0 — the demo user's jobs list rendered only the 'In Progress' section (tv_section_header), because every opportunity it can see is already claimed. Reaching it needs a fresh opp invited to this test user and not yet claimed."
+    purpose: "2.65.0: Live-verified 2026-12-02 on a baked cc-2.65.0 lease (ace#3597), 14b-jobs-list-baked.xml: section header on the jobs list. | Carried from 2.64.0: Section header for UNCLAIMED opportunities on the Connect jobs list. NOT OBSERVED on 2.64.0 — the demo user's jobs list rendered only the 'In Progress' section (tv_section_header), because every opportunity it can see is already claimed. Reaching it needs a fresh opp invited to this test user and not yet claimed."
 
   home-opportunities-tab:
     type: text
@@ -769,7 +759,7 @@ selectors:
   opp-cta-button:
     type: id
     value: "org.commcare.dalvik:id/cta_button"
-    purpose: "The one primary action on every 2.65.0 opportunity screen. Live-verified 2026-12-02 (2.65.0) on all three: 05b-opp-detail.xml ('Download App', job intro), 09a-learn-in-progress.xml ('Start', Learn progress), 09b-delivery-home.xml ('Download App', delivery home). Tapped on the job intro it claimed the opp and launched Learn (06b 'Launching App' dialog, then 06c Learn home); tapped on the delivery home it launched Deliver (10a). Guard every tap on the screen's own cta bar row."
+    purpose: "The one primary action on every 2.65.0 opportunity screen. Live-verified 2026-12-02 (2.65.0) on all three: 05b-opp-detail.xml ('Download App', job intro), 09a-learn-in-progress.xml ('Start', Learn progress), 09b-delivery-home.xml ('Download App', delivery home). Tapped on the job intro it claimed the opp and downloaded Learn INLINE (the CTA bar's subtitle becomes 'Step N of M' with a spinner in place of the button; there is no full-screen download page on 2.65.0), then 'Launching App' (06b) and the Learn home (06c); tapped on the Learn-progress screen it opened the installed Learn app (12b, ace#3597); tapped on the delivery home it launched Deliver (10a). Guard every tap on the screen's own cta bar row."
 
   opp-intro-cta-bar:
     type: id
@@ -779,7 +769,7 @@ selectors:
   opp-learn-progress-cta-bar:
     type: id
     value: "org.commcare.dalvik:id/learn_progress_cta_bar"
-    purpose: "Bottom bar of the 2.65.0 Learn-progress screen (learnProgressView): what an In-Progress card with Learn NOT complete opens. cta_title_text 'Continue Learning', cta_button 'Start' once the Learn app is installed. Live-verified 2026-12-02 (2.65.0), 09a-learn-in-progress.xml. Its CTA TAP was NOT exercised on 2.65.0: in every run the Learn home was reached from the intro CTA (a fresh lease shows a claimed-but-not-downloaded opp as the job intro again), and the resume run took the delivery branch. The guard is device-verified; the tap is the residual (docs/mobile-calibration/connect-2.65.0-2026-12-02.md)."
+    purpose: "Bottom bar of the 2.65.0 Learn-progress screen (learnProgressView): what an In-Progress card with Learn NOT complete opens. cta_title_text 'Continue Learning', cta_subtitle_text 'Learn Modules', cta_button 'Start' once the Learn app is installed. Live-verified 2026-12-02 (2.65.0) twice: first over the cc-2.64.0 image (09a-learn-in-progress.xml), then on a baked cc-2.65.0 lease (12a-learn-progress-baked.xml: worker-2, opp 20261202-1251, Learn app downloaded, 0 of 2 modules). CTA TAP live-verified on the baked lease (ace#3597): one cta_button tap, no retry, reached the Learn home (12b-after-learn-progress-cta-learn-home.xml, nsv_home_screen) with no crash and no module completed; static/connect-claim-opp.yaml's learn-progress branch then passed end to end on the same device. Reaching this screen needs the Learn app installed ON THAT DEVICE: a fresh lease shows a claimed-but-not-downloaded opp as the job intro instead."
 
   opp-delivery-cta-bar:
     type: id

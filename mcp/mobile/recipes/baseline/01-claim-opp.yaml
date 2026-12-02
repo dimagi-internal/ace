@@ -30,7 +30,15 @@
 #              regex metacharacters ("(", "+", "?") would not match
 #              itself.
 #
-# Selector palette: connect-2.64.0.yaml
+# THE 2.65.0 SURFACE (ace#3404, ace#3597): job cards carry NO buttons —
+# btn_view_opportunity and btn_start are gone from the 2.65.0 resource
+# table. The whole card is the tap target, and a NEW opportunity opens the
+# job intro: badge "New Opportunity", a bottom bar (connect_intro_cta_bar)
+# reading "Start Learning / Download Learn" with cta_button "Download App".
+# That job intro IS the 2.65.0 claim-opp frame. The 2.64.0 path below is
+# kept behind a `when:` guard so a rollback still captures.
+#
+# Selector palette: connect-2.64.0.yaml, connect-2.65.0.yaml
 appId: org.commcare.dalvik
 ---
 - assertVisible:
@@ -48,11 +56,12 @@ appId: org.commcare.dalvik
     element:
       text: ".*${OPP_NAME}.*"
     direction: DOWN
-    timeout: 30000
+    speed: 40
+    timeout: 60000
+    visibilityPercentage: 30
+    centerElement: true
 
-# Bring the per-tile button below the matched title into view. The tile
-# may have btn_view_opportunity (unclaimed) OR btn_resume (in-progress).
-# Try the unclaimed path first.
+# ── 2.64.0 and earlier: View Opportunity button below the title ──────
 - runFlow:
     when:
       visible:
@@ -67,24 +76,42 @@ appId: org.commcare.dalvik
               text: ".*${OPP_NAME}.*"
           direction: DOWN
           timeout: 10000
+      - takeScreenshot: "claim-opp-list"
+      - tapOn:
+          id: "org.commcare.dalvik:id/btn_view_opportunity"
+          below:
+            text: ".*${OPP_NAME}.*"
+      # Opp-detail with Start visible is the claim-opp frame.
+      - extendedWaitUntil:
+          visible:
+            id: "org.commcare.dalvik:id/btn_start"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 2000
 
-# Capture the list view with the target tile visible.
-- takeScreenshot: "claim-opp-list"
+# ── 2.65.0: the card itself is the tap target → job intro ────────────
+# Still on the jobs list only when the 2.64.0 branch did not run.
+- runFlow:
+    when:
+      visible:
+        id: "org.commcare.dalvik:id/connect_fragment_jobs_list"
+    commands:
+      - takeScreenshot: "claim-opp-list"
+      - tapOn:
+          text: ".*${OPP_NAME}.*"
+      - extendedWaitUntil:
+          visible:
+            id: "org.commcare.dalvik:id/connect_intro_cta_bar"
+          timeout: 15000
+      - waitForAnimationToEnd:
+          timeout: 2000
 
-# Tap View Opportunity scoped to the target tile (below the matched title).
-- tapOn:
-    id: "org.commcare.dalvik:id/btn_view_opportunity"
-    below:
-      text: ".*${OPP_NAME}.*"
+# Both paths must end on a claim surface; fail loud otherwise.
+- assertNotVisible:
+    id: "org.commcare.dalvik:id/connect_fragment_jobs_list"
 
-# Land on opp-detail. The Start button (btn_start) is the "Claim" CTA.
-- extendedWaitUntil:
-    visible:
-      id: "org.commcare.dalvik:id/btn_start"
-    timeout: 15000
-- waitForAnimationToEnd:
-    timeout: 2000
-
-# Primary capture: opp-detail with Start button. This is what "claim
-# your opportunity" looks like in the deck.
+# The claim-opp frame is taken at TOP level, once, after either branch: a
+# top-level screenshot is a chunk boundary, so the runner writes its UI
+# dump beside it — and the Step 5.4 compositor needs that dump to locate the
+# opp strings it replaces. A screenshot nested in a runFlow gets no dump.
 - takeScreenshot: "claim-opp"

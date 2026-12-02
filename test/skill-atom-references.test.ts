@@ -95,6 +95,8 @@ const ALLOWLIST = new Set([
   'connect_pm_org',
   'connect_holding_org',
   'connect_program_ids', // ace-web#914; registered by connect-program-setup via bin/ace-bind --add-program
+  // CommCare 2.65.0 Android resource id (the job intro's CTA bar; mcp/mobile/selectors/connect-2.65.0.yaml opp-intro-cta-bar, ace#3597) — a view id, not an atom.
+  'connect_intro_cta_bar',
   'ocs_team',
   // Release-plan action KINDS (lib/release-plan.ts ReleaseAction.kind), not atoms.
   'connect_org_member',

@@ -46,14 +46,14 @@ The check-in cadence is operator-judgment, not automated.
 
 | Alias | Source | Recipe | Verified live |
 |-------|--------|--------|---------------|
-| `commcare-welcome` | Live | `04-personal-id.yaml` (fresh-install state, no GO TO CONNECT MENU button) | ✓ 2026-05-24 |
-| `connect-home` | **Composited** (base: `00-connect-home.yaml`) | Step 5.4 | ✓ 2.64.0, 2026-10-16 |
+| `commcare-welcome` | Live | `04-personal-id.yaml` (fresh-install state, no GO TO CONNECT MENU button) | ✓ 2.65.0, 2026-12-02 |
+| `connect-home` | **Composited** (base: `00-connect-home.yaml`; on 2.65.0 `connect-claim-opp`'s `claim-opp-list`, see Step 5.4) | Step 5.4 | ✓ 2.65.0, 2026-12-02 |
 | `sync-button` | **QUARANTINED** | `03-sync-button.yaml` — defective, see below | ✗ byte-identical to `connect-home` (ace#1832) |
-| `claim-opp` | **Composited** (base: `01-claim-opp.yaml`, requires OPP_NAME) | Step 5.4 | ✓ 2.64.0, 2026-10-16 |
-| `learn-install` | Live | `02-learn-install.yaml` (requires OPP_NAME for crash recovery) | ✓ 2.64.0, 2026-10-17 (ace#3064) |
-| `personal-id-start` | Live | `04-personal-id.yaml` (nav-drawer Sign In/Register) | ✓ 2026-05-24 |
-| `personal-id-phone` | Live | `04-personal-id.yaml` | ✓ 2026-05-24 |
-| `personal-id-name` | Live | `04-personal-id.yaml` | ✓ 2026-05-24 |
+| `claim-opp` | **Composited** (base: `01-claim-opp.yaml`, requires OPP_NAME) | Step 5.4 | ✓ 2.65.0, 2026-12-02 |
+| `learn-install` | Live on 2.64.0; **Composited** on 2.65.0 (the frame shows the opp) | `02-learn-install.yaml` (requires OPP_NAME for crash recovery) | ✓ 2.65.0, 2026-12-02 (ace#3597) |
+| `personal-id-start` | Live | `04-personal-id.yaml` (nav-drawer Sign In/Register) | ✓ 2.65.0, 2026-12-02 |
+| `personal-id-phone` | Live | `04-personal-id.yaml` | ✓ 2.65.0, 2026-12-02 |
+| `personal-id-name` | Live | `04-personal-id.yaml` | ✓ 2.65.0, 2026-12-02 |
 | `personal-id-verify` | **Template asset** | n/a — not this skill's job (ace#873) | n/a |
 | `personal-id-photo` | **Template asset** | n/a — not this skill's job (ace#873) | n/a |
 | `personal-id-location` | **Template asset** | n/a — not this skill's job (ace#873) | n/a |
@@ -220,6 +220,17 @@ adb -s <serial> shell pm clear org.commcare.dalvik
 adb -s <serial> shell am force-stop org.commcare.dalvik
 ```
 
+**On a lease** (the default backend) there is no `adb shell`, so do both by
+other means. This was walked on cc-2.65.0 on 2026-12-02 (ace#3597):
+
+- **GMS:** launch CommCare, open the drawer and tap Sign In / Register.
+  CommCare shows "Enable Google Play services". Tap **ENABLE**, which opens
+  Settings › App info, then tap **Enable** there. The button then reads
+  "Disable".
+- **Wipe:** run the recipe with its `launchApp` given `clearState: true`
+  (Maestro's `pm clear`). Copy the recipe to a scratch path with that one
+  line added, rather than editing the shared recipe.
+
 Then:
 
 ```ts
@@ -306,6 +317,13 @@ the Learn home. The recipe WAITS for the "Downloading Learn App" text
 before taking `learn-install` (a one-shot probe straight after the tap
 ran before the page rendered and was skipped). The frame is ~37 KB
 because it is mostly solid blue, so the 30 KB floor below admits it.
+
+**The 2.65.0 surface** (ace#3597): there is no download page at all. `01`
+lands on the job intro (`connect_intro_cta_bar`). `02` taps its `cta_button`
+("Download App") once and waits for the bar's subtitle to read "Step N of M",
+with a spinner where the button was. That inline bar is `learn-install`. It
+shows the opportunity, so on 2.65.0 it is published **composited**, with the
+same rules and values as `claim-opp`.
 
 **Start is tapped once** (ace#3064). A `retryTapIfNoChange` tap re-taps
 while `start_learn_app` is still in flight, and the second callback
@@ -394,6 +412,19 @@ composited frame in any evidence manifest.
    An APK that adds a string therefore fails here rather than leaking it.
 4. **Look at every output beside its base.** The checks make it generic; only
    eyes make it look right.
+   **And check that the base's dump lines up with its pixels.** The runner
+   dumps AFTER the chunk. On 2.65.0, `00-connect-home`'s frame caught the
+   transient green "Last synced" banner, and the banner was gone from its
+   dump, so every bound sat ~100 px high and the render failed with `no ink
+   found`. Use a jobs-list capture whose dump matches (2.65.0 used
+   `static/connect-claim-opp.yaml`'s pre-sync `claim-opp-list`). A frame that
+   changes within ~2 s of its screenshot (2.65.0's `learn-install`) gets no
+   usable dump of its own. It may borrow the dump of the same screen captured
+   just before, if every replaced element sits outside the region that
+   changed. Say so in the spec.
+   **No `adb pull` on a lease:** AOSP `platform/external/roboto-fonts`
+   (`android14-release`) `Roboto-Regular.ttf` has the pinned sha256
+   `9ca9debb…`.
 5. Upload the base captures to `<version>/_base/` (not shared; they show real
    run names). Write the manifest entry as `source: composited` with
    `composited_from` from the script's `.provenance.json`.
