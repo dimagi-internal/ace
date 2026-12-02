@@ -1,6 +1,5 @@
 /**
- * The open-questions ledger is retired, and NOTHING reads it — except the
- * one-time migration tool. Open asks are a filter over decision rows, never a
+ * The open-questions ledger is retired, and NOTHING reads it. Open asks are a filter over decision rows, never a
  * file.
  *
  * ## History this pins
@@ -16,9 +15,12 @@
  *  - 2026-10-07, operator decision (ace#2757): *"why isn't that just a
  *    filter of decisions … when we created the new system we should not have
  *    carried forward any legacy models so fix that."* `open-asks.yaml` is
- *    gone, `lib/open-questions-inline.ts` is gone, and
- *    `scripts/migrate-open-questions.ts` (+ `lib/open-questions-migrate.ts`)
- *    is the only code that opens a ledger.
+ *    gone, `lib/open-questions-inline.ts` is gone, and a one-time migrator
+ *    folded each opp's ledger into decision rows.
+ *  - 2026-12-02: a Drive-wide search found every opp-level ledger archived
+ *    as `open-questions.archived.md` (only per-run copies remain, which the
+ *    migrator never targeted), so the migrator and its ledger parser were
+ *    deleted. No code opens a ledger now.
  *
  * ## Evidence class
  *
@@ -85,19 +87,19 @@ function offendingLines(files: string[], patterns: readonly RegExp[]): string[] 
 
 /** The only code allowed to name or open a ledger file. */
 const LEDGER_CODE_ALLOWLIST: Record<string, string> = {
-  'scripts/migrate-open-questions.ts': 'the one-time migration tool — the only ledger reader',
-  'lib/open-questions-migrate.ts': 'the migration tool\'s library (holds the ledger parser)',
   'lib/opp-root-files.ts': 'QUARANTINE entry only — keeps Step 5b from moving the retired files into inputs/; reads nothing',
 };
 
-describe('no skill, agent or lib reads open-questions.md except the migration tool (ace#2757)', () => {
+describe('no skill, agent or lib reads open-questions.md (ace#2757)', () => {
   it('the Phase 1 legacy reader is deleted', () => {
     expect(existsSync(join(REPO, 'lib/open-questions-inline.ts'))).toBe(false);
   });
 
-  it('only the migration script imports the ledger parser', () => {
+  it('the one-time migrator and its ledger parser are deleted (retired 2026-12-02)', () => {
+    expect(existsSync(join(REPO, 'scripts/migrate-open-questions.ts'))).toBe(false);
+    expect(existsSync(join(REPO, 'lib/open-questions-migrate.ts'))).toBe(false);
     const importers = codeFiles().filter((abs) => /open-questions-migrate(\.js)?['"]/.test(readFileSync(abs, 'utf8')));
-    expect(importers.map(rel)).toEqual(['scripts/migrate-open-questions.ts']);
+    expect(importers.map(rel)).toEqual([]);
   });
 
   it('no code outside the allowlist names a ledger or open-asks.yaml as a string', () => {

@@ -5,8 +5,7 @@
 ACE's input boundary is **Drive**. `idea-to-pdd` reads source material only
 from the frozen `runs/<run-id>/inputs-manifest.yaml` over `ACE/<opp>/inputs/`,
 and halts rather than proceed without it ("Do not invent source material").
-`program-input-sweep`, the only other ingestion path, also reads a Drive
-folder. Sourcing an instrument is therefore an **operator act upstream of the
+Sourcing an instrument is therefore an **operator act upstream of the
 pipeline** — a one-shot acquisition that produces a durable Drive artifact
 which every downstream phase then consumes.
 

@@ -1616,8 +1616,9 @@ PREVIOUS run's decisions log the same way and checks its asks against this
 run's rows; an ask you did not re-derive comes back as a run residual. No
 value is ever read out of the previous run.
 
-**Legacy ledgers** are never read by a run. `scripts/migrate-open-questions.ts`
-is the only code that opens one, to fold it into decision rows once.
+**Legacy ledgers** are never read by a run, and nothing in ACE opens one: every
+opp-level ledger was migrated and archived as `open-questions.archived.md` by
+2026-12-02, and the one-time migrator was then retired (ace#2757).
 
 ## Decisions Log (rendered)
 
