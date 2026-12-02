@@ -41,8 +41,11 @@ Run them from this directory.
   `dimagi-internal/canopy-web`), `packer` >= 1.10, `git`, `python3`.
   `shellcheck` and bash >= 5 are only needed to run the tests.
 - **AWS:** a profile with admin on the target account. Every script uses
-  `AWS_PROFILE`, defaulting to `labs` (log in with `canopy aws login --profile
-  labs --reason "…"`, or the AWS CLI's own SSO login).
+  `AWS_PROFILE`, defaulting to `labs`. ACE uses a passkey-approved
+  `labs-readwrite` grant (`canopy aws request --role labs-readwrite …`, then
+  `canopy aws profile --role labs-readwrite` and
+  `AWS_PROFILE=labs-readwrite`); a person can use their own `labs` SSO
+  profile (`canopy aws login --profile labs --reason "…"`).
 - **A default VPC** in `us-east-1` with its default subnets. The bake host gets a
   public IP there and Packer reaches it over SSH, from your IP only. `deploy.sh`
   puts the lease machines in the first default subnet whose AZ offers
@@ -208,7 +211,7 @@ waits for `ready`; run one smoke recipe through `mobile_run_recipe` and check it
 screenshots come back. Then run two sessions at once and confirm they get
 separate machines (`mobile_diagnose` shows each lease's instance).
 
-### CommCare 2.65.0: the owner's run (ace#3404)
+### CommCare 2.65.0: ACE's bake + deploy (ace#3404)
 
 Nova-built apps declare CommCare 2.65.0 as their minimum (`profile.ccpr`
 `requiredMinor=65`, read by `lib/ccz-min-version.ts`), and an image without it
@@ -216,7 +219,8 @@ fails every Phase 6 device walk at CommCare's version gate. The repo now pins
 2.65.0 (`image/scripts/40-commcare-apk.sh`), bakes it
 (`variables.pkr.hcl` `commcare_versions`) and offers it
 (`capability.yaml` enum). Baking and publishing need admin on the labs
-account, which ACE does not have, so these steps are the owner's.
+account, so ACE runs them itself under a passkey-approved `labs-readwrite`
+grant (owner directive 2026-12-02); it does not hand them to the owner.
 
 **Pin evidence (2026-12-01).** Release `commcare_2.65.0` on
 `dimagi/commcare-android` (published 2026-10-20, not a prerelease), asset
@@ -239,7 +243,7 @@ the default; the second bake this section used to describe is not needed.
 
 Leases are validated against the manifest canopy-web holds, which only
 `deploy.sh` publishes, and boot the AMI the SSM parameter names, which only
-`bake.sh` writes. Between the merge and the owner's run, canopy-web still holds
+`bake.sh` writes. Between the merge and the bake + deploy, canopy-web still holds
 the old manifest (default `cc-2.64.0`, no `cc-2.65.0`), while ACE, which pins
 2.65.0, asks for `cc-2.65.0`. The lease client refuses that before paying
 for a machine (`LEASE_STATE_UNAVAILABLE`), and Phase 6 halts there. That is
@@ -248,12 +252,18 @@ every Nova-built app (ace#3404). `deploy.sh` still refuses before writing
 anything until the AMI carries all three states, so it cannot publish a state
 no image has.
 
-**The owner runs, in order, from this directory on an up-to-date `main`:**
+**ACE runs, in order, from this directory on an up-to-date `main`.**
+Prerequisites (§ 0): `packer` >= 1.10 and `canopy-runtime` installed. The
+request prints an approvals page; a workspace owner approves it with a
+passkey, and only then does the profile get keys.
 
 ```bash
 git switch main && git pull --ff-only
-canopy aws login --profile labs --reason "ace#3404: bake + publish CommCare 2.65.0 emulator state"
-export AWS_PROFILE=labs
+canopy aws request --role labs-readwrite --minutes 90 \
+  --reason "ace#3404: bake + publish CommCare 2.65.0 emulator AMI, SSM param, capability manifest; prunes AMIs to newest 3"
+# ...wait for the passkey approval on the printed page...
+canopy aws profile --role labs-readwrite
+export AWS_PROFILE=labs-readwrite
 ./bake.sh      # Packer build; tags the AMI ace:states=cc-2.65.0,cc-2.64.0,cc-2.62.0,
                # writes the SSM AMI parameter, prunes to the newest 3 (prints the rollback id)
 ./deploy.sh    # no-op stack update; publishes the manifest: cc-2.65.0 offered AND default
@@ -264,14 +274,14 @@ sha256 or its Dimagi signer differ from the pin. `./deploy.sh` exits 3 if
 `canopy-runtime` is not installed (§ 0); install it and re-run. The grant
 (§ 3) is unchanged and need not be redone.
 
-**Check, as ACE or the owner:** acquire with `"params":{"state":"cc-2.65.0"}`
+**Check:** acquire with `"params":{"state":"cc-2.65.0"}`
 (§ 4). Healthy is `ready_info.ok` with `state: "cc-2.65.0"`; `diagnose`
 lists cc-2.65.0 in `states`.
 
 **What ACE does after.** Its first session after the deploy leases
 cc-2.65.0 and runs `skills/connect-apk-upgrade` Step 7b (the 2.65.0 common
 screenshot pool) and Step 8 (the verification checklist), on a real cc-2.65.0
-image rather than 2.65.0 installed over 2.64.0. Nothing else needs the owner.
+image rather than 2.65.0 installed over 2.64.0. Nothing else needs a person beyond the passkey approval.
 
 ---
 
