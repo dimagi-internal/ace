@@ -106,9 +106,9 @@ describe('llo-directory-add reads the layout live', () => {
     expect(script).toMatch(/planRowWrites\(\{ tab: datesTab/);
     expect(script).toMatch(/joinDate\.ok/);
     for (const cmd of ['plan', 'apply']) {
-      expect(skill).toMatch(new RegExp(`llo-directory\\.ts" ${cmd} [^\\n]*--dates dates\\.json --submitted`));
+      expect(skill).toMatch(new RegExp(`llo-directory\\.ts ${cmd} [^\\n]*--dates dates\\.json --submitted`));
     }
-    expect(skill).toMatch(/llo-directory\.ts" verify [^\n]*--dates dates\.json --dates-row/);
+    expect(skill).toMatch(/llo-directory\.ts verify [^\n]*--dates dates\.json --dates-row/);
   });
 
   it('the skill names the EOI case, the submission date as the join date, and never today', () => {
@@ -134,12 +134,12 @@ describe('llo-directory-add reads the layout live', () => {
   });
 
   it('the skill writes through `apply`, never by running printed shell strings (ace#2956)', () => {
-    expect(skill).toContain('scripts/llo-directory.ts" apply');
+    expect(skill).toContain('scripts/llo-directory.ts apply');
     expect(read(SCRIPT)).not.toMatch(/\.join\(' '\)/);
   });
 
   it('reads both rows back and tells the requester the import is what reaches labs', () => {
-    expect(skill).toContain('scripts/llo-directory.ts" verify');
+    expect(skill).toContain('scripts/llo-directory.ts verify');
     expect(skill).toMatch(/labs does not see the org yet/);
     expect(skill).toMatch(/approval-gated/i);
   });
@@ -150,8 +150,8 @@ describe('llo-directory-add reads the layout live', () => {
     const script = read(SCRIPT);
     expect(script).toMatch(/cmd === 'enrich-plan' \|\| cmd === 'enrich-apply'/);
     expect(skill).toContain('## Enriching an org that is already listed');
-    expect(skill).toContain('scripts/llo-directory.ts" enrich-plan');
-    expect(skill).toContain('scripts/llo-directory.ts" enrich-apply');
+    expect(skill).toContain('scripts/llo-directory.ts enrich-plan');
+    expect(skill).toContain('scripts/llo-directory.ts enrich-apply');
     expect(skill).toMatch(/offer to enrich it \(§ Enriching an org that is already listed\)/);
     expect(skill).toMatch(/--replace "<header>"/);
     expect(skill).toMatch(/standing approval for new EOI applicants\s+does \*\*not\*\* cover enrichment/);

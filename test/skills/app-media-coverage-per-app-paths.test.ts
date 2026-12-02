@@ -67,9 +67,9 @@ describe('app-media-coverage per-app paths (ace#2142)', () => {
 
   it('declares a per-app scratch root and routes every generator/prepare/classify path through it', () => {
     expect(SKILL).toMatch(/WORK="<scratch>\/app-media-coverage\/<opp>\/<app>"/);
-    expect(SKILL).toMatch(/run-content-generator\.ts" "\$WORK\/gen\//);
-    expect(SKILL).toMatch(/run-media-prepare\.ts" <file> --out-dir "\$WORK\//);
-    expect(SKILL).toMatch(/run-media-classify\.ts" "\$WORK\//);
+    expect(SKILL).toMatch(/run-content-generator\.ts "\$WORK\/gen\//);
+    expect(SKILL).toMatch(/run-media-prepare\.ts <file> --out-dir "\$WORK\//);
+    expect(SKILL).toMatch(/run-media-classify\.ts "\$WORK\//);
     // The pre-fix shape: an unqualified scratch file / bare `<input.json>`.
     expect(SKILL).not.toMatch(/write the listing to a scratch file/);
     expect(SKILL).not.toMatch(/<input\.json>/);

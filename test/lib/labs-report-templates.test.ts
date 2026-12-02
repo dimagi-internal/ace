@@ -309,10 +309,10 @@ describe('labs-rpc', () => {
 describe('the prose wires the deterministic steps', () => {
   const read = (p: string) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
   it('demo-data-setup follows at C4/C5; Phase 7 freezes on every ending; the DDD dispatch carries the write path', () => {
-    expect(read('skills/demo-data-setup/SKILL.md')).toMatch(/labs-report-templates\.ts" follow/);
+    expect(read('skills/demo-data-setup/SKILL.md')).toMatch(/labs-report-templates\.ts follow/);
     const p7 = read('agents/synthetic-data-and-workflows.md');
-    expect(p7).toMatch(/labs-report-templates\.ts" freeze/);
-    expect(p7).toMatch(/labs-report-templates\.ts" dispatch-block/);
+    expect(p7).toMatch(/labs-report-templates\.ts freeze/);
+    expect(p7).toMatch(/labs-report-templates\.ts dispatch-block/);
   });
 });
 
