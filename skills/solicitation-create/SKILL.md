@@ -1212,6 +1212,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
            labs_program_id: <integer resolved in step 5>
            owner_org_slug: <pm org slug registered in step 5a>
            visibility: <public | private>   # private iff optional_steps.private_solicitation
+           is_public: <true | false>         # as returned; false = unlisted, 404 to outsiders by design. ace-web + run-surface-audit read it (ace#3607)
            public_url: <returned>
            manage_url: <returned>
            type: <EOI|RFP>
