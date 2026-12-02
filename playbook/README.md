@@ -8,7 +8,7 @@ here, whether or not ACE built it.
 
 Atom signatures are never paraphrased here. For ACE's own MCPs, grep the generated
 [`docs/atom-schemas.md`](../docs/atom-schemas.md). For connect-labs, which is served
-upstream, load the live schema with `ToolSearch "select:mcp__connect_labs__<atom>"`.
+upstream, load the live schema with `ToolSearch "select:mcp__plugin_ace_connect-labs__<atom>"`.
 
 ## Surfaces
 
@@ -19,8 +19,8 @@ upstream, load the live schema with `ToolSearch "select:mcp__connect_labs__<atom
 | HQ case sharing by location | [`integrations/hq-case-sharing.md`](integrations/hq-case-sharing.md) | `commcare_*` user + location atoms | `dimagi/commcare-hq` |
 | Nova (authoring CommCare apps) | [`integrations/nova-integration.md`](integrations/nova-integration.md) | the `nova` MCP (`mcp__nova__*`) | `voidcraft-labs/commcare-nova` |
 | Open Chat Studio (chatbots, knowledge) | [`integrations/ocs-integration.md`](integrations/ocs-integration.md) | `docs/atom-schemas.md` § ace-ocs (`ocs_*`) | `dimagi/open-chat-studio` |
-| Connect Labs (solicitations, synthetic data, workflows, registry, supply chain) | [`integrations/connect-labs.md`](integrations/connect-labs.md) | live `tools/list` (`mcp__connect_labs__*`) | `dimagi-internal/connect-labs` |
-| Connect Labs supply chain (runner, registry, tenders, contracts, logistics, finance, stock) | [`integrations/connect-labs-supply-chain.md`](integrations/connect-labs-supply-chain.md) | live `tools/list` (`mcp__connect_labs__supply_chain_*`) | `dimagi-internal/connect-labs` |
+| Connect Labs (solicitations, synthetic data, workflows, registry, supply chain) | [`integrations/connect-labs.md`](integrations/connect-labs.md) | live `tools/list` (`mcp__plugin_ace_connect-labs__*`) | `dimagi-internal/connect-labs` |
+| Connect Labs supply chain (runner, registry, tenders, contracts, logistics, finance, stock) | [`integrations/connect-labs-supply-chain.md`](integrations/connect-labs-supply-chain.md) | live `tools/list` (`mcp__plugin_ace_connect-labs__supply_chain_*`) | `dimagi-internal/connect-labs` |
 | Labs field page on the emulator (update link → phone Chrome → labs read-back) | [`integrations/labs-field-page-e2e.md`](integrations/labs-field-page-e2e.md) | `mcp/mobile/recipes/static/labs-field-page-*.yaml` | `dimagi-internal/connect-labs` |
 | Mobile (emulator, Maestro recipes, test workers) | [`integrations/mobile-integration.md`](integrations/mobile-integration.md) | `docs/atom-schemas.md` § ace-mobile (`mobile_*`) | — |
 | Google Slides | [`integrations/slides-integration.md`](integrations/slides-integration.md) | `docs/atom-schemas.md` § ace-gdrive (`slides_*`) | — |
@@ -63,7 +63,7 @@ verified, so check it before promising a change.
 | Set up a programme's supply chain (runner, team, registry) | Labs | `skills/supply-chain-setup`; `connect-labs-supply-chain.md` § Programme, § Registry | `supply_chain_programme_runner_get` / `_set`, `supply_chain_org_upsert`, `supply_chain_commodity_upsert`, `supply_chain_supply_point_upsert`, `supply_chain_supplier_create` | Self-serve since connect-labs #2605: the program's managing org declares the runner; never move an existing runner; get the LabsOrg row right before declaring |
 | Procure, receive, pay, track stock | Labs | `skills/supply-chain-procure`, `skills/supply-chain-fulfil`, `skills/supply-chain-operate`; `connect-labs-supply-chain.md` § Sourcing … § Stock | `supply_chain_*` | Nothing here can be deleted; needs `programme` standing |
 | Case sharing between workers | HQ + Nova | `hq-case-sharing.md`; `skills/app-case-sharing` | `commcare_*` location + user atoms | — |
-| Grant someone access to review | all | `skills/share-run-access` | `connect_add_org_member`, `ocs_add_team_member`, … | Role, not just membership (CLAUDE.md § Gotchas) |
+| Grant someone access to review | all | `skills/share-run-access` | `connect_add_org_member`, `ocs_add_team_member`, … | Role, not just membership (`commcare-api.md` § Granting a reviewer access) |
 
 ## Learnings by surface
 
@@ -118,6 +118,8 @@ Durable post-mortems in `docs/learnings/`. Each surface doc links its own as wel
 - [`2026-05-14-fork-run-skill.md`](../docs/learnings/2026-05-14-fork-run-skill.md)
 - [`2026-05-26-mcp-env-loader-asymmetry.md`](../docs/learnings/2026-05-26-mcp-env-loader-asymmetry.md)
 - [`2026-06-01-seeded-run-structural-not-flags.md`](../docs/learnings/2026-06-01-seeded-run-structural-not-flags.md)
+- [`2026-07-27-plugin-version-dir-label-drift.md`](../docs/learnings/2026-07-27-plugin-version-dir-label-drift.md)
+- [`2026-08-17-device-gate-is-a-preference.md`](../docs/learnings/2026-08-17-device-gate-is-a-preference.md)
 
 *Enforced:* `test/docs/playbook-index.test.ts` fails CI if an integration doc or a learning
 is missing from this file.

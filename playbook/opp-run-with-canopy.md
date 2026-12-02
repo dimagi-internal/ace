@@ -10,7 +10,9 @@ Operational playbook for running an opp through `/ace:run` while capturing canop
 
 ## Pattern
 
-Fire canopy's `perf` lens **in-session at a gate pause** (it reads `~/.claude/canopy/session-log.jsonl` and benefits from live transcript signal). Fire `judge`, `production`, and `qa-eval-system` lenses **off-session against run artifacts** (they read Drive verdicts, not the JSONL). Capture proposals during the run; implement them in a separate session to avoid worktree + VERSION churn during the run.
+Fire canopy's `perf` lens **in-session at a gate pause** (it reads `~/.claude/canopy/session-log.jsonl` and benefits from live transcript signal). Fire `judge`, `production`, and `qa-eval-system` lenses **off-session against run artifacts** (they read Drive verdicts, not the JSONL). Capture canopy's lens *proposals* during the run and implement them in a separate session.
+
+**This is about lens proposals only, not about ACE's own fixes.** Two mid-run shipping paths are deliberate and stay on: the orchestrator's Turn N+3 **self-heal sweep** background-ships fixes for issues the phase filed (`agents/ace-orchestrator.md § Phase boundary fence`), and the orchestrator takes a plugin update **at every phase boundary** (`§ Plugin currency at the boundary`; operator directive 2026-08-18, ace#1500). Neither waits for run end. What waits is the broader, taste-level output of a canopy lens, which needs your review rather than a fence step.
 
 ## Sequence
 
@@ -26,7 +28,7 @@ Fire canopy's `perf` lens **in-session at a gate pause** (it reads `~/.claude/ca
    ```
    The `perf` lens analyzes sequential tool calls, redundant reads, and MCP loops from the current session's JSONL. This is the *only* lens that meaningfully benefits from being in-session.
 
-4. **Capture, don't ship.** When perf surfaces proposals at its Phase 5 gate, **decline implementation** for now. Approving mid-run creates worktree + VERSION-bump churn that collides with whatever active worktrees you already have in flight. Proposals are persisted to `~/.claude/canopy/proposals/` and survive until you act on them.
+4. **Capture the lens proposals; don't ship them mid-run.** When perf surfaces proposals at its Phase 5 gate, decline implementation for now: they are unreviewed, and approving them adds a second stream of PRs on top of the self-heal sweep's. Proposals are persisted to `~/.claude/canopy/proposals/` and survive until you act on them. (Self-heal PRs for issues the run filed still ship in the background, and the run picks up merged fixes at the next phase boundary.)
 
 5. **Resume the run.** Complete remaining phases to natural stop (run completion, or a stable pause like Gate 8 awaiting awardee).
 
@@ -57,7 +59,7 @@ Copy this block into a `.claude/pm/runs/<date>-<opp>-loop.md` log when you start
 
 ## Gotchas
 
-- **VERSION collision is the main risk.** Many active worktrees + canopy auto-bumping = rebase storms. Use `scripts/version-bump.sh` (worktree-safe). Don't accept mid-run perf proposals into PR — capture them, ship later.
+- **VERSION collision is the main risk.** Many active worktrees + canopy auto-bumping = rebase storms. Use `scripts/version-bump.sh --rebase-first` (worktree-safe). Capture lens proposals and ship them later; the self-heal sweep's own PRs are the exception and already run through `skills/shipping`.
 - **`/canopy:improve` (no `-lens`) is too broad.** It sweeps all recent sessions across all projects. For this playbook always use `/canopy:improve-lens` with explicit `--project`.
 - **Don't fire perf lens before Phase 1 finishes.** The session log is too thin to surface meaningful patterns. Wait for the first gate.
 - **`judge` lens has `auto_merge.enabled: true` for anchor-tightening.** Review the lens descriptor before approving — auto-merge means it ships without your eyes on the diff. Set the flag false in `.canopy/lenses/judge.yaml` for this run if you want manual review.

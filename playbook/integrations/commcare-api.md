@@ -75,6 +75,28 @@ What a live Connect opportunity does with a new release is a Connect question �
 | Users / locations for case sharing | `commcare_*` user + location atoms | See `hq-case-sharing.md` |
 | Delete an app | `commcare_delete_app` (soft; restorable in HQ admin) | — |
 
+## Granting a reviewer access — a ROLE decision, not a membership one
+
+"Already a member" on the WRONG role is not "already present". HQ's stock `Read Only`
+role cannot open the app links ACE shares: only `App Editor` / `Admin` carry
+`view_apps`, which App Summary and the app-builder views require. The releases page
+still renders, so it looks like it mostly works until every app link 403s. (Found by a
+real reviewer, not a judge: Sophie Feintuch, 2026-07-23.) The same trap exists on OCS
+with the wrong group.
+
+- Default to `App Editor`, and **reconcile an existing member's role and groups**
+  rather than skipping them. Do it additively on OCS: its `MembershipForm` REPLACES the
+  m2m set.
+- Prove every write against a fresh authoritative read, never the POST status.
+- **HQ's `web/json/` user list is Elasticsearch-backed and lags a write by seconds.**
+  `_get_web_users` runs `UserES`, so a role change HQ has already saved (302) can still
+  read back with the OLD role. The authoritative read is the user's edit page, which
+  renders `editable_user.get_role(domain)` straight from Couch. Treat the list JSON as
+  corroboration only; never let it veto a write you proved on the edit page.
+
+Implemented in `scripts/grant-review-access.ts`; its header carries the full mechanism
+and the OCS `Chat Viewer` variant.
+
 ## New project spaces — set them to "Test or Demo Project"
 
 Every new HQ project space — a partner's space for `clone-to-new-workspace`,
