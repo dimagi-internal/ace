@@ -147,7 +147,8 @@ export const ACE_OWNED_OPP_ROOT: OppRootEntry[] = [
       'former prose about an opp; open asks are now a filter over each run\'s decisions.yaml. ' +
       'No run reads them. They are listed only so Step 5b never moves them into inputs/, where ' +
       'ACE would read its own prior reasoning back as curated Phase 1 source evidence (#1325). ' +
-      'scripts/migrate-open-questions.ts is the only code that opens a ledger',
+      'Every opp-level ledger was migrated and archived as open-questions.archived.md as of ' +
+      '2026-12-02 (ace#2757), so the one-time migrator is retired and nothing in ACE opens a ledger',
     ref: 'dimagi-internal/ace#2757, #1325',
     match: (name) =>
       name === 'open-questions.md' || name === 'open-questions.archived.md' || name === 'open-asks.yaml',

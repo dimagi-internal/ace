@@ -220,11 +220,12 @@ list of asks anywhere: the retired `ACE/<opp>/open-asks.yaml` and the retired
   is asked anything: "Confirm before launch" (`recommended-confirmation`) and
   "Answer before award" (`required-before`, by `needed_by`) groups, filtered
   and grouped by `owner`, with `deferred` rows collapsed.
-- **Legacy ledgers.** No run reads `ACE/<opp>/open-questions.md` — not a
-  migrated opp's, not an un-migrated one's. `scripts/migrate-open-questions.ts`
-  is the only code that opens a ledger: it folds one into decision rows once
-  (dry-run by default) and archives it as `open-questions.archived.md`. The
-  retired files stay at the opp root only as a quarantine entry in
+- **Legacy ledgers.** No run reads `ACE/<opp>/open-questions.md`, and nothing
+  in ACE opens one. Every opp-level ledger was folded into decision rows and
+  archived as `open-questions.archived.md`; a Drive-wide check on 2026-12-02
+  found none left un-archived (only per-run copies inside old `runs/<id>/`
+  folders), so the one-time migrator was retired (ace#2757). The retired
+  files stay at the opp root only as a quarantine entry in
   `lib/opp-root-files.ts`, so Step 5b never moves ACE's own former prose into
   `inputs/`. *Enforced:* `test/agents/open-questions-location.test.ts`.
 

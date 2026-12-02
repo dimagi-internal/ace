@@ -5,8 +5,9 @@
  *
  * The ledger it was first written for is retired (owner decision 2026-10-04):
  * its markdown-level write gate (`checkOpenQuestionsPlainLanguage`) went with
- * it. The checker stays — `scripts/migrate-open-questions.ts` runs it on every
- * row it writes, and the decisions plain-language gate shares its table.
+ * it, and so has the one-time migrator that ran it on every row it wrote
+ * (retired 2026-12-02). The checker stays — the decisions plain-language gate
+ * shares its table.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
