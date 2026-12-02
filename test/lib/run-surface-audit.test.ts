@@ -64,6 +64,8 @@ import {
   summarise,
   SURFACE_CONTRACT,
   auditClaimRows,
+  applyUnlistedSolicitation,
+  resolveUnlistedSolicitationUrls,
   type DocProbe,
   type DocSourceMap,
   type Finding,
@@ -2384,5 +2386,98 @@ describe('ace#3271 — private deliverable on a confidential opp', () => {
     // The eval must not penalise the corrected behaviour.
     const evalSkill = readFileSync(path.join(root, 'skills/run-surface-audit-eval/SKILL.md'), 'utf8');
     expect(evalSkill).toMatch(/`LINK-PRIVATE-CONFIDENTIAL` finding[\s\S]{0,200}Do not stop on it/);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// ace#3607 — an UNLISTED solicitation is private by design, not broken.
+//
+// bednet-check-2-visit/20261202-1251 (2026-12-02, `--with labs_e2e`)
+// published call 1000009 with `is_public: false`. Labs answers an unlisted
+// call 404 to anyone outside the owning org (playbook/integrations/
+// connect-labs.md, ace#3254), so the anonymous probe read
+// `[LINK-BROKEN] solicitation.url … not found (HTTP 404)` and scored every
+// labs_e2e run NOT SAFE TO SHARE on a link that is behaving as designed.
+// ═══════════════════════════════════════════════════════════════════
+
+describe('ace#3607 — unlisted solicitation is owner-org only, not BROKEN', () => {
+  const SOL_URL = 'https://labs.connect.dimagi.com/solicitations/1000009/';
+  /** The products block exactly as bednet-check-2-visit/20261202-1251 wrote it. */
+  const runState = {
+    phases: {
+      'solicitation-management': {
+        products: {
+          solicitation: {
+            solicitation_id: 1000009,
+            url: SOL_URL,
+            public_url: SOL_URL,
+            is_public: false,
+            status: 'open',
+          },
+        },
+      },
+    },
+  };
+  /** What ace-web serves for it today (`_read_solicitation`: access is always `admin`). */
+  const payload = healthyPayload({ solicitation: { url: SOL_URL, deadline: null, status: 'open', access: 'admin' } });
+  const probedSol = (): ProbedLink => ({
+    label: 'solicitation.url',
+    url: SOL_URL,
+    declaredAccess: 'admin',
+    status: 404,
+    ...classifyLink(SOL_URL, 404),
+  });
+
+  it('the raw anonymous probe of an unlisted call is BROKEN (the premise)', () => {
+    expect(probedSol().cls).toBe('BROKEN');
+  });
+
+  it('resolves the unlisted URL from the run\'s products block', () => {
+    expect([...resolveUnlistedSolicitationUrls(payload, runState)]).toEqual([SOL_URL]);
+  });
+
+  it('also honours the skill\'s `visibility: private` and a payload-side `is_public: false`', () => {
+    const viaVisibility = { phases: { 'solicitation-management': { products: { solicitation: { public_url: SOL_URL, visibility: 'private' } } } } };
+    expect([...resolveUnlistedSolicitationUrls(payload, viaVisibility)]).toEqual([SOL_URL]);
+    const viaPayload = healthyPayload({ solicitation: { url: SOL_URL, status: 'open', access: 'admin', is_public: false } });
+    expect([...resolveUnlistedSolicitationUrls(viaPayload, null)]).toEqual([SOL_URL]);
+  });
+
+  it('a LISTED call is never excused', () => {
+    const listed = { phases: { 'solicitation-management': { products: { solicitation: { url: SOL_URL, is_public: true } } } } };
+    expect(resolveUnlistedSolicitationUrls(payload, listed).size).toBe(0);
+    expect(resolveUnlistedSolicitationUrls(payload, null).size).toBe(0);
+  });
+
+  it('records the 404 as expected-private (non-blocking), not LINK-BROKEN', () => {
+    const links = applyUnlistedSolicitation([probedSol()], resolveUnlistedSolicitationUrls(payload, runState));
+    expect(links[0].cls).toBe('OWNER-ORG-ONLY');
+    const findings = auditLinks(links);
+    expect(codes(findings)).toEqual(['LINK-UNLISTED-SOLICITATION']);
+    expect(findings.some(isBlocking)).toBe(false);
+    // No member-gate noise either: this is not a membership surface.
+    expect(auditUnresolvedMemberGates(links, [])).toEqual([]);
+  });
+
+  it('a 5xx on an unlisted call is still BROKEN — only the by-design 404 is excused', () => {
+    const fiveHundred: ProbedLink = { ...probedSol(), status: 502, ...classifyLink(SOL_URL, 502) };
+    const links = applyUnlistedSolicitation([fiveHundred], resolveUnlistedSolicitationUrls(payload, runState));
+    expect(codes(auditLinks(links))).toEqual(['LINK-BROKEN']);
+  });
+
+  it('an unlisted call the page presents as `public` is still misleading', () => {
+    const links = applyUnlistedSolicitation(
+      [{ ...probedSol(), declaredAccess: 'public' }],
+      resolveUnlistedSolicitationUrls(payload, runState),
+    );
+    const findings = auditLinks(links);
+    expect(codes(findings)).toEqual(['LINK-ACCESS-MISLABELLED']);
+    expect(findings.some(isBlocking)).toBe(true);
+  });
+
+  it('solicitation-create records `is_public` in the run_state block ace-web reads', () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+    const skill = readFileSync(path.join(root, 'skills/solicitation-create/SKILL.md'), 'utf8');
+    expect(skill).toMatch(/visibility: <public \| private>[^\n]*\n\s+is_public: <true \| false>/);
   });
 });

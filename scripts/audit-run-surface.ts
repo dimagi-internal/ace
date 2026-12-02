@@ -80,11 +80,13 @@ import {
   auditReviewerMembership,
   auditUnresolvedMemberGates,
   applyRenderedGates,
+  applyUnlistedSolicitation,
   classifyLink,
   collectUrls,
   isAceDeliverable,
   sameOriginGateCandidates,
   resolveDocSource,
+  resolveUnlistedSolicitationUrls,
   sortFindings,
   summarise,
   type DocProbe,
@@ -332,6 +334,12 @@ async function main(): Promise<number> {
     probed = applyRenderedGates(probed, render.gateProbes);
   }
 
+  // An unlisted solicitation's anonymous 404 is by design (ace#3607); only the
+  // run's own record (or the payload's `is_public`) can say so, so run_state is
+  // read here, before the link findings, rather than at completeness time.
+  const runState = a.runState ? await readYaml(a.runState) : null;
+  probed = applyUnlistedSolicitation(probed, resolveUnlistedSolicitationUrls(payload, runState));
+
   findings.push(...auditLinks(probed, { confidential: isConfidentialOpp(a.confidentiality) }));
 
   let memberships: Memberships = {};
@@ -353,7 +361,6 @@ async function main(): Promise<number> {
   findings.push(...auditClaimRows(payload));
 
   // ── D. Completeness ────────────────────────────────────────────
-  const runState = a.runState ? await readYaml(a.runState) : null;
   findings.push(...auditCompleteness(payload, runState));
   // `/ace:qa-deep` writes NOTHING into run_state.yaml on purpose, so the
   // deep gate is invisible to the completeness check above. Its evidence

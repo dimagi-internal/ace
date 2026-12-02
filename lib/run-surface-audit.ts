@@ -682,6 +682,7 @@ export type LinkClass =
   | 'INTERSTITIAL'
   | 'MEMBER-GATED'
   | 'PRIVATE-DELIVERABLE'
+  | 'OWNER-ORG-ONLY'
   | 'REACHABLE'
   | 'BROKEN';
 
@@ -1067,6 +1068,67 @@ export function applyRenderedGates(
 }
 
 /**
+ * URLs of the run's solicitation when the call is UNLISTED (ace#3607).
+ *
+ * Labs answers an unlisted call (`is_public: false`) 404 to anyone outside its
+ * owning org, the same as a missing record (playbook/integrations/
+ * connect-labs.md, ace#3254: unlisted 1000004 → 404). An anonymous probe
+ * therefore cannot tell "private by design" from "broken"; the run's own
+ * record can. Read from, in order of authority:
+ *
+ *  - run_state `phases.solicitation-management.products.solicitation`:
+ *    `is_public: false` (what the call returned and the run wrote —
+ *    bednet-check-2-visit/20261202-1251) or `visibility: private` (what
+ *    `solicitation-create` step 9 documents);
+ *  - the summary payload's `solicitation.is_public === false`, for when ace-web
+ *    passes the flag through and the audit runs without `--run-state`.
+ *
+ * A listed call, or one whose listing is not recorded, yields nothing: an
+ * unrecorded flag is never read as "private".
+ */
+export function resolveUnlistedSolicitationUrls(payload: unknown, runState: unknown): Set<string> {
+  const out = new Set<string>();
+  const addUrls = (o: Record<string, unknown>) => {
+    for (const k of ['url', 'public_url'] as const) {
+      const v = o[k];
+      if (typeof v === 'string' && /^https?:\/\//i.test(v)) out.add(v);
+    }
+  };
+  const sol = getPath(runState, 'phases.solicitation-management.products.solicitation');
+  if (sol && typeof sol === 'object' && !Array.isArray(sol)) {
+    const o = sol as Record<string, unknown>;
+    if (o.is_public === false || o.visibility === 'private') addUrls(o);
+  }
+  const shown = getPath(payload, 'solicitation');
+  if (shown && typeof shown === 'object' && !Array.isArray(shown)) {
+    const o = shown as Record<string, unknown>;
+    if (o.is_public === false) addUrls(o);
+  }
+  return out;
+}
+
+/**
+ * Re-classify an unlisted solicitation's anonymous 404 as `OWNER-ORG-ONLY`.
+ *
+ * Only the by-design answer (404) is excused: a 5xx, a timeout, or a 404 on a
+ * URL the run did not record as unlisted stays BROKEN.
+ */
+export function applyUnlistedSolicitation(links: readonly ProbedLink[], unlisted: ReadonlySet<string>): ProbedLink[] {
+  if (!unlisted.size) return [...links];
+  return links.map((l) =>
+    l.cls === 'BROKEN' && l.status === 404 && unlisted.has(l.url)
+      ? {
+          ...l,
+          cls: 'OWNER-ORG-ONLY' as const,
+          note:
+            'an unlisted (is_public: false) labs solicitation: readable by its owning org and by ' +
+            'respondents, 404 to everyone else by design',
+        }
+      : l,
+  );
+}
+
+/**
  * Turn probed links into findings.
  *
  * Beyond "is it reachable", this is where the page's CLAIMS are checked
@@ -1100,6 +1162,27 @@ export function auditLinks(
         detail: `${l.url} — ${l.note} (HTTP ${l.status ?? '—'})`,
         fix: 'fix the underlying product URL or stop surfacing it; a relative link that 404s usually means a missing deployment path prefix',
         defect: '7 (footer "See the full build process" was a hard 404 anonymously)',
+      });
+      continue;
+    }
+    if (l.cls === 'OWNER-ORG-ONLY' && l.declaredAccess !== null && l.declaredAccess !== 'public') {
+      // Deliberate, not a defect (ace#3607): a `--with labs_e2e` run publishes
+      // its call unlisted, so an outsider gets 404 exactly as designed. The
+      // page tags it non-public, so it is not promising otherwise. Untagged or
+      // tagged `public`, it falls through to the checks below and stays
+      // misleading — the page would then be telling the reader it opens.
+      out.push({
+        code: 'LINK-UNLISTED-SOLICITATION',
+        severity: 'improvement',
+        where: l.label,
+        detail:
+          `${l.url} — unlisted on purpose (is_public: false): only the owning org and respondents ` +
+          `can read it, so an anonymous reader gets 404. The page tags it \`${l.declaredAccess}\``,
+        fix:
+          'nothing required. Whether ace-web should withhold or label an unlisted call on the ' +
+          'anonymous page is ace-web\'s call (it reads `products.solicitation.is_public`)',
+        summary: 'The solicitation is unlisted on purpose, so only its owning organisation can open it. That is intended.',
+        action: 'Nothing to do.',
       });
       continue;
     }
