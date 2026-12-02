@@ -399,18 +399,30 @@ written.
 
      > REQUIRED: The `user_score` hidden field on every quiz form MUST
      > compute a PERCENTAGE on the 0-100 scale, NOT a raw point sum.
-     > Formula: `(q1_score + q2_score + ... + qN_score) * 100 div N`
-     > where N is the total number of scored questions in that quiz.
+     > Formula: `floor((q1_score + q2_score + ... + qN_score) * 100 div N)`
+     > where N is the total number of scored questions in that quiz, and
+     > the `user_score` field is typed as a whole number (int). The
+     > `floor(...)` wrapper is REQUIRED for every N, not only the ones
+     > that look like they need it: the assessment score must be a whole
+     > number, and for any N that does not divide 100 (3, 6, 7, 9, 11,
+     > 12 …) every non-perfect attempt is otherwise fractional (6 of 7 =
+     > 85.71) and the worker's submit is REFUSED ("The assessment score
+     > needs a whole number"), so a worker who fails cannot even submit.
+     > Use `floor`, not `round`: `floor` never lifts a score over the
+     > pass mark, so `user_score >= <THRESHOLD>` stays exactly
+     > "at least <THRESHOLD>% correct" (`round` would pass 35 of 44 =
+     > 79.5% at an 80 gate).
      > For a 5-question quiz where each `qK_score` is `if(correct, 1, 0)`,
      > the calculate expression is:
-     > `(#form/q1_score + #form/q2_score + #form/q3_score + #form/q4_score + #form/q5_score) * 100 div 5`
-     > This produces 0 (0%), 20, 40, 60, 80, or 100 (100%).
+     > `floor((#form/q1_score + #form/q2_score + #form/q3_score + #form/q4_score + #form/q5_score) * 100 div 5)`
+     > This produces 0 (0%), 20, 40, 60, 80, or 100 (100%); a 7-question
+     > quiz produces 0, 14, 28, 42, 57, 71, 85 or 100.
      > Connect's `passing_score` for this opportunity is
      > `<THRESHOLD>` (= <THRESHOLD>%). With percentage scoring at a
      > threshold of 80, that means "at least 4 of 5 correct" on a 5-Q
-     > quiz, "at least 4 of 4" on a 4-Q quiz (rounds to 100, so
-     > 3/4 = 75 < 80 = fail, 4/4 = 100 >= 80 = pass), and "at least 7 of
-     > 8" on an 8-Q quiz (7/8 = 87.5 >= 80 = pass); at a threshold of
+     > quiz, "at least 4 of 4" on a 4-Q quiz (3/4 = 75 < 80 = fail,
+     > 4/4 = 100 >= 80 = pass), and "at least 7 of 8" on an 8-Q quiz
+     > (7/8 = 87.5, floored to 87 >= 80 = pass); at a threshold of
      > 100 every scored item must be correct. Do NOT emit `user_score`
      > as a raw sum (e.g. 4 out of 5) — Connect compares the raw number
      > against `<THRESHOLD>` and the FLW always fails.
