@@ -256,7 +256,7 @@ https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/
 
 **Bound opportunity:** https://connect.dimagi.com/a/ace-nm/opportunity/${OPP_ID}/ (an identity reference, not a paste target — Connect has no per-opportunity widget field).
 
-**Verify you have the right bot:** ask "How much am I paid per verified visit?" — the answer is opportunity-specific. The run check is the public_id ${PUBLIC_ID}.
+**Verify you have the right bot:** ask "How much am I paid per verified visit?" — the answer is opportunity-specific. The run check is the token in the public link above (one public link per chatbot).
 
 **Held for CCC-301:** public_id ${PUBLIC_ID}, embed_key ${EMBED_KEY} — the widget embed becomes possible when CCC-301 ships.
 `;
@@ -330,6 +330,16 @@ describe('ocs-widget-handoff-eval (deterministic)', () => {
     });
   });
 
+  it('on a /c/<token>/ handoff the link token is the run check — the link carries no public_id (ace#3592)', () => {
+    // Drop public_id from the handoff entirely: the url dimension still WARNs on the
+    // missing embed credential, but "how to verify" must not, because the reader's
+    // visible run discriminator is the link's token, which is present.
+    const noPublicId = HANDOFF.replace(/public_id \S+, /, '');
+    expect(noPublicId).not.toContain(PUBLIC_ID);
+    const v = checkWidgetHandoff({ ...wBase, handoffText: noPublicId });
+    expect(v.dimensions.operator_instructions_clarity.score).toBe(10);
+  });
+
   it('a 503 maintenance page is PLATFORM, not a deduction (ace#1812)', () => {
     const v = checkWidgetHandoff({ ...wBase, probe: { status: 503, body: 'maintenance' } });
     expect(v.dimensions.widget_url_resolves.score).toBe(10);
@@ -373,7 +383,7 @@ The embed widget uses the credentials below once CCC-301 ships.
 
 **Bound opportunity:** https://connect.dimagi.com/a/ace-nm/opportunity/${OPP_ID}/ (an identity reference, not a paste target).
 
-**Verify you have the right bot:** ask "How much am I paid per verified visit?" — the answer is opportunity-specific. The run check is the public_id ${PUBLIC_ID}.
+**Verify you have the right bot:** ask "How much am I paid per verified visit?" — the answer is opportunity-specific. The run check is the token in the public link above (one public link per chatbot).
 
 **Held for CCC-301:** public_id ${PUBLIC_ID}, embed_key ${EMBED_KEY} — the widget embed becomes possible when CCC-301 ships.
 `;
