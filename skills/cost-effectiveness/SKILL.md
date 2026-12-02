@@ -40,9 +40,3 @@ never by copying it back into this file.
 - **Auto:** run the scenarios, write the defence, hand off to `build-targeting-model`.
 - **Review:** stop after the defence for the operator to confirm the scenarios before anything is
   built.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-25 | Method moved to the GiveWell project's shared `cost-effectiveness` skill (connect/givewell); this file keeps ACE's products and modes | Eva |

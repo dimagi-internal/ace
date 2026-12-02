@@ -153,9 +153,3 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 
 When `--dry-run` is active, read `connect_get_program`, `connect_list_invites` and the source apps,
 and write the plan. Make no writes.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version, extracted from `llo-onboarding` Step 2/2a/2b so a partner opportunity can be added to any existing program with explicit ids (#3148 batch 4) | ACE |

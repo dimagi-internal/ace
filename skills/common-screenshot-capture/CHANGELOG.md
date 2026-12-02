@@ -1,0 +1,11 @@
+# common-screenshot-capture — change history
+
+History for [`SKILL.md`](SKILL.md), kept out of the skill body so it is not loaded on every invocation. Append new rows here.
+
+## Change log
+
+| Date | Change | Author |
+|------|--------|--------|
+| 2026-05-23 | Initial version. Focused common-screenshot skill for training deck common modules, aligned to `platform-setup.yaml` alias contract. Complements `connect-baseline-screenshots` (broader baseline) and `app-screenshot-capture` (per-opp). | ACE team |
+| 2026-05-24 | **Live-recipe baseline shipped.** 5 navigation+sync recipes (00-connect-home, 01-claim-opp, 02-learn-install, 03-sync-button) + 1 PersonalID recipe (04-personal-id) drive 8 of 16 alias captures end-to-end. SKILL.md rewritten with explicit per-recipe orchestration, Step 0 `/ace:fork-run` integration for deterministic OPP_NAME pinning, GMS-enable prerequisite, lowered 30KB quality threshold (was 100KB) to admit the legitimately-small `learn-install` mid-flight capture, and per-alias `source: live|fixture` manifest schema with `placeholder: true` warn-only gap reporting. 8 fixture aliases (5 PersonalID unreachable + 3 Play Store auth-blocked) documented in templates/training-deck/_common/fixtures/README.md. (0.13.361) | ACE team |
+| 2026-09-06 | **Pool-distinctness gate + `sync-button` quarantined (dimagi-internal/ace#1832).** The pool published two aliases resolving to ONE image: `sync-button` was a byte-identical copy of `connect-home` (md5 `4d1c205591270cc4638b439c3a9981ff`, 242,393 bytes, 1080x2400, both fetched unauthenticated 2026-09-06 and `cmp`-identical). Not a flake — `03-sync-button.yaml` fires its `takeScreenshot` BEFORE its own `tapOn: action_sync`, from a pre-state its header declares identical to `00-connect-home.yaml`'s post-state, so it reproduces on every capture. The four existing self-eval criteria were all satisfied by the duplicate (it exists, it is >30KB, it is shared) — existence and distinctness are different properties. New Step 5.5 hashes every asset and gates on `classifyPoolDistinctness` (`lib/screenshot-pool-distinctness.ts`, hard FAIL, never a redirect — a pool alias is a semantic promise, so `duplicate_of` is the defect not the fix), new self-eval criterion 5, and `sync-button` marked QUARANTINED in the Coverage table until its recipe is repaired and re-validated on a device. | ACE team |

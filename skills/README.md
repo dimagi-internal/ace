@@ -345,11 +345,24 @@ How the skill behaves in **Auto** vs **Review** mode. One bullet per mode. Both 
 - **Review:** <action>, present for human approval, wait
 ```
 
-### 7. `## Change Log`
+### 7. History lives in `CHANGELOG.md`, not in the SKILL.md
 
-A markdown table of dated changes. Append at the bottom on every non-trivial edit. Don't delete history. Format:
+A skill's dated history is a sibling file, `skills/<name>/CHANGELOG.md`; a
+partial's (`skills/_<name>.md`) is `skills/_changelogs/_<name>.md`. The
+SKILL.md carries **no** `## Change Log` section: everything in a SKILL.md is
+loaded on every invocation, and history (~86k words across the skills when
+it lived inline) is read by people and reviewers, not by the agent running
+the skill. `CHANGELOG.md` is not a skill and not a partial — Claude Code
+discovers skills only as `skills/<dir>/SKILL.md`.
+
+Append a row on every non-trivial edit; don't delete history. Keep the
+file's `## Change Log` heading — the scanners that exempt dated history
+(e.g. `test/skills/no-hardcoded-connect-org.test.ts`) key on it and on the
+dated-row shape. Format:
 
 ```markdown
+# <name> — change history
+
 ## Change Log
 
 | Date | Change | Author |
@@ -358,7 +371,9 @@ A markdown table of dated changes. Append at the bottom on every non-trivial edi
 | 2026-04-08 | <description of change> | <author or context> |
 ```
 
-Trivial typo fixes don't need a change log entry; behavior changes do. When in doubt, append.
+Trivial typo fixes don't need a row; behavior changes do. When in doubt, append.
+If a body sentence needs the history ("see the 2026-08-13 row"), link the
+CHANGELOG.md rather than restating it.
 
 ## Mechanics vs pipeline
 
@@ -525,7 +540,7 @@ result.
 
 ### `## Dry-Run Behavior` (when the skill has external side effects)
 
-Required for any skill that sends emails, publishes apps, creates Jira tickets, or otherwise produces external effects. Document what the skill does instead under `--dry-run`. Place this **after** `## Mode Behavior` and **before** `## Failure Modes` (if present) or `## Change Log` (if not).
+Required for any skill that sends emails, publishes apps, creates Jira tickets, or otherwise produces external effects. Document what the skill does instead under `--dry-run`. Place this **after** `## Mode Behavior` and **before** `## Failure Modes` (if present).
 
 ```markdown
 ## Dry-Run Behavior
@@ -540,7 +555,7 @@ The shape above is the full dry-run model — there's no longer a separate desig
 
 ### `## Failure Modes` (when the skill has typed errors worth enumerating)
 
-Optional. Use it to enumerate named errors and recovery hints — the kind of thing an operator wants to grep when a skill stops cold. Bullet list of `<ErrorName>` → recovery hint. Place this section **after** `## Dry-Run Behavior` (if present) or `## Mode Behavior` (if not), and **before** `## Change Log`. Canonical examples: `skills/ocs-agent-setup/SKILL.md`, `skills/pdd-to-test-prompts/SKILL.md`.
+Optional. Use it to enumerate named errors and recovery hints — the kind of thing an operator wants to grep when a skill stops cold. Bullet list of `<ErrorName>` → recovery hint. Place this section **after** `## Dry-Run Behavior` (if present) or `## Mode Behavior` (if not), and at the end of the file. Canonical examples: `skills/ocs-agent-setup/SKILL.md`, `skills/pdd-to-test-prompts/SKILL.md`.
 
 ## QA vs Eval — the two-axis pattern
 
@@ -1142,7 +1157,7 @@ Before committing a new SKILL.md, verify:
 - [ ] Frontmatter has `name:`, `description:`, `disable-model-invocation: true` (omit only with explicit justification)
 - [ ] Description ≤250 chars (target ~150), describes the skill as a standalone capability (what it produces, when to use it, key inputs) — or, for a `Pipeline-only:` skill, one `Internal /ace:run step — …` clause plus `user-invocable: false`
 - [ ] Description does NOT contain banned patterns (phase labels, file paths, sibling/successor refs, `TEMPORARY`/`Provisional`, trigger-phrase enumeration)
-- [ ] All seven required sections present in order: `# <Display Name>` → `## Inputs` → `## Products` → `## Process` → `## MCP Tools Used` → `## Mode Behavior` → `## Change Log`
+- [ ] All six required sections present in order: `# <Display Name>` → `## Inputs` → `## Products` → `## Process` → `## MCP Tools Used` → `## Mode Behavior` — and NO `## Change Log` in the SKILL.md (§7)
 - [ ] Process steps are numbered sequentially (`grep -nE '^[0-9]+\.' SKILL.md`)
 - [ ] If the skill is in the `*-eval` / `training-*` / `solicitation-*` family, the body references `skills/_eval-template.md` / `_training-template.md` / `_solicitation-template.md` for shared contracts instead of inlining them
 - [ ] If the skill branches on PDD archetype, `## Archetypes` is present with all 3 archetypes covered
@@ -1152,13 +1167,13 @@ Before committing a new SKILL.md, verify:
 - [ ] Can this run against an object ACE didn't build? If yes, `## Inputs` lists parameters with resolvers, and the skill runs with no `run_state.yaml` when given explicit ids (§ Mechanics vs pipeline). If not, `## Inputs` carries a `Pipeline-only:` line saying why
 - [ ] If the skill mutates shared or create-time-only platform state, `## Existing objects` is present
 - [ ] If the skill is blocked on un-built APIs, `## Current Workaround` is present (and gets removed when the API ships)
-- [ ] Initial change log entry exists with the date and author
+- [ ] `skills/<name>/CHANGELOG.md` exists with an initial dated row and author (§7)
 - [ ] If the skill is archetype-aware and a focus-group fixture exists, the `test/fixtures/ACE-Test-002/README.md` regression spec covers it
 
 ## Checklist for editing an existing skill
 
 - [ ] Step numbering verified after any insertion (`grep -nE '^[0-9]+\.' SKILL.md`)
-- [ ] Change log appended with date, change description, author/context
+- [ ] Row appended to the skill's `CHANGELOG.md` (not the SKILL.md) with date, change description, author/context
 - [ ] If you changed the `description:` frontmatter or the Process, plan to re-run `/ace:docs`
 - [ ] If you changed archetype branching, dry-run the affected fixtures (`ACE-Test-001` for atomic-visit, `ACE-Test-002` for focus-group) and update fixture READMEs if behavior expectations changed
 - [ ] If you added a new MCP tool dependency, mark it as built or "NOT YET BUILT" with the ticket number

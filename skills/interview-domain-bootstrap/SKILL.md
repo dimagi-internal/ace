@@ -244,9 +244,3 @@ These are atom gaps deferred to V1.5:
 - Conditional alert creation (manual — 3-form combined POST)
 
 The skill produces `manual-steps.md` listing exactly what the operator still needs to do.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Initial V1 — atom matrix complete except 4 deferred items | ACE team |

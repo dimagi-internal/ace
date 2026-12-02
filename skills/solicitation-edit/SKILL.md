@@ -85,9 +85,3 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 ## Dry-Run Behavior
 
 When `--dry-run` is active, run steps 2–3 and write the proposal. Do not call `update_solicitation`.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version: the edit path for existing solicitations, aligned with the live schema (unlisted calls are owner-readable without program_id) | ACE (build-vs-maintain audit) |

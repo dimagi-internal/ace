@@ -214,9 +214,3 @@ V1 manual steps surface in `manual-steps.md`:
 - cohort_id user-field choice add (atom gap — hidden-JSON form)
 - Conditional alert create (atom gap — 3-form combined POST)
 - OCS router-node keywords update (atom gap)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Initial V1 — atom matrix complete except 4 deferred items | ACE team |

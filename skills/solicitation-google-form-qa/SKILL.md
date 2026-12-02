@@ -84,9 +84,3 @@ mirror of the solicitation, whose quality `solicitation-create-eval` grades. See
 ## Mode Behavior
 
 Same in every mode: read, check, write the result. It never changes the form.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR5b): 8 checks over the live form, an anonymous fetch and the record | ACE (optional labs E2E) |

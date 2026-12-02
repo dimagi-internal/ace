@@ -119,9 +119,3 @@ and upload that file. A result that evaluated nothing is a FAIL (`aggregateQARes
 
 Reads are unchanged, and the result is written (it is internal). With a dry-run producer there
 are no live responses, so checks 1, 3 and 7 fail by construction. Report `incomplete` instead.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial skill (optional labs E2E PR4). Positive control built from the live probe captured on private call 1000003. | ACE team |

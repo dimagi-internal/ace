@@ -138,10 +138,3 @@ not call `create_response` or `supply_chain_org_upsert`.
 The seeded answers are LLO-facing text on a call, so the platform is "Connect" in every answer.
 Rule and carve-outs: [`skills/_terminology.md`](../_terminology.md). Shared Phase 8 conventions:
 [`skills/_solicitation-template.md`](../_solicitation-template.md).
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-19 | Every payload carries labs' `synthetic: true` marker, and a pre-marker winner is re-filed (ace#3257): it is what makes the ACE winner awardable as a demonstration. | ACE team |
-| 2026-10-18 | Initial skill (optional labs E2E PR4). § K1 pinned live on throwaway private call 1000003: `award_response.org_id` is the winner's Connect integer id as a string, and `create_response` persists it when sent. | ACE team |

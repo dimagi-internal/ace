@@ -246,10 +246,3 @@ at end of every phase.
 
 Each row this skill writes uses `phase: 7-synthetic-data-and-workflows` and
 `skill: synthetic-narrative-plan`.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-06 | Initial Stage 2 skill — LLM-authored manifest + narrative companion | ACE team (Plan B Stage 2) |
-| 2026-05-08 | Add `## Decisions Log` section: 3 anchor rows (persona-count, scenario-count, narrative-arc-shape) + bar-criterion reference. Pairs with decisions-log PR #4 (Phase 3-10 writes). | ACE team (decisions-log PR #4) |

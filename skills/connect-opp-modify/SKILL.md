@@ -125,10 +125,3 @@ Refuse these up front, with the reason, before any write.
 ## Dry-Run Behavior
 
 When `--dry-run` is active, run steps 2–4 and write the proposal. Make no writes.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Step 5 points at `connect-opp-setup` § Operations on an existing opportunity for the flag, payment-unit and passing-score mechanics, so they are written down once (#3148 batch 3) | ACE |
-| 2026-10-18 | Initial version: change a live opportunity, with explicit "cannot" rows and shared-state warnings (audit item 6) | ACE (build-vs-maintain audit) |

@@ -388,9 +388,3 @@ skill so every template benefits from improvements in one place. The ~30%
 per-template signal (intent, skeleton structure, example) belongs in ace-web
 so template authors can update it without touching the skill. This skill reads
 the structured data; it does not author it.
-
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-06-09 | Initial skill — generalizes video-from-program-page to be template-agnostic; consumes structured template bundle instead of per-template prose prompt. | ACE team |

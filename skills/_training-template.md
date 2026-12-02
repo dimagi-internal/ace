@@ -464,10 +464,6 @@ confirmation rather than deciding silently in this document.
 Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
 on who pays the worker. The partner stopped there and rated the round 2/4.
 
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
 ```
 
 ## Per-artifact decomposition rationale

@@ -178,9 +178,3 @@ form left open.
 
 With `--dry-run`, run steps 1–5 and write the spec into the record body. Create, publish and
 import nothing.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR5b): mirror, open to anyone with the link, import by `[ref: …]`, deny-list refusal | ACE (optional labs E2E) |

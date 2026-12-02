@@ -525,10 +525,3 @@ confirmation rather than deciding silently in this document.
 
 Round 1 of `tekzal/20261013-2314` shipped a work order and four training documents that disagreed
 on who pays the worker. The partner stopped there and rated the round 2/4.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-21 | Add `references/writing-style.md` + `references/style-guide.md`, adapted from `sarvesh-tewari/ace-skills-stewari`; wire writing-style.md into step 1 + prose-token synthesis | ACE team |
-| 2026-05-21 | Drop bold-span rule from prose-token synthesis preamble + add explicit "do not emit markdown bold" warning (template uses plain-text replaceAllText; no bold finalizer yet). Track docs-finalize-bold post-processor as backlog. | ACE team |

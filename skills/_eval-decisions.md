@@ -196,7 +196,7 @@ Same contract as `_qa-decisions.md`:
 
 - When a new producer skill ships, add a row in the appropriate Phase section.
 - When a producer's eval status changes, update the row.
-- Cross-link from the producer's own `SKILL.md § Change Log`.
+- Cross-link from the producer's own `CHANGELOG.md` (beside its `SKILL.md`).
 - Future CI lint enforces every `producedBy` in `lib/artifact-manifest.ts` has a row in this table (sibling check to the QA registry coverage).
 
 ## Eval-self-QA — `verdict-yaml-qa`
@@ -206,12 +206,3 @@ Per the migration spec's Phase 8: every `-eval` skill's verdict YAML is structur
 Single shared helper covers all 27 `-eval` skills' verdicts — adding a new `-eval` skill picks up coverage automatically without shipping a per-eval QA.
 
 See `skills/verdict-yaml-qa/SKILL.md` and `_qa-decisions.md § Eval-self-QA (cross-cutting)` for the contract; `skills/verdict-yaml-qa/checks.ts` for the importable static-check primitives.
-
-## Change log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-05-09 | Initial registry. Mirrors `_qa-decisions.md` structure. Captures 17 `has eval` (companion `-eval` skill exists), 1 `inline self-eval` only (`idea-to-pdd` has both inline + companion), 2 `covered by sibling eval` (`app-screenshot-capture` via `app-ux-eval`; `ocs-agent-setup` via runtime `ocs-chatbot-qa`/`-eval` pair), 12 `NO eval` (binary process / state-tracking / covered upstream), 5 `not applicable` (utilities), 11 `not yet migrated` (eval candidates with stated revisit triggers — most concentrated in the training cluster + closeout cluster). Plus 3 cross-cutting evals (`app-ux-eval`, `opp-eval`, `eval-calibration`) listed separately since they don't pair with a single producer. | ACE team |
-| 2026-05-09 | **Initial-build registry completion.** All 10 deferred eval candidates shipped. `connect-opp-setup-eval` (Phase 4) mirrors connect-program-setup-eval shape with full BLOCKER/WARN/DRIFT/PLATFORM/INFO/INFO-SKIPPED severity tiers + live-state drift via `connect_get_opportunity` + `connect_list_payment_units` + `connect_list_deliver_units`. Six Phase 6 training evals (`training-faq-eval`, `training-llo-guide-eval`, `training-flw-guide-eval`, `training-onboarding-email-eval`, `training-quick-reference-eval`, `training-deck-outline-eval`). Phase 7 `synthetic-summary-eval`. Phase 9 `llo-uat-eval`. Phase 10 `learnings-summary-eval`. Each ships at provisional calibration; revisit conditions in the prior `not yet migrated` rows are now archived. The 6 training producers' verdict paths in `lib/artifact-manifest.ts` rename from `<producer>_verdict.yaml` (self-emitted placeholder) to `<producer>-eval_verdict.yaml` (companion-eval-emitted), and producedBy flips from `<producer>` to `<producer>-eval`. Final tally: **27 has eval, 1 inline self-eval (idea-to-pdd companion), 2 covered by sibling eval, 12 NO eval, 5 not applicable, 0 not yet migrated.** | ACE team |
-| 2026-07-24 | Added `app-hq-settings` (**NO eval**) — Phase 3 Step 2.7 producer shipped without a registry row (caught by `test/lib/registries-coverage.test.ts`). Binary process per criterion 1: settings applied or not (`applied | already-acquire | not-required-by-pdd`), nothing on a 0-10 spectrum; released-build correctness belongs to `app-release-qa`, running-app quality to `app-ux-eval`-shaped concerns. | ACE team |
-| 2026-08-27 | Replaced `app-multimedia-coverage` with `app-media-coverage` (**NO eval**, same rationale). Nova shipped a first-class media channel, so attaching is now a blueprint write rather than a post-release XML patch; the binary-correctness classification is unchanged, and image quality still belongs to `app-ux-eval`. | ACE team |

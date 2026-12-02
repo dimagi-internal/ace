@@ -129,11 +129,6 @@ See `skills/_qa-template.md § MCP Tools Used`.
 
 See `skills/_qa-template.md § Mode Behavior`.
 
-## Change Log
-
-| Date | Change | Author |
-|---|---|---|
-| 2026-09-06 | **Stop routing concerns to a gate brief that does not exist (dimagi-internal/ace#1884).** 0.13.116 removed the per-skill gate-brief file class and the ace#1880 sweep removed the remaining `*.md` PATHS, but prose directives naming the gate brief as a DESTINATION survived in 15 files — a concern "surfaced in the gate brief" is surfaced nowhere. Repointed at the verdict YAML's `auto_surfaced` block, which is what the orchestrator actually renders the pause summary from. Gated by the new destination check in `test/skills/gate-brief-removal-complete.test.ts`. | ACE team |
 ```
 
 ## QA result YAML contract
@@ -259,4 +254,4 @@ Most ACE producers today embed structural checks inline in their `## Process` st
 - Producers that have **dedicated structural checks** (e.g. `app-screenshot-capture`'s manifest verification, `idea-to-pdd`'s section-presence check via the rubric's `structural_completeness` dimension) → extract a `-qa` skill or inline QA step that emits `<producer>-qa_result.yaml` separately from the producer artifact.
 - Eval skills that have a **`structural_completeness` dimension** → remove that dimension; rely on QA. Reweight remaining (now purely quality) dimensions to span the full 0-10 range.
 
-Track migrations at the per-skill `## Change Log` with date + "QA extracted from eval" entry.
+Track migrations in the per-skill `CHANGELOG.md` with date + "QA extracted from eval" entry.

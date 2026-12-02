@@ -259,9 +259,3 @@ coverage + the backlog that still needs the full cold-boot walk.
   fails). Validate live or record that you couldn't.
 - **Authoring unused rows.** Adding map rows no recipe references bloats the map
   and gives false coverage. Add only what a recipe needs.
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-01 | Initial version. Created to make selector-map calibration a systematic state-walk instead of reactive one-surface-at-a-time fixes that never converge (the 2.63.0 placeholder problem; #591/#593/#650). Distinct from `connect-baseline-screenshots` (training PNGs). | ACE team |

@@ -188,9 +188,3 @@ When `--dry-run` is active:
 - Read inputs normally (read-only operations are safe in dry-run).
 - Write the verdict YAML to Drive normally (human-facing artifact; safe to write in dry-run).
 - State tracks as `dry-run-success`.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. Four dimensions: grounded (0.40), distinct (0.20), capability_tied (0.25), persuasiveness (0.15). Hard BLOCKER on grounded ≤ 3 given prospect-facing fabrication risk. Gated by partnership-angles inline QA. | ACE team |

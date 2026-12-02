@@ -86,9 +86,3 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 ## Dry-Run Behavior
 
 When `--dry-run` is active, run step 2 and write the proposal. Make no set or publish calls.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version: change a live bot's prompt, tools or pipeline, then republish and smoke-test (audit item 6) | ACE (build-vs-maintain audit) |

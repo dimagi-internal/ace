@@ -145,9 +145,3 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 
 When `--dry-run` is active, run steps 2–3 (reads only) and write the proposal to the change record.
 Do not edit Nova, upload, release or call Connect write paths.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version: the modify path for a deployed app, with a live check that the opportunity picked up the release (audit item 6) | ACE (build-vs-maintain audit) |

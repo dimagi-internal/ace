@@ -85,9 +85,3 @@ after editing the gdoc, before re-running the affected phases.
 
 - **Auto:** Run, surface the report, return.
 - **Review:** Same as Auto — sync is itself the review-and-apply step; no further pause needed.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-05-08 | Initial skill — pairs with `lib/decisions-parser.ts`, `lib/decisions-sync.ts`, `scripts/decisions-sync.ts`. Round-trips human edits from `decisions.gdoc` into `decisions.yaml`. Human-triggered. | ACE team (decisions-log PR #3) |

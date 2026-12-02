@@ -66,9 +66,3 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 ## Mode Behavior
 
 - **Auto / Review:** same; the review is a file, not a send.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR10): one week's review from labs' saved run and stock reads | ACE |

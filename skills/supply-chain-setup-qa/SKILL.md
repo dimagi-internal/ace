@@ -67,9 +67,3 @@ and do not fail check 8.
   `supply_chain_commodity_list`, `supply_chain_item_list`, `supply_chain_supply_point_list`,
   `supply_chain_supplier_list`, `supply_chain_programme_team_list`, `supply_chain_checks_list`
 - ace-gdrive: `drive_read_file` (plan), `drive_create_file` (result)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-18 | Initial version (optional-track PR6): 8 static checks over a fresh labs read | ACE |

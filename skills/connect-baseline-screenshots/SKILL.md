@@ -262,9 +262,3 @@ Notes:
 - **HTTP 403 "CSRF token missing" when seeding a Django session.** You
   used `page.request.post()` instead of `page.evaluate(fetch, ...)`. See
   the CSRF token handling section above.
-
-## Change log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-04-30 | Initial version. Standalone skill (NOT in any phase). Surfaced by the request to layer common-vs-opp content in training-materials so per-opp Phase 6 doesn't re-capture identical Connect-navigation screenshots every cycle. (0.10.44) | ACE team |

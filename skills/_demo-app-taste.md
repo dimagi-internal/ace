@@ -11,7 +11,7 @@ comes from one of those notes. Quotes are hers, and **Seen as** gives the KC cas
 
 The rules apply to **any** app being made demo-ready, Learn or Deliver. KC is the worked example,
 not the scope. When a later reviewer's note contradicts a rule here, the newer note wins: update
-this file and record the change in `demo-app-makeover`'s Change Log.
+this file and record the change in `skills/demo-app-makeover/CHANGELOG.md`.
 
 ## The one-line test
 

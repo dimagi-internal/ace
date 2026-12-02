@@ -89,9 +89,3 @@ never "CommCare Connect", and US spelling.
 - `demo-app-makeover`: builds the approved list and calls this skill again on the result.
 - `app-review`: the build-quality review for apps ACE builds in `/ace:run`. This skill asks a
   different question: is the app right for a demo?
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-26 | Initial version, distilled from Lily Olson's Learn Kangaroo Care demo session (EU `connect-demo`, builds 31–99) | ACE, at Jonathan's request |

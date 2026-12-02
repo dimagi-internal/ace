@@ -65,10 +65,3 @@ detail rather than failed.
   `supply_chain_stock_count_list`, `supply_chain_stock_position`, `supply_chain_stock_flow`,
   `supply_chain_checks_list`
 - ace-gdrive: `drive_read_file` (plan, review), `drive_create_file` (result)
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-19 | Check `distributions_reconcile_to_issue_events`: distributions follow the commodity's issue events, never enrolments (ace#3216) | ACE |
-| 2026-10-18 | Initial version (optional-track PR9): 7 static checks, the flow balance unit-converted per the live capture of labs program 10605 store 149 | ACE |

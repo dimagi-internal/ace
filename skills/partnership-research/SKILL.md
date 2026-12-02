@@ -113,9 +113,3 @@ Note: `deep-research` is a skill dispatched via the `Skill` tool — it is not a
 
 - **Auto:** Run all steps, write both research artifacts and the phase write-back, proceed. Flag any unverifiable claims inline in the artifact.
 - **Review:** Same as Auto. No human pause point — the downstream `partnership-research-eval` surfaces quality concerns for human review after the artifacts are written.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. First skill in the partnership-video pipeline. | ACE team |

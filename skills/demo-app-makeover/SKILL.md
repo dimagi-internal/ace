@@ -121,7 +121,7 @@ keep their spelling.
     - Publish the teaching coverage doc.
     - Clean up test submissions, or list them.
     - Add each decision to the context doc's Decisions with the date and who made it.
-    - When the reviewer's taste moved past the rubric, update [`_demo-app-taste.md`](../_demo-app-taste.md) in the same PR as any procedure change, and add a Change Log line here.
+    - When the reviewer's taste moved past the rubric, update [`_demo-app-taste.md`](../_demo-app-taste.md) in the same PR as any procedure change, and add a row to this skill's [`CHANGELOG.md`](CHANGELOG.md).
     - File an issue for each ACE gap hit along the way (CLAUDE.md § File ACE issues mid-run).
 
 ### Renames
@@ -208,9 +208,3 @@ A module name appears in more places than its tile. For each rename:
   share the limits listed under § Images.
 - `demo-data-setup` / `/ace:demo`: Labs dashboard demos with synthetic data. That is a different
   kind of demo.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-10-26 | Initial version, distilled from Lily Olson's Learn Kangaroo Care demo session (EU `connect-demo`, builds 31–99) at Jonathan's request | ACE |

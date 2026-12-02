@@ -117,9 +117,3 @@ evaluated nothing is a FAIL (`aggregateQAResult`, `lib/qa-types.ts`); ACE's own
 ace-gdrive write guard turns a `*-qa_result.yaml` in any other shape into an
 `INVALID_QA_RESULT` error (`lib/qa-result-write-guard.ts`). A hand-written shape reads on ace-web as
 "Passed (0/0 checks)" — `skills/_qa-template.md § QA result YAML contract`.
-
-## Change Log
-
-| Date | Change | Author |
-|------|--------|--------|
-| 2026-06-06 | Initial version. Four static checks gating `partnership-research-eval`. | ACE team |
