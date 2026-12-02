@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import * as yaml from 'js-yaml';
+import * as yaml from 'yaml';
 
 /**
  * The Connect wiki page map is well-formed AND actually read by something.
@@ -49,7 +49,7 @@ interface Map {
   excluded?: Array<{ id?: number; ids?: number[]; title: string; reason: string }>;
 }
 
-const map = yaml.load(readFileSync(MAP_PATH, 'utf8')) as Map;
+const map = yaml.parse(readFileSync(MAP_PATH, 'utf8')) as Map;
 const allPages = Object.entries(map.sections).flatMap(([section, b]) =>
   b.pages.map((p) => ({ section, ...p })),
 );

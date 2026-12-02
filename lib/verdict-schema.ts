@@ -274,7 +274,7 @@ export interface VerdictValidationResult {
 }
 
 /**
- * Validate a parsed verdict object (e.g., from `js-yaml.load`) against the
+ * Validate a parsed verdict object (e.g., from `yaml.parse`) against the
  * schema. Returns a structured result instead of throwing — `opp-eval` and
  * `-eval` skills want to surface specific malformations rather than crash.
  */

@@ -23,7 +23,7 @@
 // reader can see is what gets checked.
 //
 
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import {
   assertManifestReadable,
   collectCaptureEntries,
@@ -184,7 +184,7 @@ export function extractCitedFileIds(published: string): string[] {
 export function extractDeckSpecCitations(published: string): string[] | null {
   let doc: unknown;
   try {
-    doc = yaml.load(published);
+    doc = yaml.parse(published);
   } catch {
     return null; // not YAML at all — a rendered Doc, markdown, prose
   }

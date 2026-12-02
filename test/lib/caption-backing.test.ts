@@ -8,7 +8,7 @@
  * published document and derives the citations, so there is nothing to curate.
  */
 import { describe, it, expect } from 'vitest';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import {
   classifyCaptionBacking,
   extractCitedFileIds,
@@ -232,7 +232,7 @@ describe('a deck spec cites what its SLIDES place, not its inventory (ace#2238)'
   };
 
   function deckSpec(slides: unknown[], opp: Record<string, string> = INVENTORY): string {
-    return yaml.dump({
+    return yaml.stringify({
       slug: 'demo-opp',
       name: 'Demo',
       program: 'Demo Program',
@@ -356,7 +356,7 @@ describe('a deck spec cites what its SLIDES place, not its inventory (ace#2238)'
   });
 
   it('is inert on a YAML document that is not a deck spec', () => {
-    const verdict = yaml.dump({ skill: 'x', passed: true, evidence: link(ID.neverOpened) });
+    const verdict = yaml.stringify({ skill: 'x', passed: true, evidence: link(ID.neverOpened) });
     const r = classifyCaptionBacking({ published: verdict, manifest });
     expect(r.cited_total).toBe(1);
     expect(r.findings.map((f) => f.reason)).toEqual(['no-shows']);
@@ -390,7 +390,7 @@ describe('shows addenda close the no-shows loop (ace#2902)', () => {
   });
 
   it('an addendum entry by step backs it (positive)', () => {
-    const addendum = yaml.load('shows:\n  - step: m3-finished\n    shows: "single-tile module menu"\n');
+    const addendum = yaml.parse('shows:\n  - step: m3-finished\n    shows: "single-tile module menu"\n');
     const r = classifyCaptionBacking({ published: guide, manifest, showsAddenda: [addendum] });
     expect(r.ok).toBe(true);
     expect(r.backed).toBe(2);

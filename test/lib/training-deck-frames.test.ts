@@ -22,7 +22,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import {
   assessFrame,
   bindDeckFrames,
@@ -51,11 +51,11 @@ import type { FrameStats } from '../../lib/frame-pixels';
 const FIX = join(__dirname, '../fixtures/training-deck/spark-20260926-1800');
 const read = (f: string) => readFileSync(join(FIX, f), 'utf8');
 
-const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.load(readFileSync(join(FIX, 'training-deck-spec.yaml'), 'utf8')));
-const MANIFEST = yaml.load(readFileSync(join(FIX, 'app-screenshot-capture_manifest.yaml'), 'utf8')) as Record<string, unknown>;
-const FORK_STATE = yaml.load(read('run_state.yaml'));
-const SOURCE_STATE = yaml.load(read('source-run_state.yaml'));
-const PREVIEWS = [yaml.load(read('previews/apps-learn_previews.yaml')), yaml.load(read('previews/apps-deliver_previews.yaml'))] as FrameSource['previews'];
+const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.parse(readFileSync(join(FIX, 'training-deck-spec.yaml'), 'utf8')));
+const MANIFEST = yaml.parse(readFileSync(join(FIX, 'app-screenshot-capture_manifest.yaml'), 'utf8')) as Record<string, unknown>;
+const FORK_STATE = yaml.parse(read('run_state.yaml'));
+const SOURCE_STATE = yaml.parse(read('source-run_state.yaml'));
+const PREVIEWS = [yaml.parse(read('previews/apps-learn_previews.yaml')), yaml.parse(read('previews/apps-deliver_previews.yaml'))] as FrameSource['previews'];
 const STATS = new Map(Object.entries(JSON.parse(readFileSync(join(FIX, 'frame-stats.json'), 'utf8')) as Record<string, FrameStats>));
 
 const FORK = '20260926-1800';
@@ -301,7 +301,7 @@ describe('bindDeckFrames on the real deck', () => {
   });
 
   it('round-trips as a valid spec, formatting budgets included', () => {
-    expect(() => parseTrainingSpec(yaml.dump(BOUND, { lineWidth: -1 }))).not.toThrow();
+    expect(() => parseTrainingSpec(yaml.stringify(BOUND, { lineWidth: 0 }))).not.toThrow();
   });
 
   it('is deterministic and does not mutate its input', () => {
@@ -610,7 +610,7 @@ describe('install-learn does not bind the CommCare install-method page on a gene
     ],
   };
   const pool = buildFramePool({ specManifest: { common: {}, opp: {} }, sources: [{ run_id: '20261018-0554', manifest }] });
-  const stock = yaml.load(
+  const stock = yaml.parse(
     readFileSync(join(__dirname, '../../templates/training-deck/_common/platform-setup.yaml'), 'utf8'),
   ) as { slides: Array<{ id: string }> };
   const installLearn = stock.slides.find((s) => s.id === 'install-learn');
@@ -642,7 +642,7 @@ describe("a shared-pool frame that shows one program's terms is never bound to a
   // and 90 in total. The run rebound the slide to its own `claim-opp-detail`.
   const POOL_ID = '1_ySIjXQJUyjeBhUHo7AF9PjDYYH1Jxet';
   const common = { 'claim-opp': `https://drive.google.com/uc?export=view&id=${POOL_ID}` };
-  const stock = yaml.load(
+  const stock = yaml.parse(
     readFileSync(join(__dirname, '../../templates/training-deck/_common/platform-setup.yaml'), 'utf8'),
   ) as { slides: Array<{ id: string }> };
   const claimSlide = stock.slides.find((s) => s.id === 'claim-opportunity');

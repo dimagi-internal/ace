@@ -1,10 +1,7 @@
-export class ConnectError extends Error {
-  retryable = false;
-  constructor(message: string) {
-    super(message);
-    this.name = this.constructor.name;
-  }
-}
+import { AtomError } from '../lib/errors.js';
+
+/** Base of every Connect / HQ backend error (shared shape: `mcp/lib/errors.ts`). */
+export class ConnectError extends AtomError {}
 
 /**
  * The ORDER in which a human is asked for help on a Connect auth failure.

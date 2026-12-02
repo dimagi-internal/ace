@@ -71,6 +71,30 @@
  * The module is PURE — no I/O. Callers hand it text.
  */
 
+import YAML from 'yaml';
+
+/**
+ * The producer half: the ONE way ACE stringifies YAML that lands in Drive.
+ *
+ *   - `version: '1.1'` — quotes every scalar a YAML 1.1 reader (PyYAML on
+ *     ace-web) would re-resolve, so the file means one thing to both dialects
+ *     (ace#2296, ace#2299). Reads stay on 1.2.
+ *   - `lineWidth: 0` — no block-scalar folding; long prose stays one line.
+ *   - `aliasDuplicateObjects: false` — no anchors/aliases in a reviewer-read doc.
+ *
+ * These three options were copied into `lib/decisions-schema.ts`,
+ * `lib/decisions-write.ts` and `update_yaml_file` (which carried only the
+ * first), and `lib/shows-addendum.ts` wrote Drive YAML with none of them —
+ * the ace#2296 class. *Enforced:* `test/lib/stringify-drive-yaml.test.ts`.
+ */
+export function stringifyDriveYaml(value: unknown): string {
+  return YAML.stringify(value, {
+    lineWidth: 0,
+    aliasDuplicateObjects: false,
+    version: '1.1',
+  });
+}
+
 /** Kinds of finding, ordered most-to-least severe in intent. */
 export type AmbiguousScalarKind = 'yaml11-bool' | 'sexagesimal' | 'lossy-number';
 

@@ -36,7 +36,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import { google } from '../lib/google-shim.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { resolvePluginDataDir } from '../lib/plugin-data-dir.js';
@@ -105,7 +105,7 @@ async function main(): Promise<number> {
     for (let i = 0; i < segments.length; i++) {
       const hit = await child(cursor, segments[i]);
       if (!hit) return null;
-      if (i === segments.length - 1) return yaml.load(await readText(hit.id, hit.mimeType));
+      if (i === segments.length - 1) return yaml.parse(await readText(hit.id, hit.mimeType));
       cursor = hit.id;
     }
     return null;
@@ -202,7 +202,7 @@ async function main(): Promise<number> {
   }
   const gate = checkDeckScreenBacking(bound, { pool, stats });
 
-  fs.writeFileSync(out, yaml.dump(bound, { lineWidth: -1, noRefs: true }));
+  fs.writeFileSync(out, yaml.stringify(bound, { lineWidth: 0, aliasDuplicateObjects: false }));
   // Round-trip: what we wrote must still be a valid spec.
   parseTrainingSpec(fs.readFileSync(out, 'utf8'));
   // `parseTrainingSpec` enforces only the `error` half of the formatting lint;

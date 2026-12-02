@@ -23,6 +23,7 @@
  */
 import YAML from 'yaml';
 import { readShowsAddendum, type ShowsAddendumEntry } from './caption-backing.js';
+import { stringifyDriveYaml } from './yaml-ambiguous-scalars.js';
 
 export interface ShowsAddendumMerge {
   /** The file to write: `{shows: [...]}`, existing entries first, in order. */
@@ -108,5 +109,6 @@ export function parseShowsAddendumText(text: string): unknown {
 }
 
 export function renderShowsAddendumYaml(merged: { shows: ShowsAddendumEntry[] }): string {
-  return YAML.stringify(merged, { lineWidth: 0 });
+  // YAML-1.1-safe like every other Drive YAML writer (ace#2296).
+  return stringifyDriveYaml(merged);
 }

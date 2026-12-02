@@ -14,7 +14,8 @@ export interface LogEntry {
 export type LogFn = (entry: LogEntry) => void;
 
 /**
- * Wraps an object in a Proxy that logs every method call.
+ * Wraps a backend client (OCS, Connect, or any object) in a Proxy that logs
+ * every method call. Shared by ace-ocs and ace-connect.
  * Non-function properties pass through untouched.
  */
 export function createLoggingProxy<T extends object>(target: T, log: LogFn): T {
@@ -53,12 +54,13 @@ export function createLoggingProxy<T extends object>(target: T, log: LogFn): T {
 }
 
 /**
- * Default logger: appends JSONL to ~/.ace/logs/ocs-mcp.jsonl.
- * Silent on filesystem errors so logging failures never break atom calls.
+ * Default logger: appends JSONL to `~/.ace/logs/<server>-mcp.jsonl`
+ * (`ocs-mcp.jsonl`, `connect-mcp.jsonl`). Silent on filesystem errors so
+ * logging failures never break atom calls.
  */
-export function defaultFileLogger(): LogFn {
+export function defaultFileLogger(server: 'ocs' | 'connect'): LogFn {
   const dir = path.join(os.homedir(), '.ace', 'logs');
-  const file = path.join(dir, 'ocs-mcp.jsonl');
+  const file = path.join(dir, `${server}-mcp.jsonl`);
   return (entry) => {
     try {
       fs.mkdirSync(dir, { recursive: true });

@@ -17,7 +17,6 @@
 // configs is broken on current Claude Code (confirmed on 2.1.116 in the
 // eoi-llm-judge session 2026-04-21: the env var arrives empty even with an
 // inline `mcpServers` in plugin.json).
-import { config as dotenvConfig } from 'dotenv';
 import { assertNotCredentialPath, assertAllowedActionHost } from '../lib/contained-path.js';
 
 /** Host of a configured base URL, as a 0-or-1 element list. Never throws. */
@@ -26,24 +25,11 @@ function hostOf(raw: string | undefined): string[] {
   try { return [new URL(raw).hostname]; } catch { return []; }
 }
 import * as path from 'node:path';
-import { resolvePluginDataDir, logPluginDataDirDiag } from '../lib/plugin-data-dir.js';
-import { loadTurnEnvFile } from '../lib/load-plugin-env.js';
-logPluginDataDirDiag('ace-ocs', import.meta.url);
-const __pluginDataDir = resolvePluginDataDir(import.meta.url);
-dotenvConfig({
-  path: __pluginDataDir
-    ? path.join(__pluginDataDir, '.env')
-    : path.join(process.cwd(), '.env'),
-  // ace#2114 — stdout IS this process's JSON-RPC transport, so nothing
-  // diagnostic may go there. dotenv v17 prints `◇ injected env (N) …` via
-  // console.log unless silenced, and it offers no stderr option. Every
-  // diagnostic this server emits (see `[ace-plugin-data-dir]` above) is on
-  // stderr; this makes dotenv obey the same rule.
-  quiet: true,
-});
-// A runner turn with secrets off disk has no plugin-data .env: read the turn's own
-// env file too (ace turn 478487fe, 2026-10-30 — see loadTurnEnvFile).
-const __turnEnvFile = loadTurnEnvFile();
+import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
+import { installToolErrorGuard } from './lib/tool-error.js';
+// Plugin-data .env, then the canopy per-turn env file (cloud runner, secrets
+// off disk — ace turn 478487fe). One bootstrap shared by every ACE server.
+const __serverEnv = bootstrapServerEnv('ace-ocs', import.meta.url);
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { createIdentityGate, installIdentityGate, platformRefusalHint } from '../lib/agent-identity-gate.js';
@@ -56,7 +42,7 @@ import { CompositeBackend } from './ocs/backends/composite.js';
 import { PlaywrightSession } from './ocs/auth/playwright-session.js';
 import { loadBaseUrl, loadDefaultTeamSlug, loadRestToken, loadTokensByTeam } from './ocs/auth/rest-token.js';
 import type { RequestFn } from './ocs/backends/pipeline-patch.js';
-import { createLoggingProxy, defaultFileLogger } from './ocs/logging.js';
+import { createLoggingProxy, defaultFileLogger } from './lib/atom-logging.js';
 import { CsrfTokenMissingError } from './ocs/errors.js';
 import fsSync from 'node:fs';
 import nodePath from 'node:path';
@@ -88,10 +74,7 @@ const teamSlug = process.env.OCS_TEAM_SLUG ?? 'dimagi';
 const rest = new RestBackend({
   baseUrl,
   token: loadRestToken(),
-  envSources: [
-    __pluginDataDir ? path.join(__pluginDataDir, '.env') : path.join(process.cwd(), '.env'),
-    ...(__turnEnvFile ? [__turnEnvFile] : []),
-  ],
+  envSources: __serverEnv.envSources,
   defaultTeamSlug: loadDefaultTeamSlug(),
   tokensByTeam: loadTokensByTeam(),
 });
@@ -270,7 +253,7 @@ const compositeRaw = new CompositeBackend({
 });
 
 // Wrap in logging proxy so every atom call emits a structured log entry
-const composite = createLoggingProxy(compositeRaw, defaultFileLogger());
+const composite = createLoggingProxy(compositeRaw, defaultFileLogger('ocs'));
 
 // ── MCP Server Setup ────────────────────────────────────────────────
 
@@ -280,6 +263,10 @@ const server = new McpServer({ name: 'ocs', version: '1.0.0' });
 // allows it — checked lazily at the first tool call, never a fallback to ACE's own
 // credentials. Installed before any other wrapper so it is the outermost layer.
 installIdentityGate(server as never, createIdentityGate({ hint: platformRefusalHint('OCS') }));
+// Every atom registered below: a throw becomes a structured isError result that
+// keeps OcsError's typed fields (`retryable`, …) instead of the SDK's bare
+// message. Must stay above the first registration.
+installToolErrorGuard(server, { serverModuleUrl: import.meta.url });
 
 function result(data: unknown) {
   return { content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }] };

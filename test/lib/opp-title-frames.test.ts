@@ -15,7 +15,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 import { bindDeckFrames, buildFramePool, sameScreenFamily, type PoolFrame } from '../../lib/training-deck-frames';
 import { TrainingDeckSpecSchema, type TrainingDeckSpec } from '../../lib/training-deck-spec';
 import { decodePng, type FrameStats } from '../../lib/frame-pixels';
@@ -30,8 +30,8 @@ import {
 
 const FIX = join(__dirname, '../fixtures/training-deck/spark-20260926-1800');
 const read = (f: string) => readFileSync(join(FIX, f), 'utf8');
-const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.load(read('training-deck-spec.yaml')));
-const MANIFEST = yaml.load(read('app-screenshot-capture_manifest.yaml')) as Record<string, unknown>;
+const SPEC: TrainingDeckSpec = TrainingDeckSpecSchema.parse(yaml.parse(read('training-deck-spec.yaml')));
+const MANIFEST = yaml.parse(read('app-screenshot-capture_manifest.yaml')) as Record<string, unknown>;
 const STATS = new Map(Object.entries(JSON.parse(read('frame-stats.json')) as Record<string, FrameStats>));
 const POOL = buildFramePool({ specManifest: SPEC.manifest, sources: [{ run_id: '20260925-1536', manifest: MANIFEST }] });
 

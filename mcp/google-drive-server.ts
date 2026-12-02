@@ -7,7 +7,6 @@
  * Adapted from chrome-sales/mcp/google-drive-server.ts
  */
 
-import { config as dotenvConfig } from 'dotenv';
 import { assertNotCredentialPath } from '../lib/contained-path.js';
 import { reconcileAfterCreate } from '../lib/drive-duplicate-reconcile.js';
 import {
@@ -27,7 +26,9 @@ import { spawnSync } from 'child_process';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import YAML from 'yaml';
-import { resolvePluginDataDir, logPluginDataDirDiag } from '../lib/plugin-data-dir.js';
+import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
+import { stringifyDriveYaml } from '../lib/yaml-ambiguous-scalars.js';
+import { installToolErrorGuard, ok, fail } from './lib/tool-error.js';
 import { qaResultWriteRefusal, rulingStoreWriteRefusal, verdictWriteRefusal, yamlParseWriteRefusal } from '../lib/qa-result-write-guard.js';
 import { GATE_FILE, googleRunTreeReader, stampGateArtifactSha } from '../lib/gate-artifact-hash.js';
 import { resolveUpdateFileContent, resolveInlineOrLocalFile, resolveYamlPatch, updateFileMediaMimeType } from '../lib/atom-payload-resolver.js';
@@ -96,30 +97,11 @@ import {
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// One-line stderr diag so MCP log shows exactly what CLAUDE_PLUGIN_DATA /
-// CLAUDE_PLUGIN_ROOT the subprocess received. See anthropics/claude-code#9427 for the underlying env-block
-// substitution bug this works around.
-logPluginDataDirDiag('ace-gdrive', import.meta.url);
-
-// Load .env from the resolved plugin-data dir (or cwd in dev) so atoms
-// can read process.env.ACE_DRIVE_ROOT_FOLDER_ID and other ACE config.
-// The three sibling MCPs (ace-connect, ace-ocs, ace-mobile) all do this;
-// ace-gdrive was the only one missing it, which made `resolve_opp_path`
-// fail with "ACE_DRIVE_ROOT_FOLDER_ID is not set" until callers passed
-// the aceRootFolderId override explicitly. Must run before any code that
-// reads from process.env.
-const __aceGdrivePluginDataDir = resolvePluginDataDir(import.meta.url);
-dotenvConfig({
-  path: __aceGdrivePluginDataDir
-    ? path.join(__aceGdrivePluginDataDir, '.env')
-    : path.join(process.cwd(), '.env'),
-  // ace#2114 — stdout IS this process's JSON-RPC transport, so nothing
-  // diagnostic may go there. dotenv v17 prints `◇ injected env (N) …` via
-  // console.log unless silenced, and it offers no stderr option. Every
-  // diagnostic this server emits (see `[ace-plugin-data-dir]` above) is on
-  // stderr; this makes dotenv obey the same rule.
-  quiet: true,
-});
+// Load the plugin-data .env (or cwd in dev), then the canopy per-turn env file,
+// so atoms can read process.env.ACE_DRIVE_ROOT_FOLDER_ID and other ACE config.
+// One bootstrap shared by every ACE server (lib/load-plugin-env.ts). Must run
+// before any code that reads from process.env.
+bootstrapServerEnv('ace-gdrive', import.meta.url);
 
 // Scopes this server needs on ace@'s Google token (checked against
 // ~/.canopy/google-token/ace.json, which carries all of them): drive, documents,
@@ -145,16 +127,15 @@ const forms = google.forms({ version: 'v1', auth });
 // Helper
 // ============================================================================
 
+// Shared result helpers (mcp/lib/tool-error.ts). `error` keeps the historical
+// `Error: <msg>` text and now also sets `isError: true` — before, every handled
+// gdrive failure reported as a success to any client that reads the flag.
 function result(data: unknown) {
-  return {
-    content: [{ type: 'text' as const, text: JSON.stringify(data, null, 2) }],
-  };
+  return ok(data);
 }
 
 function error(msg: string) {
-  return {
-    content: [{ type: 'text' as const, text: `Error: ${msg}` }],
-  };
+  return fail(msg);
 }
 
 /**
@@ -289,6 +270,9 @@ const server = new McpServer({
 // allows it — checked lazily at the first tool call, never a fallback to the bundled
 // credentials. Installed before any other wrapper so it is the outermost layer.
 installIdentityGate(server as never, createIdentityGate({ hint: DRIVE_REFUSAL_HINT }));
+// Shared error boundary (mcp/lib/tool-error.ts): a throw becomes a structured
+// isError result. Inside the identity gate, outside the tenancy guard.
+installToolErrorGuard(server, { serverModuleUrl: import.meta.url });
 // Tenancy guard (Drive half): a session bound to an opp writes only inside its
 // folder. Must run before the first registration.
 installDriveTenancyGuard(server as never, googleDriveLookup(drive as never));
@@ -2405,7 +2389,10 @@ export async function handleUpdateYamlFile(
     // `yes` values already sitting in written files into booleans and write
     // them back as `true` — the read-modify-write corruption this fix exists to
     // prevent. Write 1.1-safe; keep reading 1.2-literally.
-    const newContent = YAML.stringify(merged, { version: '1.1' });
+    //
+    // One producer for all Drive YAML (lib/yaml-ambiguous-scalars.ts): 1.1-safe,
+    // unfolded (`lineWidth: 0`), and alias-free.
+    const newContent = stringifyDriveYaml(merged);
 
     // Size guard: a healthy ACE state doc is tens of KB; past ~1MB the Docs
     // API rejects the write with an opaque "Bad Request" that bricks every

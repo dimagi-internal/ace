@@ -16,22 +16,11 @@
  * See docs/superpowers/specs/2026-04-28-ace-mobile-emulation-design.md
  */
 
-import { config as dotenvConfig } from 'dotenv';
 import * as path from 'node:path';
-import { resolvePluginDataDir, logPluginDataDirDiag } from '../lib/plugin-data-dir.js';
-logPluginDataDirDiag('ace-mobile', import.meta.url);
-const __pluginDataDir = resolvePluginDataDir(import.meta.url);
-dotenvConfig({
-  path: __pluginDataDir
-    ? path.join(__pluginDataDir, '.env')
-    : path.join(process.cwd(), '.env'),
-  // ace#2114 — stdout IS this process's JSON-RPC transport, so nothing
-  // diagnostic may go there. dotenv v17 prints `◇ injected env (N) …` via
-  // console.log unless silenced, and it offers no stderr option. Every
-  // diagnostic this server emits (see `[ace-plugin-data-dir]` above) is on
-  // stderr; this makes dotenv obey the same rule.
-  quiet: true,
-});
+import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
+// Plugin-data .env, then the canopy per-turn env file. One bootstrap shared by
+// every ACE server (lib/load-plugin-env.ts).
+bootstrapServerEnv('ace-mobile', import.meta.url);
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -124,7 +113,7 @@ const server = new McpServer({ name: 'ace-mobile', version: '0.9.0' });
 // Installed on the SERVER, not per call site, so an atom added later is
 // covered whether or not its author knows this exists. MUST stay above the
 // first registration.
-installToolErrorGuard(server);
+installToolErrorGuard(server, { serverModuleUrl: import.meta.url });
 
 server.tool(
   'mobile_ensure_avd_running',

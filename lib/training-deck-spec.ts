@@ -6,7 +6,7 @@
 // variants, module grouping, manifest references, and voice metadata.
 
 import { z } from 'zod';
-import yaml from 'js-yaml';
+import yaml from 'yaml';
 // Shared stencil geometry (lib/training-deck-stencil-geometry.ts — the
 // single source of stencil text-box geometry). The mobile_flow branch
 // derives its programmatic caption boxes from these so the N=4 output
@@ -692,7 +692,7 @@ export function bodyFit(slide: SlideSpec_v2): { neededPt: number; boxPt: number 
  * in front of a room of FLWs, and nothing downstream looks at pixels.
  */
 export function parseTrainingSpec(yamlStr: string): TrainingDeckSpec {
-  const raw = yaml.load(yamlStr);
+  const raw = yaml.parse(yamlStr);
   const spec = TrainingDeckSpecSchema.parse(raw);
 
   const errors = lintDeckFormatting(spec).filter((f) => f.severity === 'error');
@@ -716,7 +716,7 @@ export function parseTrainingSpec(yamlStr: string): TrainingDeckSpec {
  * `resolveModuleRefs` before passing to `buildSlidesRequestsV2`.
  */
 export function parseUnexpandedTrainingSpec(yamlStr: string): UnexpandedTrainingDeckSpec {
-  const raw = yaml.load(yamlStr);
+  const raw = yaml.parse(yamlStr);
   return UnexpandedTrainingDeckSpecSchema.parse(raw);
 }
 
@@ -750,7 +750,7 @@ export async function resolveModuleRefs(
     if ('ref' in m && typeof m.ref === 'string') {
       const refModule = m as RefModule;
       const templateYaml = await loadModule(refModule.ref);
-      const loaded = yaml.load(templateYaml) as Record<string, unknown>;
+      const loaded = yaml.parse(templateYaml) as Record<string, unknown>;
 
       const overrides = refModule.overrides ?? {};
       const substituted = substituteOverrides(loaded, overrides) as Record<string, unknown>;

@@ -45,6 +45,8 @@
  * downgrade confidence, never veto a write proved on the edit page.
  */
 
+import { extractHtmlCsrfToken } from './html-csrf.js';
+
 /** The narrowest stock HQ role that can actually open the app links ACE shares. */
 export const DEFAULT_HQ_ROLE = 'App Editor';
 
@@ -59,7 +61,7 @@ export function unescapeHtml(s: string): string {
 
 /** Value of the Django `{% csrf_token %}` hidden input on a rendered page. */
 export function csrfFromHtml(html: string): string | undefined {
-  return html.match(/name="csrfmiddlewaretoken"\s+value="([^"]+)"/)?.[1];
+  return extractHtmlCsrfToken(html);
 }
 
 /** `<div data-name="X" data-value="<html-escaped json>">` — HQ's initial_page_data. */

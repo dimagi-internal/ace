@@ -10,6 +10,7 @@
  */
 
 import type { DeliveryType, ProgramListRow, Opportunity, Invite, DeliverUnit, PaymentUnit, WorkerLearnRow, WorkerDeliverRow } from '../types.js';
+import { extractHtmlCsrfToken } from '../../../lib/html-csrf.js';
 
 /**
  * Extract Connect's CSRF token from a rendered HTML page.
@@ -38,14 +39,9 @@ import type { DeliveryType, ProgramListRow, Opportunity, Invite, DeliverUnit, Pa
  * shape.
  */
 export function extractFormCsrfToken(html: string): string | undefined {
-  // Pattern 1 (current): hx-headers='{"X-CSRFToken": "<value>"}' on <body>.
-  // Tolerant of either outer quote style; Connect uses single-quote outer
-  // + double-quote JSON keys, but template authors could flip these.
-  const hxMatch = html.match(/hx-headers\s*=\s*['"][^'"]*"X-CSRFToken"\s*:\s*"([^"]+)"/);
-  if (hxMatch) return hxMatch[1];
-  // Pattern 2 (legacy): csrfmiddlewaretoken hidden input.
-  const formMatch = html.match(/name="csrfmiddlewaretoken"\s+value="([^"]+)"/);
-  return formMatch?.[1];
+  // hx-headers first, then the hidden input in either attribute order — the
+  // shared extractor (lib/html-csrf.ts).
+  return extractHtmlCsrfToken(html, { preferHxHeaders: true });
 }
 
 /**
