@@ -61,6 +61,13 @@ export interface PlatformConstraintRule {
   plain: string;
   options: string[];
   recommended: string;
+  /**
+   * Design-dependent defaults, first match wins; `recommended` is the
+   * fallback. A rule whose right answer depends on what the PDD designs (pay
+   * every repeat visit vs. pay once per entity) must not default one way for
+   * both (ace#3558).
+   */
+  recommended_when?: Array<{ when: Predicate; recommended: string }>;
   remedy: string;
 }
 
@@ -74,6 +81,8 @@ export interface PlatformConstraintFinding {
   severity: ConstraintSeverity;
   /** The facts the rule's predicate read, with their values — the evidence. */
   evidence: Record<string, FactValue>;
+  /** The default chosen for THIS PDD (`recommended_when`, else `rule.recommended`). */
+  recommended?: string;
 }
 
 // ── Loader ───────────────────────────────────────────────────────────────
@@ -100,6 +109,7 @@ export const KNOWN_FACTS = [
   'unpaid_deliver_forms_present',
   'entity_id_grain',
   'entity_grain_has_repeat_key',
+  'pays_once_per_entity',
   'paid_work_before_start',
   'budget_short_of_cohort',
   'passing_score_varies',
@@ -138,6 +148,11 @@ export function validatePlatformConstraints(cfg: PlatformConstraintsConfig): voi
     }
     if (!r.when) problems.push(`${at}: missing when`);
     else for (const f of factNames(r.when)) if (!known.has(f)) problems.push(`${at}: unknown fact "${f}"`);
+    for (const [i, alt] of (r.recommended_when ?? []).entries()) {
+      if (!alt?.when) problems.push(`${at}: recommended_when[${i}] missing when`);
+      else for (const f of factNames(alt.when)) if (!known.has(f)) problems.push(`${at}: recommended_when[${i}] unknown fact "${f}"`);
+      if (!r.options?.includes(alt?.recommended)) problems.push(`${at}: recommended_when[${i}] recommended must be one of options`);
+    }
   }
   if (problems.length) throw new Error(`config/platform-constraints.yaml is invalid:\n  ${problems.join('\n  ')}`);
 }
@@ -234,6 +249,34 @@ export function verificationFlagsRequestAutoVerifyCleared(v: string | undefined)
     .some((c) => AUTO_VERIFY_CLEARED_TERM.test(c) && !CLAUSE_NEGATION.test(c) && !KEPT_UNDER_AUTO_VERIFY.test(c));
 }
 
+const PERIOD_WORD = /\b(?:per|each|every)\s+(?:day|week|month|quarter|year|round|cycle|period|visit|session)\b|\b(?:daily|weekly|monthly|quarterly|annual(?:ly)?)\b/i;
+
+/**
+ * Does the design pay ONE visit per entity? `true` / `false` only when the PDD
+ * says so; `undefined` when it does not settle it.
+ *
+ *  - `paid_visits_per_entity` (§ Program Parameters, OPTIONAL): `1` / `once` /
+ *    `one` → true; a number > 1, `every` / `each` / `unlimited` → false.
+ *  - else `payment_rate_unit` reading "once per <entity>" (or "one-time"),
+ *    with no per-period/per-visit wording → true.
+ *
+ * Deliberately NOT a signal: `payment_unit_count = 1`. One payment unit paid on
+ * every monthly visit is the common longitudinal shape; reading it as "pays
+ * once" would flip that design's default the wrong way.
+ */
+export function paysOncePerEntity(params: ReadonlyMap<string, string>): boolean | undefined {
+  const declared = first(params, ['paid_visits_per_entity']);
+  if (declared !== undefined) {
+    const n = num(declared);
+    if (n !== undefined) return n === 1;
+    if (/^(?:once|one)\b/i.test(declared)) return true;
+    if (/\b(?:every|each|unlimited|all|multiple|many)\b/i.test(declared)) return false;
+  }
+  const unit = first(params, ['payment_rate_unit']);
+  if (unit !== undefined && /\bonce per\b|\bone[- ]time\b/i.test(unit) && !PERIOD_WORD.test(unit)) return true;
+  return undefined;
+}
+
 /** Visibility values that mean every worker sees every Learn module. */
 const ALL_WORKERS = /^(all[- ]?workers|all|every[- ]?worker|everyone|ungated)$/i;
 
@@ -321,6 +364,7 @@ export function deriveFacts(params: ReadonlyMap<string, string>, archetype?: str
       grain === undefined
         ? undefined
         : /\b(date|day|daily|week|month|period|round|visit (?:number|uuid|id)|number|uuid|session|tranche|cycle|sequence|trigger|activity key|instance)\b|\+/i.test(grain),
+    pays_once_per_entity: paysOncePerEntity(params),
     paid_work_before_start: early,
     budget_short_of_cohort: budgetShort,
     passing_score_varies: passingVaries,
@@ -371,7 +415,9 @@ export function checkPlatformConstraints(
   const out: PlatformConstraintFinding[] = [];
   for (const rule of cfg.rules) {
     const evidence: Record<string, FactValue> = {};
-    if (evaluate(rule.when, facts, evidence)) out.push({ rule, severity: rule.severity, evidence });
+    if (!evaluate(rule.when, facts, evidence)) continue;
+    const alt = rule.recommended_when?.find((a) => evaluate(a.when, facts, evidence));
+    out.push({ rule, severity: rule.severity, evidence, recommended: alt?.recommended ?? rule.recommended });
   }
   return out;
 }
@@ -409,7 +455,7 @@ export function findingToDecisionRow(f: PlatformConstraintFinding): Record<strin
     kind: 'platform-behaviour',
     question: r.question,
     plain_question: r.plain_question,
-    'ai-default': r.recommended,
+    'ai-default': f.recommended ?? r.recommended,
     options: r.options,
     reasoning: `${r.fact} Remedy: ${r.remedy}`,
     source: r.source.join('; '),
