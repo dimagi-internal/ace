@@ -39,6 +39,9 @@
 //
 //   - `claim-opp`, `claim-opp-detail` — the opportunity detail page: the title
 //     is the first block under the app bar; the description follows it.
+//     CommCare 2.65.0 recipes name this page `claim-opp-intro` (the toolbar
+//     AND the heading carry the title, both at the top; observed on
+//     bednet-check-2-visit/20261202-1251, ace#3595).
 //   - `claim-opp-handoff-learn-home`, `learn-launch-home-tiles` — the Learn
 //     app home: a job card holding the title sits directly under the app bar.
 //   - `claim-opp-list*`, `claim-opp-new-tile`, `connect-resume-opp-list*`,
@@ -76,7 +79,7 @@ export const RUN_ID_TITLE_PREFIX = /\b\d{8}-\d{4}\s*·/;
 
 /** Steps whose frame renders the opportunity title ONCE, at the top — croppable. */
 const TITLE_AT_TOP_STEP =
-  /^(claim-opp|claim-opp-detail|claim-opp-handoff-learn-home|learn-launch-home-tiles|deliver-launch-home|deliver-sync-(success|counter-unrefreshed|final))$|(^|-)deliver-home(-|$)/;
+  /^(claim-opp|claim-opp-detail|claim-opp-intro|claim-opp-handoff-learn-home|learn-launch-home-tiles|deliver-launch-home|deliver-sync-(success|counter-unrefreshed|final))$|(^|-)deliver-home(-|$)/;
 /** Steps whose frame renders the title more than once, or in a list — not croppable. */
 const TITLE_REPEATED_STEP = /^(claim-opp-list.*|claim-opp-new-tile|connect-resume-.*|deliver-launch-opp-detail)$/;
 /**
