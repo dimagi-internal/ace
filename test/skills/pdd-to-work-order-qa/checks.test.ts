@@ -1846,6 +1846,33 @@ describe('dates_inside_period_of_performance (tekzal Round 1 item 2)', () => {
     expect(checkDatesInsidePeriodOfPerformance(wo).pass).toBe(true);
   });
 
+  test('ignores the header on the mandated text/plain export too (ace#3556)', () => {
+    // Shape captured from bednet-check-2-visit/20261202-1251 (`cat -A`): a Drive
+    // plain-text export has no `#` markers, the § 1 heading arrives as
+    // `\t1. Background`, and lines end in CRLF. The `#`-only body-start search
+    // missed it, so the header's Work Order Date was scanned and failed QA.
+    const wo =
+      '\tWork Order Date\r\n\t2026-12-02\r\n' +
+      '\tPeriod of Performance\r\n\t2026-12-07 to 2027-01-17\r\n' +
+      '\t1. Background\r\nNo dates here.\r\n' +
+      '\t5. Deliverables and Deadlines\r\nFinal report due 2027-01-15.\r\n';
+    const r = checkDatesInsidePeriodOfPerformance(wo);
+    expect(r.detail).toMatch(/2026-12-07\.\.2027-01-17/);
+    expect(r.pass).toBe(true);
+  });
+
+  test('still scans the plain-text body for dates outside the period (ace#3556)', () => {
+    const wo =
+      '\tWork Order Date\r\n\t2026-12-02\r\n' +
+      '\tPeriod of Performance\r\n\t2026-12-07 to 2027-01-17\r\n' +
+      '\t1. Background\r\nBody.\r\n' +
+      '\t5. Deliverables and Deadlines\r\nFinal report due 2027-02-01.\r\n';
+    const r = checkDatesInsidePeriodOfPerformance(wo);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toMatch(/2027-02-01/);
+    expect(r.detail).not.toMatch(/2026-12-02/);
+  });
+
   test('no-ops on the sanctioned bracketed period rather than inventing a range', () => {
     const wo =
       header('[Start and end dates set at award]') +
