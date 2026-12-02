@@ -9,9 +9,7 @@
 
 The ACE↔OCS integration layer is a composite MCP backend (`ace-ocs`) exposing 39
 atomic OCS capabilities. Exact signatures: [`docs/atom-schemas.md` § ace-ocs](../../docs/atom-schemas.md)
-(generated, authoritative). See the design spec at
-`docs/superpowers/specs/2026-04-08-ace-ocs-chatbot-buildout-design.md` for
-architecture and rationale.
+(generated, authoritative).
 
 This doc is the operational reference: which atoms exist, which skills use them
 today, how to change a live bot, and how to run the MCP server. None of the atoms is
@@ -135,6 +133,7 @@ resolution during implementation. Update this section as each is resolved.
 
 | Date | Change |
 |------|--------|
+| 2026-12-02 | Dropped the link to a design spec that is not in the repo |
 | 2026-10-18 | Capability map regrouped by resource (39 atoms, was a stale 22); added § Changing a live bot |
 | 2026-08-29 | Corrected the explanation under the widget chat API status-code bullet: the absent-`X-Embed-Key` 201 is explained by `start_session_public` resolving published-or-working and gating on the team WEB channel (OCS #4230), not by the `participant_allowlist` gate OCS deleted in #4275 / ADR-0057. Measured status codes unchanged. ace#1812 |
 | 2026-04-03 | Initial "open questions" doc |

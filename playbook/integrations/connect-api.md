@@ -69,7 +69,7 @@ build-only: each acts on whatever program or opportunity id it is given.
 
 | Atom | Backend | Typical callers |
 |---|---|---|
-| `connect_send_llo_invite` | REST | `llo-onboarding` |
+| `connect_send_llo_invite` | REST | `llo-onboarding`. The invite is **program-level**: it takes the program UUID as `opportunity_id` and the LLO's workspace slug as `organization_name`; read it as "invite to program" |
 | `connect_accept_program_application` | REST | `connect-opp-setup` (ACE's NM org), `llo-onboarding`; gated, ace#2954 |
 | `connect_list_invites` | Playwright | `llo-onboarding` (status only; it returns an integer row id, so capture the application UUID from the invite POST) |
 | `connect_send_flw_invite` | REST | `connect-opp-setup` Step 7, `llo-launch` |
@@ -108,6 +108,11 @@ same release cannot create its payment unit (`Invalid or already-assigned delive
 IDs`). The fix is a fresh Deliver release (a new `cc_app_id`) for the new opportunity.
 No ACE atom deletes a payment unit, so the old binding cannot be freed. The constraint does
 not cross orgs; see § PM→NM org-URL matrix below.
+
+This is also why a run ends with **two opportunities**, which is correct and not a
+workaround: Phase 4's build/QA opportunity (held by ACE's NM org) and the partner
+LLO's, which `llo-onboarding` creates in Phase 9 on fresh app copies after the partner
+accepts.
 
 ### Learn `passing_score` lives on the shared `CommCareApp` row, and a create DISCARDS it (ace#1350)
 
@@ -615,6 +620,25 @@ NM slug surfaces. *Enforced:*
 `test/lib/connect-orgs.test.ts`, and `test/skills/no-hardcoded-connect-org.test.ts`
 fails on any org slug literal in skills/agents/commands/templates/mcp/playbook
 outside its reasoned allowlist.
+
+**The Phase 4 flow with `nm_org` set** (operator decision 2026-09-26; ace#2419,
+observed on spark-facilitator/20260925-1536). `lib/connect-orgs.ts` `phase4Orgs()` is
+the rule:
+1. The PM org creates the program and invites the NM org (`connect_send_llo_invite`).
+2. The application is accepted (`connect_accept_program_application`). Connect enforces
+   this gate itself: `connect_create_opportunity` rejects with *"Organization must have
+   an accepted application for this program"*.
+3. The opportunity is created **held by the NM org** (`target_organization_slug = nm_org`).
+4. Verification rules are set at the PM org's URL. Connect serves that PM-only page only
+   when the request org ≠ the holding org (§ PM→NM org-URL matrix), which is why the old
+   self-managed shape (PM org holding its own opportunity, still the fallback when
+   `nm_org` is unset) could never carry them.
+
+The run records both orgs (`products.connect.pm_org_slug` / `holding_org_slug`; read
+them via `runConnectOrgs()`). `target_organization_slug` is create-time only and
+`connect_update_opportunity` has no org field, so a wrong holding org has no repair
+path. That is why the Playwright create fallback THROWS on a cross-org create instead
+of silently creating under the PM org.
 
 **An existing program's org is checked against the run's PM org, never
 obeyed.** A program an opp already owns is reused via `opp.yaml.connect.program`;

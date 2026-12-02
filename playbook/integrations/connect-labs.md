@@ -83,7 +83,7 @@ a **full Claude Code restart** is needed for it to take effect.
 
 Labs atoms are served by connect-labs itself, so they are **not** in
 `docs/atom-schemas.md` (that file catalogues ACE's own MCPs). The live contract is the
-server's `tools/list`; load a schema in-session with `ToolSearch "select:mcp__connect_labs__<atom>"`
+server's `tools/list`; load a schema in-session with `ToolSearch "select:mcp__plugin_ace_connect-labs__<atom>"`
 before calling it. The families below are grouped by resource. "Typical callers" names
 the ACE skills using an atom today. None of them is build-only; each acts on whatever
 program, opportunity, solicitation or workflow id it is given.
@@ -119,7 +119,12 @@ needed" on `get_solicitation`, `list_responses`, `get_response`,
 `update_solicitation` and `award_response` (2026-10-18). A private call that reads as
 "not found" is an ownership problem, not a missing `program_id`. Anonymously, a listed
 call's `/solicitations/<id>/` answers 200 and an unlisted one 404, the same as a missing
-record (observed 2026-10-19, ace#3254; CLAUDE.md § Phases).
+record (observed 2026-10-19, ace#3254: listed `is_public: true` call 1000001 → **200** and
+on the `/solicitations/` index; unlisted `is_public: false` call 1000004 → **404**, as is
+any pre-#2567 id such as 14796). So anonymous HTTP cannot tell an unlisted call from a
+missing route, and `get_solicitation` is the check for both. Whether an org with no labs
+account can *respond* was not observed, so a run with no PDD-named candidates should
+still plan distribution rather than assume an audience.
 
 ### Marketplace (EOI rounds)
 
@@ -227,6 +232,20 @@ order:
 | `get_opportunity_apps` | `semantic-registry-author`, `demo-data-setup`, `flw-data-review`, `timeline-monitor` |
 | `labs_config_*`, `job_status` / `job_cancel`, `custom_analysis_run`, `program_admin_demo_seed` | `synthetic-workflow-seed` (`program_admin_demo_seed`), `lib/clone-run.ts` (`job_status`) |
 
+## Optional Labs E2E track
+
+Off by default. `/ace:run <opp> --with labs_e2e` turns it all on, or per step:
+`private_solicitation`, `google_form`, `seed_responses`, `ace_winner`, `supply_chain`,
+`simulate_weeks`. `lib/optional-steps.ts` resolves the flags once into
+`run_state.optional_steps`. The track runs a private solicitation, seeds synthetic
+responses, awards ACE's own winner org (`connect_orgs.llo_org`, created via
+`connect_create_organization`; connect-api.md § The ACE-owned orgs), has that winner
+procure through the supply chain, and simulates Phase 9 (`mode: simulated`, no real LLO
+contact). The simulated visits AND supply chain sit on ONE labs-only synthetic programme,
+gated on labs' own pages showing stock in motion plus programme/partner/worker reports
+(spec § L, ace#3265). Spec and plan:
+`docs/superpowers/{specs,plans}/2026-10-18-optional-labs-e2e-steps.md`.
+
 ## A solicitation is not tied to a Connect opportunity
 
 A labs solicitation is scoped to a labs `program_id`, not to a Connect opportunity. Labs
@@ -235,8 +254,12 @@ solicitation (`phases.solicitation-management.products.solicitation` in a run) i
 bookkeeping. Deleting and recreating the Connect opportunity therefore leaves the
 solicitation alone: its URL keeps working, the deadline keeps running, and candidates'
 views and applications continue. Recovery is to recreate the opportunity and update
-the bookkeeping field. Multiple open solicitations on one program are expected (one per
-run; `skills/solicitation-create § Per-run solicitations are expected, not a bug`).
+the bookkeeping field. Multiple open solicitations on one program are expected, not a
+bug: every `/ace:run` publishes one, only the release-candidate run's is launched to
+candidate LLOs, and the rest stay as run-scoped audit trails until an operator deletes
+them (`delete_solicitation` or the labs UI). Per-run Connect opportunities and OCS
+chatbots follow the same pattern
+(`skills/solicitation-create § Per-run solicitations are expected, not a bug`).
 
 ## Workflow template lifecycle: follow, freeze, refollow
 
@@ -674,7 +697,6 @@ Auth is the labs **UI session** (`~/.ace/labs-session.json`, via
 
 ## Cross-reference
 
-- Spec: `docs/superpowers/specs/2026-04-26-connect-labs-mcp-design.md`.
 - Skills using these atoms: see § Capability map (grouped by resource).
 - Index of every surface: [`playbook/README.md`](../README.md).
 - Related learnings: `docs/learnings/2026-06-13-labs-workflow-run-deeplink.md`,
@@ -685,6 +707,7 @@ Auth is the labs **UI session** (`~/.ace/labs-session.json`, via
 
 | Date | Change |
 |------|--------|
+| 2026-12-02 | From the CLAUDE.md trim: § Optional Labs E2E track; the ace#3254 anonymous-visibility ids and the respond-unobserved caveat; multiple-solicitations rule spelled out; ToolSearch prefix corrected to `mcp__plugin_ace_connect-labs__`; dead spec link dropped |
 | 2026-10-18 | Capability map regrouped by resource, not phase; removed the never-built `workflows-instantiate` skill and `mbw_dashboard_*` atoms; added registry/explorer/history/supply-chain families, § A solicitation is not tied to a Connect opportunity, § Workflow template lifecycle, § Changing live labs objects |
 | 2026-11-23 | `## Troubleshooting` opens with the "Please select an opportunity" fix: log out of labs and back in, first. The inline-chlorination demo (2026-11-18..20) got the toggle and the domain-allowlist theories while a fresh login was the fix. |
 | 2026-04-26 | Initial connect-labs MCP shipped as stdio proxy (9 atoms, Phase 8 only) |

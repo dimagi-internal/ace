@@ -54,12 +54,15 @@ batchUpdate request stream is built by `buildSlidesRequestsV2`.
 - `buildSpeakerNotesRequests(notes, idMap)` — second-phase batch for
   speaker notes
 
-### Two end-to-end smokes
+### Smokes and one-shot runners
 
 | Script | Proves |
 |---|---|
-| `scripts/test-deck-build-smoke.ts` | Synthetic content: 5-slide deck with bullets, paragraphs, speaker notes (no images). |
-| `scripts/test-screenshot-to-slides-e2e.ts` | Real device output: AVD → Maestro → PNG → Drive → Slides deck with the embedded image. **The actual end-to-end demo.** |
+| `scripts/probe-slides-smoke.ts` | The `slides_*` atoms' auth: ace@'s token carries the presentations scope, and create-then-move-to-Shared-Drive works. |
+| `scripts/run-deck-render-once.ts` | Parses and lints a deck spec (`-` as second arg), or emits the `slides_batch_update` request stream for a copied template. |
+
+(The earlier `test-deck-build-smoke.ts` and `test-screenshot-to-slides-e2e.ts` smokes
+no longer exist in `scripts/`.)
 
 ## Template lifecycle
 
@@ -114,8 +117,7 @@ in one call. Then `slides.presentations.get` to discover the
 auto-generated initial slide objectId before the stencil-setup
 batchUpdate.
 
-Used by `bootstrap-training-deck-template.ts` and
-`test-deck-build-smoke.ts`. The MCP atom `slides_copy_template` doesn't
+Used by `bootstrap-training-deck-template.ts`. The MCP atom `slides_copy_template` doesn't
 hit this path because it uses `drive.files.copy`, which inherits
 parents from the call args. Live-verified 2026-05-02 via
 `scripts/probe-slides-create-via-drive.ts`.
@@ -145,9 +147,9 @@ await drive.permissions.create({
 `training-deck-render` should verify the permission before building the
 request stream and either fix it inline or fail loudly.
 
-Live-verified 2026-05-02 via `scripts/test-screenshot-to-slides-e2e.ts`.
-The verification step counts embedded images in the resulting deck —
-catches the silent failure mode that previous synthetic smokes missed.
+Live-verified 2026-05-02 by an end-to-end screenshot-to-deck smoke (since removed),
+whose verification step counted embedded images in the resulting deck. That count is
+the check that catches this silent failure mode; synthetic decks without images miss it.
 
 ### `slides_create_presentation` does not exist as an MCP atom
 
@@ -260,16 +262,10 @@ Before the first Phase 6 in a new GCP project / ACE instance:
       `npx tsx scripts/bootstrap-training-deck-template.ts`, store the
       ID as `ACE_TRAINING_DECK_TEMPLATE_ID` in ACE's Canopy vault,
       then `/ace:setup --force-env` and restart Claude Code. `bin/ace-doctor` reports PASS or WARN.
-- [ ] **Service Account scopes include `presentations`.** Verified by
-      `mcp/google-drive-server.ts` `SCOPES` constant.
-- [ ] **Run the smoke** to verify all atoms work end-to-end:
-      `npx tsx scripts/test-deck-build-smoke.ts`. Should produce a
-      5-slide deck in `ACE_DRIVE_ROOT_FOLDER_ID` named
-      `Smoke <timestamp>`. Trash via `scripts/cleanup-smoke-decks.ts`.
-- [ ] **Run the screenshot smoke** to verify the full chain on real
-      device output: `npx tsx scripts/test-screenshot-to-slides-e2e.ts`.
-      Requires AVD booted with CommCare 2.62.0 installed
-      (mobile-bootstrap done).
+- [ ] **ace@'s Google token carries `presentations`.** `/ace:doctor`'s
+      `google_token` check verifies the scopes (`lib/ace-google-auth.ts`).
+- [ ] **Run the smoke**: `npx tsx scripts/probe-slides-smoke.ts`. Trash
+      anything it leaves via `scripts/cleanup-smoke-decks.ts`.
 
 ## Sibling docs
 
@@ -285,3 +281,6 @@ Before the first Phase 6 in a new GCP project / ACE instance:
   speakerNotes lazy, delete returns 404), the template lifecycle, the
   pre-flight checklist, and the Phase 6 invocation chain. Drawn from
   the 0.10.78–0.10.90 build cycle.
+- 2026-12-02: smokes table and pre-flight checklist point at scripts that exist
+  (`probe-slides-smoke.ts`, `run-deck-render-once.ts`); the removed
+  `test-*` smokes are named as gone.

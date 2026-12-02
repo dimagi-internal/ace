@@ -31,8 +31,6 @@ The `ace-mobile` MCP server drives a CommCare Android emulator — a local AVD o
 
 The only production consumer is Phase 6 `qa-and-training`, which captures screenshots of a deployed CommCare app for walkthroughs and training material. Phase 3's `app-test-cases` generates per-journey Maestro recipes that Phase 6 then runs.
 
-See the design spec: `docs/superpowers/specs/2026-04-28-ace-mobile-emulation-design.md`.
-
 ## Test workers: a named pool, one device session each (ace#2955)
 
 Every device session signs in as a Connect test worker, and a PersonalID sign-in
@@ -78,7 +76,7 @@ Auto-registers via `.claude-plugin/plugin.json` `mcpServers` when the plugin is 
 `mobile_diagnose` is **dual-mode** (ace#961) — discriminate its result on the
 `backend` field. On **lease** it returns the in-VM `ace-mobile diagnose` snapshot (adb devices, emulator state, accel) plus a `lease` block (`lease_id`, `status`, `instance_id`, `expires_at`); with no lease held it returns `lease: null` and never acquires one. On **local** it returns
 `LocalDiagnostics`: `adb_server_port` (the port this session actually
-allocated — typically 5039), `adb_env_hint` (the copy-pasteable
+allocated by `port-allocator.ts`, walking upward from 5037; never assume a number), `adb_env_hint` (the copy-pasteable
 `ANDROID_ADB_SERVER_PORT=<n>` prefix), the devices visible on *that* port,
 and the running AVD's serial + name. **Run it first whenever a raw
 `adb devices` shows nothing** — the local backend never uses the default
@@ -225,7 +223,7 @@ launch) are not recorded on the lease.
 
 **The contract is "always restore the precondition, never adapt to whatever state is in front of us"** (per `CLAUDE.md § Phase preconditions are restored, not adapted`).
 
-Local AVD: kill emulator → cold-boot AVD with `-wipe-data -no-snapshot-load -no-snapshot-save` → install APK from host-side SHA256-validated cache → register demo-prefix test user via the two registration recipes → apply environment baseline (front camera, CAMERA permission, GMS toggle around the registration boundary) → reinstall Maestro driver → verify. Steady-state cost ~60–90s per dispatch. See `mcp/mobile/client.ts:restoreDeviceUserState` and `mcp/mobile/backends/avd.ts:ensureAvdRunning`.
+Local AVD: kill emulator → cold-boot AVD with `-wipe-data -no-snapshot-load -no-snapshot-save` → install APK from host-side SHA256-validated cache → register demo-prefix test user via the two registration recipes → apply environment baseline (front camera, CAMERA permission, GMS toggle around the registration boundary) → reinstall Maestro driver → verify. Steady-state cost about 2.5 min per dispatch on a Mac, most of it test-user registration (measured 2026-10-15). See `mcp/mobile/client.ts:restoreDeviceUserState` and `mcp/mobile/backends/avd.ts:ensureAvdRunning`.
 
 Lease: a fresh EC2 instance from ACE's image per lease (canopy-web launches it, terminates it on release) — the precondition is restored by construction, and two runs get two machines. Within one MCP process the lease is reused while it stays `ready`; registration is re-run live on every `ensure`. See § Backends and how one is chosen.
 
@@ -366,6 +364,36 @@ hierarchy" from "the dump never happened."
   not throw — it silently returns wrong counts. Use
   `stripTagsAttributeAware` (`mcp/connect/backends/html-scrape.ts`); enforced
   by `test/mcp/connect/worker-deliver-table.test.ts`.
+
+### Raw `adb`: find the MCP's adb server, never probe for it
+
+Raw `adb` must target the mobile MCP's own adb server, and that port is ALLOCATED
+(`mcp/mobile/port-allocator.ts` starts at `DEFAULT_ADB_PORT = 5037` and walks upward
+binding a real `net.Server`, so concurrent runs don't collide; a live run has been
+observed on 5038). Any other port reports an empty device list while the emulator runs
+fine, which reads as a dead device. Ask `mobile_diagnose` (it reports the port and
+serial in use, `adb_env_hint` included). To find it by hand, ask the OS which adb
+servers are actually listening:
+
+```bash
+lsof -nP -iTCP -sTCP:LISTEN | awk '$1 ~ /^adb/ {print $9}'
+```
+
+Never port-scan with `adb` itself (a loop over candidate ports running `adb devices`
+with the env var set per port). `adb` **starts a daemon** on any port that has none,
+so the scan manufactures the servers it then reports, and every fresh daemon discovers
+the same emulator by scanning 5554+, so it prints a hit on every port you probed.
+Measured: one such sweep spawned three stray daemons and reported the emulator on four
+ports. (An earlier version of CLAUDE.md named 5039 as *the* port; that one observation
+cost a session two wrong readings, including calling a healthy booted emulator a zombie.)
+
+### Score-gated Learn quizzes finalize on a second screen (ace#569)
+
+A single-question quiz with a score-conditional result label advances answer →
+result-label screen, and only submits and syncs on the result screen's FINISH button
+(`nav_btn_finish`). The assumption that Learn forms always auto-finalize via
+`nav_btn_next` is false for score-gated quizzes. The `form-submit.yaml` palette and the
+`form-nav-finish` selector handle it.
 
 ### Pre-invite gating (CRITICAL)
 
@@ -629,7 +657,6 @@ Both files land in the failing dispatch's own output dir (`<screenshotDir>/<reci
 - `docs/learnings/2026-05-25-bednet-smoke-phase6-install-rejection.md` — `commcare_validate_ccz` install gate + session-rescan governance rule
 - `skills/connect-apk-upgrade/SKILL.md` — the end-to-end APK version bump (release lookup → calibrate → pin flip → activate → verify → rollback)
 - `commands/mobile-bootstrap.md` — operator-facing one-time setup
-- `docs/superpowers/specs/2026-04-28-ace-mobile-emulation-design.md` — design rationale
 - `docs/atom-schemas.md` — canonical Zod-schema catalog (regenerate via `npx tsx scripts/dump-atom-schemas.ts`)
 
 ## Related learnings
