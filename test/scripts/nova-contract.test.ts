@@ -5,8 +5,8 @@
  * Two tiers, on purpose:
  *
  *  1. OFFLINE (always runs, no network). Exercises the pure `checkNovaContract`
- *     against `test/fixtures/nova/tools-list-2026-09-28.json` — a capture of the
- *     real post-#693 `tools/list` (127 tools, top-level parameter shape only,
+ *     against `test/fixtures/nova/tools-list-2026-12-02.json` — a capture of the
+ *     real post-#949 `tools/list` (152 tools, top-level parameter shape only,
  *     descriptions stripped). The 2026-07-31 capture (63 tools) is kept as the
  *     PRE-private-work shape so the checker is proven to fire on that migration too. Also replays the PRE-migration index-addressed
  *     shape to prove the checker actually fires; a green checker that cannot go
@@ -34,11 +34,18 @@ import {
 } from '../../scripts/probe-nova-contract.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURE = path.join(HERE, '..', 'fixtures', 'nova', 'tools-list-2026-09-28.json');
+const FIXTURE = path.join(HERE, '..', 'fixtures', 'nova', 'tools-list-2026-12-02.json');
 const LIVE = process.env.NOVA_INTEGRATION === '1';
 
 function liveShape(): NovaTool[] {
   return JSON.parse(fs.readFileSync(FIXTURE, 'utf8')) as NovaTool[];
+}
+
+/** The 2026-09-28 capture: private work, but Connect still as form.connect + configure_connect({mode, participants}). */
+function preConnectActivityShape(): NovaTool[] {
+  return JSON.parse(
+    fs.readFileSync(path.join(HERE, '..', 'fixtures', 'nova', 'tools-list-2026-09-28.json'), 'utf8')
+  ) as NovaTool[];
 }
 
 /** The 2026-07-31 capture: uuid-addressed, but app_id-addressed immediate saves. */
@@ -87,8 +94,8 @@ function preMigrationShape(): NovaTool[] {
 describe('nova contract fixture (offline)', () => {
   it('captures the whole live surface', () => {
     const tools = liveShape();
-    expect(tools).toHaveLength(127);
-    expect(new Set(tools.map((t) => t.name)).size).toBe(127);
+    expect(tools).toHaveLength(152);
+    expect(new Set(tools.map((t) => t.name)).size).toBe(152);
   });
 
   it('accepts the captured live shape with zero violations', () => {
@@ -141,9 +148,13 @@ describe('nova contract fixture (offline)', () => {
     expect(Object.keys(t.properties ?? {})).not.toContain('connect_type');
   });
 
-  it('configure_connect takes a participant set (ace#1133)', () => {
+  it('configure_connect takes roles only; update_form carries no connect (Nova #949, ace#3563)', () => {
     const t = liveShape().find((x) => x.name === 'configure_connect')!;
-    expect(Object.keys(t.properties ?? {})).toContain('participants');
+    expect([...(t.required ?? [])].sort()).toEqual(['request_id', 'roles', 'work_id']);
+    expect(Object.keys(t.properties ?? {})).not.toContain('participants');
+    expect(Object.keys(t.properties ?? {})).not.toContain('mode');
+    const uf = liveShape().find((x) => x.name === 'update_form')!;
+    expect(Object.keys(uf.properties ?? {})).not.toContain('connect');
   });
 
   it('create_module / create_form accept caller-minted uuids but no nested children', () => {
@@ -182,6 +193,13 @@ describe('checkNovaContract detects the drift it was written for', () => {
     expect(v.some((x) => x.tool === 'create_form' && x.kind === 'prop_forbidden')).toBe(true);
   });
 
+  it('flags the pre-#949 (2026-09-28) Connect surface — the drift that hit on 2026-12-02 (ace#3563)', () => {
+    const v = checkNovaContract(preConnectActivityShape());
+    expect(v).toContainEqual(expect.objectContaining({ kind: 'required_drift', tool: 'configure_connect' }));
+    expect(v).toContainEqual(expect.objectContaining({ kind: 'prop_forbidden', tool: 'configure_connect' }));
+    expect(v).toContainEqual(expect.objectContaining({ kind: 'prop_forbidden', tool: 'update_form' }));
+  });
+
   it('flags a removed tool', () => {
     const v = checkNovaContract(liveShape().filter((t) => t.name !== 'configure_connect'));
     expect(v).toContainEqual(
@@ -191,10 +209,10 @@ describe('checkNovaContract detects the drift it was written for', () => {
 
   it('flags a dropped property ACE depends on', () => {
     const tools = liveShape();
-    const uf = tools.find((t) => t.name === 'update_form')!;
-    delete (uf.properties as Record<string, unknown>).connect;
+    const ua = tools.find((t) => t.name === 'update_app')!;
+    delete (ua.properties as Record<string, unknown>).runs_only_on;
     expect(checkNovaContract(tools)).toContainEqual(
-      expect.objectContaining({ kind: 'prop_missing', tool: 'update_form' })
+      expect.objectContaining({ kind: 'prop_missing', tool: 'update_app' })
     );
   });
 

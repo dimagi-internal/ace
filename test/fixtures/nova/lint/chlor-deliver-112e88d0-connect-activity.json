@@ -1,0 +1,1727 @@
+{
+ "appId": "112e88d0-03ab-49b1-8c9b-9f1fd4ffca52",
+ "app": {
+  "appId": "112e88d0-03ab-49b1-8c9b-9f1fd4ffca52",
+  "name": "Check chlorine at points of a piped water system",
+  "connectRoles": [
+   "deliver"
+  ],
+  "settings": {
+   "firstMenuLayout": "grid",
+   "formMenuLayout": "individual",
+   "showSavedForms": false,
+   "showIncompleteForms": false,
+   "requiredAndroidApps": [],
+   "captureLocation": false,
+   "caseSharing": false
+  },
+  "platforms": [
+   "android"
+  ],
+  "notOffered": [
+   "Submit from a case list icon, not on Android",
+   "Forms that read the search, not on Android",
+   "Choosing several cases, not on Android",
+   "Single-date Search fields, not on Android",
+   "Multiple-choice Search fields, not on Android",
+   "Window width, not on Android",
+   "Submitted Search text on Results or Details, not on Android"
+  ],
+  "standardRecordProperties": [
+   {
+    "name": "case_id",
+    "type": "text",
+    "meaning": "The record's stable, read-only identity. Use it to reference an existing record, including through a saved relationship. It is not a name or an identifier workers should have to type."
+   },
+   {
+    "name": "case_name",
+    "type": "text",
+    "meaning": "The record's display name."
+   },
+   {
+    "name": "date_opened",
+    "type": "datetime",
+    "meaning": "When the record was opened. Ordinary later edits preserve this timestamp. Forms and Results or Details columns read its calendar date, matching the device; the stored value retains its time. An event whose time of day must be visible needs its own saved datetime value."
+   },
+   {
+    "name": "last_modified",
+    "type": "datetime",
+    "meaning": "The latest case modification timestamp, not the time it reached the server. Forms and Results or Details columns read its calendar date, matching the device. Later edits replace it; an approval or other business event that must retain its time of day or survive edits needs its own saved datetime value."
+   },
+   {
+    "name": "owner_id",
+    "type": "text",
+    "meaning": "The worker or case-sharing group that owns the record; a place can supply that group. Ownership and record relationships determine which workers sync the record. This is not its creator or latest editor, nor permission to access a Nova Project."
+   },
+   {
+    "name": "external_id",
+    "type": "text",
+    "meaning": "An external identifier for the record, when one is assigned."
+   },
+   {
+    "name": "status",
+    "type": "text",
+    "meaning": "The CommCare case lifecycle: open or closed. Closing normally removes a record from the worker's synced set at the next sync, but related open records can retain it as a dependency. Closure does not delete server history. Use a separate property such as current_status for business stages; close only when the worker no longer needs ordinary follow-up."
+   }
+  ],
+  "caseTypes": [
+   {
+    "name": "water_point",
+    "properties": [
+     {
+      "name": "point_id",
+      "type": "text"
+     },
+     {
+      "name": "reg_lat",
+      "type": "decimal"
+     },
+     {
+      "name": "reg_lon",
+      "type": "decimal"
+     },
+     {
+      "name": "reg_accuracy",
+      "type": "decimal"
+     },
+     {
+      "name": "registration_date",
+      "type": "date"
+     },
+     {
+      "name": "phase",
+      "type": "single_select"
+     },
+     {
+      "name": "last_visit_date",
+      "type": "date"
+     },
+     {
+      "name": "visit_count",
+      "type": "int"
+     },
+     {
+      "name": "last_reading",
+      "type": "decimal"
+     }
+    ]
+   }
+  ],
+  "modules": [
+   {
+    "uuid": "bdfcaeee-7d19-4ddd-86d1-c882dd1c85e3",
+    "name": "Register a water point",
+    "purpose": "Registration only: the circuit rider records a new water point (the farthest tap of a piped system) once.",
+    "caseType": "water_point",
+    "caseList": {
+     "columns": 1,
+     "search": []
+    },
+    "forms": [
+     {
+      "uuid": "bf7654b9-160e-467c-913d-d64e45219183",
+      "name": "Register water point",
+      "type": "registration",
+      "purpose": "Creates the water point record: location, ID photo, registration date and the typed point ID.",
+      "fields": 13
+     }
+    ]
+   },
+   {
+    "uuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+    "name": "Follow-up visit",
+    "purpose": "Paid repeat visits to a registered water point: daily in the first week, then monthly.",
+    "caseType": "water_point",
+    "caseList": {
+     "columns": 4,
+     "search": []
+    },
+    "forms": [
+     {
+      "uuid": "23dd7e6b-92a1-4f17-bf98-f662e406139b",
+      "name": "Follow-up visit",
+      "type": "followup",
+      "purpose": "The paid visit: GPS check-in, ID photo and typed ID, 3-step checklist, colorimeter photo and reading, the dosing action the reading calls for, and a second GPS fix. Flags are recorded, never blocking.",
+      "fields": 62
+     }
+    ]
+   }
+  ],
+  "workerInformation": [],
+  "roles": [],
+  "personas": [],
+  "previewReadiness": {
+   "basis": "Authored worker configuration. Saved worker-record answers can differ; check the running app for actual entry eligibility.",
+   "asMember": {
+    "workerInformation": "The signed-in member starts without a configured role, worker information or assigned places.",
+    "missingRequiredInformation": []
+   },
+   "rolesWithoutPersonas": [],
+   "assignmentLevels": [],
+   "personasNeedingContext": []
+  },
+  "organization": {
+   "levels": [],
+   "placeInformation": []
+  },
+  "automations": [],
+  "languages": {
+   "source": {
+    "language": "eng"
+   },
+   "default": {
+    "language": "eng"
+   },
+   "available": [
+    {
+     "language": "eng"
+    }
+   ]
+  }
+ },
+ "modules": [
+  {
+   "uuid": "bdfcaeee-7d19-4ddd-86d1-c882dd1c85e3",
+   "id": "register_a_water_point",
+   "name": "Register a water point",
+   "forms_from_menu": null,
+   "opening": {
+    "screen": "menu",
+    "moduleUuid": "bdfcaeee-7d19-4ddd-86d1-c882dd1c85e3",
+    "name": "Register a water point"
+   },
+   "parent_module_uuid": null,
+   "parentCaseModuleUuid": null,
+   "searchResultsName": null,
+   "child_module_uuids": [],
+   "case_type": "water_point",
+   "icon": "facility",
+   "audio_label": null,
+   "display_condition": null,
+   "badge": null,
+   "hidden_from_menu": false,
+   "advanced": null,
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "bd70187f-a9cb-4227-b743-f68f8a8c1b35",
+      "kind": "plain",
+      "field": "point_id",
+      "header": "Point"
+     }
+    ],
+    "listColumnOrder": [
+     "bd70187f-a9cb-4227-b743-f68f8a8c1b35"
+    ],
+    "detailColumnOrder": [
+     "bd70187f-a9cb-4227-b743-f68f8a8c1b35"
+    ],
+    "searchInputs": []
+   },
+   "results_column_order": [
+    "bd70187f-a9cb-4227-b743-f68f8a8c1b35"
+   ],
+   "details_column_order": [
+    "bd70187f-a9cb-4227-b743-f68f8a8c1b35"
+   ],
+   "case_search_config": null,
+   "searchWorkflow": null,
+   "formsReadSearch": false,
+   "menuLayout": "list",
+   "formsMenuLayout": "list",
+   "formsInMenuAbove": false,
+   "listsOn": {
+    "kind": "menu",
+    "moduleUuid": "bdfcaeee-7d19-4ddd-86d1-c882dd1c85e3"
+   },
+   "caseListMenuItem": null,
+   "caseListRegistrationForm": null,
+   "forms": [
+    {
+     "uuid": "bf7654b9-160e-467c-913d-d64e45219183",
+     "name": "Register water point",
+     "type": "registration",
+     "fieldCount": 13,
+     "icon": "register",
+     "audio_label": null,
+     "opensFromCaseList": false,
+     "offeredOnCaseListsOf": [],
+     "hidden_from_menu": false
+    }
+   ]
+  },
+  {
+   "uuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+   "id": "follow_up_visit",
+   "name": "Follow-up visit",
+   "forms_from_menu": null,
+   "opening": {
+    "screen": "results",
+    "moduleUuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+    "name": "Follow-up visit",
+    "withSelectedRecord": "menu"
+   },
+   "parent_module_uuid": null,
+   "parentCaseModuleUuid": null,
+   "searchResultsName": null,
+   "child_module_uuids": [],
+   "case_type": "water_point",
+   "icon": "lab",
+   "audio_label": null,
+   "display_condition": null,
+   "badge": null,
+   "hidden_from_menu": false,
+   "advanced": null,
+   "case_list_config": {
+    "columns": [
+     {
+      "uuid": "b4b17388-d174-421b-8b43-fd473c0024ca",
+      "kind": "plain",
+      "field": "point_id",
+      "header": "Point"
+     },
+     {
+      "uuid": "3bda2e4c-3651-4afa-8ee9-248dd4ae76d7",
+      "kind": "id-mapping",
+      "field": "phase",
+      "header": "Stage",
+      "mapping": [
+       {
+        "value": "first_week",
+        "label": "First week after installation"
+       },
+       {
+        "value": "ongoing",
+        "label": "After the first week"
+       }
+      ]
+     },
+     {
+      "uuid": "25e7d7e9-58c8-45cb-afed-45b8c3fd8421",
+      "kind": "date",
+      "field": "last_visit_date",
+      "header": "Last visit",
+      "pattern": "%Y-%m-%d"
+     },
+     {
+      "uuid": "3cd1f56c-0d2d-4a9c-aa7f-bede7cae2e55",
+      "kind": "plain",
+      "field": "visit_count",
+      "header": "Visits"
+     }
+    ],
+    "listColumnOrder": [
+     "b4b17388-d174-421b-8b43-fd473c0024ca",
+     "3bda2e4c-3651-4afa-8ee9-248dd4ae76d7",
+     "25e7d7e9-58c8-45cb-afed-45b8c3fd8421",
+     "3cd1f56c-0d2d-4a9c-aa7f-bede7cae2e55"
+    ],
+    "detailColumnOrder": [
+     "b4b17388-d174-421b-8b43-fd473c0024ca",
+     "3bda2e4c-3651-4afa-8ee9-248dd4ae76d7",
+     "25e7d7e9-58c8-45cb-afed-45b8c3fd8421",
+     "3cd1f56c-0d2d-4a9c-aa7f-bede7cae2e55"
+    ],
+    "searchInputs": []
+   },
+   "results_column_order": [
+    "b4b17388-d174-421b-8b43-fd473c0024ca",
+    "3bda2e4c-3651-4afa-8ee9-248dd4ae76d7",
+    "25e7d7e9-58c8-45cb-afed-45b8c3fd8421",
+    "3cd1f56c-0d2d-4a9c-aa7f-bede7cae2e55"
+   ],
+   "details_column_order": [
+    "b4b17388-d174-421b-8b43-fd473c0024ca",
+    "3bda2e4c-3651-4afa-8ee9-248dd4ae76d7",
+    "25e7d7e9-58c8-45cb-afed-45b8c3fd8421",
+    "3cd1f56c-0d2d-4a9c-aa7f-bede7cae2e55"
+   ],
+   "case_search_config": null,
+   "searchWorkflow": null,
+   "formsReadSearch": false,
+   "menuLayout": "list",
+   "formsMenuLayout": "list",
+   "formsInMenuAbove": false,
+   "listsOn": {
+    "kind": "menu",
+    "moduleUuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a"
+   },
+   "caseListMenuItem": null,
+   "caseListRegistrationForm": null,
+   "forms": [
+    {
+     "uuid": "23dd7e6b-92a1-4f17-bf98-f662e406139b",
+     "name": "Follow-up visit",
+     "type": "followup",
+     "fieldCount": 62,
+     "icon": "follow_up",
+     "audio_label": null,
+     "opensFromCaseList": false,
+     "offeredOnCaseListsOf": [],
+     "hidden_from_menu": false
+    }
+   ]
+  }
+ ],
+ "forms": [
+  {
+   "moduleUuid": "bdfcaeee-7d19-4ddd-86d1-c882dd1c85e3",
+   "formUuid": "bf7654b9-160e-467c-913d-d64e45219183",
+   "form": {
+    "uuid": "bf7654b9-160e-467c-913d-d64e45219183",
+    "id": "register_water_point",
+    "name": "Register water point",
+    "type": "registration",
+    "purpose": "Creates the water point record: location, ID photo, registration date and the typed point ID.",
+    "caseOperations": [
+     {
+      "uuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6",
+      "id": "water_point",
+      "action": "own",
+      "name": "#form/record_name",
+      "writes": [
+       {
+        "property": "reg_lat",
+        "value": "#form/reg_lat"
+       },
+       {
+        "property": "reg_lon",
+        "value": "#form/reg_lon"
+       },
+       {
+        "property": "reg_accuracy",
+        "value": "#form/reg_accuracy"
+       },
+       {
+        "property": "registration_date",
+        "value": "#form/registration_date"
+       },
+       {
+        "property": "point_id",
+        "value": "#form/point_id"
+       },
+       {
+        "property": "phase",
+        "value": "#form/phase"
+       },
+       {
+        "property": "last_visit_date",
+        "value": "#form/initial_last_visit_date"
+       },
+       {
+        "property": "visit_count",
+        "value": "#form/initial_visit_count"
+       },
+       {
+        "property": "last_reading",
+        "value": "#form/initial_last_reading"
+       }
+      ]
+     }
+    ],
+    "icon": "register",
+    "caseSelections": [],
+    "capture_location": false,
+    "captures_device_location_on_android": true,
+    "fields": [
+     {
+      "uuid": "4fba11a8-e4e5-47b1-ab8b-17ff23b90850",
+      "id": "reg_gps",
+      "label": "Record the location of the point",
+      "hint": "Stand at the tap when you record the location.",
+      "required": "true()",
+      "kind": "geopoint",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "d687fb63-0da5-4ce8-afbb-f9446e47e712",
+      "id": "reg_lat",
+      "kind": "hidden",
+      "calculate": "if(#form/reg_gps = '', '', number(selected-at(#form/reg_gps, 0)))",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "reg_lat",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "64fedabb-c66c-4cf1-9212-3460808e4c2f",
+      "id": "reg_lon",
+      "kind": "hidden",
+      "calculate": "if(#form/reg_gps = '', '', number(selected-at(#form/reg_gps, 1)))",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "reg_lon",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "65b501e9-6d25-42c9-960f-c7e488d7817d",
+      "id": "reg_accuracy",
+      "kind": "hidden",
+      "calculate": "if(#form/reg_gps = '', -1, number(selected-at(#form/reg_gps, 3)))",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "reg_accuracy",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "d682b9a1-3856-4869-a144-ea5ca0cff479",
+      "id": "id_photo",
+      "label": "Take a picture of the point's ID",
+      "label_media": {
+       "image": "e883e6b7-f0aa-44c0-9973-7e624b8e60ea"
+      },
+      "required": "true()",
+      "kind": "image",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "9526bade-df9b-4cb8-9baa-027837caf50e",
+      "id": "registration_date",
+      "label": "Registration date",
+      "required": "true()",
+      "kind": "date",
+      "validate": {
+       "expr": ". <= today() and . >= today() - 730",
+       "msg": "Enter today's date or an earlier date within the last two years."
+      },
+      "initialValue": {
+       "source": "blank"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "registration_date",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "5bf0b5a5-1153-418f-a826-b2389425ed13",
+      "id": "point_id_entry",
+      "label": "Type the point ID exactly as shown",
+      "required": "true()",
+      "kind": "text",
+      "validate": {
+       "expr": "string-length(.) <= 40 and string-length(normalize-space(.)) >= 1",
+       "msg": "Type the point ID, up to 40 characters."
+      },
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "de5960f0-5185-486b-ae56-0fcc154db7b6",
+      "id": "point_id",
+      "kind": "hidden",
+      "calculate": "if(#form/point_id_entry = '', '', upper-case(normalize-space(#form/point_id_entry)))",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "point_id",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "fad60e38-fff8-4d38-82b9-d4559e5dae66",
+      "id": "phase",
+      "kind": "hidden",
+      "default_value": "'first_week'",
+      "initialValue": {
+       "source": "configured-default"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "phase",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "0b77c498-e2fc-4d1a-a4eb-563a42e8ef55",
+      "id": "initial_last_visit_date",
+      "kind": "hidden",
+      "calculate": "#form/registration_date",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "last_visit_date",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "f4a8d010-7446-4f22-821d-128a00771461",
+      "id": "initial_visit_count",
+      "kind": "hidden",
+      "default_value": "0",
+      "initialValue": {
+       "source": "configured-default"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "visit_count",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "171ab47a-042f-43f4-b70c-28b212605d35",
+      "id": "initial_last_reading",
+      "kind": "hidden",
+      "initialValue": {
+       "source": "blank"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "last_reading",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     },
+     {
+      "uuid": "108468ee-3a5b-4a14-b905-9cb7f443f235",
+      "id": "record_name",
+      "kind": "hidden",
+      "calculate": "#form/point_id",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "case_name",
+        "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+       }
+      ]
+     }
+    ]
+   },
+   "navigation": {
+    "recordSelection": "none",
+    "afterSubmit": {
+     "destinations": [],
+     "postSubmit": {
+      "screen": "home"
+     }
+    }
+   },
+   "answerWrites": [
+    {
+     "fieldUuid": "d687fb63-0da5-4ce8-afbb-f9446e47e712",
+     "path": "reg_lat",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "reg_lat",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "64fedabb-c66c-4cf1-9212-3460808e4c2f",
+     "path": "reg_lon",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "reg_lon",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "65b501e9-6d25-42c9-960f-c7e488d7817d",
+     "path": "reg_accuracy",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "reg_accuracy",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "9526bade-df9b-4cb8-9baa-027837caf50e",
+     "path": "registration_date",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "registration_date",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "de5960f0-5185-486b-ae56-0fcc154db7b6",
+     "path": "point_id",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "point_id",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "fad60e38-fff8-4d38-82b9-d4559e5dae66",
+     "path": "phase",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "phase",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "0b77c498-e2fc-4d1a-a4eb-563a42e8ef55",
+     "path": "initial_last_visit_date",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "last_visit_date",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "f4a8d010-7446-4f22-821d-128a00771461",
+     "path": "initial_visit_count",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "visit_count",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "171ab47a-042f-43f4-b70c-28b212605d35",
+     "path": "initial_last_reading",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "last_reading",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "108468ee-3a5b-4a14-b905-9cb7f443f235",
+     "path": "record_name",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "case_name",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6"
+      }
+     ]
+    }
+   ],
+   "operationSemantics": {
+    "recordView": {
+     "native": "initialized-form-record-view",
+     "preview": "pre-effect-submission-transaction",
+     "formAnswers": "submitted-entry-values",
+     "nativeCompareAndSet": false,
+     "explanation": "Native conditions and values can retain the record view initialized with the open form, including after another form updates the same local store. They do not compare-and-set current records at submission. Preview operation record reads use its current pre-effect transaction; form answers keep their submitted entry values. Matching reads and writes describe dependencies, not concurrency protection."
+    },
+    "operations": [
+     {
+      "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6",
+      "id": "water_point",
+      "action": "own",
+      "caseType": "water_point",
+      "target": {
+       "kind": "created-record",
+       "operationUuid": "e7ba000c-38c3-5a78-b1e4-d7149058aab6",
+       "identity": "generated"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "none"
+      },
+      "conditionReads": [],
+      "valueReads": [],
+      "writes": [
+       "reg_lat",
+       "reg_lon",
+       "reg_accuracy",
+       "registration_date",
+       "point_id",
+       "phase",
+       "last_visit_date",
+       "visit_count",
+       "last_reading",
+       "case_name"
+      ],
+      "readWriteOverlaps": [],
+      "unresolvedReads": []
+     }
+    ]
+   },
+   "offeredOnCaseListsOf": [],
+   "recordName": "#form/record_name",
+   "recordContext": {
+    "selectedCaseType": null,
+    "readableRecords": []
+   },
+   "openingChoicesFrom": "menu"
+  },
+  {
+   "moduleUuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+   "formUuid": "23dd7e6b-92a1-4f17-bf98-f662e406139b",
+   "form": {
+    "uuid": "23dd7e6b-92a1-4f17-bf98-f662e406139b",
+    "id": "follow_up_visit",
+    "name": "Follow-up visit",
+    "type": "followup",
+    "purpose": "The paid visit: GPS check-in, ID photo and typed ID, 3-step checklist, colorimeter photo and reading, the dosing action the reading calls for, and a second GPS fix. Flags are recorded, never blocking.",
+    "caseOperations": [
+     {
+      "uuid": "9941191e-342d-5597-800d-aa27790c8cc1",
+      "id": "water_point",
+      "action": "own",
+      "writes": [
+       {
+        "property": "last_visit_date",
+        "value": "#form/visit_date_today"
+       },
+       {
+        "property": "visit_count",
+        "value": "#form/next_visit_count"
+       },
+       {
+        "property": "phase",
+        "value": "#form/next_phase"
+       },
+       {
+        "property": "last_reading",
+        "value": "#form/reading_mirror"
+       }
+      ]
+     }
+    ],
+    "icon": "follow_up",
+    "caseSelections": [
+     {
+      "uuid": "92daa0ee-e65b-52bd-9801-67789549dfd7",
+      "name": "Follow-up visit",
+      "caseType": "water_point",
+      "source": {
+       "kind": "choose",
+       "module": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a"
+      }
+     }
+    ],
+    "capture_location": false,
+    "captures_device_location_on_android": true,
+    "fields": [
+     {
+      "uuid": "4fa66238-58dd-4e60-afc9-498f7d8e75d2",
+      "id": "water_point_case_id",
+      "kind": "hidden",
+      "calculate": "#water_point/case_id",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "206e0472-ab44-4567-8baf-e4fc0d9914d1",
+      "id": "visit_start_time",
+      "kind": "hidden",
+      "calculate": "format-date(now(), '%Y-%m-%d %H:%M:%S')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "d069d010-f33e-4bde-9761-4dba67024295",
+      "id": "case_point_id",
+      "kind": "hidden",
+      "calculate": "#water_point/point_id",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "c47740ec-0908-496e-9f9f-3a13c71d91a1",
+      "id": "case_reg_lat",
+      "kind": "hidden",
+      "calculate": "#water_point/reg_lat",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "d6245187-c437-49ce-81e4-9aa681051ad3",
+      "id": "case_reg_lon",
+      "kind": "hidden",
+      "calculate": "#water_point/reg_lon",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "53775840-c4c5-4b8e-bd47-3b5d10978302",
+      "id": "case_registration_date",
+      "kind": "hidden",
+      "calculate": "#water_point/registration_date",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "a2919644-d3fe-4556-ac4b-f5b0b4efbaec",
+      "id": "case_last_visit_date",
+      "kind": "hidden",
+      "calculate": "#water_point/last_visit_date",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "18b6e31f-db77-4a09-9bc4-26c4dd36b8de",
+      "id": "case_visit_count",
+      "kind": "hidden",
+      "calculate": "#water_point/visit_count",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "a78aa27d-57df-4884-af03-4e146a9dcf55",
+      "id": "checkin_gps",
+      "label": "Record your location at the point",
+      "hint": "Stand at the tap.",
+      "required": "true()",
+      "kind": "geopoint",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "d1eb75ae-ec38-41b6-bad6-ca35fe330b0f",
+      "id": "checkin_lat",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_gps = '', '', selected-at(#form/checkin_gps, 0))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "5d94d89f-445e-4172-9abc-51781a2f0139",
+      "id": "checkin_lon",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_gps = '', '', selected-at(#form/checkin_gps, 1))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "538bbe01-d7bc-40c1-be70-890d3cbc2524",
+      "id": "checkin_acc",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_gps = '', -1, number(selected-at(#form/checkin_gps, 3)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "893d379a-1d24-47e6-a378-fca34d578cb2",
+      "id": "checkin_time",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_gps = '', '', format-date(now(), '%Y-%m-%d %H:%M:%S'))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "2fdd6992-3579-422f-9400-cf917ac32691",
+      "id": "checkin_dist_m",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_lat = '' or #form/checkin_lon = '' or #form/case_reg_lat = '' or #form/case_reg_lon = '', -1, distance(concat(#form/checkin_lat, ' ', #form/checkin_lon), concat(#form/case_reg_lat, ' ', #form/case_reg_lon)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "837c41a9-60cf-4a7e-9dd6-29939fb2b3aa",
+      "id": "flag_gps_checkin",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_dist_m != -1 and #form/checkin_dist_m > 20, 'yes', 'no')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "f52b252c-4e9f-4bfb-baab-981720c02c06",
+      "id": "warn_gps_checkin",
+      "label": "You are more than 20 m from the registered point",
+      "relevant": "#form/flag_gps_checkin = 'yes'",
+      "kind": "label",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "f0ea1e2f-bec8-403d-af97-c0febd5e1ea3",
+      "id": "days_since_last",
+      "kind": "hidden",
+      "calculate": "if(#form/case_last_visit_date = '', -1, int(today()) - int(date(#form/case_last_visit_date)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "fce65ed9-baea-4a47-87a7-ead2d0f1252c",
+      "id": "prev_day_offset",
+      "kind": "hidden",
+      "calculate": "if(#form/case_last_visit_date = '' or #form/case_registration_date = '', -1, int(date(#form/case_last_visit_date)) - int(date(#form/case_registration_date)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "4c74c6f5-8542-4951-91e4-8c4042752f26",
+      "id": "allowed_gap_days",
+      "kind": "hidden",
+      "calculate": "if(#form/prev_day_offset <= 6, 1, 31)",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "75b592f8-abb8-486e-815f-08b56ea66d96",
+      "id": "flag_visit_interval",
+      "kind": "hidden",
+      "calculate": "if(#form/days_since_last > #form/allowed_gap_days, 'yes', 'no')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "ca5654fd-9c58-4184-a257-24a5379323ae",
+      "id": "warn_interval",
+      "label": "This visit is later than the schedule allows",
+      "relevant": "#form/flag_visit_interval = 'yes'",
+      "kind": "label",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "00ff87d9-c338-4b45-ac61-d5f4d79e7996",
+      "id": "id_photo_visit",
+      "label": "Take a picture of the point's ID",
+      "label_media": {
+       "image": "42656e0b-02b5-4d67-a64f-e58418970eed"
+      },
+      "required": "true()",
+      "kind": "image",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "58a7fe58-e466-4306-bf09-cbff4d3e99a6",
+      "id": "flag_id_typed",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "21b0c3ff-07ef-4178-86a4-a1c0c32928e9",
+      "id": "checklist",
+      "label": "Tick each step as you complete it",
+      "required": "true()",
+      "kind": "multi_select",
+      "optionsSource": {
+       "kind": "inline",
+       "options": [
+        {
+         "optionUuid": "e12b0b1a-a59b-48ee-9a35-0846e5826063",
+         "value": "flush_tap",
+         "label": "Flush the tap for 60 seconds"
+        },
+        {
+         "optionUuid": "6b937fa6-85fa-481b-94d6-2afffdc70727",
+         "value": "take_sample",
+         "label": "Take a 10 ml sample"
+        },
+        {
+         "optionUuid": "3f72c180-7157-4760-943e-1e7604f36d74",
+         "value": "run_test",
+         "label": "Run the test in the colorimeter"
+        }
+       ]
+      },
+      "validate": {
+       "expr": "count-selected(.) = 3",
+       "msg": "Tick all three steps to continue."
+      },
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "0dcd654e-69ff-4416-bc01-a8612fa939d4",
+      "id": "checklist_done_time",
+      "kind": "hidden",
+      "calculate": "if(count-selected(#form/checklist) = 3, format-date(now(), '%Y-%m-%d %H:%M:%S'), '')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "f4c75781-a278-4163-91ce-81f2807306a0",
+      "id": "meter_photo",
+      "label": "Take a picture of the colorimeter",
+      "label_media": {
+       "image": "7ce13e49-c137-4323-a8f4-ff2179a341ea"
+      },
+      "required": "true()",
+      "kind": "image",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "a4db1062-6e9d-4ba6-96da-e55a01557492",
+      "id": "meter_photo_time",
+      "kind": "hidden",
+      "calculate": "if(#form/meter_photo = '', '', format-date(now(), '%Y-%m-%d %H:%M:%S'))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "7d282e18-99cc-4b96-8f94-2b7845df5aa4",
+      "id": "wait_elapsed_s",
+      "kind": "hidden",
+      "calculate": "if(#form/checklist_done_time = '' or #form/meter_photo_time = '', -1, if(#form/meter_photo_time = '', 0, int(date(substr(#form/meter_photo_time, 0, 10))) * 86400 + number(substr(#form/meter_photo_time, 11, 13)) * 3600 + number(substr(#form/meter_photo_time, 14, 16)) * 60 + number(substr(#form/meter_photo_time, 17, 19))) - if(#form/checklist_done_time = '', 0, int(date(substr(#form/checklist_done_time, 0, 10))) * 86400 + number(substr(#form/checklist_done_time, 11, 13)) * 3600 + number(substr(#form/checklist_done_time, 14, 16)) * 60 + number(substr(#form/checklist_done_time, 17, 19))))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "efbc0b8f-0e3f-4da6-ba95-5e450c7987ad",
+      "id": "flag_wait",
+      "kind": "hidden",
+      "calculate": "if(#form/wait_elapsed_s >= 0 and #form/wait_elapsed_s < 180, 'yes', 'no')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "548f134e-ad7f-4958-874e-839bf6858d7d",
+      "id": "warn_wait",
+      "label": "Warning: less than 3 minutes since the checklist.",
+      "relevant": "#form/flag_wait = 'yes'",
+      "kind": "label",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "5c1e2a7b-3d4f-4a6b-9c8d-1e2f3a4b5c6d",
+      "id": "reading_group",
+      "label": "Chlorine reading and dose",
+      "kind": "group",
+      "field_list": true,
+      "children": [
+       {
+        "uuid": "9289fa1b-aaa7-404a-bbc5-ff94ab343d41",
+        "id": "reading",
+        "label": "Colorimeter reading in mg/L, two decimals, for example 0.18",
+        "required": "true()",
+        "kind": "decimal",
+        "validate": {
+         "expr": ". >= 0 and . <= 5",
+         "msg": "Enter a reading from 0.00 to 5.00."
+        },
+        "initialValue": {
+         "source": "blank"
+        }
+       },
+       {
+        "uuid": "056ecc3b-32e4-422b-abb1-069ed856cf3f",
+        "id": "required_action",
+        "kind": "hidden",
+        "calculate": "if(#form/reading_group/reading = '', '', if(number(#form/reading_group/reading) > 0.2, 'reduce', if(number(#form/reading_group/reading) < 0.15, 'increase', 'none')))",
+        "initialValue": {
+         "source": "calculation"
+        }
+       },
+       {
+        "uuid": "b6447279-c860-4a73-b8ea-ad42ffdd9795",
+        "id": "required_action_text",
+        "kind": "hidden",
+        "calculate": "if(#form/reading_group/required_action = 'reduce', 'reduce the chlorine dose', if(#form/reading_group/required_action = 'increase', 'increase the chlorine dose', if(#form/reading_group/required_action = 'none', 'make no change to the dose', '')))",
+        "initialValue": {
+         "source": "calculation"
+        }
+       },
+       {
+        "uuid": "533e2de0-8c8b-46e9-89c6-c6630669d296",
+        "id": "action_called",
+        "label": "The reading calls for: {{reading_group/required_action_text}}. Record that action to continue.",
+        "relevant": "#form/reading_group/required_action != ''",
+        "kind": "label",
+        "initialValue": {
+         "source": "blank"
+        }
+       },
+       {
+        "uuid": "0153ee5b-a676-4ba2-bb6f-2c77f07a072f",
+        "id": "act_reduce",
+        "label": "Record the action taken",
+        "required": "true()",
+        "relevant": "#form/reading_group/required_action = 'reduce'",
+        "kind": "single_select",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "optionUuid": "91f5a548-ce8d-462d-bc2f-589fc0420195",
+           "value": "reduced",
+           "label": "I reduced the chlorine dose"
+          },
+          {
+           "optionUuid": "23a1d048-c5bc-45d2-b1f6-93e5c93f989d",
+           "value": "not_yet",
+           "label": "Not done yet"
+          }
+         ]
+        },
+        "validate": {
+         "expr": ". = 'reduced'",
+         "msg": "Reduce the chlorine dose, then record it to continue."
+        },
+        "initialValue": {
+         "source": "blank"
+        }
+       },
+       {
+        "uuid": "de4d48ca-0acf-4610-ac28-4b5149b47cc7",
+        "id": "act_increase",
+        "label": "Record the action taken",
+        "required": "true()",
+        "relevant": "#form/reading_group/required_action = 'increase'",
+        "kind": "single_select",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "optionUuid": "27c99668-a0de-4b68-aabb-eab7d66a1728",
+           "value": "increased",
+           "label": "I increased the chlorine dose"
+          },
+          {
+           "optionUuid": "80fe2369-f469-4cce-a550-ab65f57a2f86",
+           "value": "not_yet",
+           "label": "Not done yet"
+          }
+         ]
+        },
+        "validate": {
+         "expr": ". = 'increased'",
+         "msg": "Increase the chlorine dose, then record it to continue."
+        },
+        "initialValue": {
+         "source": "blank"
+        }
+       },
+       {
+        "uuid": "646b8155-38ef-4c10-b2bc-aeae97d9a383",
+        "id": "act_none",
+        "label": "Record the action taken",
+        "required": "true()",
+        "relevant": "#form/reading_group/required_action = 'none'",
+        "kind": "single_select",
+        "optionsSource": {
+         "kind": "inline",
+         "options": [
+          {
+           "optionUuid": "4b5f9f29-b8fb-4b44-920b-0c0c3b1ed341",
+           "value": "no_change",
+           "label": "I made no change to the dose"
+          },
+          {
+           "optionUuid": "eb6279e3-27cb-45c2-a18f-181454ba56fa",
+           "value": "not_yet",
+           "label": "Not done yet"
+          }
+         ]
+        },
+        "validate": {
+         "expr": ". = 'no_change'",
+         "msg": "Confirm that you made no change to the dose to continue."
+        },
+        "initialValue": {
+         "source": "blank"
+        }
+       },
+       {
+        "uuid": "7ec04ba5-1765-4d6d-acc6-94c888b0b9bd",
+        "id": "action_taken",
+        "kind": "hidden",
+        "calculate": "if(#form/reading_group/act_reduce = 'reduced', 'reduce', if(#form/reading_group/act_increase = 'increased', 'increase', if(#form/reading_group/act_none = 'no_change', 'no_change', '')))",
+        "initialValue": {
+         "source": "calculation"
+        }
+       }
+      ]
+     },
+     {
+      "uuid": "7976796d-74c6-48b9-a3f1-6de1682d2e1c",
+      "id": "end_gps",
+      "label": "Record your location again",
+      "hint": "Stand at the tap.",
+      "required": "true()",
+      "kind": "geopoint",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "a9de32bf-050b-42d6-b608-e05dfdbd4f6e",
+      "id": "end_lat",
+      "kind": "hidden",
+      "calculate": "if(#form/end_gps = '', '', selected-at(#form/end_gps, 0))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "5ad72a0c-387e-401d-827c-705aa2008068",
+      "id": "end_lon",
+      "kind": "hidden",
+      "calculate": "if(#form/end_gps = '', '', selected-at(#form/end_gps, 1))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "ff4fbb7f-b1af-47f9-afbd-aadd14d6a1e0",
+      "id": "end_acc",
+      "kind": "hidden",
+      "calculate": "if(#form/end_gps = '', -1, number(selected-at(#form/end_gps, 3)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "1b23fb10-7982-4f72-8a7d-344f5feb15d4",
+      "id": "end_dist_m",
+      "kind": "hidden",
+      "calculate": "if(#form/end_lat = '' or #form/end_lon = '' or #form/case_reg_lat = '' or #form/case_reg_lon = '', -1, distance(concat(#form/end_lat, ' ', #form/end_lon), concat(#form/case_reg_lat, ' ', #form/case_reg_lon)))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "a78156ec-a831-4be6-a5c5-df0d150e6c84",
+      "id": "flag_gps_end",
+      "kind": "hidden",
+      "calculate": "if(#form/end_dist_m != -1 and #form/end_dist_m > 20, 'yes', 'no')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "f43ee0d2-26f8-4345-84aa-d108cb7c70de",
+      "id": "warn_gps_end",
+      "label": "Your second location is more than 20 m from the registered point",
+      "relevant": "#form/flag_gps_end = 'yes'",
+      "kind": "label",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "28ef9f02-fea1-4a8d-8b86-61b6fe16e0e5",
+      "id": "form_end_time",
+      "kind": "hidden",
+      "calculate": "if(concat(#form/reading_group/act_reduce, #form/reading_group/act_increase, #form/reading_group/act_none) = '', '', format-date(now(), '%Y-%m-%d %H:%M:%S'))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "14cbb710-0231-4b48-a9cb-57c293461c51",
+      "id": "visit_len_s",
+      "kind": "hidden",
+      "calculate": "if(#form/checkin_time = '' or #form/form_end_time = '', -1, if(#form/form_end_time = '', 0, int(date(substr(#form/form_end_time, 0, 10))) * 86400 + number(substr(#form/form_end_time, 11, 13)) * 3600 + number(substr(#form/form_end_time, 14, 16)) * 60 + number(substr(#form/form_end_time, 17, 19))) - if(#form/checkin_time = '', 0, int(date(substr(#form/checkin_time, 0, 10))) * 86400 + number(substr(#form/checkin_time, 11, 13)) * 3600 + number(substr(#form/checkin_time, 14, 16)) * 60 + number(substr(#form/checkin_time, 17, 19))))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "921bc16f-90d8-408b-9eb4-a0d483d734da",
+      "id": "flag_duration",
+      "kind": "hidden",
+      "calculate": "if(#form/visit_len_s >= 0 and #form/visit_len_s < 360, 'yes', 'no')",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "e952ed06-5df2-4e26-a9b2-ca8e6be0608e",
+      "id": "warn_duration",
+      "label": "Warning: this visit was shorter than 6 minutes",
+      "relevant": "#form/flag_duration = 'yes'",
+      "kind": "label",
+      "initialValue": {
+       "source": "blank"
+      }
+     },
+     {
+      "uuid": "54a04d33-61e7-49ae-bfd8-20f0f329df52",
+      "id": "flag_id_unreadable",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "845d214a-352f-4273-a475-fcfd80cd652a",
+      "id": "flag_id_mismatch",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "ca5704af-2136-4b89-8548-73e88f2ac643",
+      "id": "flag_meter_not_screen",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "ab943be8-cbe5-4ed1-aaaf-ea4c37754851",
+      "id": "flag_meter_duplicate",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "62c6ba6f-1b26-412a-9de6-3c4cdf705927",
+      "id": "flag_meter_reading_mismatch",
+      "kind": "hidden",
+      "default_value": "'no'",
+      "initialValue": {
+       "source": "configured-default"
+      }
+     },
+     {
+      "uuid": "c7936f19-8f9d-4bb5-aa22-4586a8af393e",
+      "id": "entity_key",
+      "kind": "hidden",
+      "calculate": "concat(#form/case_point_id, '-', format-date(today(), '%Y-%m-%d'))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "ded1a7a4-c217-4a69-9303-2ea4f7de7fa8",
+      "id": "entity_label",
+      "kind": "hidden",
+      "calculate": "concat(#form/case_point_id, ' visit ', format-date(today(), '%Y-%m-%d'))",
+      "initialValue": {
+       "source": "calculation"
+      }
+     },
+     {
+      "uuid": "cacb5397-7a58-4b5b-9b72-eebf22a73ddb",
+      "id": "visit_date_today",
+      "kind": "hidden",
+      "calculate": "format-date(today(), '%Y-%m-%d')",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "last_visit_date",
+        "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+       }
+      ]
+     },
+     {
+      "uuid": "753e716b-24e1-4cfb-8d61-82011a786dd0",
+      "id": "next_visit_count",
+      "kind": "hidden",
+      "calculate": "if(#form/case_visit_count = '', 1, number(#form/case_visit_count) + 1)",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "visit_count",
+        "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+       }
+      ]
+     },
+     {
+      "uuid": "9860c7a8-1789-4f68-a5d7-1e308153abfd",
+      "id": "next_phase",
+      "kind": "hidden",
+      "calculate": "if(#form/next_visit_count >= 7, 'ongoing', 'first_week')",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "phase",
+        "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+       }
+      ]
+     },
+     {
+      "uuid": "13b93bb9-7bb5-43f7-adaf-19e979b1728b",
+      "id": "reading_mirror",
+      "kind": "hidden",
+      "calculate": "if(#form/reading_group/reading = '', '', #form/reading_group/reading)",
+      "initialValue": {
+       "source": "calculation"
+      },
+      "caseWrites": [
+       {
+        "caseType": "water_point",
+        "property": "last_reading",
+        "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+       }
+      ]
+     },
+     {
+      "uuid": "67a3af83-9ff2-5a84-8e6c-068a28d1cc82",
+      "id": "chlor_visit",
+      "kind": "connect_activity",
+      "activity": {
+       "kind": "delivery",
+       "name": "Follow-up visit",
+       "entityId": "#form/entity_key",
+       "entityName": "#form/entity_label"
+      },
+      "initialValue": {
+       "source": "blank"
+      }
+     }
+    ]
+   },
+   "navigation": {
+    "recordSelection": "required",
+    "afterSubmit": {
+     "destinations": [],
+     "postSubmit": {
+      "screen": "menu",
+      "moduleUuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+      "name": "Follow-up visit"
+     },
+     "retainedRecordSelections": [
+      {
+       "moduleUuid": "762fa1d9-cb3b-4b0e-98fa-23f70420eb3a",
+       "caseType": "water_point",
+       "maximum": 1,
+       "cardinality": "one",
+       "selectionUuids": [
+        "92daa0ee-e65b-52bd-9801-67789549dfd7"
+       ]
+      }
+     ]
+    }
+   },
+   "answerWrites": [
+    {
+     "fieldUuid": "cacb5397-7a58-4b5b-9b72-eebf22a73ddb",
+     "path": "visit_date_today",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "last_visit_date",
+       "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "753e716b-24e1-4cfb-8d61-82011a786dd0",
+     "path": "next_visit_count",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "visit_count",
+       "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "9860c7a8-1789-4f68-a5d7-1e308153abfd",
+     "path": "next_phase",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "phase",
+       "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+      }
+     ]
+    },
+    {
+     "fieldUuid": "13b93bb9-7bb5-43f7-adaf-19e979b1728b",
+     "path": "reading_mirror",
+     "writes": [
+      {
+       "caseType": "water_point",
+       "property": "last_reading",
+       "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1"
+      }
+     ]
+    }
+   ],
+   "operationSemantics": {
+    "recordView": {
+     "native": "initialized-form-record-view",
+     "preview": "pre-effect-submission-transaction",
+     "formAnswers": "submitted-entry-values",
+     "nativeCompareAndSet": false,
+     "explanation": "Native conditions and values can retain the record view initialized with the open form, including after another form updates the same local store. They do not compare-and-set current records at submission. Preview operation record reads use its current pre-effect transaction; form answers keep their submitted entry values. Matching reads and writes describe dependencies, not concurrency protection."
+    },
+    "operations": [
+     {
+      "operationUuid": "9941191e-342d-5597-800d-aa27790c8cc1",
+      "id": "water_point",
+      "action": "own",
+      "caseType": "water_point",
+      "target": {
+       "kind": "selected-record"
+      },
+      "placement": "case management",
+      "execution": {
+       "selectedRecords": "one"
+      },
+      "conditionReads": [],
+      "valueReads": [
+       {
+        "caseType": "water_point",
+        "property": "visit_count",
+        "record": {
+         "kind": "selected-record"
+        },
+        "slot": "write:visit_count",
+        "throughFieldUuids": [
+         "753e716b-24e1-4cfb-8d61-82011a786dd0",
+         "18b6e31f-db77-4a09-9bc4-26c4dd36b8de"
+        ]
+       },
+       {
+        "caseType": "water_point",
+        "property": "visit_count",
+        "record": {
+         "kind": "selected-record"
+        },
+        "slot": "write:phase",
+        "throughFieldUuids": [
+         "9860c7a8-1789-4f68-a5d7-1e308153abfd",
+         "753e716b-24e1-4cfb-8d61-82011a786dd0",
+         "18b6e31f-db77-4a09-9bc4-26c4dd36b8de"
+        ]
+       }
+      ],
+      "writes": [
+       "last_visit_date",
+       "visit_count",
+       "phase",
+       "last_reading"
+      ],
+      "readWriteOverlaps": [
+       {
+        "property": "visit_count",
+        "readFrom": "value",
+        "slot": "write:visit_count",
+        "throughFieldUuids": [
+         "753e716b-24e1-4cfb-8d61-82011a786dd0",
+         "18b6e31f-db77-4a09-9bc4-26c4dd36b8de"
+        ],
+        "identity": "same-record"
+       },
+       {
+        "property": "visit_count",
+        "readFrom": "value",
+        "slot": "write:phase",
+        "throughFieldUuids": [
+         "9860c7a8-1789-4f68-a5d7-1e308153abfd",
+         "753e716b-24e1-4cfb-8d61-82011a786dd0",
+         "18b6e31f-db77-4a09-9bc4-26c4dd36b8de"
+        ],
+        "identity": "same-record"
+       }
+      ],
+      "unresolvedReads": []
+     }
+    ]
+   },
+   "offeredOnCaseListsOf": [],
+   "recordContext": {
+    "selectedCaseType": "water_point",
+    "readableRecords": [
+     {
+      "caseType": "water_point",
+      "ancestorDepth": 0,
+      "propertyReference": "#water_point/property",
+      "identityReference": "#water_point/case_id"
+     }
+    ]
+   },
+   "openingChoicesFrom": "menu"
+  }
+ ],
+ "tables": {},
+ "readErrors": [],
+ "snapshot": {
+  "fetchedAt": "2026-12-02T13:53:44.127Z",
+  "updatedAt": "2026-11-12T17:05:59.457Z",
+  "scope": "saved"
+ }
+}

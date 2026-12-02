@@ -152,7 +152,7 @@ export const NOVA_CONTRACT: Record<string, ToolExpectation> = {
   // ---- reads (exactly one of app_id | work_id) ----
   get_app: {
     required: ['app_id'],
-    why: 'The one-call whole-app resolver for SAVED state. Returns Connect type, per-form [Connect enabled], and every module/form/field id.',
+    why: 'The one-call whole-app resolver for SAVED state. Returns `connectRoles` (Nova #949) and every module/form/field id.',
   },
   get_module: {
     required: ['moduleUuid'],
@@ -196,15 +196,16 @@ export const NOVA_CONTRACT: Record<string, ToolExpectation> = {
     why: 'Focused creation: one module per call, no nested forms. Returns the minted moduleUuid.',
   },
   create_form: {
-    required: ['moduleUuid', 'name', 'type', ...WORK],
-    mustHaveProps: ['formUuid'],
+    // `type` left `required` with Nova #949 (2026-11-27, ace#3563); ACE still sends it.
+    required: ['moduleUuid', 'name', ...WORK],
+    mustHaveProps: ['formUuid', 'type'],
     forbiddenProps: ['app_id', 'fields'],
     why: 'Focused creation: an EMPTY form; questions go in through add_fields.',
   },
   add_fields: {
     required: ['formUuid', 'fields', ...WORK],
     forbiddenProps: ['app_id'],
-    why: 'pdd-to-learn-app §4c adds the conditional result_fail label; Step 4f adds lookup-bound selects.',
+    why: 'pdd-to-learn-app §4c adds the conditional result_fail label; Step 4f adds lookup-bound selects; app-connect-coverage adds Connect markers as `connect_activity` fields (Nova #949, ace#3563).',
   },
   edit_field: {
     required: ['fieldUuid', 'updates', ...WORK],
@@ -217,9 +218,10 @@ export const NOVA_CONTRACT: Record<string, ToolExpectation> = {
   },
   update_form: {
     required: ['formUuid', ...WORK],
-    mustHaveProps: ['connect'],
-    forbiddenProps: ['app_id'],
-    why: 'The per-form ADDITIVE Connect refinement path. Only valid on an already-participating form; enable / mode-switch / participant-set changes must go through configure_connect.',
+    // `connect` was removed by Nova #949 (2026-11-27, ace#3563): Connect markers are
+    // `connect_activity` fields now (add_fields / edit_field / remove_field).
+    forbiddenProps: ['app_id', 'connect'],
+    why: 'Form rename / post_submit / display-condition edits. NOT a Connect path any more — markers are connect_activity fields.',
   },
   update_module: {
     required: ['moduleUuid', ...WORK],
@@ -233,10 +235,11 @@ export const NOVA_CONTRACT: Record<string, ToolExpectation> = {
     why: 'Display name, and runs_only_on: "android", which configure_connect requires since 2026-10-27 (ace#3308). `connect_type` was removed 2026-07-31 (#1133) — configure_connect replaced it.',
   },
   configure_connect: {
-    required: ['mode', ...WORK],
-    mustHaveProps: ['participants'],
-    forbiddenProps: ['app_id'],
-    why: 'The atomic app-level Connect setter. REPLACE-ALL: every form absent from participants[] has its Connect block CLEARED.',
+    // Nova #949 (2026-11-27, ace#3563): roles only. `mode` + `participants` are gone —
+    // which forms carry Connect is now the connect_activity fields themselves.
+    required: ['roles', ...WORK],
+    forbiddenProps: ['app_id', 'mode', 'participants'],
+    why: 'Sets the app\'s Connect roles (["learn"] | ["deliver"]). Activities are added per form with add_fields kind connect_activity.',
   },
   set_field_options_source: {
     required: ['fieldUuid', 'source', ...WORK],

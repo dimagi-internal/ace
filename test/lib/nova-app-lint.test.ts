@@ -115,7 +115,7 @@ describe('ace#3036 — role-gated Learn app (real, still gated at capture)', () 
     const lm = b.forms.find((fr) => fr.form.connect?.learn_module)!;
     lm.form.connect.assessment = { id: 'pre', user_score: '#form/pre_score' };
     const r = lintNovaApp(b, { appType: 'learn' });
-    expect(byRule(r, 'connect-markers').some((f) => f.message.includes('2 forms carry connect.assessment'))).toBe(true);
+    expect(byRule(r, 'connect-markers').some((f) => f.message.includes('2 assessment activities'))).toBe(true);
   });
 
   it('a form whose post-submit is not "previous" is a blocker', () => {
@@ -364,7 +364,7 @@ describe('structural rules', () => {
     du[0].form.connect.deliver_unit.entity_id = '';
     const m = byRule(lintNovaApp(b, { appType: 'deliver' }), 'connect-markers');
     expect(m.some((f) => f.message.includes('declared by 2 forms'))).toBe(true);
-    expect(m.some((f) => f.message.includes('empty entity_id'))).toBe(true);
+    expect(m.some((f) => f.message.includes('empty entityId'))).toBe(true);
     for (const fr of b.forms) delete fr.form.connect;
     expect(byRule(lintNovaApp(b, { appType: 'deliver' }), 'connect-markers')[0].message).toContain('zero deliver units');
   });

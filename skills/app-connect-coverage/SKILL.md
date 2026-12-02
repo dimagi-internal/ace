@@ -31,8 +31,7 @@ Don't trust first-pass output — verify and fix in a loop.
 
 On an app that already backs a live opportunity, Connect markers are **payment wiring**.
 A `deliver_unit` is what a payment unit attaches to. Removing one makes a paid form unpayable.
-Adding one creates a payable unit the program may never have meant to pay for. And
-`configure_connect` is REPLACE-ALL, so a wrong expectation rewrites every form's block (ace#1327).
+Adding one creates a payable unit the program may never have meant to pay for (ace#1327).
 
 So when `payable_forms` is **inferred** (no PDD and no explicit list), the existing markers are
 the expectation. The skill fixes only *malformed* blocks (wrong expression shape, a missing
@@ -76,16 +75,29 @@ silent Phase 4 mystery into a Phase 3 deterministic check.
 
 ## Scope
 
-Per-form Connect-block coverage:
+**Connect markers are FIELDS since voidcraft-labs/commcare-nova#949 (merged
+2026-11-27, ace#3563).** There is no per-form `connect` block and no app-level
+`connect` type any more: `get_app` returns `app.connectRoles: ["learn"] |
+["deliver"]`, and each marker is a field of `kind: "connect_activity"` placed
+in the form (possibly inside a group) whose `activity.kind` is one of the four
+below. Shapes are from the live `add_fields` schema and `get_form` read-backs
+(2026-12-02). This skill keeps ACE's historical names (`learn_module`,
+`assessment`, `deliver_unit`, `task`) for the four kinds; `lib/nova-connect-activity.ts`
+(`formConnectMarkers`) maps both shapes onto them.
 
-| App `Connect type` | Form pattern | Expected `connect` block |
-|---|---|---|
-| `learn` | content-only (labels, no inputs) | `learn_module: { name, description, time_estimate }` |
-| `learn` | quiz-only, **the gating post-test** (single/multi_select questions + `user_score` hidden) | `assessment: { user_score: "#form/<user_score field path>" }` (an expression string since voidcraft-labs/commcare-nova#693) |
-| `learn` | quiz-only, **a baseline pre-test** (same shape, but NOT the gate) | `learn_module` only — **never `assessment`** (ace#1131) |
-| `learn` | content + quiz mixed | both `learn_module` and `assessment` |
-| `deliver` | registration form | `deliver_unit: { name, entity_id?, entity_name? }` — both are expression strings (`"#form/entity_key"`); a bare id is refused |
-| `deliver` | label-only delivery / no case action | `task: { name, description }` |
+| App role | Form pattern | Expected `connect_activity` field (`activity`) | ACE name |
+|---|---|---|---|
+| `learn` | content-only (labels, no inputs) | `{ kind: "learning-module", name, description, estimatedHours }` (all required; whole hours) | `learn_module` |
+| `learn` | quiz-only, **the gating post-test** (single/multi_select questions + `user_score` hidden) | `{ kind: "assessment", score: "#form/<user_score field path>" }` | `assessment` |
+| `learn` | quiz-only, **a baseline pre-test** (same shape, but NOT the gate) | `learning-module` only — **never `assessment`** (ace#1131) | `learn_module` |
+| `learn` | content + quiz mixed | one `learning-module` and one `assessment` field | both |
+| `deliver` | a payable form | `{ kind: "delivery", name, entityId?, entityName?, workAreaId? }` — expressions are strings (`"#form/entity_key"`); a bare id is refused | `deliver_unit` |
+| `deliver` | label-only delivery / no case action | `{ kind: "assigned-task", name, description }` | `task` |
+
+Live example (app `112e88d0-…`, form `23dd7e6b-…`): `{"kind":"connect_activity",
+"id":"chlor_visit","activity":{"kind":"delivery","name":"Follow-up visit",
+"entityId":"#form/entity_key","entityName":"#form/entity_label"}}`. The field's
+`id` is the marker's id (the old block `id`).
 
 Out of scope (separate sibling skills): multimedia attachments,
 localization coverage, accessibility, app-summary completeness. Each
@@ -111,13 +123,13 @@ On exit 0 (`FRESH`), take Step 1's map from
 `scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --outline` and
 Step 3's per-form reads from `--form <formUuid>` — no `get_app`, no
 `get_form`. On any other exit, or with no snapshot, read live as below.
-**Step 4c stays live regardless:** it verifies this skill's own write,
+**Step 4e stays live regardless:** it verifies this skill's own write,
 which no earlier snapshot can show (`LIVE_READS`,
 `lib/nova-app-snapshot.ts`).
 
 Otherwise call `get_app({app_id})`. Extract:
-- `Connect type` ("learn", "deliver", or absent — abort with a clear
-  error if absent but the PDD/skill caller expected a Connect app)
+- `connectRoles` (`["learn"]`, `["deliver"]`, or empty — an empty or wrong
+  role set is fixed in Step 4a, not a halt)
 - The **complete** module + form list, **with their uuids**
 
 **Nova is uuid-addressed.** Since the 2026-07-31 migration (ace#1132)
@@ -138,12 +150,12 @@ already carries a `nova_uuids:` block, prefer it and use `get_app` to
 confirm it is still current. `search_blueprint({query, app_id})` resolves
 a single semantic name if you're missing one.
 
-**Capturing the COMPLETE form list here is load-bearing for Step 4** —
-`configure_connect` clears the Connect block off any form you omit.
+Capture the COMPLETE form list here: Step 3 must read every form, because a
+marker can sit on any of them.
 
 ### Step 2: Per-form expectation
 
-For each form, decide the expected `connect` block deterministically
+For each form, decide the expected Connect activity deterministically
 where possible, with one LLM-judgment fallback when the form is
 ambiguous:
 
@@ -188,9 +200,7 @@ gating assessment. The registration form is therefore built with no
 `deliver_unit` on purpose. Type-keyed, it classified `missing` and Step 4
 would have **fixed** it: a deliver_unit on a form the programme says is
 never payable, which Phase 4 can then wire a payment unit to, so the program
-pays for the stage it explicitly does not pay for. And the repair runs
-through `configure_connect`, which is **REPLACE-ALL** — a wrong expectation
-rewrites the whole participant set. The mirror failure is quieter: the paid
+pays for the stage it explicitly does not pay for. The mirror failure is quieter: the paid
 form on that app is `type: close`, which no row covered, so it reached the
 right answer by *defaulting* rather than by knowing.
 
@@ -198,26 +208,22 @@ right answer by *defaulting* rather than by knowing.
 - Form has zero `single_select` / `multi_select` / `text` inputs (only
   `label` and `hidden` kinds) → `learn_module` only.
 - Form has a `user_score` hidden field AND select inputs → at minimum
-  `assessment: { user_score: "#form/<the user_score field's path from the
-  Step 1 map>" }` — **but ONLY if
+  an `assessment` activity `{ kind: "assessment", score: "#form/<the
+  user_score field's path from the Step 1 map>" }` — **but ONLY if
   this form is the gating post-test.** A `user_score` + selects shape does NOT
   by itself mean the form is the gate: a **baseline pre-test has exactly the
   same shape** and must carry `learn_module` only. Decide by role, not by
   shape — the gate is the form the PDD's Deliver-unlock threshold refers to,
-  normally the last assessment in module order. **EXACTLY ONE form per Learn
-  app may carry `connect.assessment`** (`_app-component-library.md §
+  normally the last assessment in module order. **EXACTLY ONE `assessment`
+  activity per Learn app** (`_app-component-library.md §
   assessment-gate`): Connect stores one `passing_score` per app and uses
   any-passed semantics, so a second marked form lets a worker be recorded
   `passed=True` off the ungated baseline bank (ace#1131). If you find a
   pre-test carrying `assessment`, that is a defect to **remove**, not coverage
   to preserve — this rule previously said "quiz-only → assessment" with no
   pre/post distinction, so a coverage pass would add it straight back.
-  Expression
-  sub-configs are structured since 2026-07-31 — an XPath string here is
-  rejected, and comparing a string expectation against the structured
-  value Nova returns misclassifies a correct form as `wrong`, which
-  triggers a needless `configure_connect` and its replace-all footgun
-  (Step 4a). If the form ALSO
+  `score` is an expression string (`"#form/user_score"`) — compare it as a
+  string. If the form ALSO
   has substantial label content explaining concepts (ratio of label
   fields to question fields ≥ 1), include `learn_module` too. ACE's
   default PDD pattern uses Form 0 = content, Form 1 = quiz, so this
@@ -238,19 +244,25 @@ adds 30–80s per coverage pass with no benefit.
 For each form:
 - Call `get_form({app_id, moduleUuid, formUuid})` using the Step 1 map
   (in the parallel block above)
-- Compare actual `form.connect` to expected
+- Collect the form's `connect_activity` fields — walk `fields` AND every
+  group's `children`; a marker may be nested. `formConnectMarkers(form)` in
+  `lib/nova-connect-activity.ts` does exactly this (and still reads a legacy
+  `form.connect` block on an old snapshot). Compare them to expected.
 - Classify:
   - `match` — actual matches expected
-  - `missing` — actual has no `connect` block
-  - `partial` — has some expected sub-blocks, missing others
-  - `wrong` — has `connect` but with different sub-block (e.g.
-    `task` where we expected `deliver_unit`)
+  - `missing` — no `connect_activity` field of the expected kind
+  - `partial` — the right kind, but a required property is empty (e.g. a
+    `delivery` with no `entityId`, a `learning-module` with no `estimatedHours`)
+  - `wrong` — a different kind (e.g. `assigned-task` where we expected
+    `delivery`)
+  - `extra` — an activity the expectation says must not exist (a `delivery`
+    on an unpaid form, an `assessment` on a pre-test)
 
 ### Step 4: Auto-fix
 
 **Every fix is a private-work edit (voidcraft-labs/commcare-nova#693).**
 Open ONE work per fix pass with `begin_work({app_id, request_id})`, stage the
-Step 4a/4b calls with that `work_id` and a fresh `request_id` each (never
+Step 4a–4d calls with that `work_id` and a fresh `request_id` each (never
 `app_id`), then `save_work({work_id, request_id, expected_revision})` with the
 latest candidate `revision`. The pass is only applied when the save answers
 `saved: true` — a stale or refused save comes back as DATA, not an error, and
@@ -260,24 +272,28 @@ an unsaved fix never reaches HQ. Scripted passes use `lib/nova-work.ts`
 contract: `playbook/integrations/nova-integration.md § The private-work
 authoring contract`.
 
-Two tools, **opposite semantics**. Picking the wrong one is the single
-most damaging mistake this skill can make, so branch explicitly:
+Since voidcraft-labs/commcare-nova#949 (ace#3563) the app's Connect ROLE and
+each form's Connect ACTIVITY are set separately, and neither is replace-all.
+The retired path — `configure_connect({mode, participants})` and
+`update_form({connect})` — is refused by the live schema; never send it.
 
 | Situation | Tool |
 |---|---|
-| App-level Connect mode is absent/wrong, OR any form is `missing` (not currently participating), OR a form must stop participating | **`configure_connect`** — one atomic call carrying the COMPLETE participant set |
-| A form that ALREADY participates has a `partial` / `wrong` sub-config (e.g. right `deliver_unit`, bad `entity_id`) | **`update_form({connect})`** — per-form, additive |
+| `connectRoles` is empty or lacks this app's role | **4a `configure_connect({roles})`** |
+| A form is `missing` its activity | **4b `add_fields`** with a `connect_activity` field |
+| An activity is `partial` / `wrong` | **4c `edit_field`** on that field (`updates.activity`) |
+| An activity is `extra` (and § Existing objects allows applying it) | **4d `remove_field`** |
 
-#### 4a. `configure_connect` — the whole-app path
+#### 4a. `configure_connect` — the app's role
 
-> **⚠ REPLACE-ALL, not a patch.** Upstream's own words: *"learn/deliver
-> requires the complete nonempty UUID-addressed participant set, and every
-> unlisted form becomes auxiliary."* **Every form absent from
-> `participants[]` has its existing Connect block CLEARED.** Calling this
-> with only the forms you wanted to *fix* deletes the markers off all the
-> forms that were already correct — turning a marker-repair into a
-> marker-deletion, which is strictly worse than the gap you came to close.
-> This is the exact inverse of `update_form({connect})`.
+```
+configure_connect({ work_id, request_id, roles: ["learn"] })   // or ["deliver"]
+```
+
+`roles` is the complete role set (`[]`, `["learn"]`, `["deliver"]`, or both).
+It touches no form; a role can be set before its first activity exists. Nova
+asks that activities using a role be removed or changed before the role is
+removed — so never drop a role mid-repair.
 
 **Precondition: the app runs only on Android.** Nova refuses
 `configure_connect` on an app that also runs in Web Apps (since 2026-10-27,
@@ -285,63 +301,50 @@ ace#3308). If `get_app` does not show the app as Android-only, call
 `update_app({work_id, request_id, runs_only_on: "android"})` first. A Connect
 app is Android-only by definition, so this never changes what workers get.
 
-So the participant list must be **every form that should carry a Connect
-block after this call** — the `match` forms included, not just the broken
-ones. Build it from the Step 1 complete form list unioned with the Step 2
-expectations:
+#### 4b. `add_fields` — add a missing activity
 
 ```
-configure_connect({
-  work_id, request_id,
-  mode: "learn" | "deliver",
-  participants: [
-    { formUuid: "<uuid>", connect: { learn_module: { name, description, time_estimate } } },
-    { formUuid: "<uuid>", connect: { assessment: { user_score: "#form/user_score" } } },
-    { formUuid: "<uuid>", connect: { deliver_unit: { name } } },
-    …every other participating form…
-  ]
-})
+add_fields({ work_id, request_id, moduleUuid, formUuid, fields: [
+  { kind: "connect_activity", id: "visit_delivery",
+    activity: { kind: "delivery", name: "<form name>",
+                entityId: "#form/entity_key", entityName: "#form/entity_label" } }
+]})
 ```
 
-Sub-config values that are expressions (`assessment.user_score`,
-`deliver_unit.entity_id` / `entity_name`) are expression **strings** since
-voidcraft-labs/commcare-nova#693 (live schema 2026-09-28: *"#form/age reads an
-answer; #case/age reads the current record"*): `user_score: "#form/user_score"`.
-A bare id is refused as an unknown reference; the retired `{parts: […]}` object
-shape is gone. Omit each block's `id` and let Nova derive it.
-`learn_module.time_estimate` is in **hours** despite upstream's schema
-saying minutes (voidcraft-labs/nova-plugin#36).
+Other activity shapes: `{ kind: "learning-module", name, description,
+estimatedHours }` (all required; `estimatedHours` is whole hours), `{ kind:
+"assessment", score: "#form/user_score" }`, `{ kind: "assigned-task", name,
+description }`. Expressions are strings (*"#form/age reads an answer;
+#case/age reads the current record"*); a bare id is refused. Place it with
+`afterFieldUuid` / `beforeFieldUuid` / `parentUuid` where the form needs it —
+for an `assessment`, after the field that computes the score. A `delivery`
+inside a repeat needs a per-row unique id question; read the `add_fields`
+`activity` description before building one.
 
-`mode: null` turns Connect off and clears every form block — never call
-that as a "reset" mid-repair.
+#### 4c. `edit_field` — repair a `partial` / `wrong` activity
 
-#### 4b. `update_form` — the single-form refinement path
+`edit_field({ work_id, request_id, moduleUuid, formUuid, fieldUuid, updates:
+{ activity: { …the COMPLETE activity… } } })`. Upstream: *"Replacing an
+activity replaces all of its settings"* — so resend every property, not just
+the one you are fixing (a `delivery` value left out submits empty text).
 
-`update_form({work_id, request_id, moduleUuid, formUuid, connect})` refines a form
-that already participates: omitted sub-configs keep their current value,
-a stated one replaces it. It **cannot** enable Connect, switch mode, add
-a participant, or clear the whole slot (a whole-slot null is refused).
-Use it only for a genuine one-form additive tweak.
+#### 4d. `remove_field` — drop an `extra` activity
 
-**Batch these when there are several.** Dispatch all `update_form` calls
-for a single iteration in **one assistant message** (multiple tool-use
-blocks side by side), all in the same work, each with its own `request_id`.
-They are independent — each targets a distinct `(moduleUuid, formUuid)`
-pair — and Nova does not require ordering. Then ONE `save_work` for the pass,
+`remove_field({ work_id, request_id, moduleUuid, formUuid, fieldUuid })`.
+Only when § Existing objects allows applying it; on a live app a removed
+`delivery` is a removed payment unit, so it is a proposal, not a fix.
+
+**Batch the calls of one pass** in one assistant message, all in the same
+work, each with its own `request_id`. Then ONE `save_work` for the pass,
 using the revision from the last staged answer (or a fresh `get_work`).
 
-#### 4c. Save, then re-fetch from SAVED state (both paths)
+#### 4e. Save, then re-fetch from SAVED state
 
 After the pass's `save_work` answers `saved: true`, re-fetch via
-`get_form({app_id, moduleUuid, formUuid})` — `app_id`, not `work_id`: a
-work read shows the candidate even when the save failed, so it cannot prove
-the fix shipped. Batch the re-fetches in one message.
-
-**After a `configure_connect` call, re-fetch EVERY form, not just the
-ones you changed** — that is the only way to catch an accidentally-cleared
-participant. Any form that carried a Connect block before the call and
-does not after it is a replace-all mistake: rebuild the full participant
-list and re-issue.
+`get_form({app_id, moduleUuid, formUuid})` for every form the pass touched,
+plus `get_app({app_id})` when 4a ran (to see `connectRoles`) — `app_id`, not
+`work_id`: a work read shows the candidate even when the save failed, so it
+cannot prove the fix shipped. Batch the re-fetches in one message.
 
 Nova checks each staged call's input and **stages nothing on rejection**,
 naming the exact problem; `save_work` then validates the complete candidate
@@ -356,9 +359,9 @@ missing required references) runs **server-side at save time on every
 mutation** — there is no callable `validate_app` tool at the L0/user
 surface (jjackson/ace#821; still absent from the live 127-tool surface as
 of 2026-09-28). A platform-rule violation now surfaces either at the staged
-`configure_connect` / `update_form` call, in the candidate's `diagnostics`
+`configure_connect` / `add_fields` / `edit_field` call, in the candidate's `diagnostics`
 (`canCommit: false`), or as a refused `save_work` (`saved: false` with a
-message) — surface those errors directly. The per-mutation `get_form` re-fetch (Step 4c) remains
+message) — surface those errors directly. The per-mutation `get_form` re-fetch (Step 4e) remains
 the structural gate that the intended change actually persisted.
 
 ### Step 6: Loop or exit
@@ -384,7 +387,7 @@ into the report folder: in a run, `3-commcare/` in the current run folder.
 ---
 app_id: <nova app_id>
 app_type: learn | deliver
-connect_type: <from blueprint>
+connect_roles: <from blueprint connectRoles>
 iterations: <N>
 status: clean | blocked | partial
 forms_total: <N>
@@ -402,8 +405,8 @@ forms_blocked: <N>
 
 | formUuid | Form name | Expected | Before | After | Action |
 |---|---|---|---|---|---|
-| c3deb000-… | New vendor visit | deliver_unit | missing | match | Fixed via configure_connect (full participant set) |
-| 4452f12b-… | Follow-up | deliver_unit | partial | match | Fixed via update_form (entity_id only) |
+| c3deb000-… | New vendor visit | deliver_unit | missing | match | Fixed via add_fields (delivery activity) |
+| 4452f12b-… | Follow-up | deliver_unit | partial | match | Fixed via edit_field (complete activity resent; entityId was empty) |
 | ... |
 
 ## Validation result
@@ -430,30 +433,27 @@ When `--dry-run` is active:
 
 ## Failure modes
 
-- **No app-level `Connect type` but the PDD specified a Connect app.**
-  Recoverable in-place since 2026-07-31: `configure_connect({work_id,
-  request_id, mode, participants})` (then `save_work`) sets the app-level mode and every form block
-  atomically (Step 4a). Only halt and re-run
+- **Empty `connectRoles` but the PDD specified a Connect app.**
+  Recoverable in-place: `configure_connect({work_id, request_id, roles})`
+  (then `save_work`, Step 4a). Only halt and re-run
   `pdd-to-{learn,deliver}-app` if that call fails after 3 iterations, or
   if the app's module/form structure is itself wrong (a misclassified
   build, not a missing marker).
-- **Partial `participants[]` cleared correct forms.** The
-  `configure_connect` replace-all footgun (Step 4a). Symptom: the
-  Step 4c re-fetch shows forms that were `match` before the call now
-  `missing`. Recovery is another `configure_connect` with the COMPLETE
-  set — the state is fully recoverable, but it costs an iteration, so
-  build the full list before the first call.
-- **`update_form` delivers empty `entity_id`/`entity_name` on re-fetch
-  (defensive).** Fixed upstream (voidcraft-labs/nova-plugin#6). If Step 4's re-fetch
-  ever shows empty entity fields after a mutation, exit `blocked`.
-  Don't retry — treat it as a regression.
+- **The retired Connect path refused.** `configure_connect` answering that
+  `roles` is required, or `update_form` refusing `connect`, means a brief or
+  memory sent the pre-#949 shape (ace#3563). Re-issue as Step 4a–4d; never
+  retry the old shape.
+- **`edit_field` delivers empty `entityId`/`entityName` on re-fetch.**
+  `edit_field` replaces the whole activity; a property left out is emptied.
+  Resend the COMPLETE activity. If a complete resend still reads back
+  empty, exit `blocked` and treat it as an upstream regression.
 - **Save-time validation misses malformed deliver_unit binds
   (defensive).** Don't rely on Nova's save-time platform validation
   alone to catch coverage failures — Step 4's per-mutation re-fetch is
   the actual gate.
 - **Fix pass not saved.** A `save_work` that answers `saved: false`
   (`kind: "stale-base"` when the architect or another work saved first, or
-  a validation message) leaves the app exactly as it was — the Step 4c
+  a validation message) leaves the app exactly as it was — the Step 4e
   `app_id` re-fetch still shows the gap. On stale: `discard_work` and redo
   the pass from current state; on a validation refusal: fix the named
   problem in the same work and save again. Never report a fix from a staged
@@ -506,18 +506,20 @@ verify+fix discipline is reliable across concerns.
 - Google Drive: `drive_read_file`, `drive_create_file`
 - Nova: `get_app` (blueprint + uuid map), `search_blueprint` (single-name
   uuid resolver), `get_form`, `begin_work` / `get_work` / `save_work` /
-  `discard_work` (the private-work lifecycle), `configure_connect` (app mode
-  + complete participant set), `update_form` (single-form additive refinement)
+  `discard_work` (the private-work lifecycle), `configure_connect` (app
+  roles), `add_fields` / `edit_field` / `remove_field` (`connect_activity`
+  fields — voidcraft-labs/commcare-nova#949)
 
 Signatures live in `docs/atom-schemas.md` and Nova's own `tools/list`;
 `playbook/integrations/nova-integration.md § The 2026-07-31 uuid-addressing
-migration` carries the division of labour and the replace-all warning;
+migration` carries the addressing history;
 `§ The private-work authoring contract` carries the work/save lifecycle.
 
 ## Change log
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-02 | **Connect markers are `connect_activity` fields (voidcraft-labs/commcare-nova#949, ace#3563).** Nova removed the per-form `connect` block, the app-level `connect` type, `configure_connect`'s `mode`/`participants` and `update_form`'s `connect`. The role is now `configure_connect({roles})`; each marker is a field added with `add_fields` (`kind: connect_activity`, `activity.kind` `learning-module` / `assessment` / `delivery` / `assigned-task`), repaired with `edit_field` (whole activity resent) and dropped with `remove_field`. Neither path is replace-all, so the participant-set warnings are gone. Step 3 reads markers through `lib/nova-connect-activity.ts`, which also reads a legacy block. | ACE team |
 | 2026-10-23 | **Reads the Phase 3 Nova app snapshot instead of re-walking Nova (ace#3132, P12).** Step 1.4's `nova-app-lint --snapshot-out` reads the app once; with a `nova_snapshot` this skill makes one `nova-app-snapshot.ts --check` call and takes Step 1's uuid map and Step 3's per-form reads from the file. Not `FRESH` → read live as before. Step 4c's post-fix re-fetch stays live (`LIVE_READS`). Before this, checker re-walks were 953 of 1,254 `get_form` calls. *Enforced:* `test/lib/nova-app-snapshot.test.ts`. | ACE team |
 | 2026-09-28 | **Fixes are private-work edits (voidcraft-labs/commcare-nova#693).** Nova now stages every mutation: `configure_connect` / `update_form` take `work_id` + `request_id` (no `app_id`) and change nothing until `save_work`. Step 4 opens one work per fix pass and saves it, requiring `saved: true` (a stale save is returned as data, not an error); Step 4c re-fetches with `app_id` AFTER the save, because a work read shows the unsaved candidate. New failure mode: fix pass not saved. | ACE team |
 | 2026-08-14 | **Step 2's Deliver branch is now role-keyed, not type-keyed (ace#1327).** It expected `deliver_unit` from `type === "registration"`, so a deliberately-unpaid registration form classified `missing` and Step 4 would have added a deliver_unit to a form the PDD says is never payable — via `configure_connect`, which is replace-all. It also had no row for a paid `close`-type form, which reached the right answer only by defaulting. Expectations now come from the PDD's payable-stage declaration; shape votes only when the PDD is silent, and every fallback is recorded. New verdict `extra` (a deliver_unit on an unpaid form is a defect to REMOVE) mirrors the Learn side's pre-test rule (ace#1131). Decision extracted to `deliver-expectations.ts` with a two-form fixture pair — paid/unpaid roles swapped — so the type-keyed reading cannot come back. | ACE team |

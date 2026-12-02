@@ -227,8 +227,8 @@ written.
 
      `pdd-to-learn-app-eval § 5b single_gating_assessment` is the
      structural backstop; it reads the blueprint and `[BLOCKER]`s a second
-     marked form. Healable at L0 with one `configure_connect` call —
-     **REPLACE-ALL, so resend the complete participant set**.
+     marked form. Healable at L0 with one `remove_field` on the extra
+     `assessment` `connect_activity` field (Nova #949, ace#3563 — see § 4b).
    - Describe each module / form, in order
    - List the required Connectify fields (Learn Module, Assessment Score)
    - Reference the relevant PDD section when it shapes Nova's choices
@@ -762,100 +762,79 @@ written.
     Same shape as `app-connect-coverage` — verify+fix in a bounded
     loop, post-Nova.
 
-4b. **Learn-marker compile pre-check (catch a missing app-level Connect
-    type before deploy) — runs ACE-DIRECT.** Mirror of
+4b. **Learn-marker compile pre-check (catch a missing Connect role or
+    marker before deploy) — runs ACE-DIRECT.** Mirror of
     `pdd-to-deliver-app` § 4e. The autonomous architect
-    (`Agent(nova:nova-architect-autonomous)`) can land a Learn app with
-    **no app-level Connect mode** even though every form already carries
-    its `connect.learn_module` / `connect.assessment` block. The per-form
-    `[Connect enabled]` flag is a **FALSE POSITIVE for compile**: with no
-    app-level mode the released CCZ ships with ZERO `<learn:module>` /
-    `<learn:assessment>` markers, and Connect's HQ→Connect sync cannot
-    register the learn module or the assessment gate. `app-release-qa`
-    (Phase 3 Step 2.8) catches it post-release, but that is a full
-    deploy→build→release cycle too late — assert it here, cheaply, on the
-    already-built app.
+    (`Agent(nova:nova-architect-autonomous)`) can land a Learn app without
+    the `learn` Connect role, or without its markers; either way the
+    released CCZ ships with ZERO `<learn:module>` / `<learn:assessment>`
+    markers and Connect's HQ→Connect sync cannot register the learn module
+    or the assessment gate. `app-release-qa` (Phase 3 Step 2.8) catches it
+    post-release, but that is a full deploy→build→release cycle too late —
+    assert it here, cheaply, on the already-built app.
 
-    1. Read the app's Connect type and complete form list from the § 4a
-       snapshot (`--outline`: `connect` + `forms[]` with uuids); no
-       `get_app`. Live fallback only when 4a left no `FRESH` snapshot: call
-       `get_app({app_id})` — its summary header prints the Connect type
-       (e.g. `Connect type: learn`; a standard app prints none) — and **keep
-       that response** for its form list and `[uuid …]` markers.
-    2. **Assert the header reads `Connect type: learn`.** Do NOT rely on
-       the per-form `[Connect enabled]` flag — it is a false positive for
-       compile (see above).
-    3. On a miss, heal ACE-direct with **`configure_connect`**, which is
-       available to the ACE session that executes this skill.
-       `update_app` no longer carries `connect_type` — it was removed in
-       Nova's 2026-07-31 redeploy (jjackson/ace#1133); `configure_connect`
-       replaced it and sets the app-level mode AND every form's Connect
-       block in one atomic call.
+    **Connect's shape since voidcraft-labs/commcare-nova#949 (2026-11-27,
+    ace#3563).** The app's role is `app.connectRoles` (`["learn"]`); each
+    marker is a FIELD of `kind: "connect_activity"` (possibly inside a
+    group) — `activity: {kind: "learning-module", name, description,
+    estimatedHours}` or `activity: {kind: "assessment", score:
+    "#form/user_score"}`. There is no `form.connect` block, no app
+    `connect` type, and `configure_connect` takes `roles` only. Where this
+    skill's brief says `connect.learn_module` / `connect.assessment`, read
+    "a learning-module / assessment `connect_activity` field".
 
-       > **⚠ `configure_connect` is REPLACE-ALL, not a patch.** Upstream:
-       > *"learn/deliver requires the complete nonempty UUID-addressed
-       > participant set, and every unlisted form becomes auxiliary."*
-       > **Every form you omit from `participants[]` has its existing
-       > Connect block CLEARED.** A partial participant list turns this
-       > marker-repair into a marker-deletion — strictly worse than the
-       > problem you came to fix. This is the OPPOSITE of
-       > `update_form({connect})`, which is per-form and additive.
-
-       So: **enumerate the COMPLETE participating set from the step-1
-       `get_app` response first**, then call once:
+    1. Read the app's roles and complete form list from the § 4a snapshot
+       (`--outline`: `connectRoles` + `forms[]` with uuids and each form's
+       marker kinds under `connect`); no `get_app`. Live fallback only when
+       4a left no `FRESH` snapshot: `get_app({app_id})` (`app.connectRoles`)
+       plus each form's `get_form` (walk `fields` and `children` for
+       `connect_activity`; `formConnectMarkers` in
+       `lib/nova-connect-activity.ts` does it).
+    2. **Assert `connectRoles` includes `"learn"`, at least one
+       `learning-module` activity, and exactly one `assessment` activity.**
+       The Step 1.4 lint (`connect-type`, `connect-markers`) asserts the
+       same thing; this step is the heal.
+    3. On a miss, heal ACE-direct in ONE private work:
 
        ```
        begin_work({ app_id, request_id })          // → work_id
-       configure_connect({
-         work_id, request_id,                       // staged — never app_id
-         mode: "learn",
-         participants: [
-           // EVERY content/quiz form in the app, addressed by formUuid.
-           { formUuid: "<content form uuid>",
-             connect: { learn_module: { name, description, time_estimate } } },
-           { formUuid: "<quiz form uuid>",
-             connect: { assessment: { user_score: "#form/<user_score field id>" } } },
-           …
-         ]
-       })
+       configure_connect({ work_id, request_id, roles: ["learn"] })   // only if the role is missing
+       add_fields({ work_id, request_id, moduleUuid, formUuid, fields: [
+         { kind: "connect_activity", id: "m1_background",
+           activity: { kind: "learning-module", name, description, estimatedHours: 1 } } ] })
+       add_fields({ work_id, request_id, moduleUuid, formUuid /* the gating quiz */,
+         afterFieldUuid: "<the user_score field>", fields: [
+         { kind: "connect_activity", id: "m_quiz",
+           activity: { kind: "assessment", score: "#form/user_score" } } ] })
        save_work({ work_id, request_id, expected_revision })  // require saved: true
        ```
 
-       Note the **expression shape** — since `voidcraft-labs/commcare-nova#693`
-       `user_score` (like `relevant`, `calculate`, `default_value`) is a
-       plain expression STRING that names answers as `#form/<path>`; Nova
-       binds the reference to the field's stable identity at request time
-       and reads return the same text. The 2026-07-31 `{parts: [...]}`
-       shape is gone. Omit each block's `id` and let Nova derive it.
-       `time_estimate` is in **hours** despite upstream's schema
-       description saying minutes (nova-plugin#36).
+       `configure_connect` touches no form — it is no longer replace-all,
+       and `mode` / `participants` are refused by the live schema. A
+       partial or wrong activity is repaired with `edit_field({…, fieldUuid,
+       updates: {activity: <the COMPLETE activity>}})` (a replace, not a
+       patch); an extra one (a second `assessment`) is dropped with
+       `remove_field`. The field `id` is the Connect slug, so keep it short
+       and stable (the explicit-id rule above). Expressions are plain
+       strings naming answers as `#form/<path>`. `estimatedHours` is whole
+       **hours** (the time-estimate rule above).
 
-       Then, AFTER the save, re-run `get_app({app_id})` and re-assert BOTH
-       the header and that every form that carried a Connect block before
-       still carries one. **This re-fetch stays live** (`LIVE_READS`): it
-       verifies this step's own write, which the § 4a snapshot predates.
-       **Bounded loop, max 3 iterations.** If the header still does not
-       read `Connect type: learn` after the third attempt (or
-       `configure_connect` is itself unavailable), halt with a clear
-       `learn-marker-wont-compile` failure and do NOT write the success
-       summary.
-
-    Use `update_form({work_id, request_id, moduleUuid, formUuid, connect})` **only** to refine
-    one sub-config on a form that ALREADY participates — it cannot enable
-    Connect, switch mode, or add a participant, and it refuses a
-    whole-slot null. Full division of labour:
-    `playbook/integrations/nova-integration.md § configure_connect
-    replaced update_app({connect_type})`.
+       Then, AFTER the save, re-read with `app_id` and re-assert step 2.
+       **This re-fetch stays live** (`LIVE_READS`): it verifies this step's
+       own write, which the § 4a snapshot predates. **Bounded loop, max 3
+       iterations.** If step 2 still fails after the third attempt, halt
+       with a clear `learn-marker-wont-compile` failure and do NOT write the
+       success summary.
 
     Reproducer: bednet-spot-check/20260615-0702 — the Learn app scaffolded
     with no app-level Connect type; the first released CCZ had `module=0`/
     `assessment=0`; an L0 heal + re-deploy + re-release fixed it to
     `module=1`/`assessment=1`. The fix is this pre-check, NOT a
-    `mcp/connect/backends/commcare.ts` change — the compile is correct
-    given a correct app-level mode. See jjackson/ace#783. (That heal was
-    `update_app({connect_type: "learn"})` at the time; the parameter was
-    removed 2026-07-31 and `configure_connect` is now the only path —
-    jjackson/ace#1133.)
+    `mcp/connect/backends/commcare.ts` change. See jjackson/ace#783. (That
+    heal was `update_app({connect_type: "learn"})` at the time, then
+    `configure_connect({mode, participants})` from 2026-07-31 (ace#1133);
+    since 2026-11-27 it is `configure_connect({roles})` + `connect_activity`
+    fields (ace#3563).)
 
 4c. **Conditional-result-label pre-check (catch the unconditional pass
     message before deploy) — runs ACE-DIRECT.** This is the structural
@@ -874,8 +853,8 @@ written.
     delivery (the same trigger that put the `assessment-gate` component in
     scope in § Step 3). If the PDD specifies no gate, skip this step.
 
-    1. For each form carrying a `connect.assessment` block (`--outline`
-       lists each form's `connect` keys), read it with
+    1. For each form carrying an `assessment` activity (`--outline`
+       lists each form's marker kinds under `connect`), read it with
        `nova-app-snapshot.ts --snapshot <file> --form <formUuid>` from the
        § 4a snapshot — no `get_form`. Live fallback only when 4a left no
        `FRESH` snapshot: `get_form({app_id, moduleUuid, formUuid})` (uuids
@@ -1533,6 +1512,7 @@ write semantics` (top-level `decisions:`, not `rows:`).
 
 | Date | Change | Author |
 |------|--------|--------|
+| 2026-12-02 | **Step 4b moved to `connect_activity` fields (voidcraft-labs/commcare-nova#949, ace#3563).** The heal is now `configure_connect({roles: ["learn"]})` plus `learning-module` / `assessment` activities added with `add_fields` (`edit_field` / `remove_field` for existing ones); the retired `configure_connect({mode, participants})` / `update_form({connect})` path is refused by Nova. Residual: the brief REQUIRED paragraphs still say `connect.learn_module` / `connect.assessment`, with a mapping note in 4b. | ACE team |
 | 2026-10-16 | **Step 6 opens with the `nova-app-lint` exit gate; a repair round re-lints and never runs on a warn.** App name, post-submit navigation, the Connect-marker floor (exactly one assessment), learn-module display gating (ace#3036) and preloads are checked in code on the saved app before return — the kaduna Learn blueprint (`56057841-…`) lints FAIL with 14 display-gating blockers, the defect the eval passed. *Enforced:* `test/lib/nova-app-lint.test.ts`. | ACE team |
 | 2026-10-16 | **Step 2a: never role-gate a `connect.learn_module` form when one opportunity carries more than one worker role (ace#3036).** Connect computes Learn completion over every `learn_module`; `kaduna-graduation/20261015-1411` gated 9 modules to FLWs and 5 to enumerators, so an FLW who passed read 9/14 = 64.3%, `learn_complete: false`, Deliver locked, under a pass label promising the work app opens. The build now keeps every marked module visible to every worker, puts the restructuring choice to the owner as `learn-gap-multi-role-learn-completion` (`required-before`, `needed_by: go-live`), and the pass label may not promise the work app opens unless every marked module is reachable. *Enforced:* `pdd-to-learn-app-eval § 5b learn_module_display_gating`, `app-release-qa` `learn-module-display-gated` (`lib/learn-module-display-gating.ts`), `test/skills/learn-module-role-gating-rule.test.ts`. | ACE team |
 | 2026-10-03 | **Build memo retired — decisions.yaml is the review artifact (schema v6).** Step 7a no longer writes `3-commcare/pdd-to-learn-app_build-memo.md`: `[ACE]` latitudes, `[FIXED]` ambiguities and every framework gap (`learn-gap-<slug>`, with `review_ask` + `confirm_reason` when only the design owner can close it) are decision rows only, and the language layer, repairs applied and assessment self-check move to a `## Build notes` section of the summary; the Phase 3 boundary now fails a summary with zero rows under `skill: pdd-to-learn-app`. Contract: docs/decisions-contract.md. | ACE team |
