@@ -113,15 +113,13 @@ Dimagi's total financial commitment under this Work Order is USD {{wo_total_not_
 
 ### 8.1 Permissions
 
-The partner is responsible for securing all in-country permissions required to conduct the field activities, including:
+The partner owns the approvals process for this work:
 
 <<<BULLETS_PERMISSIONS_START>>>
 
 {{permissions_body}}
 
 <<<BULLETS_PERMISSIONS_END>>>
-
-The partner will provide Dimagi with copies of all written permissions or notifications obtained.
 
 ### 8.2 Ethics
 

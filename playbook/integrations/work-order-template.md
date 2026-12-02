@@ -72,7 +72,7 @@ The template has six real Google Docs tables (preserved through markdown→gdoc 
 - `BULLETS_SCOPE_WILL_NOT` — §2 "the partner will not" bullets
 - `BULLETS_VERIFIED_UNIT` — §4.2 verified-unit criteria
 - `BULLETS_REPORTING` — §4.3 weekly + end-of-pilot reporting
-- `BULLETS_PERMISSIONS` — §8.1 required permissions
+- `BULLETS_PERMISSIONS` — §8.1 the one generic approvals line (ruling 2026-11-25; no named permissions, no copies to Dimagi — ace#3557)
 
 Each varying cell or bullet contains one `{{snake_case}}` token. Body-token replacement values for bulleted regions take `\n`-separated content (one bullet per line).
 
