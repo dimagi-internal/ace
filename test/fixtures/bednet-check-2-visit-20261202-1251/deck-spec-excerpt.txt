@@ -1,0 +1,28 @@
+      - id: verify-section
+        layout: section
+        title: Verify
+        notes: "Transition: \"Verify, how your work is checked.\" Every follow-up is checked against the job's rules, and some checks happen later, by people at the implementing organization. The aim of this part is that nobody is surprised when a visit is not paid, and that everyone understands why honest answers protect them."
+      - id: verify-payable
+        layout: content
+        title: What Makes a Follow-Up Payable
+        body: |-
+          A follow-up is paid when the household answers "Yes, the household still agrees" to the consent question.
+
+          - The net answers do not decide payment. "No" is a payable answer.
+          - If consent is withdrawn, the visit is recorded but not paid.
+          - Registration visits are never paid.
+          - Each household gives at most one paid follow-up.
+        notes: 'This is the rule most workers get wrong, so take time over it. The payment rule checks the consent answer on the Follow-Up Visit, nothing else. Reporting that nobody slept under the net does not lose the payment, and neither the location nor the photo decides it. A withdrawn-consent visit still counts against the daily and total limits. Ask the group: "A household says yes to consent, but the net is folded in a corner. Is the visit paid?" Yes, it is.'
+      - id: verify-review
+        layout: content
+        title: How Your Work Is Reviewed
+        body: |-
+          After you submit, your organization reviews the work:
+          - a reviewer looks at a sample of photos
+          - locations are checked, for example two households recorded at the same spot
+          - visits sooner than 3 days after registration are flagged
+          - a supervisor revisits some households to check the answers
+
+          Honest, careful work passes review.
+        notes: Explain each review in plain terms. At least a fifth of each worker's photos are reviewed against the photo rules. Locations are compared, and two different households recorded by one worker within ten metres of each other on the same day are flagged. Every fortnight a supervisor revisits about one in ten closed households and asks the questions again; workers whose answers often disagree get coaching. The app does not refuse a visit for a poor location or a short gap, so these checks rely on workers doing it right.
+      - id: pay-section

@@ -106,9 +106,29 @@ export function checkNoDirectFlwPayment(artifacts: Artifact[]): QACheckResult {
   // bare `Connect.*pay` pattern would be the always-fires version of this.
   const CONNECT_PAYS_FOR = /\bConnect\b[^.]{0,30}?\b(?:does not |never |doesn't )?pays?\s+for\b/i;
 
+  // A negated clause states the invariant, it does not break it: "Dimagi never
+  // pays an FLW directly" is the canonical wording in skills/_program-facts.md,
+  // and it matched DIMAGI_PAYS_WORKER on bednet-check-2-visit/20261202-1251
+  // (ace#3596). Only the words between "Dimagi" and the verb are inspected, so
+  // "Dimagi pays the FLW, not the partner" still fails.
+  const NEGATION = /\b(never|not|no longer)\b|n't\b/i;
+  const dimagiPaysWorker = (t: string): RegExpMatchArray | null => {
+    // Anchor at EVERY "Dimagi", so a negated first mention cannot swallow a
+    // later, un-negated one in the same sentence.
+    const anchored = new RegExp(`^(?:${DIMAGI_PAYS_WORKER.source})`, 'i');
+    for (const d of t.matchAll(/\bDimagi\b/g)) {
+      const m = t.slice(d.index).match(anchored);
+      if (!m) continue;
+      // m[1] is the verb; "Dimagi" is 6 chars, so the verb is found after it.
+      const beforeVerb = m[0].slice(0, m[0].toLowerCase().indexOf(m[1].toLowerCase(), 6));
+      if (!NEGATION.test(beforeVerb)) return m;
+    }
+    return null;
+  };
+
   for (const a of artifacts) {
     const t = norm(a.text);
-    const hit = t.match(DIRECT) ?? t.match(DIMAGI_PAYS_WORKER) ?? t.match(CONNECT_PAYS_FOR);
+    const hit = t.match(DIRECT) ?? dimagiPaysWorker(t) ?? t.match(CONNECT_PAYS_FOR);
     if (hit) offenders.push(`${a.label}: "${hit[0].trim()}"`);
   }
 
@@ -127,6 +147,75 @@ export function checkNoDirectFlwPayment(artifacts: Artifact[]): QACheckResult {
 }
 
 // ── 2. The payment test has the same number of conditions everywhere ──
+
+/** Phrases that introduce a statement of the payment test. */
+const PAYMENT_LEAD =
+  /\b(a survey is paid|paid when|payment conditions|payable (?:under|when|if)|qualifies for payment|makes a survey payable)\b/gi;
+/**
+ * "... which are NOT payable under this Work Order" excludes something; it does
+ * not introduce the test. bednet-check-2-visit/20261202-1251's work order hit
+ * that sentence in § 2, before the real § 4.2 list, and counted 2 (ace#3596).
+ */
+const NEGATED_LEAD = /\b(?:not|never)\s+(?:be\s+)?$/i;
+/**
+ * A line that ends the lead's section: a deck-spec YAML key ("notes:",
+ * "- id: verify-review") or a numbered document heading ("4.3 Partner Review")
+ * — not "1. Title", which a numbered list item looks like. Without it the deck
+ * spec's window ran from slide verify-payable into verify-review and counted 6
+ * (ace#3596).
+ */
+const SECTION_BOUNDARY =
+  /^\s*(?:-\s+)?[a-z_]+:(?:\s|$)|^\s*\d+(?:\.\d+)+\s+\S/;
+const LIST_ITEM = /^\s*(?:[•\-*]|\d+[.)])\s+\S/;
+
+/**
+ * How many conditions an artifact's payment test has, or undefined when it
+ * never states one. Tries each non-negated lead in order and takes the first
+ * that yields a count, reading only the lead's own section (to the next
+ * boundary, at most 1200 chars): the count in WORDS if stated, else the list
+ * directly under the lead line (blank lines allowed), else numbered markers
+ * inline in the lead's own line.
+ *
+ * Words are preferred because that is how the real Round 1 artifacts expressed
+ * it — the manager guide said "all four, and nothing else" and the FAQ said
+ * "one of the four conditions failed", while the contract enumerated five as
+ * bullets. Counting list markers alone found neither and passed the defect.
+ */
+function countPaymentConditions(text: string, WORD: Record<string, number>): number | undefined {
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    for (const m of lines[i].matchAll(PAYMENT_LEAD)) {
+      const at = m.index ?? 0;
+      if (NEGATED_LEAD.test(lines[i].slice(Math.max(0, at - 20), at))) continue;
+
+      const section: string[] = [lines[i].slice(at)];
+      let size = section[0].length;
+      for (let j = i + 1; j < lines.length && size < 1200; j++) {
+        if (SECTION_BOUNDARY.test(lines[j])) break;
+        section.push(lines[j]);
+        size += lines[j].length + 1;
+      }
+      const flat = norm(section.join('\n')).slice(0, 1200);
+
+      const worded =
+        flat.match(/\ball (two|three|four|five|six|seven|eight|nine|ten)\b/i) ??
+        flat.match(/\bthe (two|three|four|five|six|seven|eight|nine|ten) conditions\b/i);
+      if (worded) return WORD[worded[1].toLowerCase()];
+
+      let listed = 0;
+      for (const line of section.slice(1)) {
+        if (line.trim() === '') continue;
+        if (LIST_ITEM.test(line)) listed++;
+        else break;
+      }
+      if (listed > 0) return listed;
+
+      const inline = section[0].match(/(?:^|\s)\d\.\s/g)?.length ?? 0;
+      if (inline > 0) return inline;
+    }
+  }
+  return undefined;
+}
 
 /**
  * Same count, not just same content.
@@ -152,34 +241,8 @@ export function checkPaymentConditionCountAgrees(
   };
 
   for (const a of artifacts) {
-    const t = norm(a.text);
-    const lead = t.match(
-      /\b(a survey is paid|paid when|payment conditions|payable (?:under|when|if)|qualifies for payment|makes a survey payable)\b/i,
-    );
-    if (!lead) continue;
-    const from = lead.index ?? 0;
-    const window = t.slice(from, from + 1200);
-
-    // PREFERRED: the document states the count in words. This is how the real
-    // Round 1 artifacts expressed it — the manager guide said "all four, and
-    // nothing else" and the FAQ said "one of the four conditions failed", while
-    // the contract enumerated five as bullets. Counting list markers found
-    // neither, because neither is a list. Grounding the check on the captured
-    // artifacts is what surfaced that; the bullet count alone reported "fewer
-    // than two artifacts enumerate the payment test" and passed the defect.
-    const worded =
-      window.match(/\ball (two|three|four|five|six|seven|eight|nine|ten)\b/i) ??
-      window.match(/\bthe (two|three|four|five|six|seven|eight|nine|ten) conditions\b/i);
-    if (worded) {
-      counts.push({ label: a.label, count: WORD[worded[1].toLowerCase()] });
-      continue;
-    }
-
-    // FALLBACK: an enumerated list.
-    const numbered = window.match(/(?:^|\s)\d\.\s/g)?.length ?? 0;
-    const bulleted = window.match(/(?:^|\s)[•\-*]\s/g)?.length ?? 0;
-    const count = Math.max(numbered, bulleted);
-    if (count > 0) counts.push({ label: a.label, count });
+    const count = countPaymentConditions(a.text, WORD);
+    if (count !== undefined) counts.push({ label: a.label, count });
   }
 
   if (counts.length < 2) return pass('fewer than two artifacts enumerate the payment test');

@@ -1,0 +1,26 @@
+
+
+* Start a new registration for a household that is already on an FLW's list, in place of a follow-up.
+* Follow up a household that declined consent at registration.
+* Ask the observations, take the location or take the photo where the household withdraws consent at the follow-up.
+* Claim payment for registration visits or for net distribution, which are not payable under this Work Order.
+3. Geographic Coverage
+Dimagi has not set the geography for this work. The partner will propose the operating country and the districts it will cover, drawn from its own ITN distribution records. Each FLW will work a contiguous area and follow up only the households that FLW registered.
+Dimagi has configured the Connect opportunity behind this Work Order with the United States and US dollars as a placeholder only; this is not a claim that the work runs there. A deployment in another country requires a replacement Connect program in that country's currency, and Dimagi and the partner will restate the payment figures in section 6 in that currency before contract execution.
+4. Deliverables and Verification
+4.1 Primary Deliverable
+The primary deliverable is verified follow-up visits: one per household, from 8 to 12 FLWs. Dimagi expects this could allow 480 to 1,020 households to be followed up over the period of performance.
+The follow-ups produce the program's measures of net use. Dimagi suggests aiming for at least 70% of followed-up households with the net visibly hanging, at least 75% reporting that someone slept under the net last night, a gap of no more than 15 percentage points between those two shares, at least 90% of reviewed photos showing a hung net over a sleeping place, and at least 85% of consenting registrations receiving a follow-up. Though these are not hard requirements, since no baseline exists for this population, the partner will report against each of them.
+4.2 Definition of a Verified Unit
+A unit qualifies as "verified" and is payable under this Work Order only when all of the following are met:
+
+
+* The FLW submits the visit on the follow-up form, against a household that FLW registered and opened from the FLW's own list.
+* The household re-affirms its consent at the start of the follow-up and the FLW records that answer. This consent answer is the payment condition: a truthful report that nobody slept under the net is still payable.
+* Both observations are recorded: whether someone slept under the net last night, and whether the net was visibly hanging over the sleeping area.
+* Connect's automatic visit verification approves the visit.
+
+
+Dimagi verifies units through Connect's automatic visit verification, which approves a follow-up only when the household's consent re-affirmation is recorded as yes. A follow-up where the household withdraws consent is completed, honest work, but nothing was observed, so it is not payable; it still counts toward the daily and total limits on follow-up submissions in section 6.2. The location and the photo are not payment conditions, and Connect performs no location or photo check on this opportunity. Instead, the form requires the household's location on every follow-up where consent is re-affirmed, and a live camera photo whenever the net is reported hanging, and the partner reviews photos after the visit as set out in section 4.3. Each household yields at most one payable follow-up, because submitting the follow-up closes the household's record.
+4.3 Reporting Deliverables
+Flow of funds. Connect records amounts; it moves no money. Dimagi pays the partner under the schedule above; the partner pays each FLW the FLW amount Connect recorded and records each payment in Connect. Dimagi never pays an FLW directly.

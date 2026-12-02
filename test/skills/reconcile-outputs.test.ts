@@ -304,6 +304,48 @@ describe('reconcile-outputs: does not over-fire', () => {
   });
 });
 
+// ── ace#3596: false positives on bednet-check-2-visit/20261202-1251 ──
+
+describe('reconcile-outputs: bednet-check-2-visit/20261202-1251 (ace#3596)', () => {
+  // Verbatim excerpts — see test/fixtures/bednet-check-2-visit-20261202-1251/README.md.
+  const BEDNET: Artifact[] = [
+    artifact('work order', 'fixtures/bednet-check-2-visit-20261202-1251/work-order-excerpt.txt'),
+    artifact('training deck spec', 'fixtures/bednet-check-2-visit-20261202-1251/deck-spec-excerpt.txt'),
+  ];
+
+  it('does not read "Dimagi never pays an FLW directly" as Dimagi paying the FLW', () => {
+    expect(BEDNET[0].text).toContain('Dimagi never pays an FLW directly.');
+    const r = checkNoDirectFlwPayment(BEDNET);
+    expect(r.pass, r.detail).toBe(true);
+  });
+
+  it('still flags Dimagi paying the FLW when the negation is elsewhere in the sentence', () => {
+    const a: Artifact = { label: 'FAQ', text: 'Dimagi pays the FLW, not the partner.' };
+    expect(checkNoDirectFlwPayment([a]).pass).toBe(false);
+    const b: Artifact = { label: 'FAQ', text: 'Dimagi does not invoice; Dimagi pays each FLW at month end.' };
+    expect(checkNoDirectFlwPayment([b]).pass).toBe(false);
+  });
+
+  it('counts the 4 bullets of § 4.2 and of slide verify-payable, not 2 and 6', () => {
+    // Work order: "...which are not payable under this Work Order." in § 2 is an
+    // exclusion, not the test; the 1200-char window from it counted 2. Deck: the
+    // window ran from verify-payable into verify-review's bullets and counted 6.
+    const r = checkPaymentConditionCountAgrees(BEDNET, {});
+    expect(r.pass, r.detail).toBe(true);
+    expect(r.detail).toBe('all 2 artifacts state 4 conditions');
+  });
+
+  it('still disagrees when the counts really differ', () => {
+    const three: Artifact = {
+      label: 'FAQ',
+      text: 'A follow-up is paid when:\n\n- consent is yes\n- both observations are recorded\n- Connect approves it\n',
+    };
+    const r = checkPaymentConditionCountAgrees([BEDNET[0], three], {});
+    expect(r.pass).toBe(false);
+    expect(r.detail).toMatch(/work order = 4, FAQ = 3/);
+  });
+});
+
 describe('the check registry', () => {
   it('every id in RECONCILE_CHECKS is runnable', () => {
     // Guards the ace#1877 class: a list of names with no callable behind it
