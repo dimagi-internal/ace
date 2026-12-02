@@ -59,7 +59,7 @@ reads any mapping there with a `file_id` as an output.
 | `dashboard` / labs report | the rendered report, top of page, with data loaded | labs |
 | `walkthrough` (canopy DDD package) | the package page at its walkthrough's first scene — its hero video is H.264, which headless Chromium paints white | canopy |
 | `commcare_app` (fallback) | the HQ app's Form Summary — only once the Phase 6 emulator walk has had its turn (deferred before Phase 6; never deferred at run end) | hq |
-| Drive file the viewer cannot draw | an HTML file rendered in Chromium; otherwise Drive's thumbnail | Drive service account |
+| Drive file the viewer cannot draw | an HTML file rendered in Chromium; otherwise Drive's thumbnail | ACE's Drive identity (ace@dimagi-ai.com) |
 
 ## Process
 
@@ -169,8 +169,8 @@ reads any mapping there with a `file_id` as an output.
       output has NO previews.
    3. **Upload** each accepted PNG under its `plan.json` name —
       `drive_upload_binary({name, localFilePath, mimeType: 'image/png', parentFolderId, shareAnyoneWithLink: true})`.
-      Keep each response's `sharing`. It must read `anyone-with-link`: an SA-only
-      frame cannot be opened by ace-web's reader or embedded by
+      Keep each response's `sharing`. It must read `anyone-with-link`: a frame only ACE
+      can read cannot be opened by ace-web's reader or embedded by
       `scripts/embed-doc-screenshots.ts`, which on connect-fi/20261018-1440
       failed the LLO guide with "problem retrieving the image" (ace#3234). If
       it reads `sa-only`, run `drive_set_anyone_with_link` on that id.

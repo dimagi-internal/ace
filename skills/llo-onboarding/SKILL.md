@@ -135,7 +135,8 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
    back to `atomic-visit` if unspecified.
 
 4. **Compose the onboarding email for the awarded LLO:**
-   - From: `$ACE_GMAIL_ACCOUNT` (via `email-communicator` skill)
+   - From: ACE's own mailbox — `bin/ace-email` sends as the `email` in `config/agent.json`
+     (ace@dimagi-ai.com), via the `email-communicator` skill
    - To: `selected_llo.contact_email` (from current run's `run_state.yaml`)
    - CC: CRISPR Admin Dimagi Google Group
    - Subject: "[Opportunity Name] — Welcome and Next Steps"
@@ -170,7 +171,7 @@ Inside a run, the Phase 9 entry guard above applies. Outside one (a new partner 
        sunsets that page on 2026-12-07 (OCS #4777, ace#3524). If `public_url` is
        absent or legacy, run `ocs_ensure_public_link` (the bot must be published
        first; the link serves the latest PUBLISHED version) before sending. Also
-       mention the email fallback (`$ACE_GMAIL_ACCOUNT`)
+       mention the email fallback (ace@dimagi-ai.com, ACE's mailbox)
      - Contact info for escalation
      - **The partner's opportunity link.** The Phase 6 drafts
        (`training-onboarding-email`, `training-llo-guide`) carry the verbatim

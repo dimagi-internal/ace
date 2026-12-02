@@ -1296,7 +1296,7 @@ per-leg classifier — apply it to whichever leg failed.
 - **CRITICAL:** the `shareAnyoneWithLink: true` flag is required.
   Slides' `createImage` (used by `training-deck-render` downstream)
   fetches PNGs via Google's image-import service, which doesn't carry
-  the SA's auth — so an SA-only file gets "image cannot be reached"
+  the uploader's auth — so a file only ACE can read gets "image cannot be reached"
   and the deck slide comes out blank. Setting anyone-with-link at
   upload time avoids a class of "deck builds without errors but
   slides are empty" bugs. The standalone `drive_set_anyone_with_link`
@@ -1605,7 +1605,7 @@ missing video.
 
 ### Step 5.8: Read every upload back anonymously — by BYTES, never by 200
 
-An upload that returns a `fileId` proves the SERVICE ACCOUNT wrote something.
+An upload that returns a `fileId` proves ACE's Drive identity wrote something.
 It says nothing about what a reviewer receives. Before Step 6 writes the
 manifest, fetch each file this dispatch uploaded **with no credentials** and
 judge the response:

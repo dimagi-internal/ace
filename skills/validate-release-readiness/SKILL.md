@@ -185,7 +185,7 @@ release_plan:              # null unless READY
   invited to the spark pm org too right?"). A self-managed opp, where the PM
   org holds its own opportunity, is one org and one grant.
 - **Drive: verify, else plan an anyone-with-link share.** Every Drive document
-  the review page links to is read with the service account
+  the review page links to is read with ACE's Drive identity
   (`$RC drive-access`). Already open to anyone with the link → verified,
   nothing planned. Private → a `drive_share` action (`anyone_with_link`,
   `commenter`, so the reviewer can comment). Not per-person: the review page

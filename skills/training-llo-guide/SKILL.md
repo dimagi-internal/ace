@@ -112,7 +112,7 @@ consequence for the worker. Cite the verification-panel frame from
   `[PLACEHOLDER — how to reach the support assistant, sent once the support route for this program is decided]`
   (`NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER`) instead, never the OCS console URL
 - For Connect platform issues: <support contact>
-- ACE program team: <ACE_GMAIL_ACCOUNT>
+- ACE program team: ace@dimagi-ai.com (ACE's mailbox — `email` in `config/agent.json`)
 - <partner/funder escalation contact. Name a person only if the run's
   inputs, PDD or run_state carry one; otherwise use the marked placeholder
   in § "Escalation contacts — no inferred backstory" below>

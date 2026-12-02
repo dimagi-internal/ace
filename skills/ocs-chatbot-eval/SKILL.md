@@ -874,13 +874,6 @@ rubric is improving over time, not just changing.
    `ACE/<opp-name>/runs/<run-id>/9-execution-manager/ocs-chatbot-eval_trend.md` with date, overall score, and
    dimension breakdown so drift is visible at a glance.
 
-<!-- 0.13.116: gate-brief write step removed. The orchestrator composes
-the pause-time summary at the Phase 5→6 Pause Point (`--quick`) and
-the Phase 9 `llo-launch` Pause Point (`--deep`) directly from this
-skill's verdict files (`ocs-chatbot-eval_verdict-{quick,deep}.yaml`).
-The `## Gate Brief` documentation section below stays as a historical
-reference — its contents describe what the orchestrator now synthesizes
-from the verdict YAMLs. -->
 
 
 ## Gate Brief — reference only, NOT an artifact this skill writes

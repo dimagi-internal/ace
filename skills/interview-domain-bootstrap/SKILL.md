@@ -1,13 +1,7 @@
 ---
 name: interview-domain-bootstrap
 description: >
-  One-time-per-project-space plumbing for Connect Interviews launches.
-  Stands up the master + downstream HQ domains, the per-domain
-  Connections / Data Forwarding / UCRs / Repeaters / Inbound APIs /
-  Lookup tables, plus the OCS Dynamic Router Bot. Driven by a small
-  domain.yaml spec. Manual fallback for the two not-yet-automated
-  steps (conditional alert + custom user data field). Implements the
-  per-domain section of docs/connect-interviews/checklist-schema.yaml.
+  Set up a project space for Connect Interviews once: master and downstream HQ domains, their forwarding, UCRs, inbound APIs and lookup tables, and the router bot. Use before a first cohort.
 disable-model-invocation: true
 ---
 

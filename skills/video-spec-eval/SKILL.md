@@ -1,12 +1,7 @@
 ---
 name: video-spec-eval
 description: >
-  LLM-as-judge eval of the spec.yaml produced by /ace:video-spec-generate
-  (or /ace:video-from-program-page, or hand-authored) for an ace-web video
-  program. Scores 6 quality dimensions and emits a verdict YAML with concrete
-  improvement recommendations. Gated by video-spec-qa. Prompt-independent:
-  derives all anchors from the template bundle (intent + example) and the
-  universal rubric — no generate.prompt.md required.
+  Grade an ace-web video program's spec on six quality dimensions, with concrete fixes. Use after a spec is generated or hand-written.
 disable-model-invocation: true
 ---
 

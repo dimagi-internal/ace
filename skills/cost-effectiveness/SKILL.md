@@ -1,9 +1,7 @@
 ---
 name: cost-effectiveness
 description: >
-  Say and defend what a round of spend buys in a place (deaths averted, cost per death, multiple of
-  GiveWell's bar): Connect's own programs (the CHC, MBW and KC models, in Labs' cost-effectiveness
-  explorer), and what reaching everyone in chosen places would cost. Use when a funder asks the expected return, or before a BOTEC goes into a pitch.
+  Say and defend what a round of spend buys in a place (deaths averted, cost per death, multiple of GiveWell's bar) for Connect's CHC, MBW and KC models. Use when a funder asks the expected return, or before a BOTEC goes into a pitch.
 disable-model-invocation: false
 ---
 

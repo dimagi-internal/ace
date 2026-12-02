@@ -35,8 +35,7 @@ Build the cross-opp live-set that every per-system `/ace:sweep` consumes. The li
 
 ## Implementation notes for agents
 
-- Use `npx tsx` to invoke a one-shot script that imports `lib/sweep-live-set.ts` if you need to run the merge from the terminal; or call the functions directly via the in-process TypeScript boundary if your harness allows it. Prefer one-shot script to keep the agent-side logic to MCP calls.
-- The script lives at `scripts/sweep-live-set.ts` if/when an agent needs to execute it directly. (Not in scope for this PR — agents read YAMLs via MCP and call the lib functions inline.)
+- There is no `scripts/` entry point: read the YAMLs via MCP and apply `lib/sweep-live-set.ts`'s merge rules inline.
 - If any opp folder is missing `opp.yaml`, that's a legacy/incomplete opp — still parse its runs but use `''` for the opp.yaml input; the fragment will simply omit `connectProgramIds`.
 
 ## Failure modes

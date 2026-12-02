@@ -1,10 +1,7 @@
 ---
 name: interview-cohort-create
 description: >
-  Per-cohort launch automation for Connect Interviews. Takes a cohort
-  YAML spec; produces linked-app copies, lookup-table rows, the Connect
-  opportunity + payment unit, and per-cohort OCS bot routing. Implements
-  the per_cohort section of docs/connect-interviews/checklist-schema.yaml.
+  Launch one Connect Interviews cohort from its cohort spec: linked app copies, lookup rows, the opportunity and payment unit, and the cohort's bot routing.
 disable-model-invocation: true
 ---
 

@@ -1,11 +1,7 @@
 ---
 name: solicitation-review-qa
 description: >
-  Structural QA on the solicitation-review recommendation + scoring
-  artifacts before the HITL award_response gate. Binary pass/fail.
-  Catches missing recommendation, unnamed awardee, incomplete scoring,
-  unresolved tie-breaks. Static-only; no LLM. Gates the HITL human
-  reviewer — runs BEFORE the irreversible award_response call.
+  Pass/fail structural check of a solicitation review's recommendation and scoring before the award. Use before the human approves an award.
 disable-model-invocation: true
 ---
 

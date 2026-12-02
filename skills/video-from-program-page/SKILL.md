@@ -1,11 +1,7 @@
 ---
 name: video-from-program-page
 description: >
-  Generate a new ace-web video program (spec.yaml + run-001) from a
-  Connect program page URL using the 60s-campaign-overview template.
-  Thin wrapper around video-spec-generate: sets source=<program_url> and
-  template_id=60s-campaign-overview, then delegates all generation logic
-  there. Owns one artifact: the new program's spec.yaml in Drive.
+  Make a new 60-second ace-web video program from a Connect program page URL. Use when someone wants a campaign overview video for a live program.
 disable-model-invocation: true
 ---
 

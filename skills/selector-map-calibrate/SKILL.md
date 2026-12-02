@@ -1,11 +1,7 @@
 ---
 name: selector-map-calibrate
 description: >
-  Calibrate the mobile selector map (mcp/mobile/selectors/connect-<apk>.yaml)
-  against a live device for a Connect APK version: cold-boot a fresh device and
-  walk it through every state, harvest ui-dumps, reconcile the map (promote
-  unverified rows, fix drift), migrate static recipes off raw resource-ids,
-  and re-run on-device to confirm. Manual, cross-opp, per-APK-version.
+  Calibrate the mobile selector map for a Connect APK version against a live device and confirm it on-device. Use when a new APK version ships or selectors drift.
 disable-model-invocation: true
 ---
 

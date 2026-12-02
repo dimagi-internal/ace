@@ -1,12 +1,7 @@
 ---
 name: video-spec-generate
 description: >
-  Template-agnostic generator for ace-web video programs. Ingests a template's
-  structured data (meta + intent + skeleton + example), fills every
-  {{placeholder}} from a source (program-page URL, pasted brief, or prospect
-  research), substitutes into the skeleton, validates, and POSTs the complete
-  spec to ace-web. Works for every video template; no per-template prompt
-  required. Owns one artifact: the new program's spec.yaml in Drive.
+  Generate an ace-web video program spec from any video template and a source (program page, brief or prospect research). Use to start a new video program.
 disable-model-invocation: true
 ---
 

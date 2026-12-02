@@ -186,8 +186,8 @@ This version string keys the output folder and manifest (e.g.
 ACE/_common/connect-screenshots/<version>/
 ```
 
-via `drive_create_folder`. Parent MUST live on a Shared Drive (SA
-quota is 0 in My Drive — `assertParentOnSharedDrive` guards this).
+via `drive_create_folder`. Parent MUST live on a Shared Drive
+(`assertParentOnSharedDrive` guards this).
 
 ### Step 4: Run baseline recipes in sequence
 
@@ -610,7 +610,7 @@ auto_surfaced:
   re-calibrate selectors in `mcp/mobile/selectors/connect-<version>.yaml`
   before re-running.
 - **Drive upload fails (Shared-Drive guard).** Verify `ACE/_common/`
-  lives on a Shared Drive; SA quota is 0 in My Drive.
+  lives on a Shared Drive (`assertParentOnSharedDrive` refuses anything else).
 - **Screenshot < 30 KB.** Likely a blank or corrupt capture (the
   `learn-install` mid-flight dialog is the only known sub-100KB
   legitimate capture; everything else >100KB).

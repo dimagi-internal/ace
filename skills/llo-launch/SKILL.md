@@ -246,18 +246,6 @@ explicit, recorded waiver in the program context doc's Decisions.
     the phase's `status`/`steps`; `two-level` would drop them, #572/#587).
     Sole writer of `products.launch`.
 
-<!-- 0.13.116: gate-brief write step + ## Gate Brief section removed.
-The Phase 9 "Before llo-launch" Pause Point is unconditional in all
-modes (always pauses — the highest-stakes activation in the pipeline).
-At pause time, the orchestrator composes the pause-time summary from:
-- this skill's eval verdict (`llo-launch-eval`)
-- the deep-QA verdicts (`ocs-chatbot-eval_verdict-deep.yaml`,
-  `app-ux-eval_verdict-deep.yaml`) including freshness checks vs
-  current build IDs
-- the UAT results (`llo-uat_results.md`)
-- archetype-specific readiness signals from this skill's pre-activation
-  checks (per § Archetypes below)
-The producer no longer authors a separate gate-brief artifact. -->
 
 
 ## Archetypes

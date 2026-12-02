@@ -43,7 +43,7 @@ Pipeline-only: grades a run's rendered training deck, which exists only in a run
 
 ## Process
 
-1. **Capture the deck** — headless, with the Drive service account:
+1. **Capture the deck** — headless, with ACE's Drive identity:
    ```bash
    ace-tsx scripts/deck-visual-capture.ts \
      --deck <presentation id> --out <scratch>/deck-eval
@@ -122,7 +122,7 @@ inter-run variance ≤ 0.5 across 3 same-model runs.
 ## MCP Tools Used
 
 See `skills/_eval-template.md § MCP Tools Used (stock)`. The slide capture is a
-script (Slides API through the service account); the verdict is written with
+script (Slides API as ACE's Drive identity); the verdict is written with
 `drive_upload_binary`.
 
 ## Mode Behavior

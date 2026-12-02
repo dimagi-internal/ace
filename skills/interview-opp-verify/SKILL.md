@@ -1,11 +1,7 @@
 ---
 name: interview-opp-verify
 description: >
-  Read-only verifier for a configured Connect Interviews opportunity.
-  Walks docs/connect-interviews/checklist-schema.yaml, calls the read
-  atoms, and grades each rule pass / fail / unverifiable. Cross-system
-  consistency checks (e.g. OCS custom action target URL == HQ Inbound
-  API URL) are included.
+  Check a configured Connect Interviews opportunity against the interviews checklist, rule by rule, including cross-system consistency. Read-only.
 disable-model-invocation: true
 ---
 

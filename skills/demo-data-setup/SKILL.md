@@ -506,7 +506,7 @@ front half (how the labs-only opp + its data come to exist) differs.
        because both dashboards read the same stale cache and therefore agree
        with each other.
 
-       - **If ACE's service account cannot write that folder** — the grant in
+       - **If ACE's Drive identity cannot write that folder** — the grant in
          `skills/synthetic-data-generate/SKILL.md` step 3a asks for *Reader* —
          copy the five fixture JSONs into an ACE-owned folder, apply the scrub
          there, share it with the labs fixture service account, and re-point

@@ -55,9 +55,6 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
 
 - `3-commcare/app-deploy_summary.md` — HQ app IDs + URLs for both apps (run-bound; a standalone re-upload records into the program context doc instead)
 - `run_state.yaml.phases.commcare-setup.products.apps` — run-bound only: consolidated Learn + Deliver app handoff (name, nova_app_id, nova_url, hq_app_id, hq_url, build_status) written as a single atomic block at the end of Phase 3. This skill is the **sole writer** of `products.apps`; readers (ace-web summary, downstream phases) see the block populated once both apps are deployed.
-<!-- 0.13.116: legacy `3-commcare/app-deploy_gate-brief.md` removed.
-Pause-time summary at the Phase 3→4 Pause Point is composed by the
-orchestrator from per-skill QA + eval verdicts. -->
 
 
 ## Process
@@ -221,7 +218,8 @@ orchestrator from per-skill QA + eval verdicts. -->
      the HQ API key stored in its own Settings — `GET
      /api/user_domains/v1/` unfiltered, then `?feature_flag=<slug>` — and any
      non-200, malformed body, or 5 s timeout settles to `unverified`
-     (`lib/commcare/client.ts` `probeHqProjectSpaceCompatibility`).
+     (Nova's `voidcraft-labs/commcare-nova` `lib/commcare/client.ts`
+     `probeHqProjectSpaceCompatibility`; ACE replays it in `lib/hq-connect-flag-probe.ts`).
      `get_hq_connection` answering `configured: true` proves nothing here: it
      returns STORED settings, makes no HQ call. Discriminate with ACE's own
      key: `npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/probe-hq-connect-flag.ts" <ACE_HQ_DOMAIN>`. If
@@ -610,13 +608,6 @@ It needs no run: pass `nova_app_id`, `hq_domain` and `expected_hq_app_id` explic
    append the change to the program context doc's Decisions: what changed, the before and after
    build versions, and the opportunities affected.
 
-<!-- 0.13.116: gate-brief write step + ## Gate Brief section removed.
-At the Phase 3→4 Pause Point, the orchestrator composes the
-pause-time summary from this skill's eval verdict
-(`app-release-eval`) + downstream `app-connect-coverage` verdict +
-the deploy status fields in `app-deploy_summary.md` + the release
-fields in `app-release_summary.md` (the owner of release state, ace#1636). The
-producer no longer authors a separate gate-brief artifact. -->
 
 ## MCP Tools Used
 

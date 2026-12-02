@@ -228,12 +228,6 @@ If no mode is passed, default to `--quick`.
     `ACE/<opp-name>/runs/<run-id>/10-closeout/opp-eval/opp-eval_scorecard-<mode>.md`.
     Shape documented in § Scorecard Output below.
 
-<!-- 0.13.116: gate-brief write step removed (step 13 was
-"Write the gate brief (uniform contract)"). The orchestrator composes
-pause-time summaries directly from verdict YAMLs, and
-`lib/artifact-manifest.ts` registers no gate-brief artifact. The
-`## Gate Brief` section below stays as a specification of that summary.
-Cleanup completed 2026-09-01, dimagi-internal/ace#1880. -->
 
 14. **In `--monitor` mode**, append a single-line entry to
     `ACE/<opp-name>/runs/<run-id>/10-closeout/opp-eval/opp-eval_trend.md`

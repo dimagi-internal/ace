@@ -333,7 +333,7 @@ perfectly good document. Never pass `exportAs` when reading a YAML/JSON doc:
 the markdown exporter escapes markdown-significant characters (`---` → `\---`,
 `run_id` → `run\_id`) and breaks every parser downstream.
 
-**Drive parent contract.** Every `drive_create_file` and `drive_create_folder` call MUST pass an explicit `parentFolderId` rooted in the opportunity's `ACE/<opp-name>/` folder. Service Accounts have zero My-Drive quota; the MCP rejects calls whose parent isn't on a Shared Drive (typed error from `assertParentOnSharedDrive`, added 0.5.18). Never call these tools without `parentFolderId`, and never rely on a "default to root" fallback — there is no safe root for an SA.
+**Drive parent contract.** Every `drive_create_file` and `drive_create_folder` call MUST pass an explicit `parentFolderId` rooted in the opportunity's `ACE/<opp-name>/` folder. The MCP rejects calls whose parent isn't on a Shared Drive (typed error from `assertParentOnSharedDrive`, added 0.5.18) — ACE's files belong in the shared `ACE/` tree, never in the My Drive of its Google identity (ace@dimagi-ai.com, ace#3310). Never call these tools without `parentFolderId`, and never rely on a "default to root" fallback.
 
 ### 6. `## Mode Behavior`
 

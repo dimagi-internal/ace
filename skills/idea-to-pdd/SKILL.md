@@ -24,9 +24,6 @@ Pipeline-only: authors a run's PDD from that run's frozen `inputs-manifest.yaml`
 ## Products
 
 - `1-design/idea-to-pdd.md` — the PDD
-<!-- 0.13.116: legacy `1-design/idea-to-pdd_gate-brief.md` removed.
-Pause-time summary at the Phase 1→3 Pause Point is composed by the
-orchestrator from the per-skill QA + eval verdicts on the fly. -->
 
 - `1-design/partner-context-questionnaire.md` — local-context questions put to the partner before the PDD is drafted. Review-mode runs only; absent by design on runs that need no PDD review (operator directive 2026-11-25). See `## The partner context questionnaire, and who approves the PDD` below.
 - `ACE/<opp-name>/runs/<run-id>/decisions.yaml` — structured per-run decisions log (always emitted; see `## Decisions Log Convention` below)
@@ -490,7 +487,7 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
       - **Her working list.** Resolving removes the thread from her comment sidebar,
         which is the list she works from.
 
-      This is a rule, not a permission limit. The service account has `canComment` AND
+      This is a rule, not a permission limit. ACE's Drive identity had `canComment` AND
       `canEdit` on all six shortcut targets in `poverty-graduation/inputs/` (read-only
       `files.get capabilities` probe, 2026-09-11). For the same reason ACE never edits an
       input document's body. Resolving is left to her.
@@ -501,7 +498,7 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
       row. A thread closed without its substance reaching the document is exactly what a
       later reader cannot see.
    8. **A failed reply does not halt the phase.** If `drive_reply_to_comment` is
-      refused (for example, the service account lacks commenter on that document), the
+      refused (for example, ACE's Google identity lacks commenter on that document), the
       durable record from 3 is already written. List the unreplied threads in the phase
       summary with the document name and continue.
 
@@ -594,7 +591,7 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
     The reads in step 1 surface permission failures implicitly, but
     surface them ALL as a single actionable error before any
     synthesis work — a session-interrupting OAuth dance turns into a
-    30-second share-with-the-SA fix.
+    30-second share-with-ACE fix.
 
     Track every entry from `inputs-manifest.yaml` whose
     `drive_read_file` returned a permission error.
@@ -602,19 +599,20 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
     If any read failed with a permission error, **stop and return an
     actionable error listing every inaccessible doc**:
 
-    "The following files are not accessible to the ACE service
-    account:
+    "The following files are not accessible to ACE's Google
+    account (ace@dimagi-ai.com):
       - `<file_id>` (`<name>` from inputs/)
       - …
     Share each with
-    `ace-service-account@connect-labs.iam.gserviceaccount.com`
+    `ace@dimagi-ai.com`
     (Viewer is sufficient) and re-run `/ace:step idea-to-pdd
     <opp>/<run-id>`. If a doc is shared only with your personal
-    account and cannot be re-shared with the service account, use
+    account and cannot be re-shared with ACE, use
     `read_personal_drive_doc` (when available) as a fallback."
 
     Why: a recent design-review session was cancelled mid-run
-    because the LEEP data sheet wasn't shared with the SA.
+    because the LEEP data sheet wasn't shared with ACE's Drive identity
+    (then a service account; since ace#3310 ACE signs in as ace@dimagi-ai.com).
 
 1b. **Existing CommCare app (`.ccz`) inputs — parse the app, design around it.**
 
@@ -1257,9 +1255,6 @@ raise the conflict.
    `lib/artifact-manifest.ts`; enforced by
    `test/lib/recipient-facing-artifacts.test.ts`.)
 
-<!-- 0.13.116: gate-brief write step removed. The orchestrator composes a
-pause-time summary from this skill's QA verdict (idea-to-pdd-qa) +
-eval verdict (idea-to-pdd-eval) at the Phase 1→3 Pause Point. -->
 
 7.5. **Write the `products.pdd` block to `run_state.yaml`** so
    downstream readers (ace-web's summary page in particular) don't
@@ -1570,11 +1565,6 @@ The turmeric-market-survey PDD at `docs/examples/pdd-turmeric-market-survey.md` 
 
 Both PDDs fail the rubric in their current form. Surface specific failures and either (a) iterate on the PDD to fix them, or (b) in review mode, hand off to a human with the failure list attached.
 
-<!-- 0.13.116: ## Gate Brief section removed. The orchestrator composes
-a pause-time summary at the Phase 1→3 Pause Point from this skill's
-QA verdict + eval verdict directly (per `agents/ace-orchestrator.md §
-Pause Points`). The producer no longer authors a separate gate-brief
-artifact. -->
 
 ## Asks are decision rows (the open-questions ledger is retired)
 

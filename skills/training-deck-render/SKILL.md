@@ -239,7 +239,7 @@ Before rendering:
 - All Drive fileIds in manifest must be shared `anyone-with-link`. Use
   `drive_set_anyone_with_link` on each. (Slides image import won't
   work without this.)
-- Template must exist and be accessible by the SA.
+- Template must exist and be accessible to ACE's Google identity (ace@dimagi-ai.com).
 
 ## Self-eval
 

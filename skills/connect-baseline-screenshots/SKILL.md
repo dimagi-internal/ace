@@ -258,7 +258,7 @@ Notes:
   re-calibrate the recipe + commits the change to the repo before
   re-running this skill.
 - **Drive upload fails (Shared-Drive guard).** Verify `ACE/_common/` lives
-  on a Shared Drive; SA quota is 0 in My Drive.
+  on a Shared Drive (`assertParentOnSharedDrive` refuses anything else).
 - **HTTP 403 "CSRF token missing" when seeding a Django session.** You
   used `page.request.post()` instead of `page.evaluate(fetch, ...)`. See
   the CSRF token handling section above.

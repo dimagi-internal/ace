@@ -43,8 +43,8 @@ context doc's Decisions. The decisions-log rows below are run-only.
    - Calculate total payment amount
    - **If the invoice list is empty AND the opportunity has completed
      deliveries**, the invoice page shape may have evolved since
-     0.8.1's probe — re-run `scripts/probe-connect-invoice.ts` to
-     update the parser, or fall back to manual UI export until then.
+     0.8.1's probe — file an ACE issue against the `connect_list_invoices`
+     parser (`mcp/connect/`), and fall back to manual UI export until it is fixed.
 
 3. **Create Jira ticket** for payment processing:
    - Project: appropriate Jira project for Connect payments

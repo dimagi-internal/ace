@@ -1,11 +1,7 @@
 ---
 name: verdict-yaml-qa
 description: >
-  Static QA on verdict YAML files written by any `-eval` skill.
-  Validates schema (lib/verdict-schema.ts) plus cross-field invariants
-  (weight sum, weighted-mean consistency, verdict-tier ranges, gate
-  disposition, live_state_verified cap). Binary verdict; static-only,
-  no LLM. Single shared helper covering all 27 -eval skills.
+  Pass/fail schema and invariant check of any eval's verdict YAML. Use after an eval writes its verdict.
 disable-model-invocation: true
 ---
 

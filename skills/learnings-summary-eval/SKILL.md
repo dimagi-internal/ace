@@ -37,7 +37,7 @@ Pipeline-only: grades a closed run's learnings summary, which exists only in a r
 | Phase 9 | `9-execution-manager/llo-uat_results.md` + `phases.execution-management.products.*` | **independent outcome anchor** for tone calibration (did the opp actually deliver) |
 | Phase 1 | `1-design/idea-to-pdd.md` | original PDD; lifecycle baseline |
 | All phases | `runs/<run-id>/run_state.yaml` | which phases ran, gate dispositions |
-| All phases | `runs/<run-id>/verdicts/*.yaml` | per-skill trajectory the synthesis should have traversed |
+| All phases | `runs/<run-id>/<N>-<phase>/*-eval_verdict*.yaml` (beside each producer's artifacts; there is no `verdicts/` folder) | per-skill trajectory the synthesis should have traversed |
 | All phases | `comms-log/observations.md` | per-opp evidence log |
 
 ## Products
