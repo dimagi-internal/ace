@@ -38,7 +38,7 @@ Run them from this directory.
 ### 0. Prerequisites
 
 - **Tools:** `aws` (CLI v2), `jq`, `gh` (authenticated, with read access to
-  `dimagi-internal/canopy-web`), `packer` >= 1.10, `git`, `python3`.
+  `dimagi-internal/canopy-web`), `packer` >= 1.16 (1.16.3 verified 2026-12-02; packer 1.11 fails `packer init` because it looks for the pinned amazon plugin 1.8.3 on GitHub, whose release has no assets — newer packer fetches official plugins from releases.hashicorp.com), `git`, `python3`.
   `shellcheck` and bash >= 5 are only needed to run the tests.
 - **AWS:** a profile with admin on the target account. Every script uses
   `AWS_PROFILE`, defaulting to `labs`. ACE uses a passkey-approved
@@ -253,7 +253,7 @@ anything until the AMI carries all three states, so it cannot publish a state
 no image has.
 
 **ACE runs, in order, from this directory on an up-to-date `main`.**
-Prerequisites (§ 0): `packer` >= 1.10 and `canopy-runtime` installed. The
+Prerequisites (§ 0): `packer` >= 1.16 and `canopy-runtime` installed. The
 request prints an approvals page; a workspace owner approves it with a
 passkey, and only then does the profile get keys.
 
