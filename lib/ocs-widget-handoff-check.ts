@@ -79,9 +79,14 @@ export function findCredentialLeaks(text: string, secretValues: Record<string, s
   return leaks;
 }
 
-/** Every openchatstudio URL in the text. */
+/**
+ * Every openchatstudio URL in the text. Trailing sentence punctuation and
+ * markdown emphasis are stripped: `ocs-agent-setup` bolds the public link
+ * (`**https://…/c/<token>/**`), and a captured `/**` tail made a correct
+ * handoff read as carrying no OCS chat URL (ace#3591).
+ */
 export function ocsUrlsIn(text: string): string[] {
-  return [...text.matchAll(/https?:\/\/[^\s)<>"'`\]]*openchatstudio\.com[^\s)<>"'`\]]*/gi)].map((m) => m[0].replace(/[.,;]+$/, ''));
+  return [...text.matchAll(/https?:\/\/[^\s)<>"'`\]]*openchatstudio\.com[^\s)<>"'`\]]*/gi)].map((m) => m[0].replace(/[.,;:!?*_~]+$/, ''));
 }
 
 export interface ProbeResult {
