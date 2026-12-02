@@ -421,12 +421,18 @@ function checkDisplayRoster(
   }
   if (plan.entities?.length) {
     const workerNames = new Set((plan.workers ?? []).map((w) => w.username));
+    // A household named like a field worker reads as the same person in two
+    // roles, one scene apart (ace#3600).
+    const workerDisplay = new Set((plan.workers ?? []).map((w) => (w.display_name ?? '').trim().toLowerCase()).filter(Boolean));
     const names = new Set<string>();
     for (const e of plan.entities) {
       const why = displayNameProblem(e.name, e.id);
       if (why) fail(`entity ${e.id}: ${why}`);
       const key = (e.name ?? '').trim().toLowerCase();
       if (key && names.has(key)) fail(`two entities share the name "${e.name}"`);
+      if (key && workerDisplay.has(key)) {
+        fail(`entity ${e.id} is named "${e.name}", the display name of a worker — a viewer reads one person in two roles`);
+      }
       names.add(key);
       if (e.worker !== undefined && workerNames.size && !workerNames.has(e.worker)) {
         fail(`entity ${e.id}: worker "${e.worker}" is not in the display roster`);

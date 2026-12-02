@@ -169,6 +169,13 @@ describe('the display roster (ace#2727) — rows a viewer reads, not codes', () 
     expect(details(q)).toMatch(/names 59 workers; the partners declare 60/);
   });
 
+  it('fails an entity named like a worker (ace#3600, bednet-check-2-visit/20261202-1251)', () => {
+    const p = clone();
+    p.entities![0].name = ` ${p.workers![3].display_name.toUpperCase()} `;
+    expect(details(p)).toMatch(/the display name of a worker/);
+    expect(details(clone())).toBe('');
+  });
+
   it("fails a real person's name from the inputs", () => {
     const p = clone();
     p.workers![0].display_name = 'Anne Mwale';
