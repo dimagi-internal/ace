@@ -25,14 +25,13 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   ARTIFACT_MANIFEST,
   artifactsConsumedBy,
   artifactsProducedBy,
 } from '../../lib/artifact-manifest.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 describe('Nova-plugin migration: artifact manifest reflects new contract', () => {
   it('snapshot JSON paths (now under 3-commcare/) are optional (Nova owns app storage)', () => {

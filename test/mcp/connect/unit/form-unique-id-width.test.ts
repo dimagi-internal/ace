@@ -19,8 +19,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HQ_UNIQUE_ID_RE } from '../../../../lib/hq-unique-id.js';
+import { REPO_ROOT as REPO } from '../../../helpers/repo';
 
-const REPO = join(__dirname, '../../../..');
 const server = readFileSync(join(REPO, 'mcp/connect-server.ts'), 'utf8');
 
 /** Observed live on hh-poverty-targeting/20260824-1404, same Deliver form. */

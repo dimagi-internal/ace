@@ -34,8 +34,8 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ARTIFACT_MANIFEST, sourceMarkdownPathFor } from '../../lib/artifact-manifest.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
 
 /**
  * The BYTE-PRESERVING write atoms.

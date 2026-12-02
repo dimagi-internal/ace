@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { REPO_ROOT as root } from '../helpers/repo';
 
 // Standing operator directive (Jonathan, 2026-09-26): ACE ASSUMES every FLW has a
 // Connect-capable smartphone with data, and designs the Connect app as the system
@@ -9,7 +10,6 @@ import { join } from 'path';
 // and 'instead of or in addition to' an open question, and both reached the partner email draft.
 // This pins the rule into the two skills that used to raise both, so a later
 // edit cannot quietly drop it.
-const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 describe('standing design assumptions', () => {

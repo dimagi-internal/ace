@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { REPO_ROOT as root } from '../helpers/repo';
 
 // ace#2163. connect-opp-setup § Archetypes modelled only the archetype axis, so
 // a componentized programme declared `longitudinal-visits` got "one payment
@@ -10,7 +11,6 @@ import { join } from 'path';
 // poverty-graduation/20260905-1345 Phase 4; the undeclared transfer method was
 // then answered three different ways across Phases 3, 4 and 5 on
 // poverty-graduation/20260908-0510. This pins the componentized branch.
-const root = join(__dirname, '../..');
 const skill = readFileSync(join(root, 'skills/connect-opp-setup/SKILL.md'), 'utf8');
 
 function archetypesSection(): string {

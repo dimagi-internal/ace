@@ -2,7 +2,7 @@
 
 **Date:** 2026-05-23
 **Author:** Jonathan Jackson + Claude
-**Status:** Draft
+**Status:** Shipped (archived) — `lib/training-deck-spec.ts`, `skills/training-deck-generate`, `skills/training-deck-render`.
 **Archetype:** System redesign
 
 ## Problem

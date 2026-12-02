@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2869 — `ocs-agent-setup` § Step 5 indexed
@@ -17,7 +18,6 @@ import { describe, expect, it } from 'vitest';
  * 2. Every downloaded file goes through `scripts/redact-kb-answer-keys.ts`
  *    before upload, on both OCS upload paths.
  */
-const ROOT = join(__dirname, '..', '..');
 const SCRIPT = 'scripts/redact-kb-answer-keys.ts';
 const agentSetup = readFileSync(join(ROOT, 'skills/ocs-agent-setup/SKILL.md'), 'utf8');
 

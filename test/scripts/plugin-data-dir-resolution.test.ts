@@ -18,8 +18,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const SETUP = join(REPO_ROOT, 'bin', 'ace-setup');
 
 let home: string;

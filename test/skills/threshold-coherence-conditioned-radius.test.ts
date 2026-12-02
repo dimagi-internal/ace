@@ -26,15 +26,14 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { REPO_ROOT, mdSection } from '../helpers/repo';
 import {
   classifyGpsDedupCoherence,
   parseGpsDedupWording,
   readGpsDedupRule,
 } from '../../lib/gps-dedup-coherence';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel: string) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 
@@ -47,15 +46,7 @@ const TEMPLATE = read('templates/pdd-template.md');
 /** The GPS tolerance both §6 controls are stated against. */
 const TOLERANCE_M = 50;
 
-function section(doc: string, heading: string): string {
-  const start = doc.indexOf(heading);
-  expect(start, `missing ${heading}`).toBeGreaterThan(-1);
-  const rest = doc.slice(start + heading.length);
-  const next = rest.search(/\n#{2,3} /);
-  return next === -1 ? rest : rest.slice(0, next);
-}
-
-const COMPONENT = section(LIBRARY, '### threshold-coherence-flag');
+const COMPONENT = mdSection(LIBRARY, '### threshold-coherence-flag');
 
 /** The `> ` brief paragraph, de-quoted and on one line. */
 function briefParagraph(): string {

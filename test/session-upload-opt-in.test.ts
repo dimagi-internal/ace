@@ -22,8 +22,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from './helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..');
 const RUN_CMD = join(REPO_ROOT, 'commands/run.md');
 const UPLOAD_SKILL = join(REPO_ROOT, 'skills/upload-transcript/SKILL.md');
 

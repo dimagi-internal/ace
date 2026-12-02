@@ -8,8 +8,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { novaAppUrl, isNovaAppUrl, NOVA_BASE_URL } from '../../lib/nova-url';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '../..');
 
 describe('novaAppUrl', () => {
   it('builds the working /build/ route', () => {

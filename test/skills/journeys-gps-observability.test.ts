@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO, mdSection } from '../helpers/repo';
 
 /**
  * ace#1619 — the journeys producer/eval pair must not demand a GPS capture-gate.
@@ -25,7 +26,6 @@ import { join } from 'node:path';
  * ace#1213 was reopened for, and it outlives the constraint.
  */
 
-const REPO = join(__dirname, '..', '..');
 const PRODUCER = readFileSync(join(REPO, 'skills', 'pdd-to-app-journeys', 'SKILL.md'), 'utf8');
 const EVAL = readFileSync(join(REPO, 'skills', 'pdd-to-app-journeys-eval', 'SKILL.md'), 'utf8');
 const DELIVER_EVAL = readFileSync(
@@ -37,20 +37,11 @@ const SECTION = 'Mechanisms a PDD must not assert';
 const TABLE_A = 'Table A — closed at the platform surface';
 
 /**
- * Minimal local section/row readers. Deliberately NOT imported from
+ * Minimal local row reader (sections come from test/helpers/repo). NOT imported from
  * `pdd-must-not-assert-mechanisms.test.ts`: importing a `.test.ts` module makes
  * vitest execute that file's suites inside this one's run, double-reporting
  * every assertion it owns.
  */
-function section(source: string, heading: string, level = 2): string {
-  const open = new RegExp(`^#{${level}}\\s+${heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`, 'm');
-  const start = source.search(open);
-  if (start === -1) return '';
-  const rest = source.slice(start).split('\n').slice(1);
-  const end = rest.findIndex((l) => new RegExp(`^#{1,${level}}\\s`).test(l));
-  return (end === -1 ? rest : rest.slice(0, end)).join('\n');
-}
-
 function rowsOf(md: string): string[][] {
   return md
     .split('\n')
@@ -157,7 +148,7 @@ describe('the journeys pair grades GPS accuracy as observability, not enforcemen
     // (Carried over from PR #2082, which derived this fix independently and
     // lost a 19-second race to PR #2080; this assertion was its one unique
     // contribution and would otherwise have been lost with it.)
-    const rows = rowsOf(section(section(LIBRARY, SECTION), TABLE_A, 3));
+    const rows = rowsOf(mdSection(mdSection(LIBRARY, `## ${SECTION}`), `### ${TABLE_A}`));
     const gps = rows.find((cells) => /GPS accuracy/i.test(cells[0] ?? ''));
 
     expect(gps, 'the GPS accuracy row must exist in Table A').toBeDefined();

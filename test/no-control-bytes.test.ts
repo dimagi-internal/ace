@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as repoRoot } from './helpers/repo';
 
-const repoRoot = join(__dirname, '..');
 
 // Raw control bytes in a source file make `file` classify it as binary, so
 // plain grep silently returns no matches on the whole file — hiding code from

@@ -23,14 +23,13 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   STANDING_FABRICATION_DOMAINS,
   CONTACT_EXACTNESS_OBLIGATIONS,
 } from '../../lib/standing-fabrication-domains.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const SCRIPT = join(REPO_ROOT, 'scripts/audit-composed-prompt.ts');
 
 /** The canonical escalation address the gate reads (ace#2675). */

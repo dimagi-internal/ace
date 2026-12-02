@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * `bin/ace-env` carries gog's file-keyring credentials into a child process.
@@ -30,7 +31,6 @@ import { join } from 'node:path';
  * session still dead).
  */
 
-const ROOT = join(__dirname, '..', '..');
 const SHIM = join(ROOT, 'bin', 'ace-env');
 
 function runShim(args: string[], env: NodeJS.ProcessEnv, dataDir: string) {

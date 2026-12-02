@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2171 — the zero-responses doctrine must live where the
@@ -30,7 +31,6 @@ import { join } from 'node:path';
  * the same state IS escalation-worthy on a live run and put the noise back there.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const MONITOR = readFileSync(join(ROOT, 'skills', 'solicitation-monitor', 'SKILL.md'), 'utf8');
 const CREATE = readFileSync(join(ROOT, 'skills', 'solicitation-create', 'SKILL.md'), 'utf8');
 const INVITE = readFileSync(join(ROOT, 'skills', 'llo-invite', 'SKILL.md'), 'utf8');

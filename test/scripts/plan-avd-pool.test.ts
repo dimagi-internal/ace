@@ -39,12 +39,11 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { resolveActiveSelectorMapId } from '../../mcp/mobile/recipe-resolver';
 import { MARKER_FILENAME } from '../../mcp/mobile/avd-provisioned-marker';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLANNER = path.join(ROOT, 'scripts', 'plan-avd-pool.ts');
 const DOCTOR = path.join(ROOT, 'scripts', 'doctor-avd-pool.ts');
 

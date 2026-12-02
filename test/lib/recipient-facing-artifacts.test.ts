@@ -21,8 +21,8 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(__dirname, '../..');
 
 /** What a producer can name to prove it shares. The atom is the supported path. */
 const SHARE_MARKERS = ['drive_set_anyone_with_link', 'shareAnyoneWithLink'];

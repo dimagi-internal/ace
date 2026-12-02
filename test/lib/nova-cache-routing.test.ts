@@ -1,15 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   handoffNamesNovaAuthHalt,
   routeNovaCacheRemediation,
   unroutedRemediation,
 } from '../../lib/nova-cache-routing.js';
 import type { SessionHandoff } from '../../lib/session-handoff.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const CTX = { cacheFile: '/Users/x/.claude/mcp-needs-auth-cache.json', clearResult: 'cleared' };
 

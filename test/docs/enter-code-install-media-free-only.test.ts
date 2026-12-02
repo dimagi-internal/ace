@@ -20,8 +20,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const STATIC_DIR = join(ROOT, 'mcp/mobile/recipes/static');
 
 /** Non-comment lines of a YAML file (Enter Code is named in comments on purpose). */

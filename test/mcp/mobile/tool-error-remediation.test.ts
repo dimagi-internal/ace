@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { z } from 'zod';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -18,6 +17,7 @@ import {
   type GuardableServer,
   type ToolErrorResult,
 } from '../../../mcp/mobile/tool-error.js';
+import { REPO_ROOT } from '../../helpers/repo';
 
 /**
  * dimagi-internal/ace#2223 — a `MobileError`'s authored `remediation` was
@@ -57,7 +57,6 @@ import {
  * the field the guard exists to carry.
  */
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const SERVER_REL = 'mcp/mobile-server.ts';
 
 interface ServerSource {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // Class-level preventer for ace#1213: Phase 1 can spec a mechanism ACE will
 // not deliver, and no gate catches it until Phase 3 — by which point the
@@ -27,7 +28,6 @@ import { join } from 'node:path';
 // checked for by name, because a doc can be restructured and still quietly
 // carry the claim that made it wrong.
 
-const REPO = join(__dirname, '..', '..');
 const LIBRARY = join(REPO, 'skills', '_app-component-library.md');
 const SECTION = 'Mechanisms a PDD must not assert';
 

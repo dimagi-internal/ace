@@ -30,9 +30,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, test } from 'vitest';
 import { checkPeriodOfPerformanceComplete } from '../../skills/pdd-to-work-order-qa/checks';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO = join(__dirname, '..', '..');
 
 const PRODUCER = readFileSync(join(REPO, 'skills/pdd-to-work-order/SKILL.md'), 'utf8');
 

@@ -1,6 +1,6 @@
 # Phase 6 Learn/Deliver decoupling + Deliver-recipe hardening — design
 
-**Status:** Design approved. Implementation plan pending.
+**Status:** Shipped — per-app `journey-learn.yaml` / `journey-deliver.yaml` recipes (`skills/app-test-cases`, `skills/app-screenshot-capture`).
 **Date:** 2026-05-27
 **Touches:** ACE plugin only — `skills/app-test-cases`, `skills/app-screenshot-capture`, `skills/training-deck-generate`, `agents/qa-and-training.md`, `agents/commcare-setup.md`, `lib/verdict-schema.ts`, `lib/phase-closeout.ts`, `templates/app-test-cases-template.yaml`, `mcp/mobile/recipes/static/`, `mcp/mobile/selectors/connect-2.63.0.yaml`, `mcp/mobile/recipe-sanity-probe.ts`, plus paired tests + the `ACE-Test-001` fixture.
 

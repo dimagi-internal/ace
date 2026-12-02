@@ -8,8 +8,8 @@ import {
   assertSendScopeRespected,
   describeSendScope,
 } from '../../lib/training-send-scope';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '..', '..');
 
 describe('training send scope', () => {
   it('is unscoped by default — omitting a scope sends everything', () => {

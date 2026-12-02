@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { REPO_ROOT as root } from '../helpers/repo';
 
-const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const agent = read('agents/synthetic-data-and-workflows.md');
 const narrative = read('skills/demo-narrative/SKILL.md');

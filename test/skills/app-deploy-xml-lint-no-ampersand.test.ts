@@ -13,9 +13,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const SKILL = readFileSync(join(REPO_ROOT, 'skills/app-deploy/SKILL.md'), 'utf8');
 
 function step25(): string {

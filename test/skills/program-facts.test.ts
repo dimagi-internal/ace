@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * The reach half of the program-facts rule.
@@ -27,7 +28,6 @@ import { join, dirname, resolve } from 'node:path';
  * Rule: `skills/_program-facts.md`. Detection: `skills/reconcile-outputs`.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 
 /**
  * Every skill that writes an artifact asserting a shared program fact.

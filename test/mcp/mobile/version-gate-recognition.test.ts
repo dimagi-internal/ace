@@ -34,8 +34,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
+import { REPO_ROOT as REPO } from '../../helpers/repo';
 
-const REPO = path.resolve(__dirname, '../../..');
 const RECIPES = path.join(REPO, 'mcp/mobile/recipes/static');
 const SELECTOR_MAP = path.join(REPO, 'mcp/mobile/selectors/connect-2.63.2.yaml');
 

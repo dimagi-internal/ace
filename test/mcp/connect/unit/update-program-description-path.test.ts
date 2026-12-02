@@ -42,8 +42,8 @@ import {
 } from '../../../../lib/atom-payload-resolver.js';
 import { PathContainmentError } from '../../../../lib/contained-path.js';
 import { PlaywrightBackend } from '../../../../mcp/connect/backends/playwright.js';
+import { REPO_ROOT as REPO } from '../../../helpers/repo';
 
-const REPO = join(__dirname, '../../../..');
 const serverSrc = readFileSync(join(REPO, 'mcp/connect-server.ts'), 'utf8');
 
 const ATOM = {

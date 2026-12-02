@@ -7,8 +7,8 @@ import { parse } from 'yaml';
 import { classifyTestWorkerPool, probeTestWorkerPool } from '../../lib/test-worker-pool-probe.js';
 import type { SlotDataReport } from '../../lib/test-worker-slots.js';
 import { FakeCanopyPool } from '../fixtures/fake-canopy-pool.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const cap = (over: Record<string, unknown> = {}) => ({
   capabilities: [{ name: 'test-worker', manifest: { kind: 'pool', slots: ['worker-1', 'worker-2'] }, granted: true, live_leases: 1, ...over }],
 });

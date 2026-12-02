@@ -19,8 +19,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT as root } from '../helpers/repo';
 
-const root = join(__dirname, '..', '..');
 const review = readFileSync(join(root, 'skills', 'solicitation-review', 'SKILL.md'), 'utf-8');
 const seed = readFileSync(join(root, 'skills', 'solicitation-seed-responses', 'SKILL.md'), 'utf-8');
 const lib = readFileSync(join(root, 'lib', 'synthetic-responses.ts'), 'utf-8');

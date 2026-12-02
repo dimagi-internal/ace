@@ -31,13 +31,12 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   extractFormFieldValues,
   isCheckboxChecked,
 } from '../../../../mcp/connect/backends/html-scrape.js';
+import { REPO_ROOT } from '../../../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const FIXTURE = path.join(
   REPO_ROOT,
   'test/fixtures/connect-html/opportunity-dea88661-1cd6-486b-ab25-48584bf61a8e-edit.html',

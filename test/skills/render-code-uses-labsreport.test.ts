@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * Every skill that uploads labs `render_code` must send its author to the
@@ -27,7 +28,6 @@ import { join } from 'node:path';
  * NEW render-writing skill from being added without that pointer.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const SKILLS = join(ROOT, 'skills');
 const PLAYBOOK = join(ROOT, 'playbook', 'integrations', 'connect-labs.md');
 

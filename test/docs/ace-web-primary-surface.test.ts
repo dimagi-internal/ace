@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * ace-web is the human surface for a run; Google Drive is ACE's storage
@@ -21,7 +22,6 @@ import { join } from 'node:path';
  * and the reply rules drift back to Drive with nothing to say so.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 describe('the principle is stated where a reply is shaped (ace#2378)', () => {

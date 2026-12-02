@@ -12,8 +12,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const capture = readFileSync(join(ROOT, 'skills/app-screenshot-capture/SKILL.md'), 'utf8');
 const testCases = readFileSync(join(ROOT, 'skills/app-test-cases/SKILL.md'), 'utf8');
 const atoms = readFileSync(join(ROOT, 'docs/atom-schemas.md'), 'utf8');

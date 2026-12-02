@@ -9,8 +9,8 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(__dirname, '..', '..');
 
 const ALLOWED: Record<string, string> = {
   'bin/ace-canopy-web': 'the write wrapper — documents the hazard; asks canopy, never the workbench token',

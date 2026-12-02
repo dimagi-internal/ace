@@ -29,8 +29,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const SHIM = join(REPO_ROOT, 'bin', 'ace-reset-labs-run');
 
 let dir: string;
@@ -117,6 +117,8 @@ describe('bin/ace-reset-labs-run root resolution (ace#2351)', () => {
     mkdirSync(join(stale, 'bin'), { recursive: true });
     const staleShim = join(stale, 'bin', 'ace-reset-labs-run');
     copyFileSync(SHIM, staleShim);
+    // A real install ships the shared resolver next to the shim.
+    copyFileSync(join(REPO_ROOT, 'bin', '_ace-plugin-paths.sh'), join(stale, 'bin', '_ace-plugin-paths.sh'));
     chmodSync(staleShim, 0o755);
     const registry = makeRegistry(installed, '0.13.1427');
 

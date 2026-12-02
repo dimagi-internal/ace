@@ -1,6 +1,6 @@
 # Fold the open-questions ledger into decisions
 
-**Status:** proposed, awaiting owner approval (Jonathan). Nothing here is built.
+**Status:** Approved by the owner 2026-10-04 and built — `lib/open-asks.ts`, `lib/open-questions-migrate.ts`, `scripts/migrate-open-questions.ts`; contract in `docs/decisions-contract.md`.
 **Date:** 2026-10-04
 **Evidence run:** spark/spark-facilitator/20261001-2208 (Spark workspace clone)
 

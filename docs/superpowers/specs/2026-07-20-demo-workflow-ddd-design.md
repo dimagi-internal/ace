@@ -1,7 +1,7 @@
 # ACE Demo Workflow — design spec
 
 **Date:** 2026-07-20
-**Status:** Design (approved direction; spec under review)
+**Status:** Shipped — `/ace:demo` (`commands/demo.md`, `lib/demo-run-state.ts`, `skills/demo-data-setup`, `skills/demo-narrative`); Plan B (clone) is implemented with its live test pending.
 **Author:** ACE agent + Jon
 **Related:** `agents/synthetic-data-and-workflows.md` (Phase 7), canopy DDD (`agents/ddd.md`), connect-labs synthetic engine
 

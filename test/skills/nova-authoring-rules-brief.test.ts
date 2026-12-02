@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * ace#3300: the nine instruction-only fixes from the Oct 2026 Nova x ACE build
@@ -8,7 +9,6 @@ import * as path from 'node:path';
  * shared library, and both build skills emit it by name. A copy in either
  * skill would drift from the other.
  */
-const REPO = path.resolve(__dirname, '..', '..');
 const read = (p: string) => fs.readFileSync(path.join(REPO, p), 'utf8');
 
 const lib = read('skills/_app-component-library.md');

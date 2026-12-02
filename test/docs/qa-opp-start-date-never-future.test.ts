@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // ace#3345 (run smallholder-seasonal/20261029-1243): Phase 4 created the
 // build/QA opportunity with a start_date four days in the future, and Phase 6
@@ -9,7 +10,6 @@ import { join } from 'node:path';
 // where the create is authored. This pins it there and in the playbook.
 // Same class earlier: ace#2187.
 
-const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 
 describe('the build/QA opportunity never starts in the future (ace#3345)', () => {

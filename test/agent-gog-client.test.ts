@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from './helpers/repo';
 
 /**
  * Regression guard for jjackson/ace#1147.
@@ -28,7 +29,6 @@ import { join } from 'node:path';
  * `canopy email client` (canopy#748), reached from TS through
  * `lib/gog-identity.ts` and from shell through `bin/ace-gog-client`.
  */
-const ROOT = join(__dirname, '..');
 const FLEET_GOG_CLIENTS = ['canopy', 'canopy-web'];
 
 describe('config/agent.json — gog client', () => {

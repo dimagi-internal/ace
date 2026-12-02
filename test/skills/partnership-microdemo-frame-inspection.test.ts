@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // ace#3286: partnership-microdemo chose a library clip on capability_tags /
 // description alone, and partnership-microdemo-eval graded provenance.yaml
@@ -10,7 +11,6 @@ import { join } from 'node:path';
 // was caught only by partnership-video-build-eval after a full render
 // (ace-web#928). Producer and judge must both LOOK at sampled frames.
 
-const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 const PRODUCER = read('skills/partnership-microdemo/SKILL.md');
 const EVAL = read('skills/partnership-microdemo-eval/SKILL.md');

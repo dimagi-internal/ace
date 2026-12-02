@@ -24,7 +24,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import {
   PHASE_PRODUCTS_SCHEMAS,
@@ -33,8 +32,8 @@ import {
   productProducer,
   type PhaseName,
 } from '../../lib/phase-products-schema.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Unwrap Optional/Nullable/Default wrappers down to the underlying type. */
 function unwrap(t: z.ZodTypeAny): z.ZodTypeAny {

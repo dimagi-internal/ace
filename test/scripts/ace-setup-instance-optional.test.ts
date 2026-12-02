@@ -22,8 +22,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const SETUP = join(REPO_ROOT, 'bin', 'ace-setup');
 
 const VAULT_KEYS = ['ACE_HQ_USERNAME', 'NOVA_API_KEY', 'OCS_TEAM_SLUG'];

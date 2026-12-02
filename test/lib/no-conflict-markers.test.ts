@@ -44,9 +44,8 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Canonical git conflict markers, anchored to line start. */
 const MARKERS = [/^<<<<<<< /, /^>>>>>>> /, /^\|\|\|\|\|\|\| /];

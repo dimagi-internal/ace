@@ -51,8 +51,9 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Same resolution order as bin/ace-doctor's DATA_DIR.
-DATA_DIR="${CLAUDE_PLUGIN_DATA:-$HOME/.claude/plugins/data/ace-ace}"
+# Same resolution as bin/ace-doctor's DATA_DIR: one shared resolver.
+. "$ROOT/bin/_ace-plugin-paths.sh"
+DATA_DIR="$(ace_data_dir "$ROOT")"
 ENV_FILE=""
 if [ -f "$DATA_DIR/.env" ]; then
   ENV_FILE="$DATA_DIR/.env"

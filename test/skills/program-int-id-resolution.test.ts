@@ -13,9 +13,8 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p: string) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8');
 const PROGRAM_SETUP = read('skills/connect-program-setup/SKILL.md');
 const SOLICITATION = read('skills/solicitation-create/SKILL.md');

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'fs';
 import { join } from 'path';
+import { REPO_ROOT as root } from '../helpers/repo';
 
 // ace#3043. Nova's upload_app_to_hq refuses an HQ space missing from Nova's
 // stored domain list (`domain_not_authorized`), and a fresh space is missing
@@ -13,7 +14,6 @@ import { join } from 'path';
 // its first authoring call. Phase 3 skills dispatched by
 // agents/commcare-setup.md inherit that agent's Step 0, and an agent that
 // dispatches `Agent(commcare-setup)` inherits it too — both are exempt.
-const root = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
 const UPLOAD = /upload_app_to_hq|nova:upload_to_hq/;

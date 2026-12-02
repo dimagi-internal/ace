@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * "As me": how a person gets ACE to write Connect Labs as themselves.
@@ -24,7 +25,6 @@ import { join } from 'node:path';
  * no ECDH key, fixed by dimagi-internal/canopy#1081; the flip to ace@ follows that fix.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const read = (...p: string[]) => readFileSync(join(REPO_ROOT, ...p), 'utf8');
 const RULE = read('skills', '_acting-as-you.md');
 

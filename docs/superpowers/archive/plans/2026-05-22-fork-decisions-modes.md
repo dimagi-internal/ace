@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript (ESM, vitest, zod, yaml), Python/Django (ace-web), React/TS (ace-web frontend).
 
-**Spec:** `docs/superpowers/specs/2026-05-22-fork-decisions-modes-design.md`.
+**Spec:** `docs/superpowers/archive/specs/2026-05-22-fork-decisions-modes-design.md`.
 
 ---
 
@@ -720,8 +720,8 @@ gh pr create \
 - Ships `scripts/migrate-decisions-v2.ts` for one-shot Drive rewrite.
 - Updates `fork-run` skill doc to describe new modes (`keep-overrides-only`, `keep-all`); actual fork-endpoint changes ship separately in ace-web.
 
-Design: `docs/superpowers/specs/2026-05-22-fork-decisions-modes-design.md`
-Plan: `docs/superpowers/plans/2026-05-22-fork-decisions-modes.md`
+Design: `docs/superpowers/archive/specs/2026-05-22-fork-decisions-modes-design.md`
+Plan: `docs/superpowers/archive/plans/2026-05-22-fork-decisions-modes.md`
 
 ## Test plan
 - [x] `npm test` green

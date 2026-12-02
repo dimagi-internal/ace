@@ -12,10 +12,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { machineLabel, tokenFromCallback } from '../../scripts/ace-web-bot-token-mint.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
 
 describe('tokenFromCallback', () => {

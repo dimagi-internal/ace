@@ -19,8 +19,8 @@ import {
   snapshotOutline,
   stampSnapshot,
 } from '../../lib/nova-app-snapshot';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const fixture = (n: string): NovaAppBundle => JSON.parse(read(`test/fixtures/nova/lint/${n}.json`));
 

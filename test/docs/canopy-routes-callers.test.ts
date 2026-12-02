@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * Who may steer ACE is canopy-web's decision — never a file in this repo.
@@ -20,7 +21,6 @@ import { join, relative } from 'node:path';
  * (member mail from an unaligned domain is silently demoted to contact).
  */
 
-const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 const flat = (s: string) => s.replace(/\s+/g, ' ');
 

@@ -20,9 +20,9 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../helpers/repo';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = join(__dirname, '../..');
 const SCRIPT = join(REPO_ROOT, 'scripts/run-content-generator.ts');
 
 let tmp: string;

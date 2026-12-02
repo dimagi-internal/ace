@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * A person's labs report said "Please select an opportunity from the labs
@@ -15,7 +16,6 @@ import { join } from 'node:path';
  * replying. Thread 1a1691a41973d718, ace#3452.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const flat = (rel: string) => readFileSync(join(ROOT, rel), 'utf8').replace(/\s+/g, ' ');
 
 describe('labs "select an opportunity": log out and back in first', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * `InputValidationError: … could not be parsed as JSON` is Claude Code's own
@@ -39,7 +40,6 @@ import { join } from 'node:path';
  *      three restores the exact misreading that produced both re-derivations.
  */
 
-const ROOT = join(__dirname, '..', '..');
 const CLAUDE_MD = readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8');
 
 /** The bullet carrying the general note — i.e. NOT the Nova paragraph. */

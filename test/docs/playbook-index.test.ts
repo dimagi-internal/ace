@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * `playbook/README.md` is the "how do I do X on surface Y" index — the one
@@ -15,7 +16,6 @@ import { join } from 'node:path';
  * `docs/learnings/*.md` is named in the index, and every relative link the
  * index makes resolves. Observed and filed as ace#3153.
  */
-const ROOT = join(__dirname, '..', '..');
 const INDEX = join(ROOT, 'playbook', 'README.md');
 const index = readFileSync(INDEX, 'utf8');
 

@@ -15,21 +15,12 @@
  *      `llo-launch`. A name in the block is how a later edit would start
  *      calling it.
  */
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { mdSection, readAgent } from '../helpers/repo';
 
-const SRC = fs.readFileSync(path.join(__dirname, '../../agents/execution-manager.md'), 'utf-8');
+const SRC = readAgent('execution-manager');
 
-function section(md: string, heading: string): string {
-  const start = md.indexOf(`\n${heading}\n`);
-  if (start === -1) return '';
-  const rest = md.slice(start + heading.length + 2);
-  const next = rest.search(/\n## /);
-  return next === -1 ? rest : rest.slice(0, next);
-}
-
-const SIMULATED = section(SRC, '## Simulated mode');
+const SIMULATED = mdSection(SRC, '## Simulated mode');
 const BODY = SRC.replace(/^---\n[\s\S]*?\n---\n/, '');
 const GUARD = BODY.slice(0, BODY.indexOf('\n## '));
 
@@ -70,6 +61,6 @@ describe('execution-manager guard', () => {
 
   it('negative control: the section reader finds a planted forbidden name', () => {
     const planted = SRC.replace('### S1: `supply-chain-setup`', '### S1: `supply-chain-setup` then llo-onboarding');
-    expect(section(planted, '## Simulated mode')).toMatch(/llo-onboarding/);
+    expect(mdSection(planted, '## Simulated mode')).toMatch(/llo-onboarding/);
   });
 });

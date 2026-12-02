@@ -1,7 +1,7 @@
 # General Video-Spec Generator — Design Spec
 
 **Date:** 2026-06-09
-**Status:** Approved (autonomous), implementing
+**Status:** Shipped (archived) — `skills/video-spec-generate`, `video-spec-qa`, `video-spec-eval`.
 **Spans:** ACE plugin (`skills/video-spec-generate`, `skills/video-spec-eval`) + ace-web (template shape) + connect-videos (templates)
 
 ---

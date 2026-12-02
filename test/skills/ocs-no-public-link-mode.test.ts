@@ -18,8 +18,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER } from '../../lib/ocs-widget-handoff-check';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = resolve(__dirname, '..', '..');
 const read = (p: string) => readFileSync(resolve(ROOT, p), 'utf8').replace(/\s+/g, ' ');
 const placeholder = NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER.replace(/\s+/g, ' ');
 

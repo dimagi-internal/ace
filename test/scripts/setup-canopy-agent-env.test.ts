@@ -18,8 +18,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const SETUP = join(REPO_ROOT, 'bin', 'ace-setup');
 const setup = readFileSync(SETUP, 'utf8');
 // Executable lines only.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * The Phase 7 sweep handle `(synthetic, ace <opp>/<run-id>)` must never sit in
@@ -16,7 +17,6 @@ import { join } from 'node:path';
  * a page framed as illustrative. Two rails read the same string; the handle
  * moves to `description` / `notes`, and the sweep matches there too.
  */
-const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const demo = read('skills/demo-data-setup/SKILL.md');
 const sweep = read('skills/sweep-labs/SKILL.md');

@@ -39,7 +39,8 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 
 # Source ${CLAUDE_PLUGIN_DATA}/.env into the env (so ACE_HQ_* land here)
-ENV_FILE="${CLAUDE_PLUGIN_DATA:-$HOME/.claude/plugins/data/ace-ace}/.env"
+. "$SELF_DIR/bin/_ace-plugin-paths.sh"
+ENV_FILE="$(ace_data_dir "$SELF_DIR")/.env"
 if [ -f "$ENV_FILE" ]; then
   # Parsed as dotenv, never sourced: the file is KEY=value, not shell, and a value with a
   # space or "!" aborts `source` under set -e before the login starts (ace#3372).

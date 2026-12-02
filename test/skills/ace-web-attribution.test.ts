@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * Every ACE call that makes ace-web START A RUN says who the run is for.
@@ -27,7 +28,6 @@ import { join, relative } from 'node:path';
  * Observed: ace#2572, run spark-facilitator/20261001-2208.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const SCAN_DIRS = ['skills', 'agents', 'commands'];
 const CONTRACT = '_ace-web-attribution.md';
 

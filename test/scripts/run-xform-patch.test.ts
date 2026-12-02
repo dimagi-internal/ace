@@ -12,9 +12,9 @@ import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO_ROOT } from '../helpers/repo';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = join(__dirname, '../..');
 const SCRIPT = join(REPO_ROOT, 'scripts/run-xform-patch.ts');
 const FIXTURE_FORM = join(REPO_ROOT, 'test/fixtures/cchq/multimedia-sample-form.xml');
 

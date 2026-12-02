@@ -45,10 +45,9 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { DECISION_VOCABULARIES } from '../../lib/decision-vocabularies.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILLS_DIR = path.join(REPO_ROOT, 'skills');
 
 const CATALOGUED = new Set(Object.keys(DECISION_VOCABULARIES));

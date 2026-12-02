@@ -28,8 +28,8 @@
 import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.join(__dirname, '..', '..');
 const BIN = path.join(REPO_ROOT, 'bin', 'ace-mobile-reap');
 const MODULE_REL = 'mcp/mobile/session-lock.ts';
 

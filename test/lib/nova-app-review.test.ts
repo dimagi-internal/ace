@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { NovaAppBundle } from '../../lib/nova-app-bundle';
 import { LONG_LABEL, listLabelDefaults, renderReview, reviewApp, reviewApps } from '../../lib/nova-app-review';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '../..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 const fixture = (n: string): NovaAppBundle => JSON.parse(read(`test/fixtures/nova/lint/${n}.json`));
 

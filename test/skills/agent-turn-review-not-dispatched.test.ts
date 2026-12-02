@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * ACE's pre-send review must never instruct its own bypass.
@@ -31,7 +32,6 @@ import { join } from 'node:path';
  * does not follow it; this test keeps it from creeping back.
  */
 
-const ROOT = join(__dirname, '..', '..');
 
 /** Files that tell a reader how to run ACE's pre-send review. */
 const REFERRERS = [

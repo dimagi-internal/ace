@@ -24,8 +24,8 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { VerdictSchema } from '../../lib/verdict-schema';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 describe('multi-day criteria: declared → recorded NOT REACHED → listed by the judge (ace#2670)', () => {

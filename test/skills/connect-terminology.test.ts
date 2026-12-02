@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * The platform is "Connect", never "CommCare Connect" — in anything a human reads.
@@ -46,7 +47,6 @@ import { join } from 'node:path';
  * Rule: `skills/_terminology.md`.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const TEMPLATES = join(REPO_ROOT, 'templates');
 
 const TEXTUAL = /\.(md|yaml|yml|json|txt|ts|html)$/i;

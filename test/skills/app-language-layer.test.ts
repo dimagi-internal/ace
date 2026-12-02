@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 // Class-level preventer for the 2026-08-17 multilingual decision (ace#1391
 // forward), replacing test/skills/english-only-ui.test.ts.
@@ -28,7 +29,6 @@ import { join } from 'node:path';
 // It also pins the two Nova contract facts ACE cannot re-derive from docs and
 // would otherwise guess wrong (both proven live 2026-08-17, scratch app
 // b4e2c8fd): translate-LAST, and `needs-review` text being served to workers.
-const REPO = join(__dirname, '..', '..');
 const read = (...p: string[]) => readFileSync(join(REPO, ...p), 'utf8');
 
 const LIBRARY = ['skills', '_app-component-library.md'] as const;

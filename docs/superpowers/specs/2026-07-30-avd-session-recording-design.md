@@ -1,7 +1,7 @@
 # AVD session recording — design
 
 **Date:** 2026-07-30
-**Status:** approved design, not yet implemented
+**Status:** Shipped — `mcp/mobile/screen-recorder.ts` (on-device `screenrecord`, kill switch `ACE_MOBILE_RECORD=off`), `mcp/mobile/video-spool.ts`, atoms `mobile_list_session_videos` / `mobile_clear_session_videos`.
 **Scope:** record video of every mobile recipe run alongside the existing
 per-step screenshots, and publish the videos as run artifacts.
 

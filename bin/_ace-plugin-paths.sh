@@ -1,5 +1,6 @@
 # _ace-plugin-paths.sh — where the installed ACE plugin and its data dir live.
-# Sourced by bin/ace-setup and bin/ace-doctor (not executable on its own).
+# Sourced by bin/ace-setup, bin/ace-doctor, bin/ace-env, bin/ace-reset-labs-run and
+# bin/ace-labs-walkthrough-login (not executable on its own).
 #
 # ACE is installed under more than one marketplace name: `ace@ace` (the repo's
 # own marketplace) and `ace@canopy-agents` (the personal catalog canopy's
@@ -56,6 +57,19 @@ ace_data_dir() {
   if [ -n "$_d" ]; then printf '%s\n' "$_d"; return 0; fi
   printf '%s\n' "$HOME/.claude/plugins/data/ace-ace"
 }
+
+# True when $1 is an ACE plugin root: it has .claude-plugin/plugin.json naming
+# the plugin `ace` (a canopy or other plugin root must never win a resolution).
+ace_is_root() {
+  [ -n "${1:-}" ] && [ -f "$1/.claude-plugin/plugin.json" ] \
+    && grep -q '"name": *"ace"' "$1/.claude-plugin/plugin.json" 2>/dev/null
+}
+
+# Report lines shared by bin/ace-setup and bin/ace-doctor: `PASS|WARN|FAIL <msg>`,
+# plus an indented `fix:` line when a second argument is given.
+pass() { printf 'PASS %s\n' "$1"; }
+warn() { printf 'WARN %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
+fail() { printf 'FAIL %s\n' "$1"; [ -n "${2:-}" ] && printf '  fix: %s\n' "$2"; }
 
 # Newest cached ACE version dir under any marketplace; empty when none.
 ace_newest_cache_root() {

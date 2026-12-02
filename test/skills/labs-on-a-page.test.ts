@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * On a connect-labs page ACE reaches labs only as the person who sent.
@@ -23,7 +24,6 @@ import { join } from 'node:path';
  * Observed: connect-labs data_chat_eval outside-selection; fixed by dimagi-internal/canopy-web#2142.
  */
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const FRAGMENT = join(REPO_ROOT, 'skills', '_labs-on-a-page.md');
 const RUNS_ON_A_PAGE = /current_page|agent panel|canopy panel/;
 

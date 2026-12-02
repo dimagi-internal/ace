@@ -40,3 +40,15 @@ preflight's, for every workspace. For a partner workspace (`is_default: false`):
   on ACE's team and reviewed by its public link — say so in the summary.
 - **Labs** needs nothing per workspace (ace-web dropped the per-opp Labs domain
   list on 2026-10-08; Labs stays Dimagi-only).
+
+## Addressing an opp from a command
+
+`/ace:run`, `/ace:step`, `/ace:status`, `/ace:qa-deep` and `/ace:eval` take an
+opp argument that may be prefixed with an ace-web workspace: `<ws>/<opp>` or
+`<ws>/<opp>/<run-id>` (e.g. `spark/spark-facilitator`). A bare `<opp>` /
+`<opp>/<run-id>` means the default workspace (`ACE_WEB_WORKSPACE`,
+`dimagi-team`) — a run id (`YYYYMMDD-HHMM`) is never mistaken for an opp. Parse
+with `parseOppRef` (`lib/run-paths.ts`) and resolve with `npx tsx
+"$CLAUDE_PLUGIN_ROOT/scripts/resolve-run-workspace.ts" <arg>`; read the opp
+under that workspace's Drive root (`resolve_opp_path` with `aceRootFolderId:
+run_workspace.drive_root_folder_id`). Exit 2 = halt with its remediation.

@@ -68,8 +68,23 @@ def die(msg: str, code: int = 2) -> None:
 def env_files() -> list[Path]:
     if os.environ.get("ACE_ENV_FILE"):
         return [Path(os.environ["ACE_ENV_FILE"])]
-    home = Path.home()
-    return [home / ".claude/plugins/data/ace-ace/.env", home / ".ace/.env"]
+    return [plugin_data_dir() / ".env", Path.home() / ".ace/.env"]
+
+
+def plugin_data_dir() -> Path:
+    """The installed plugin's data dir, from the ONE shell resolver
+    (bin/_ace-plugin-paths.sh `ace_data_dir`) so the marketplace-dependent
+    name (`ace-ace`, `ace-canopy-agents`, ...) is never re-derived here."""
+    helper = Path(__file__).resolve().parent / "_ace-plugin-paths.sh"
+    root = str(helper.parent.parent)
+    try:
+        out = subprocess.run(
+            ["bash", "-c", '. "$1" && ace_data_dir "$2"', "_", str(helper), root],
+            capture_output=True, text=True, timeout=10,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    return Path(out) if out else Path.home() / ".claude/plugins/data/ace-ace"
 
 
 def canopy_exe() -> str | None:

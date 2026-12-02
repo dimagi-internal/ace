@@ -17,8 +17,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { REPO_ROOT as root } from '../helpers/repo';
 
-const root = resolve(__dirname, '../..');
 const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
 const ATOM = 'commcare_preflight_connect_ready_space';
 

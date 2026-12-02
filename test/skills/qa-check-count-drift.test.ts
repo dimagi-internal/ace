@@ -28,13 +28,12 @@
  */
 import { describe, test, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { CHECKS as PDD_CHECKS } from '../../skills/idea-to-pdd-qa/checks';
 import { CHECKS as WO_CHECKS } from '../../skills/pdd-to-work-order-qa/checks';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const SKILLS = [
   { slug: 'idea-to-pdd-qa', checks: PDD_CHECKS },

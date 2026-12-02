@@ -21,8 +21,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../../helpers/repo';
 
-const REPO = join(__dirname, '../../..');
 const server = readFileSync(join(REPO, 'mcp/connect-server.ts'), 'utf8');
 const client = readFileSync(join(REPO, 'mcp/connect/client.ts'), 'utf8');
 

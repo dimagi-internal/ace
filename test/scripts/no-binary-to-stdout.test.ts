@@ -33,12 +33,11 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 /**
  * A run this long of pure base64 alphabet is file content, not a path or an

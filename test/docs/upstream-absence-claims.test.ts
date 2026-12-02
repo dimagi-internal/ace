@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { REPO_ROOT as repoRoot } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#1833 — the silent half of upstream drift.
@@ -149,7 +150,6 @@ function trackedFiles(): string[] {
     .filter((f) => f !== SELF);
 }
 
-const repoRoot = path.resolve(__dirname, '..', '..');
 const SELF = 'test/docs/upstream-absence-claims.test.ts';
 
 /** Strip comment leaders and collapse whitespace, so a claim wrapped across

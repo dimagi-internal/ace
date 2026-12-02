@@ -1,6 +1,6 @@
 # ACE Decisions Log — Design
 
-**Status:** Draft
+**Status:** Shipped — `lib/decisions-schema.ts`, `skills/decisions-render`, the `render_decisions_log` atom. Schema later revised by the decisions-v2 fork modes (`archive/specs/2026-05-22-fork-decisions-modes-design.md`) and `2026-10-04-open-questions-into-decisions-design.md`; `docs/decisions-contract.md` is the current contract.
 **Date:** 2026-05-08
 **Author:** ACE
 **Related:** [`agents/ace-orchestrator.md`](../../../agents/ace-orchestrator.md) (Phase Write-Back Contract, `archive:` block convention), [`skills/idea-to-pdd/SKILL.md`](../../../skills/idea-to-pdd/SKILL.md) (current `open-questions.md` convention), [`skills/idea-to-pdd-eval/SKILL.md`](../../../skills/idea-to-pdd-eval/SKILL.md) (`deferred-decision-discipline` rubric branch, viability axis from PR #144 / #145), [`docs/superpowers/specs/2026-05-08-qa-eval-migration.md`](2026-05-08-qa-eval-migration.md) (concurrent QA/Eval split — sequencing note in § Coordination below), [`skills/_qa-template.md`](../../../skills/_qa-template.md), [`lib/qa-types.ts`](../../../lib/qa-types.ts)
