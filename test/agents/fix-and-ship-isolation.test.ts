@@ -49,11 +49,11 @@ const FLAG = 'isolation: "worktree"';
 const BACKSTOP = '--expect-branch';
 
 /** Owns the incident write-up; the dispatch sites cite it by name. */
-const ANCHOR_OWNER = 'agents/orchestrator-reference.md';
+const ANCHOR_OWNER = 'docs/orchestrator-reference.md';
 const DEFAULT_ANCHOR = 'Dispatch it into its OWN worktree';
 
 /** Both places that LAUNCH a fix-and-ship subagent. */
-const DISPATCH_SITES = ['agents/orchestrator-reference.md', 'agents/ace-orchestrator.md'] as const;
+const DISPATCH_SITES = ['docs/orchestrator-reference.md', 'docs/orchestrator/self-heal-sweep.md'] as const;
 
 const SKILL = 'skills/shipping/SKILL.md';
 const SCRIPT = 'scripts/version-bump.sh';
@@ -84,8 +84,8 @@ export function checkIsolationContract(
 
   // 3. The sweep cites the anchor, so the incident is one hop from the
   //    fan-out rather than re-summarised (and drifting) in two places.
-  if (!norm(corpus['agents/ace-orchestrator.md'] ?? '').includes(ANCHOR)) {
-    v.push(`agents/ace-orchestrator.md: does not cite "${ANCHOR}" by name`);
+  if (!norm(corpus['docs/orchestrator/self-heal-sweep.md'] ?? '').includes(ANCHOR)) {
+    v.push(`docs/orchestrator/self-heal-sweep.md: does not cite "${ANCHOR}" by name`);
   }
 
   // 4. The skill's ship loop records the branch AND passes it. Recording it
@@ -120,7 +120,7 @@ export function checkIsolationContract(
   return v;
 }
 
-const FILES = [ANCHOR_OWNER, 'agents/ace-orchestrator.md', SKILL, SCRIPT];
+const FILES = [ANCHOR_OWNER, 'docs/orchestrator/self-heal-sweep.md', SKILL, SCRIPT];
 function liveCorpus(): Record<string, string> {
   return Object.fromEntries(FILES.map((f) => [f, readFileSync(join(REPO, f), 'utf8')]));
 }
@@ -144,8 +144,8 @@ describe('fix-and-ship worktree isolation (ace#2001)', () => {
       expect(violations.every((x) => x.startsWith(f))).toBe(true);
     }
     expect(counts).toEqual({
-      'agents/orchestrator-reference.md': 2, // anchor heading + the flag
-      'agents/ace-orchestrator.md': 2, // the flag + the anchor citation
+      'docs/orchestrator-reference.md': 2, // anchor heading + the flag
+      'docs/orchestrator/self-heal-sweep.md': 2, // the flag + the anchor citation
       'skills/shipping/SKILL.md': 3, // record + pass + name the flag
       'scripts/version-bump.sh': 3, // implements + exit 4 + ordering
     });
@@ -160,12 +160,12 @@ describe('fix-and-ship worktree isolation (ace#2001)', () => {
     const live = liveCorpus();
     const corpus = {
       ...live,
-      'agents/ace-orchestrator.md': live['agents/ace-orchestrator.md']
+      'docs/orchestrator/self-heal-sweep.md': live['docs/orchestrator/self-heal-sweep.md']
         .split(FLAG)
         .join('an isolated worktree'),
     };
     expect(checkIsolationContract(corpus)).toEqual([
-      `agents/ace-orchestrator.md: a fix-and-ship dispatch site must name ${FLAG} verbatim`,
+      `docs/orchestrator/self-heal-sweep.md: a fix-and-ship dispatch site must name ${FLAG} verbatim`,
     ]);
   });
 
@@ -225,7 +225,7 @@ describe('fix-and-ship worktree isolation (ace#2001)', () => {
     const live = liveCorpus();
     const onlyOwner = { ...live, [ANCHOR_OWNER]: norm(live[ANCHOR_OWNER]).split(DEFAULT_ANCHOR).join(renamed) };
     expect(checkIsolationContract(onlyOwner, renamed)).toEqual([
-      `agents/ace-orchestrator.md: does not cite "${renamed}" by name`,
+      `docs/orchestrator/self-heal-sweep.md: does not cite "${renamed}" by name`,
     ]);
     const all = Object.fromEntries(
       Object.entries(live).map(([f, t]) => [f, norm(t).split(DEFAULT_ANCHOR).join(renamed)]),

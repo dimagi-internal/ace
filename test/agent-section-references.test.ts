@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 //
 // The defect: TEN citations across nine agent files pointed at
 // "agents/ace-orchestrator.md § <Section>" for sections that live in its
-// sibling, agents/orchestrator-reference.md. Every phase agent cited a
+// sibling, docs/orchestrator-reference.md. Every phase agent cited a
 // dangling reference for the very Phase Write-Back Contract it must obey, and
 // it survived for months because nothing checked.
 //
@@ -29,9 +29,10 @@ import { fileURLToPath } from 'node:url';
 const AGENTS_DIR = fileURLToPath(new URL('../agents/', import.meta.url));
 const ORCH = 'ace-orchestrator.md';
 const REF = 'orchestrator-reference.md';
+const REF_PATH = fileURLToPath(new URL('../docs/orchestrator-reference.md', import.meta.url));
 
 function headingWordLists(file: string): string[][] {
-  const md = readFileSync(`${AGENTS_DIR}${file}`, 'utf8');
+  const md = readFileSync(file === REF ? REF_PATH : `${AGENTS_DIR}${file}`, 'utf8');
   return [...md.matchAll(/^#{2,6}\s+(.+?)\s*$/gm)].map((m) => normalize(m[1]));
 }
 

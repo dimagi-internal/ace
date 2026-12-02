@@ -22,7 +22,7 @@ Fire canopy's `perf` lens **in-session at a gate pause** (it reads `~/.claude/ca
 
 2. **Launch `/ace:run <opp>`.** Let it execute through early phases.
 
-3. **At the first natural gate** (Gate 1 after PDD, Gate 2 after scenarios, or whichever you naturally pause at — see `agents/orchestrator-reference.md § Pause-points catalog`):
+3. **At the first natural gate** (Gate 1 after PDD, Gate 2 after scenarios, or whichever you naturally pause at — see `docs/orchestrator-reference.md § Pause-points catalog`):
    ```
    /canopy:improve-lens --lens perf --project <ace-worktree-path>
    ```
@@ -68,7 +68,7 @@ Copy this block into a `.claude/pm/runs/<date>-<opp>-loop.md` log when you start
 ## Cross-references
 
 - Canopy lens dispatcher: `~/.claude/plugins/cache/canopy/canopy/<v>/skills/improve-lens/SKILL.md`
-- ACE phase + gate map: `agents/orchestrator-reference.md § Pause-points catalog`
+- ACE phase + gate map: `docs/orchestrator-reference.md § Pause-points catalog`
 - Lens descriptors: `.canopy/lenses/{perf,judge,production,operational,qa-eval-system}.yaml`
 - Version-collision recipe: `CLAUDE.md § Git worktrees and merging to main`
 - Run-log template: latest file in `.claude/pm/runs/`

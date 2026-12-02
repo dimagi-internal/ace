@@ -48,26 +48,10 @@ this subagent's steps have these read-redundancy rules:
 
 ### Step 0: Phase folder setup (do this FIRST)
 
-Resolve-or-create the Phase-1 artifact subfolder before any producer
-skill runs:
-`drive_create_folder({name: '1-design', parentFolderId: <run-folder id>, findOrCreate: true})`
-— idempotent, returns the existing `1-design/` id on re-runs. **Every
-Phase-1 artifact** — the PDD, the work order, their QA + eval verdicts,
-and the phase summary — writes into THIS `1-design/` folder id. Pass it
-to the producer skills as their artifact parent; never hand them the
-run-folder id as the write parent.
-
-The only Phase-1 writes that stay at the **run-folder root** (NOT in
-`1-design/`) are the run-level files `decisions.yaml` + its rendered
-`decisions.gdoc`. (`inputs-manifest.yaml`, `run_state.yaml`, and
-`README.md` are the orchestrator's, also at the root.)
-
-**Why:** a producer that passes the run-folder id straight to
-`drive_create_file` / `docs_copy_template` lands every artifact flat at
-the run root, which fails the Phase boundary's `verify_phase_artifacts`
-(it walks `1-design/`). On bednet-spot-check/20260601-0651 the
-orchestrator had to relocate all 7 Phase-1 artifacts post-hoc. See
-jjackson/ace#623.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Phase folder with `<folder>` = `1-design`. Every Phase-1
+artifact — the PDD, the work order, their QA + eval verdicts, and the phase
+summary — writes into that folder id; only `decisions.yaml` + its rendered
+`decisions.gdoc` stay at the run-folder root.
 
 ### Step 1: Idea to PDD
 Invoke the `idea-to-pdd` skill.
@@ -164,12 +148,9 @@ Unless `--no-evals` was passed AND QA verdict is `pass`, invoke the `pdd-to-work
 - If QA verdict was `incomplete`, this step is **skipped** (eval emits `verdict: incomplete`).
 
 ### Completion
-Write phase summary to `ACE/<opp-name>/runs/<run-id>/1-design/idea-to-design_summary.md`,
-then write the `phases.idea-to-design` block per `agents/orchestrator-reference.md §
-Phase Write-Back Contract`. Set `phases.idea-to-design.status: done` — the enum is
-closed (`lib/run-state-validator.ts`), and `complete` is a tolerated legacy synonym,
-not the canonical spelling (ace#992). Required top-level keys on the patch: `phases`,
-`last_actor`, `last_actor_at`.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back: summary at
+`1-design/idea-to-design_summary.md`, then the `phases.idea-to-design` block
+with `status: done`.
 
 The phase summary at `1-design/idea-to-design_summary.md` MUST list both:
 - PDD: `phases.idea-to-design.products.pdd.file_id` (Drive URL)

@@ -49,18 +49,10 @@ signal as the declaration.
 
 ### Step 0: Phase folder setup (do this FIRST)
 
-Resolve-or-create this phase's artifact subfolder before any producer
-skill runs (per `agents/orchestrator-reference.md` § Per-Phase Folder
-Lifecycle → Phase-agent defensive folder contract):
-`drive_create_folder({name: '5-ocs', parentFolderId: <run-folder id>, findOrCreate: true})`
-— idempotent, returns the existing `5-ocs/` id on re-runs. **Every
-artifact this phase produces** — the `ocs-agent-setup` doc, the quick +
-deep QA transcripts, their eval verdicts, the widget-handoff doc and its
-eval, and the phase summary — writes into THIS `5-ocs/` folder id. Pass
-it to the producer skills as their artifact parent; never hand them the
-run-folder id as the write parent (that lands every file flat at the run
-root and fails the boundary's `verify_phase_artifacts`, which walks
-`5-ocs/` — jjackson/ace#791).
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Phase folder with `<folder>` = `5-ocs`. Every artifact this
+phase produces — the `ocs-agent-setup` doc, the quick + deep QA transcripts,
+their eval verdicts, the widget-handoff doc and its eval, and the phase
+summary — writes into that folder id.
 
 ### Step 1: Configure the chatbot
 Invoke the `ocs-agent-setup` skill.
@@ -159,42 +151,22 @@ placeholder id. `classify_phase_writeback` only checks block shape, so the
 live round-trip is the only real guard against fabricated identifiers.
 
 
-**Write each external identifier the moment its create call returns — do NOT batch
-it into this block (ace#2412).** The chatbot's `experiment_id`, `public_id`, `pipeline_id` and collection id are external OCS objects — a re-dispatch mints a SECOND chatbot. A phase killed before reaching this
-section leaves `products: null` while the external object already exists, and the
-resume path then reads the run as having created nothing.
-`verify_phase_products` validates an in-flight phase for shape only
-(`mode: fragment`), so the incremental write passes the fence. Rationale:
-`agents/orchestrator-reference.md § Write an EXTERNAL identifier in the step that
-mints it`.
-
-Write phase summary to `ACE/<opp-name>/runs/<run-id>/5-ocs/ocs-setup_summary.md`,
-then write the `phases.ocs-setup` block per `agents/orchestrator-reference.md §
-Phase Write-Back Contract`. Set `phases.ocs-setup.status: done` — the enum is closed
-(`lib/run-state-validator.ts`); `complete` is a tolerated legacy synonym, not the
-canonical spelling (ace#992). Required top-level keys on the patch: `phases`,
-`last_actor`, `last_actor_at`. (0.13.116: legacy
-`gates.ocs-chatbot-eval-quick` flip dropped — pause-point status derived
-from phases.ocs-setup.status + per-skill verdicts.)
+Then per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back — step 1 applies with force here: the
+chatbot's `experiment_id`, `public_id`, `pipeline_id` and collection id are
+external OCS objects, and a re-dispatch mints a SECOND chatbot (ace#2412).
+Summary at `5-ocs/ocs-setup_summary.md`, then the `phases.ocs-setup` block with
+`status: done`. (No `gates.*` flip — pause-point status derives from the phase
+block + per-skill verdicts.)
 
 ### Output previews (best effort — after the write-back, before you return)
 
-Every output this phase built must end up either a doc ace-web can draw or with
-one or more good screenshots (ace-web `docs/specs/2026-09-29-output-previews-design.md`,
-addendum). **After** the `phases.ocs-setup` write-back above — ace-web reads this
-phase's outputs from `run_state.yaml` — invoke `Skill(output-preview-capture)` with
-`opp`, `run_id`, `captured_phase: ocs-setup` and the phase filter `ocs-setup`. The chatbot picture is its PUBLIC chat answering one question from `2-scenarios/pdd-to-test-prompts.md` — never the OCS admin page.
-It photographs what ace-web's gap list still shows for this phase, looks at every
-frame, and files the good ones under this phase's `previews/` folder. It **never
-fails or blocks the phase**: whatever it returns, put its one line —
-`previews: N captured, M gaps left (<why>)` — in the phase summary (update
-`<phase>_summary.md` if it is already written) and in the text you return.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Output previews with `<phase>` = `ocs-setup`. The chatbot picture is its PUBLIC chat answering one question from `2-scenarios/pdd-to-test-prompts.md` — never the OCS admin page.
 
 ## Resumption Contract
 
 Phase 5 is one of the longer-running phases (RAG indexing + the quick qa+eval can take 5–10 min). On a session that loses context mid-phase, the orchestrator may re-dispatch this agent to resume.
 
-The general resumption procedure (state-canary read, 15-min liveness threshold, no-`ScheduleWakeup` rule) lives in [`orchestrator-reference.md § State-as-canary contract`](orchestrator-reference.md#state-as-canary-contract) and [§ Long-Running Skills — No Fake Background Tasks](orchestrator-reference.md#long-running-skills-no-fake-background-tasks). Read those first; the table below specifies the **Phase-5-specific** resume points each step exposes.
+The general resumption procedure (state-canary read, 15-min liveness threshold, no-`ScheduleWakeup` rule) lives in [`docs/orchestrator-reference.md § State-as-canary contract`](../docs/orchestrator-reference.md#state-as-canary-contract) and [§ Long-Running Skills — No Fake Background Tasks](../docs/orchestrator-reference.md#long-running-skills-no-fake-background-tasks). Read those first; the table below specifies the **Phase-5-specific** resume points each step exposes.
 
 | Step | Done-when artifact exists | Action when found |
 |------|---------------------------|-------------------|

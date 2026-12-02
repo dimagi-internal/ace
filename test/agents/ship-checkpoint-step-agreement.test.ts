@@ -7,7 +7,7 @@ import { join } from 'node:path';
  *
  * ## The failure class (ace#2042)
  *
- * `agents/orchestrator-reference.md § Fix-and-ship subagent template` handed
+ * `docs/orchestrator-reference.md § Fix-and-ship subagent template` handed
  * every subagent a prompt saying "Return its Step 5 ship checkpoint verbatim."
  * `skills/shipping` has no Step 5 — the canopy core it stubs over ends at
  * `## Step 3 — the ship checkpoint (unconditional)`, and the ACE stub says so
@@ -31,7 +31,7 @@ import { join } from 'node:path';
  */
 
 const REPO = join(__dirname, '..', '..');
-const REF = 'agents/orchestrator-reference.md';
+const REF = 'docs/orchestrator-reference.md';
 const SKILL = 'skills/shipping/SKILL.md';
 
 const read = (f: string) => readFileSync(join(REPO, f), 'utf8');

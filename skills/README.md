@@ -2,7 +2,7 @@
 
 This file is the contract for authoring SKILL.md files in `skills/`. Read it before adding a new skill or making non-trivial edits to an existing one. Existing skills are the source of truth — if this contract drifts from them, fix the contract or fix the skills, but they should agree.
 
-ACE skills are prompt-based capability definitions. Each one is a capability: an action on a platform (Nova, CommCare HQ, Connect, OCS, Labs, Drive), a producer of an artifact, or a judgment over one. ACE uses them in two ways. It builds new opportunities through the `/ace:run` phase pipeline (see the repo-root `CLAUDE.md` and `agents/orchestrator-reference.md` for state schemas). It also maintains and changes live programs, including ones ACE never built (`skills/partner-on-connect-program`). Write a skill so it serves both: it should do its action on the object it is given, and the pipeline is one caller among several (§ Mechanics vs pipeline). Skills are stateless. In a run they read from and write to the opportunity's Google Drive folder (`ACE/<opp-name>/`), and they reach external systems only through MCP tools. The agents in `agents/`, the turn, and program-project work all dispatch to skills.
+ACE skills are prompt-based capability definitions. Each one is a capability: an action on a platform (Nova, CommCare HQ, Connect, OCS, Labs, Drive), a producer of an artifact, or a judgment over one. ACE uses them in two ways. It builds new opportunities through the `/ace:run` phase pipeline (see the repo-root `CLAUDE.md` and `docs/orchestrator-reference.md` for state schemas). It also maintains and changes live programs, including ones ACE never built (`skills/partner-on-connect-program`). Write a skill so it serves both: it should do its action on the object it is given, and the pipeline is one caller among several (§ Mechanics vs pipeline). Skills are stateless. In a run they read from and write to the opportunity's Google Drive folder (`ACE/<opp-name>/`), and they reach external systems only through MCP tools. The agents in `agents/`, the turn, and program-project work all dispatch to skills.
 
 ## File location and naming
 
@@ -479,7 +479,7 @@ every phase; `lib/artifact-manifest.ts` registers none. At a
 (`<phase>/<producer>-qa_result.yaml`) and eval verdict
 (`<phase>/<producer>-eval_verdict.yaml`) directly and synthesizes the
 pause summary on the fly — the verdicts ARE the source of truth. See
-`agents/orchestrator-reference.md § Pause Points`, whose **Why no
+`docs/orchestrator-reference.md § Pause Points`, whose **Why no
 separate gate-brief artifact** paragraph records the reasoning.
 
 Two skills (`ocs-chatbot-eval`, `opp-eval`) keep a section titled

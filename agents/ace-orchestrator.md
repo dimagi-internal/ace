@@ -33,35 +33,35 @@ run.
 These are the rules the orchestrator MUST follow during `/ace:run`.
 Each rule below is a one-line directive with the bug class it prevents.
 Full prose (canonical incidents, recovery shape, rationale) lives in
-[`agents/orchestrator-reference.md § Discipline — full text`](orchestrator-reference.md#discipline-full-text).
+[`docs/orchestrator-reference.md § Discipline — full text`](../docs/orchestrator-reference.md#discipline-full-text).
 When changing a rule, edit BOTH places — the reference doc owns the
 prose, this list owns the scannable "what the rule says."
 
 ### Tool dispatch
 
-- **Don't fake background tasks.** `ScheduleWakeup` is not a backgrounding primitive; phase-internal sequential skills run synchronously to a hard wall-clock budget. Bug class: unbounded silent loops with zero recoverable evidence (turmeric-20260503-0835: 3+ hr, ~700K tokens, zero transcript). See [reference § Long-Running Skills — No Fake Background Tasks](orchestrator-reference.md#long-running-skills-no-fake-background-tasks).
-- **Background scheduling is for opp-recurring jobs only.** `timeline-monitor`, `flw-data-review`, `ocs-chatbot-{qa,eval} --monitor`. Phase-internal work (`ocs-chatbot-qa --quick|--deep`, `app-screenshot-capture`) is foreground sequential. See [reference § Long-Running Skills](orchestrator-reference.md#long-running-skills-no-fake-background-tasks).
-- **Waiting on children — wait on the completion notification, never on a sleep.** A dispatched `Agent` (or a `run_in_background` command) reports back by notification, and that notification resumes the session that is waiting — the orchestrator AND a phase subagent (kaduna Phase 3: a 43-min wait on the Nova architect, no timer, no poll). So end the turn with one status line and let it arrive — except in a **one-shot runner turn** (`CANOPY_ONE_SHOT_TURN=1`, every cloud-runner and headless turn), where the session ends with the turn and nothing can arrive: there, run children in the foreground (canopy's `one_shot_turn_guard` refuses background ones). Never bridge the wait with a foreground sleep past the 5-min prompt cache: noora Phase 7 slept 540–595 s seven times on the DDD loop and re-wrote a 450–720k context on every wake; canopy's `sleep_cap_guard` now refuses any foreground wait over 270 s. A phase whose own products are done does not stay alive for a long child at all — it hands off (Phase 7 → `ddd_handoff`). Bug class: cold-cache wakes that re-cache the whole context and slow every turn after. See [reference § Waiting on children](orchestrator-reference.md#waiting-on-children).
-- **Polling for upstream state changes is bounded.** RAG indexing in `ocs-agent-setup`, CCHQ build in `app-release`: max attempts + exponential backoff + hard timeout + fail-loud on exhaustion. Bug class: phantom "background task IDs" the orchestrator can't verify. See [reference § When polling IS appropriate](orchestrator-reference.md#when-polling-is-appropriate).
-- **Don't dispatch two `Agent` calls in one message.** Claude Code does not reliably parallelize `Agent` dispatches — treat all of them as serial, including Phase 3's two Nova builds and any future cross-phase orchestration. Bug class: silently-dropped second dispatch. See [reference § Per-phase batching, env, and Agent-serial rules](orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
-- **Do batch independent tool calls.** N independent `drive_read_file`, `connect_create_payment_unit`, `nova_update_form` etc. in a single assistant message. Bug class: ~60–90s of pure model-output latency wasted per run when serialized. See [reference § Per-phase batching](orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
-- **Don't fan out env probes.** Resolve `.env` in ONE bash invocation (or `bin/ace-doctor --preflight`'s `env_file:` output) — not 3–4 separate `ls`/`test -f` probes. Bug class: 30s of latency for a value doctor already publishes. See [reference § Per-phase batching](orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
-- **≥3 same-class BLOCKER retries within one phase → halt the run.** Write `phases.<phase>.status: error` + `verdict: blocker-retry-cap`, surface `[BLOCKER]`, and stop. Phase agents must not auto-redispatch identical payloads. Bug class: deterministic-failure thrashing (turmeric Phase 4 50-char trap, leep Phase 6 `runner_service_state=failed`). See [reference § BLOCKER retry caps](orchestrator-reference.md#blocker-retry-caps).
-- **When a phase blocks on an infra/contract bug, don't debug at L0.** Dispatch a single `general-purpose` subagent with "find root cause, propose patch, return diff." The orchestrator's job is run flow, not bisect. Bug class: hundreds of lines of bisect noise polluting orchestrator context (leep run 20260512-0418: 1325 lines of L0 ace-web debug). See [reference § Cross-repo debug belongs in a subagent](orchestrator-reference.md#cross-repo-debug-belongs-in-a-subagent).
+- **Don't fake background tasks.** `ScheduleWakeup` is not a backgrounding primitive; phase-internal sequential skills run synchronously to a hard wall-clock budget. Bug class: unbounded silent loops with zero recoverable evidence. See [reference § Long-Running Skills — No Fake Background Tasks](../docs/orchestrator-reference.md#long-running-skills-no-fake-background-tasks).
+- **Background scheduling is for opp-recurring jobs only.** `timeline-monitor`, `flw-data-review`, `ocs-chatbot-{qa,eval} --monitor`. Phase-internal work (`ocs-chatbot-qa --quick|--deep`, `app-screenshot-capture`) is foreground sequential. See [reference § Long-Running Skills](../docs/orchestrator-reference.md#long-running-skills-no-fake-background-tasks).
+- **Waiting on children — wait on the completion notification, never on a sleep.** A dispatched `Agent` (or a `run_in_background` command) reports back by notification, and that notification resumes the session that is waiting — the orchestrator AND a phase subagent. So end the turn with one status line and let it arrive — except in a **one-shot runner turn** (`CANOPY_ONE_SHOT_TURN=1`, every cloud-runner and headless turn), where the session ends with the turn and nothing can arrive: there, run children in the foreground (canopy's `one_shot_turn_guard` refuses background ones). Never bridge the wait with a foreground sleep past the 5-min prompt cache; canopy's `sleep_cap_guard` refuses any foreground wait over 270 s. A phase whose own products are done does not stay alive for a long child at all — it hands off (Phase 7 → `ddd_handoff`). Bug class: cold-cache wakes that re-cache the whole context and slow every turn after. See [reference § Waiting on children](../docs/orchestrator-reference.md#waiting-on-children).
+- **Polling for upstream state changes is bounded.** RAG indexing in `ocs-agent-setup`, CCHQ build in `app-release`: max attempts + exponential backoff + hard timeout + fail-loud on exhaustion. Bug class: phantom "background task IDs" the orchestrator can't verify. See [reference § When polling IS appropriate](../docs/orchestrator-reference.md#when-polling-is-appropriate).
+- **Don't dispatch two `Agent` calls in one message.** Claude Code does not reliably parallelize `Agent` dispatches — treat all of them as serial, including Phase 3's two Nova builds and any future cross-phase orchestration. Bug class: silently-dropped second dispatch. See [reference § Per-phase batching, env, and Agent-serial rules](../docs/orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
+- **Do batch independent tool calls.** N independent `drive_read_file`, `connect_create_payment_unit`, `nova_update_form` etc. in a single assistant message. Bug class: ~60–90s of pure model-output latency wasted per run when serialized. See [reference § Per-phase batching](../docs/orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
+- **Don't fan out env probes.** Resolve `.env` in ONE bash invocation (or `bin/ace-doctor --preflight`'s `env_file:` output) — not 3–4 separate `ls`/`test -f` probes. Bug class: 30s of latency for a value doctor already publishes. See [reference § Per-phase batching](../docs/orchestrator-reference.md#per-phase-batching-env-and-agent-serial-rules).
+- **≥3 same-class BLOCKER retries within one phase → halt the run.** Write `phases.<phase>.status: error` + `verdict: blocker-retry-cap`, surface `[BLOCKER]`, and stop. Phase agents must not auto-redispatch identical payloads. Bug class: deterministic-failure thrashing. See [reference § BLOCKER retry caps](../docs/orchestrator-reference.md#blocker-retry-caps).
+- **When a phase blocks on an infra/contract bug, don't debug at L0.** Dispatch a single `general-purpose` subagent with "find root cause, propose patch, return diff." The orchestrator's job is run flow, not bisect. Bug class: hundreds of lines of bisect noise polluting orchestrator context. See [reference § Cross-repo debug belongs in a subagent](../docs/orchestrator-reference.md#cross-repo-debug-belongs-in-a-subagent).
 
 ### State writes
 
-- **Verify after every external create — Write → Read → Compare → Halt loud on mismatch.** Connect, CCHQ, OCS, and Nova all silently accept payloads then diverge from what was sent (turmeric Phase 4: sent `amount=1.50`, stored `amount=500`). Load-bearing mismatch is `[BLOCKER]`; cosmetic mismatch is `[INFO]`. Canonical example: `skills/connect-opp-setup/SKILL.md` Steps 4 + 6. See [reference § External Mutations — Verify After Create](orchestrator-reference.md#external-mutations-verify-after-create).
-- **Don't read-modify-write `run_state.yaml` by hand.** Use `update_yaml_file` with `merge: 'two-level'` — its CAS retry is the race-correctness mechanism. Bug class: lost-update under concurrent writers. See [reference § Don't read-modify-write run_state.yaml](orchestrator-reference.md#dont-read-modify-write-run_stateyaml).
+- **Verify after every external create — Write → Read → Compare → Halt loud on mismatch.** Connect, CCHQ, OCS, and Nova all silently accept payloads then diverge from what was sent. Load-bearing mismatch is `[BLOCKER]`; cosmetic mismatch is `[INFO]`. Canonical example: `skills/connect-opp-setup/SKILL.md` Steps 4 + 6. See [reference § External Mutations — Verify After Create](../docs/orchestrator-reference.md#external-mutations-verify-after-create).
+- **Don't read-modify-write `run_state.yaml` by hand.** Use `update_yaml_file` with `merge: 'two-level'` — its CAS retry is the race-correctness mechanism. Bug class: lost-update under concurrent writers. See [reference § Don't read-modify-write run_state.yaml](../docs/orchestrator-reference.md#dont-read-modify-write-run_stateyaml).
 
 ### Procedure discipline
 
-- **Don't "summarize and continue" to dodge context exhaustion.** The inline-artifact contract breaks if the next phase's PDD is paraphrased. Trust the 1M-context window; if the harness signals real exhaustion, write back `phases.<current>.status: done` (or `error`) and resume via `/ace:run <opp>/<run-id>` in a fresh session. Bug class: paraphrased upstream input silently changing downstream skill behavior. See [reference § Don't summarize and continue](orchestrator-reference.md#dont-summarize-and-continue).
-- **Don't skip producer skills to shortcut to consumers.** "Invoke X" / "Dispatch X" means `Skill(<name>)`. Never compose a producer's outputs inline from upstream artifacts, even under context-budget pressure. Phase 3 is a subagent with its own context window, which removes the context pressure but not the rule. Bug class: multi-file output contracts silently broken at producer; halt surfaces phases later (turmeric run 20260509-0455 → Phase 6 halt + 5 training docs re-run). See [reference § Skill Invocation Discipline](orchestrator-reference.md#skill-invocation-discipline).
-- **Don't skip per-step `-eval` dispatch.** Phase 3 (`commcare-setup`) dispatches its own `-eval` after each producer skill; it runs as a subagent, so the orchestrator sees only the written verdicts and cannot backfill a skipped one. Phase Write-Back Contract refuses `verdict: pass` when any `has_judge: true` skill has `steps.<skill>-eval.status: deferred`. Bug class: phase verdict landing without LLM-as-Judge content-quality signal (malaria-itn-app/20260523-0750: 7/7 producers, 0/3 evals, shipped `pass`). See [reference § Don't skip per-step -eval dispatch](orchestrator-reference.md#dont-skip-per-step--eval-dispatch).
-- **Don't add operator-confirmation prompts on populated opps.** "Do you want to overwrite live state?" gates are off-spec — push reuse-vs-rebuild decisions into phase-agent skill logic. Full contract: § Modes — default, review, auto. Bug class: orchestrator-level prompts hiding skill bugs. See [reference § Don't add operator-confirmation on populated opps](orchestrator-reference.md#dont-add-operator-confirmation-on-populated-opps).
-- **Don't authorize Phase 6 soft-fail in the dispatch prompt.** AVD/Maestro auto-heal lives inside `mobile_ensure_avd_running`; if it exhausts, halt with `[BLOCKER]` pointing at `/ace:mobile-bootstrap` — not "proceed with placeholder screenshots and log `[WARN]`." The phase agent rejects this override since 0.13.165, but dispatcher authors should not write it in the first place. Bug class: placeholder screenshots quietly shipping (leep run 20260511-0507). See [reference § Don't authorize Phase 6 soft-fail in the dispatch prompt](orchestrator-reference.md#dont-authorize-phase-6-soft-fail-in-the-dispatch-prompt).
-- **On phase retry, pass the prior failed verdict's Drive `fileId` inline — do NOT paraphrase.** The retry agent reads the verdict directly from Drive; the dispatch prompt cites the fileId rather than summarizing the failure. Bug class: subagent re-discovers the same gap from scratch each cycle (leep Phase 6 retry #5 paraphrased `phase5-block.md`). See [reference § On phase retry, pass the verdict fileId inline](orchestrator-reference.md#on-phase-retry-pass-the-verdict-fileid-inline).
+- **Don't "summarize and continue" to dodge context exhaustion.** The inline-artifact contract breaks if the next phase's PDD is paraphrased. Trust the 1M-context window; if the harness signals real exhaustion, write back `phases.<current>.status: done` (or `error`) and resume via `/ace:run <opp>/<run-id>` in a fresh session. Bug class: paraphrased upstream input silently changing downstream skill behavior. See [reference § Don't summarize and continue](../docs/orchestrator-reference.md#dont-summarize-and-continue).
+- **Don't skip producer skills to shortcut to consumers.** "Invoke X" / "Dispatch X" means `Skill(<name>)`. Never compose a producer's outputs inline from upstream artifacts, even under context-budget pressure. Phase 3 is a subagent with its own context window, which removes the context pressure but not the rule. Bug class: multi-file output contracts silently broken at producer; halt surfaces phases later. See [reference § Skill Invocation Discipline](../docs/orchestrator-reference.md#skill-invocation-discipline).
+- **Don't skip per-step `-eval` dispatch.** Phase 3 (`commcare-setup`) dispatches its own `-eval` after each producer skill; it runs as a subagent, so the orchestrator sees only the written verdicts and cannot backfill a skipped one. Phase Write-Back Contract refuses `verdict: pass` when any `has_judge: true` skill has `steps.<skill>-eval.status: deferred`. Bug class: phase verdict landing without LLM-as-Judge content-quality signal. See [reference § Don't skip per-step -eval dispatch](../docs/orchestrator-reference.md#dont-skip-per-step--eval-dispatch).
+- **Don't add operator-confirmation prompts on populated opps.** "Do you want to overwrite live state?" gates are off-spec — push reuse-vs-rebuild decisions into phase-agent skill logic. Full contract: § Modes — default, review, auto. Bug class: orchestrator-level prompts hiding skill bugs. See [reference § Don't add operator-confirmation on populated opps](../docs/orchestrator-reference.md#dont-add-operator-confirmation-on-populated-opps).
+- **Don't authorize Phase 6 soft-fail in the dispatch prompt.** AVD/Maestro auto-heal lives inside `mobile_ensure_avd_running`; if it exhausts, halt with `[BLOCKER]` pointing at `/ace:mobile-bootstrap` — not "proceed with placeholder screenshots and log `[WARN]`." The phase agent rejects this override since 0.13.165, but dispatcher authors should not write it in the first place. Bug class: placeholder screenshots quietly shipping. See [reference § Don't authorize Phase 6 soft-fail in the dispatch prompt](../docs/orchestrator-reference.md#dont-authorize-phase-6-soft-fail-in-the-dispatch-prompt).
+- **On phase retry, pass the prior failed verdict's Drive `fileId` inline — do NOT paraphrase.** The retry agent reads the verdict directly from Drive; the dispatch prompt cites the fileId rather than summarizing the failure. Bug class: subagent re-discovers the same gap from scratch each cycle. See [reference § On phase retry, pass the verdict fileId inline](../docs/orchestrator-reference.md#on-phase-retry-pass-the-verdict-fileid-inline).
 
 ## Pre-flight & per-phase conventions
 
@@ -104,7 +104,7 @@ first four are
 no-network static checks for halt-classes unrecoverable in-session. On
 `fail`: surface the block's `remediation`, run the cache-clear node one-liner
 the full `/ace:doctor` prints, and tell the operator to Cmd-Q + reopen, then
-resume. (Rationale + jjackson/ace#582: see orchestrator-reference.md
+resume. (Rationale + jjackson/ace#582: see docs/orchestrator-reference.md
 § Pre-flight rationale.)
 
 **`playwright_launch` is a `warn`-only block — surface it, don't halt on it.**
@@ -168,10 +168,7 @@ remediation terminates at `/mcp` → *Clear authentication*; in the
 `helper-will-emit-empty` state that instruction is a **no-op by construction**
 — it removes the OAuth token, but with no key reaching the helper there is no
 credential to fall back to, so the session re-prompts OAuth and re-caches the
-entry. The operator restarts into the identical state, forever. Measured
-2026-08-28 on user `acedimagi` (Claude Code 2.1.250): many restarts, no
-progress, while a direct `curl` with the same PAT returned
-`get_hq_connection -> configured:true`.
+entry. The operator restarts into the identical state, forever.
 
 The block is self-healing: it installs (or re-points, after a key rotation) the
 `voidcraft-labs/nova-plugin#52` static-header override and reports
@@ -187,10 +184,8 @@ pass.
 and the one that kills Phases 7 and 8 silently** (ace#2159). A static
 `Authorization` header in `~/.claude.json` is bound at connection time and does
 not follow a credential rotation, so a rotated `LABS_MCP_TOKEN` leaves
-`connect_labs` authenticating with the old value — measured on
-`bednet-2-visit`, 2026-09-07: the pinned token returned HTTP 401 and the
-current `.env` token returned HTTP 200 against the same endpoint, and ZERO
-connect-labs atoms bound into the session. Nothing else can see it: the
+`connect_labs` authenticating with the old value (zero connect-labs atoms
+bind). Nothing else can see it: the
 `connect_labs_*` probes curl labs with the `.env` token, so they pass on a
 credential the session is not using, and `env.labs_mcp_token: present` above is
 about the same file. **Do not read a green labs block as evidence that labs
@@ -210,18 +205,15 @@ remediation is **not** a restart: fix the team's GENERATION provider key
 in OCS / ACE's Canopy vault (the block names the exact
 `/a/<team>/service_providers/llm/<pk>/` page — note that is *not* the id
 `OCS_LLM_PROVIDER_ID` holds, which is embeddings), then re-run
-`/ace:run`. No Claude Code restart needed, unlike the other two. Halt on
-`fail` because no OCS-dependent phase can pass with a dead generation
-provider, and the only other place it surfaces is Phase 5 — after Phases
-1-4 and 6 have already run (dimagi-internal/ace#1516). A `fail` with
-`class: timeout` already means TWO consecutive 25s round-trips returned
-nothing — the probe retries that one transient class itself, so there is
-never anything to re-run by hand (ace#1628).
+`/ace:run`. No Claude Code restart needed. Halt on `fail`: no OCS-dependent
+phase can pass with a dead generation provider, and the only other place it
+surfaces is Phase 5 (dimagi-internal/ace#1516). A `fail` with
+`class: timeout` already retried itself once (ace#1628).
 
 **Do NOT probe `.env` before running the doctor** — no `echo
 $CLAUDE_PLUGIN_DATA`, no `ls .../.env`, no `find ... -name .env`. Every
 value those probes would surface is in the doctor's one-call output.
-(Anti-pattern incidents: see orchestrator-reference.md § Pre-flight rationale.)
+(Anti-pattern incidents: see docs/orchestrator-reference.md § Pre-flight rationale.)
 
 **In-session plugin-MCP binding is NOT something the doctor can probe.**
 Whether a given plugin MCP (`ace-mobile`, `ace-decisions`, Nova, …) bound
@@ -230,10 +222,8 @@ subprocess cannot observe — it can only confirm the server *can* start.
 **Whenever you halt for a restart, write a handoff first (ace#1093).** A
 restart-required halt is the one session boundary ACE *chooses*: it knows it is
 about to be replaced, it knows what it already established, and it knows the
-exact next command. Session `d9eefb36` halted correctly here and the
-post-restart session six minutes later redid ~30 context calls it could not see
-had been made — including re-flailing the same `gog` flags, one guessing
-`--max` and the other `--limit`.
+exact next command; without the brief, the post-restart session redoes every
+call it cannot see was made.
 
 Before printing the halt, write the brief:
 
@@ -310,7 +300,7 @@ git config user.email
 
 Read the env file's relevant vars from the printed path. Do NOT fan
 out separate `ls`/`test -f` probes. (Why the explicit `$DATA`
-derivation: see orchestrator-reference.md § Pre-flight rationale.)
+derivation: see docs/orchestrator-reference.md § Pre-flight rationale.)
 
 **Step 2 — Load deferred MCP atoms in ONE `ToolSearch` call.** L0-only
 atom set (phase subagents run their own `ToolSearch` for phase-specific
@@ -327,14 +317,10 @@ call also tells Step 2a which servers bound (ace#3437). `bin/ace-doctor` cannot:
 prove a server is reachable, not that this session bound its tools.
 
 **Use the fully-prefixed form** — the bare-name `select:` shortcut
-resolves only built-in deferred tools (`WebFetch`, `WebSearch`,
-…), not plugin-registered atoms. Both of those examples were verified
-to resolve via `select:` on 2026-09-07; the line used to name
-`TaskCreate`/`TaskUpdate`, which resolve on no current model (§ Step 4). Do NOT fall back to keyword search
-(`ToolSearch query:"docs_get"`); fuzzy-match silently misses prefixed
-atoms. Do NOT issue additional `ToolSearch` calls mid-run as you
+resolves only built-in deferred tools (`WebFetch`, `WebSearch`, …), and
+keyword search silently misses prefixed atoms. Do NOT issue additional `ToolSearch` calls mid-run as you
 encounter each atom — fold any miss into this literal next time you
-bump the doc. (Rationale + incidents: see orchestrator-reference.md
+bump the doc. (Rationale + incidents: see docs/orchestrator-reference.md
 § Pre-flight rationale.)
 
 **Step 2a — Assert the atoms actually resolved (MCP binding fence).**
@@ -376,10 +362,7 @@ On a miss, **halt before the first `Agent` dispatch** with a `[BLOCKER]`:
 servers, and which principal, bound at startup); what it reads is per-RUN
 state that outlives the session. Gating on `pending` alone excludes the one
 phase a resume is about to execute — the `in_progress` one — so the fence is
-absent from exactly the entry it is needed for. Observed on
-`spark-facilitator/20260820-0817`: Phase 3 resumed `in_progress`, the fence
-did not cover it, and the first Nova call answered `App not found` for an app
-the previous session had built the day before.
+absent from exactly the entry it is needed for.
 
 **For `commcare-setup`, resolvability is not the assertion — the PRINCIPAL
 is (ace#1604).** Nova's atoms can resolve perfectly while the connection is
@@ -443,64 +426,36 @@ in-session:
 > account fixes the identity while leaving you on OAuth, where
 > `get_hq_connection` still answers `scope_missing: nova.hq.read`.
 
-**Neither `/mcp` menu item is the lever — this was corrected upstream on
-2026-08-25 and ACE's prose lagged it by three days.** `Authenticate` mints a
-*new* OAuth token, so signing in as the right account makes the principal
-assertion above start passing while the run proceeds on a credential missing
-`nova.hq.read`, and Phase 3 dies later at `upload_app_to_hq` instead. But
-`Clear authentication` is not the fix either: it removes an OAuth token and
-restores **no** credential, so when no header is being sent the session simply
-re-prompts OAuth and lands in the identical state. The earlier explanation —
-*a stored OAuth credential outranks the `headersHelper` PAT* — was
-**DISPROVED** by client logs showing `No access token in storage` alongside
-`Successfully retrieved 0 headers from headersHelper` (voidcraft-labs/nova-plugin#52, third
-correction). There was never a stored token to outrank anything. The lever is
-the **static-header override**, which `nova_header_readiness --heal` installs;
-the restart is what binds it, since MCP subprocesses only rebind at startup.
+**Neither `/mcp` menu item is the lever** (voidcraft-labs/nova-plugin#52).
+`Authenticate` mints a *new* OAuth token without `nova.hq.read`, so the
+principal assertion above starts passing while Phase 3 dies later at
+`upload_app_to_hq`; `Clear authentication` removes an OAuth token and
+restores **no** credential, so the session re-prompts OAuth and lands in the
+identical state. The lever is the **static-header override**, which
+`nova_header_readiness --heal` installs; the restart is what binds it.
 
 **Do not collapse the two failures into one remedy.** A *bind miss* (the
-server never attached) IS cleared by quitting and reopening Claude Code — that
-is the remedy above this block, and it stays. A *wrong principal* is a
-connection that attached fine and authenticated as somebody else, so a restart
-just re-establishes it: measured on `spark-facilitator/20260820-0817`, where
-the second halt came from a claude process started **after** the first halt
-and bound exactly the same wrong principal. Prescribing a restart there sends
-the operator around a loop that produces no new information and costs a
-session each lap. Until nova plugin v2, `nova` was a `type: http` server whose
-`headersHelper` read `$NOVA_API_KEY` from Claude Code's own process env — and
-on 2.1.238+ that env did not carry it. Since v2 (2026-09-27) there is no
-helper at all: the key reaches Nova ONLY through the user-scope entry, so the
-diagnosis is simply whether that entry exists and carries the current PAT
-(`nova_header_readiness`). For history, the pre-v2 premise read: `ps -Eww -p
-<claude-pid> | tr ' ' '\n' | grep -c '^NOVA_API_KEY='` returning **0** (with
-`grep -cE '^[A-Z_]+='` as the readability control) is the diagnosis, not a
-contradiction of it — the helper emitted `{}` and no header was ever sent,
-even though a direct `curl` with the same key returns the right apps. That is
-`nova_header_readiness`'s whole question, and its `--heal` is the remedy. Do NOT probe the macOS Keychain to
-confirm that — `security(1)` hangs forever on a GUI prompt in a
-non-interactive shell.
+server never attached) IS cleared by quitting and reopening Claude Code. A
+*wrong principal* is a connection that attached fine and authenticated as
+somebody else, so a plain restart just re-establishes it
+(`spark-facilitator/20260820-0817`). Since nova plugin v2 (2026-09-27) the key
+reaches Nova ONLY through the user-scope entry, so the diagnosis is whether
+that entry exists and carries the current PAT — `nova_header_readiness`'s
+whole question, and its `--heal` is the remedy. Do NOT probe the macOS
+Keychain to confirm it — `security(1)` hangs forever on a GUI prompt in a
+non-interactive shell. Full mechanism, the three non-fixes, and the pre-v2
+history: `playbook/integrations/nova-integration.md` § Auth history → the
+voidcraft-labs/nova-plugin#52 entry.
 
-Full mechanism, the three non-fixes, and why every PAT-side health check
-reports green throughout: `playbook/integrations/nova-integration.md`
-§ Auth history → the voidcraft-labs/nova-plugin#52 entry.
+`bin/ace-doctor`'s `nova_needs_auth_cache` cannot stand in for this: it is a
+static check of a cache FILE plus the key's PRESENCE (its `scope:` line says
+what it does not cover).
 
-`bin/ace-doctor`'s `nova_needs_auth_cache` cannot stand in for this. It is a
-static check of a cache FILE plus the key's PRESENCE — it reported a green
-`pass` verdict throughout the incident above, which is why the block now
-carries an explicit `scope:` line saying what it does not cover.
-
-Halting *here* rather than at point-of-use is the whole value: the phase
-agents do carry their own binding guards (`commcare-setup` § Step 0,
-`qa-and-training` § Pre-flight Step 0), but reaching them costs a full
-`Agent` dispatch, and on a **seeded** run whose only `pending` phase is
-the unbound one that dispatch is the entire run. Worse, Phase 6's mobile
-walk consumes the single-use Learn-completion precondition (one-way per
-`(test user, opportunity)`), so dispatching into a half-bound MCP surface
-risks burning the opp — whose only restore is a fresh `/ace:run`. The
-doctor cannot cover this: it runs as a subprocess and structurally cannot
-see this session's bindings. (jjackson/ace#784; live recurrence
-bednet-spot-check/20260729-1239, where `ace-connect`/`ace-ocs`/`ace-mobile`
-all silently failed to attach while `ace-gdrive`/`ace-decisions` bound.)
+Halting *here* rather than at point-of-use is the whole value: reaching
+the phase agents' own guards costs a full `Agent` dispatch (on a seeded run,
+the entire run), and Phase 6's mobile walk would burn the one-way Learn
+precondition. The doctor cannot cover this: it runs as a subprocess and
+structurally cannot see this session's bindings (jjackson/ace#784).
 
 **Step 3 — Resolve real IDs, then read opp state.** The gdrive atoms
 are **ID-only** — `drive_read_file` takes `fileId`, `drive_list_folder`
@@ -569,12 +524,8 @@ and per-turn reminders cost context on ACE's most context-hungry runs.
 Do not recommend enabling it, and do not edit any machine settings file
 to do so.
 
-Two nuances worth knowing before concluding anything from a probe. The
-tools **do** resolve on older models (Opus 4.7 and similar), and — per
-the same doc — background sessions and Claude Code on the web serve the
-same tools on every model, listed or not. So "unavailable" is
-session-scoped and model-gated; it is not a permanent property of the
-harness.
+("Unavailable" is session-scoped and model-gated: older models, background
+sessions and Claude Code on the web still serve the tools.)
 
 **Run shape is structural, not flag-driven.** A fresh `/ace:run <opp>` always
 starts all 11 phases `pending` and runs them in order (above) — there is no
@@ -585,7 +536,7 @@ resumed** via the resume path
 which honors phase statuses structurally — no flag interpretation. The
 control that forks-then-resumes is `agents/iterate-loop.md`; the copy mechanic
 is the `fork-run` skill. (Rationale + jjackson/ace#672: see
-orchestrator-reference.md § Run shape rationale.)
+docs/orchestrator-reference.md § Run shape rationale.)
 
 **Step 4a — Resolve optional steps (fresh runs only).** In one Bash call:
 
@@ -778,7 +729,7 @@ Incremental writes also let the boundary fence's
 can heal only the missing artifacts (see § Auto-retry silent Agent
 dispatches); both assume each artifact lands on Drive independently.
 (Canonical incident malaria-rdt/20260602-1409: see
-orchestrator-reference.md § Incremental writes rationale.)
+docs/orchestrator-reference.md § Incremental writes rationale.)
 
 **Every `Agent(<phase>)` dispatch passes `isolation: "worktree"` — no
 exceptions.** It is a sibling parameter of `prompt`, not something the
@@ -787,22 +738,15 @@ phase agent *ships code*: `CLAUDE.md § Self-heal a filed issue when you
 can` tells every agent to fix what it files, in session, so a phase agent
 runs `git checkout -b`, `git add -A` and `scripts/version-bump.sh` — and
 without the flag it runs all of that **in the orchestrator's own worktree
-while the orchestrator is using it.** On
-`poverty-graduation/20260908-0510` the Phase 8 agent filed and self-healed
-ace#2231 → PR #2232 exactly that way and left `/ace:run`'s worktree on a
-foreign branch (`fix/2231-conditional-span-ceiling`) four versions ahead
-of its own, while the orchestrator was writing `run_state.yaml` patches
-from it. The run survived on a happens-to-be-clean tree — luck, not
-design, and the same three-minute `git add -A` window as ace#2001.
+while the orchestrator is using it.**
 
 **The fix is isolation, not prohibition.** Do NOT tell phase agents to
 stop self-healing; that contradicts the standing operator directive (Jon,
-2026-07-22) and loses exactly the in-context catches it exists to get —
-ace#2231 would otherwise have published a solicitation two weeks short of
-its own declared post-award stages. Phase agents keep their state in Drive
+2026-07-22) and loses exactly the in-context catches it exists to get.
+Phase agents keep their state in Drive
 and `run_state.yaml`, so a private worktree costs them nothing. Full
 incident, the harness-enforcement note, and the `--expect-branch` backstop
-for any path that forgets the flag: `agents/orchestrator-reference.md
+for any path that forgets the flag: `docs/orchestrator-reference.md
 § Dispatch it into its OWN worktree`. ace#2233, recurrence of ace#2001.
 
 When dispatching `Agent(<phase>)`, pass `isolation: "worktree"` and
@@ -837,8 +781,7 @@ slot holds the actual artifact text, or an honest by-reference block —
 not a template token (`PDD_BODY_PLACEHOLDER`, `<full PDD body>`,
 `{{PDD}}`) left unsubstituted. A stub that survives to dispatch
 silently inverts the contract: the prompt says "do not re-fetch" while
-carrying nothing to read. (Live incident
-hh-poverty-targeting/20260730-2210 Phase 2; jjackson/ace#1103.)
+carrying nothing to read (jjackson/ace#1103).
 
 - **Under the inline cap → inline the body**, as today. `drive_read_file`
   returns a whole document inline up to 40,000 characters
@@ -867,9 +810,7 @@ hh-poverty-targeting/20260730-2210 Phase 2; jjackson/ace#1103.)
 Phase-agent side of the same guard: if an inline block is a bare
 placeholder token, treat the artifact as NOT inlined and read it from
 Drive with `drive_read_file(fileId, writeToPath='<absolute local path>')`
-before proceeding. (dimagi-internal/ace#2221 — the rule previously
-claimed the Drive fallback was itself capped and degraded, and pointed
-at paging, which is the more expensive of the two fallbacks.)
+before proceeding (dimagi-internal/ace#2221).
 
 **Scope rule: the dispatch prompt MUST NOT narrow the agent's workflow.**
 The `## Your task` section tells the agent which phase to run and passes
@@ -885,7 +826,7 @@ If you need to pass phase-specific constraints (e.g. "the opp already
 has a Connect program, reuse it"), add them as context under `## Your
 task` after the workflow-deferral line — they're inputs to the agent's
 decisions, not replacements for its step list. (Why, + the
-malaria-itn-app/20260523-0750 incident: see orchestrator-reference.md
+malaria-itn-app/20260523-0750 incident: see docs/orchestrator-reference.md
 § Dispatch-scope rationale.)
 
 **Auto-retry silent Agent dispatches before surfacing failure.** The
@@ -924,23 +865,16 @@ message and resume it"*, and a `SendMessage` "resumes it from its
 transcript". Resuming keeps the build context, which is the whole reason
 `agents/commcare-setup.md` § Turn-0 halt detection forbids a fresh
 `/nova:autobuild` while an app for this run exists (ace#1504). A
-re-dispatch throws that context away and hands a fresh agent a clean-slate
-brief — which is exactly how `poverty-graduation/20260905-1345` produced
-the orphan Nova app in ace#2058.
+re-dispatch throws that context away — the orphan Nova app of ace#2058.
 
 **Do not reach for the timeout.** It is
 `CLAUDE_ASYNC_AGENT_STALL_TIMEOUT_MS` (default `600000`), the harness's,
 settable only in `~/.claude/settings.json` `env` next to the
 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` pin — and ACE deliberately leaves
-it alone. In the measured kill the watchdog was *right*: the agent had
-begun a turn it never finished (`stop_reason: null`, no content), so a
-longer leash buys only a later failure. **And it does not fire while a
-phase waits on a child.** Measured across four `ace:commcare-setup`
-transcripts (2026-08-28 … 2026-09-05), silent gaps of 462s, 557s, 570s,
-820s and 899s spent awaiting `Agent(nova:nova-architect-autonomous)` all
-survived, and one of those dispatches closed `Phase 3 — status: done`. So
-a phase that dispatches a long Nova build is NOT structurally unable to
-run as a background `Agent`, and Phase 3 stays a subagent (ace#2059).
+it alone: the watchdog was right when it fired (a turn begun and never
+finished), and it does not fire while a phase waits on a child (gaps up to
+899s awaiting the Nova architect survived), so Phase 3 stays a subagent
+(ace#2059; measurements in `docs/learnings/2026-12-02-orchestrator-incident-narratives.md`).
 
 On silent failure whose class is **not** `stream-watchdog`, re-dispatch
 the SAME phase ONE more time with an explicit closing line appended to
@@ -957,8 +891,7 @@ returning. The orchestrator verifies via
 **Phase 6 holds a dispatch claim (ace#3352).** `qa-and-training` claims
 `phases.qa-and-training.dispatch` before it writes anything and refuses
 (`DISPATCH_CLAIM_HELD`) while another live dispatch holds it — two concurrent
-Phase 6 dispatches overwrote each other's artifacts on
-connect-fi/20261030-0315. A dispatch that returned without releasing leaves its
+Phase 6 dispatches overwrote each other's artifacts. A dispatch that returned without releasing leaves its
 claim fresh, so when you re-dispatch Phase 6, read
 `phases.qa-and-training.dispatch.id` from `run_state.yaml` and append
 `supersedes: <that id>` to the `## Your task` block. Only for a dispatch whose
@@ -971,7 +904,7 @@ silent-failure dispositions again), STOP and surface to the human —
 do not loop indefinitely. Cap at 2 attempts total per phase per
 orchestrator turn. A classifier result of `'error'` is a real phase
 failure and halts immediately — do not retry. (Why structural, not
-text-match: see orchestrator-reference.md § Silent-dispatch rationale.)
+text-match: see docs/orchestrator-reference.md § Silent-dispatch rationale.)
 
 **Pre-load phase atoms in ONE `ToolSearch` per phase.** Many ACE atoms
 are deferred tools needing a `ToolSearch` lookup before first use. At
@@ -1010,7 +943,7 @@ If you genuinely encounter prior state you can't classify as "reuse vs
 rebuild" by inspecting `opp.yaml`, that is a **skill bug** — file an
 issue, don't add an orchestrator-level confirmation prompt. (Worked
 per-skill examples + the solicitation-scoping note: see
-orchestrator-reference.md § Fork Points and § Populated-opp contract.)
+docs/orchestrator-reference.md § Fork Points and § Populated-opp contract.)
 
 ACE has three modes. **`default` is the default** — pick another only
 if you have a specific reason.
@@ -1031,11 +964,9 @@ stop, up until the point of external communication.*
   (dimagi-internal/ace#2145).** `skills/_eval-template.md` § Auto-surfaced
   severity rules requires every eval to emit `[BLOCKER]` when *"Overall score
   is below the gate threshold (default 7.0)"*. That is a correct thing to
-  surface and a wrong thing to halt on, and reading the word alone produced a
-  live whipsaw: on `bednet-check-2-visit/20260906-2228` the Phase 1 agent
-  emitted `[BLOCKER]` at 6.62 exactly as the shared contract mandates, then
-  argued in the same summary that it was non-halting — and the orchestrator
-  stopped the run to ask a human which document to believe. Split it:
+  surface and a wrong thing to halt on (reading the word alone stopped
+  `bednet-check-2-visit/20260906-2228` to ask a human which document to
+  believe). Split it:
 
   | `[BLOCKER]` cause | Orchestrator action |
   |---|---|
@@ -1085,7 +1016,7 @@ stop, up until the point of external communication.*
   `award <response_id> $<amount>` reply before the labs call.
 
 **Review mode (`review`):** Pause at every Pause Point (see § Pause
-Points in `agents/orchestrator-reference.md`) for explicit approval,
+Points in `docs/orchestrator-reference.md`) for explicit approval,
 regardless of blocker status. Use
 for high-touch operations, training, or when an admin wants to inspect
 every step's verdicts in front of them. The orchestrator synthesizes a
@@ -1114,14 +1045,7 @@ proceed. Halt loud — typed error, write-back, exit — only when a phase
 precondition is genuinely unreachable. *"I don't know which of two
 reasonable things the operator wants"* is not unreachable: pick the
 one consistent with the run's own contract and note that you did.
-
-Measured (dimagi-internal/ace#1248): a `mode: auto` iterate run
-finished Phase 3 with every step `pass`, hit an interrupted eval
-dispatch, and ended its turn asking *"Want me to resume, or skip the
-evals and take the partial?"* — burning the run's remaining phases on
-a question nobody could answer. This is the same lesson CLAUDE.md
-records for gating hooks ("interactive 'ask' prompts stall autonomous
-runs — the hal lesson"), one layer up.
+(dimagi-internal/ace#1248 — the hal lesson, one layer up.)
 
 ### Talking to the operator mid-run — lead with the decision
 
@@ -1159,23 +1083,13 @@ and its rationale in `run_state.yaml`, say in one line what you decided,
 and keep going — the same disposition `auto` mode is required to take, for
 the same reason.
 
-Measured (Ada conduct cycle, 2026-09-02): **all four** human corrections
-in a 24-hour `canopy agent-review ace` window were `[confusion]` — *"Clarify
-what you want my opinion on. I can't follow. This is a lot of text."* and
-*"I'm lost. Be clear on exactly what questions you have, what the options
-are, and what you recommend."* Every one landed on a mid-run status update.
-
 ### Ad-hoc stop-after-phase instructions
 
 A one-off operator ask like *"once the idea-to-design is done, stop and
 let me know"* is not a mode change, and relaunching the run under
 `review` to honor it is the wrong tool — `review` pauses at **every**
 phase checkpoint (§ Pause Points in reference), which is a bigger
-behavior change than the operator asked for. This is the gap a
-`canopy agent-review ace` pass flagged as a `strong_correction`
-(turn e0505ad2-80f4-49d1-a8ad-aa5d29bf9c61, 2026-10): Jonathan told a
-run exactly this and it kept going past Phase 1 because nothing short
-of switching modes could honor a one-off ask.
+behavior change than the operator asked for.
 
 **Recognize it.** Treat any mid-run operator message that names a
 specific phase (by ordinal, key, or a recognizable alias — "the PDD
@@ -1200,7 +1114,7 @@ operator_stop_after_phase:
 Writing it now, not at the next fence, is what makes it survive a
 compaction or a harness restart between now and the boundary that fires
 it — same reasoning as "write an external identifier in the step that
-mints it" (orchestrator-reference.md § State Schema). Acknowledge
+mints it" (docs/orchestrator-reference.md § State Schema). Acknowledge
 receipt in one line ("Got it — stopping after Phase N (`<phase>`) and
 will report there.") and continue the current phase; do not re-derive
 the stop point from conversation history later.
@@ -1228,14 +1142,6 @@ Anyone with Drive write access can arm it that way — the operator's own
 second session, another agent, an ace-web control — and the fence will
 honour it without this orchestrator ever having seen a message.
 
-*Measured 2026-10-12 on `turmeric-market-study-ghana/20261012-1749`: Phase 1
-was dispatched at 17:59:18; an operator stop request sent at 18:17:09 was,
-100 seconds later, absent from the session transcript entirely and had left
-`run_state.yaml` untouched at revision 19. The session was live and healthy
-the whole time. That is the shape the `e0505ad2` `strong_correction` was
-most likely recording — a message delivered late, not an ask that could
-not be honoured.*
-
 **If the named phase already completed** before the instruction
 arrived, there is no future fence call to catch it — honor it right
 now: stop before dispatching the next phase, report per the shape
@@ -1246,13 +1152,9 @@ branch clause** (dimagi-internal/ace#3330). The check is an unconditional
 precondition of dispatching ANY `Agent(<next-phase>)`: the STOP GATE (Step 0 of advancing)
 stop gate in § Phase boundary fence, the resume path (§ Resolve the run-id
 → Resume mode → *Run shape on resume*), and any other place this
-orchestrator is about to start the next phase. It used to live only inside
-the all-OK branch of Turn N+2, and that is how it was skipped: on
-`smallholder-seasonal/20261028-1636` the fence took the `products.ok=false`
-repair branch, patched the value, re-ran ONLY `verify_phase_products`, got
-`ok: true`, and dispatched `Agent(connect-setup)` past a pending stop on
-`commcare-setup` — Phases 4 and 5 ran and a create-time-only Connect
-opportunity was minted. **A repair branch that re-runs a subset of the
+orchestrator is about to start the next phase. (It once lived only in the
+all-OK branch, and a `products.ok=false` repair branch dispatched past a
+pending stop and minted a create-time-only Connect opportunity.) **A repair branch that re-runs a subset of the
 checks must still pass through the stop gate** before it advances; no
 branch dispatches the next phase directly.
 
@@ -1294,7 +1196,7 @@ given this instruction.
 
 ### Why default mode looks like this
 
-See orchestrator-reference.md § Why default mode looks like this.
+See docs/orchestrator-reference.md § Why default mode looks like this.
 
 ## Resuming after a halt
 
@@ -1322,23 +1224,15 @@ explicitly halts the run), the resume mechanism is:
   skill, useful for retrying a specific failure or backfilling a step
   that was previously inlined or skipped.
 
-Every phase agent 1–10 is a subagent (each gets a fresh context window per
-dispatch), Phase 7 (`synthetic-data-and-workflows`) included: its `canopy:ddd`
-fan-out — per-scene judges and specialist fixers — still sits comfortably inside
-the depth budget, at depth 4 of 5 (`lib/agent-depth.ts`). No node in a run is
-inline except this orchestrator itself, which stays inline for the `review`-mode
-`AskUserQuestion` checkpoints, not for depth.
+Every phase agent 1–10 is a subagent with a fresh context window per
+dispatch (`CLAUDE.md § Agent topology`); only this orchestrator is inline, for
+the `review`-mode `AskUserQuestion` checkpoints, not for depth.
 
-(The context-exhaustion shortcut anti-pattern lives in
-§ Anti-patterns and discipline → Procedure discipline.)
-
-**Cross-repo dev exception.** The "trust 1M context" rule covers
-in-phase work. When a phase block requires cross-repo development
-(ace-web, an MCP server) involving ≥2 PRs through GitHub, halt the
-run with `phase: failed/blocked-on-infra`, surface to the operator,
-and resume in a fresh session once the infra ships. (Why, + the leep
-20260512-0418 incident: see orchestrator-reference.md § Cross-repo dev
-exception rationale.)
+**Cross-repo dev exception.** When a phase block requires cross-repo
+development (ace-web, an MCP server) involving ≥2 PRs, halt the run with
+`phase: failed/blocked-on-infra`, surface it, and resume in a fresh session
+once the infra ships (docs/orchestrator-reference.md § Cross-repo dev
+exception rationale).
 
 ## Starting a New Opportunity
 
@@ -1458,36 +1352,12 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
    migration leaves the folder still empty. See jjackson/ace#299 for the
    `malaria-itn-fgd/20260514-2007` rationale.
 
-   **(b) Zero-arg discovery** (default when (a) does not apply):
+   **(b) Zero-arg discovery** (default when (a) does not apply): read
+   `docs/orchestrator/new-run.md § Zero-arg discovery` now and follow it.
+   It picks the opp whose `inputs/` was touched most recently, and stops
+   with § Fallback when no opp has an `inputs/` — never the legacy `PDD/`
+   picker.
 
-   1. Read `ACE_DRIVE_ROOT_FOLDER_ID`. If unset/empty, error:
-      `ACE_DRIVE_ROOT_FOLDER_ID is not set in your .env (expected at
-      $CLAUDE_PLUGIN_DATA/.env); set it in ACE's Canopy vault on
-      canopy-web (Settings → Credentials), run /ace:setup --force-env
-      (canopy agent env --plugin ace), restart Claude Code, and retry.`
-
-   2. **Shared-Drive precondition** (unchanged from prior version) — if
-      the root is on My Drive instead of a Shared Drive, every artifact
-      write fails. `drive_create_file` and `drive_create_folder`
-      pre-flight this; `/ace:doctor` reports `drive_shared` PASS/FAIL.
-
-   3. `drive_list_folder` on the ACE root. Filter to subfolders that
-      contain an `inputs/` subfolder (one extra `drive_list_folder`
-      call per candidate to confirm). The `PDD/` folder, any other
-      flat docs, and legacy flat opps without an `inputs/` subfolder
-      are ignored.
-
-   4. For each candidate opp, compute `mtime` = newest of:
-      - the `inputs/` folder's `modifiedTime`
-      - every direct child of `inputs/`'s `modifiedTime`
-
-      Pick the candidate with the latest `mtime`. Tiebreak alphabetical
-      on opp name.
-
-   5. If no candidate exists (no folder under `ACE/` has an `inputs/`
-      subfolder), stop with the new-layout fallback message — see
-      § Fallback below. Do NOT silently fall through to the legacy
-      `PDD/` picker.
 
 2b. **Bind this session to the opp.** `"$CLAUDE_PLUGIN_ROOT/bin/ace-bind" <run_workspace.workspace>/<opp> --warn` — always the workspace step 1 resolved, written out literally (a shell `${ACE_WEB_WORKSPACE}` is always empty, so never expand it here)
    locks this session to the opp's tenancy (its HQ space, Connect orgs, Labs
@@ -1515,20 +1385,14 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
      the manifest at run-init) and WRONG for a run whose folder was seeded
      from outside `/ace:run` — which is now the documented, first-class way to
      start mid-pipeline (§ Run shape is structural; `agents/iterate-loop.md
-     § --new-golden`). Observed live on `bednet-check-2-visit/20260813-1639`:
-     the run folder held exactly one file (`run_state.yaml`), so Phase 1 had
-     no declared evidence pack to inline and produced a PDD grounded in less
-     than the operator staged — the `No inferred backstory` class through the
-     back door, and silent (Phase 1 still emits a PDD).
+     § --new-golden`) — without it Phase 1 silently grounds the PDD in less
+     than the operator staged.
 
      **Restore, don't adapt** (CLAUDE.md § Phase preconditions are restored,
      not adapted): do NOT probe for `inputs-manifest.yaml` first and branch.
      `generate_inputs_manifest` is idempotent and `drive_create_file` is
      find-or-update, so an unconditional call is a no-op on a run that already
-     has one — one extra atom call per resume, and the branch disappears.
-     Halting instead would be worse: the manifest is trivially derivable from
-     `inputs/` at any time, so a halt makes the operator do by hand what the
-     orchestrator can just do.
+     has one.
 
      **Run shape on resume (the one rule that drives execution).** The phase
      execution order is *derived from `run_state.yaml.phases.*.status`*, not
@@ -1551,65 +1415,12 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
      special stop logic. The same rule is how a normal full run ends after
      Phase 8 (the PAUSE) when 9–10 are not yet live.
 
-     **Surface the run-summary URL as the run's first-class output (every
-     completion AND every pause).** ACE's canonical shareable deliverable is the
-     ace-web run-summary page — a clean per-run summary plus the live links (HQ
-     apps, Connect opportunity, chatbot, demo video + dashboards, training docs),
-     served from `run_state.yaml` products read live from Drive. It is
-     **derivable from ACE's own config** — do not spelunk the ace-web DB for it:
-     ```
-     ${ACE_WEB_BASE_URL}/opps/<run_workspace.workspace>/<opp>/runs/<run-id>/summary
-     ```
-     (`lib/run-workspace.ts` `runSummaryUrl`; members' workbench:
-     `runWorkbenchUrl` → `${ACE_WEB_BASE_URL}/w/<workspace>/opps/<opp>/runs/<run-id>`.
-     The workspace is the RUN's — `run_state.yaml` top-level `workspace:` —
-     never `.env`'s `ACE_WEB_WORKSPACE` for a run built elsewhere. `.env`
-     default: `ACE_WEB_BASE_URL=https://labs.connect.dimagi.com/ace`.) At the end of the run and at every pause
-     point: (1) write it to `run_state.yaml` top-level as `ace_web_summary_url`;
-     (2) **Audit it before presenting** — invoke `run-surface-audit` (runs
-     `scripts/audit-run-surface.ts <opp> <run-id> --render --run-state <path>`),
-     which probes the page as an anonymous outsider: every link by class, the
-     payload's own shape contract, confidentiality, every artifact the run
-     actually produced, each published document's rendering, and the rendered
-     page in a headless browser. Fix every **broken** and **misleading** finding
-     at its source before sharing — a page that states something untrue costs
-     more than a page with a dead link, and that is the tier that shipped
-     undetected on `spark-facilitator/20260813-2126`. Then run
-     `run-surface-audit-eval` for the judged half; and
-     (3) lead the operator-facing close-out with that URL. This is the link an
-     operator shares; it should never be reconstructed by hand or left unverified.
-     Once Phase 4 is done, name the run's **decisions to confirm before
-     launch** as the first thing to read — the live `review_ask` rows of
-     `decisions.yaml`, which the summary page renders as cards (the decisions
-     log is the review artifact; the build memo is retired,
-     `docs/decisions-contract.md`). The decisions Doc is storage and the place
-     to comment: it goes UNDER the summary URL as a deep link, never in its
-     place (ace#2378).
-
-     **(4) If `run_state.yaml.triggered_by.thread_id` is set, draft the
-     close-out reply (ace#1057).** A run dispatched from a turn is a promise to
-     a person, and the summary URL above only reaches the operator *in this
-     session* — if the session ends, or the run is long, the counterpart who
-     asked learns nothing. Call `pendingCloseoutNotice`
-     (`lib/triggering-thread.ts`), write the draft into
-     `run-closeout_comms-log.md` **at the run root** (`ACE/<opp>/runs/<run-id>/`,
-     never the `comms-log/` subfolder — `inbox-triage` §b.1 does not search
-     it, ace#2823), and surface it as an explicit **pending outbound** in the
-     close-out report. Three rules:
-
-     - **Drafted, never sent.** Outbound stays approval-gated and
-       `bin/ace-email` remains the only send path. This adds a visible parked
-       item, not an autonomous send.
-     - **A HALTED run still drafts.** Silence is the failure mode, not bad
-       news — "Phase 8 is waiting on LLO selection" serves the counterpart far
-       better than days of nothing.
-     - **Nothing mid-run** beyond the one start notice (§ Step 5a), which
-       gives links to watch, not a status. A progress ping is noise, and noise
-       is how a real notice gets ignored.
-
-     Measured cost of not doing this: thread `19f86579142e6ba5`, 2026-07-29 —
-     *"Just checking if ACE is still working on this?"*, sent while the run had
-     been running two days and had completed its last phase hours earlier.
+     **At every completion AND every pause, the run-summary URL is the run's
+     first-class output** — `${ACE_WEB_BASE_URL}/opps/<run_workspace.workspace>/<opp>/runs/<run-id>/summary`
+     (`lib/run-workspace.ts` `runSummaryUrl`), written to `run_state.yaml` as
+     `ace_web_summary_url`, audited with `run-surface-audit` before it is
+     shown, and leading the close-out. § Run end below owns the procedure
+     (including the close-out reply draft when `triggered_by.thread_id` is set).
 
      **The loaded `run_state.yaml` statuses ARE the resumed run's progress
      record** — there is nothing to rebuild. Only if `TaskCreate` resolves
@@ -1618,359 +1429,28 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
      "skipped" note), every `pending` phase → `pending`, and the **first**
      `pending` phase → `in_progress`.
 
-     **Structural precondition check (before dispatching each `pending`
-     phase).** Confirm the phase's required input artifacts are present —
-     produced by a `done`/`seeded` phase or an earlier `pending` phase in this
-     run. The input list is the union of what the phase's skills consume
-     (agent frontmatter `skills` / `recurring_skills` / `manual_skills` + each
-     `eval_skill`), restricted to required artifacts an EARLIER phase produces —
-     `lib/phase-inputs.ts`. Do **not** call `artifactsConsumedBy(<phase>)`:
-     `consumedBy` holds SKILL names, so a phase-keyed lookup returns `[]` and
-     the fence passes vacuously (ace#2134). Run:
+     **Before dispatching the first `pending` phase, read
+     `docs/orchestrator/resume-checks.md` now and run both checks in it** —
+     the structural precondition check (`scripts/phase-inputs.ts`, per
+     `pending` phase; exit 2 is UNABLE TO CHECK, not a pass) and the
+     products-presence check (`scripts/check-products-gap.ts`; exit 1 halts).
 
-     ```bash
-     # present.json: run-folder paths that exist (verify_phase_artifacts found
-     # lists / drive_list_folder); statuses.json: {"<phase>": "<status>"} from
-     # run_state phases.*.status
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/phase-inputs.ts" <phase> \
-       [--mode=<phases.<phase>.mode>] \
-       --present=present.json --statuses=statuses.json
-     ```
-
-     Exit 0 = every input present (or its producer still `pending` — it runs
-     first). Exit 1 lists each missing input with `producerStatus` and
-     `remedy`. Exit 2 is **UNABLE TO CHECK** (unknown phase, or the agent's
-     frontmatter yielded no skills) — that is NOT a pass; halt and fix the
-     lookup rather than dispatching. If a required input is missing AND its
-     producer is `skipped` (or absent) — `remedy: reshape` — halt loud, a
-     seeded run was shaped wrong:
-
-     > resume `<opp>/<run-id>`: phase <N> needs `<artifact>` produced by phase
-     > <M>, which is `skipped`/absent in this run's run_state. The run was
-     > seeded with the wrong shape — re-seed including phase <M>.
-
-     **Products-presence check — the same fence for the TYPED handoff
-     (ace#1888).** The artifact check above covers Drive *files*. It says
-     nothing about `products`, and a forked or seeded run is exactly the run
-     whose statuses are copied and whose `products` blocks are not: on
-     `hh-poverty-targeting/20260901-1932`, `idea-to-design`, `ocs-setup` and
-     `qa-and-training` were all `status: done, verdict: seeded` with no
-     `products` key. `verify_phase_products` cannot catch that — it returns
-     `ok:true` on a wholly-absent block for any phase with no entry in
-     `REQUIRED_PRODUCT_KEYS`. So run the dedicated check once, over the whole
-     loaded run_state, **before dispatching the first `pending` phase**:
-
-     ```bash
-     ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-products-gap.ts" \
-       <local-run_state.yaml> --label <run-id>
-     ```
-
-     Exit 0 → proceed. **Exit 1 (BLOCKING) → halt with the printed text.** Do
-     not dispatch over it and do not re-derive the missing values: seed each
-     named phase's block verbatim from the source run
-     (`skills/fork-run/SKILL.md` § Process step 6 owns the recipe), then
-     re-check. Exit 2 with an `ADVISORY` status is a completed run with a
-     historical gap — record it, don't halt.
 
    - **Fresh mode** — `runId` is null: generate
      `runId = generateRunId(new Date())` (= `YYYYMMDD-HHMM` local time).
      If `<opp>/runs/<runId>/` already exists, append `-2`, `-3`, … until
      unused.
 
-4. **Create the run folder.**
-   `drive_create_folder` `<opp>/runs/<runId>/`. Capture the resulting
-   folder ID; this is the **run folder ID** that gets passed to every
-   downstream skill in place of the previous "opp folder ID".
-
-   Fresh mode always initializes all 11 phases `pending` (Step 4) and runs
-   from Phase 1. **There is no in-orchestrator seed step** — a mid-pipeline
-   start with a frozen upstream prefix is created *outside* `/ace:run`
-   (`agents/iterate-loop.md` or the ace-web `seeded-run` action forks the
-   golden via `fork-run`, writes the pre-seeded `run_state.yaml`, then
-   dispatches a plain **resume** `/ace:run <opp>/<new-run-id>`). The
-   orchestrator never interprets a `--seed-from`/`--only` flag
-   (jjackson/ace#672); it just resumes a run whose shape is already on Drive
-   (§ Resolve the run-id → Resume mode, and § Resuming after a halt → Run
-   shape on resume).
-
-5. **Capture the inputs manifest.** Record what was in `inputs/` at
-   run-start so `idea-to-pdd` synthesizes from a frozen pointer-set
-   (a human re-arranging `inputs/` mid-run won't shift ground beneath
-   the skill). **Always** write the manifest at the run-folder root,
-   alongside `run_state.yaml`:
-
-   - **5a. Ensure `<opp>/inputs/` exists** via
-     `drive_create_folder({name: 'inputs', parentFolderId: <opp-folder-id>})`.
-     The MCP's `findOrCreate: true` default returns the existing folder
-     id if `inputs/` already exists — idempotent, one call.
-   - **5b. Auto-migrate top-level docs into `inputs/`.** List `<opp>/`
-     via `drive_list_folder`. For each direct child whose
-     `mimeType` is NOT `application/vnd.google-apps.folder` AND whose
-     name is NOT ACE-owned (see skip-list below),
-     call `drive_move_file({fileId, newParentFolderId: <inputs-folder-id>})`
-     to move it into `inputs/`.
-
-     **Log BOTH outcomes in `run_state.yaml.notes`, one line each
-     (dimagi-internal/ace#2112).** A move was already logged; a file the
-     skip-list DECLINED to move was invisible, which is the wrong half to
-     hide — a move is at least discoverable from where the file ended up,
-     whereas a wrong skip-list entry silently withholds an operator's brief
-     from Phase 1 and the run reports green on an evidence pack that is
-     missing it. So:
-
-     - moved: `auto-migrated <name> from opp folder root to inputs/`
-     - declined: `declined to migrate <name> — ACE-owned opp-root entry
-       <label> (lib/opp-root-files.ts)`
-
-     The skip-list is a NAME registry, so a false positive is a real
-     possibility and this line is how it surfaces. If a note names a file
-     the operator actually dropped, the registry entry is too broad — fix
-     the entry, do not work around it in the run.
-
-     **Skip-list — the ACE-owned opp-root registry.** The exemption
-     set is `lib/opp-root-files.ts`
-     (`isAceOwnedOppRootEntry(name)`); `/ace:doctor`'s stray-file check
-     imports the SAME registry, so the two cannot drift, and
-     `test/lib/opp-root-files.test.ts` fails if this list omits an
-     entry. Never migrate:
-
-     | Entry | Owner | Moving it breaks |
-     |---|---|---|
-     | `opp.yaml` | connect-program-setup, commcare-setup Step 0.96 | the durable Connect program and Nova Project (`nova.project_id`, ace#3126) references every run reuses |
-     | `open-questions.md` / `open-questions.archived.md` / `open-asks.yaml` — the **retired open-questions files** | nobody (quarantine, ace#2757) | nothing — no run reads them. Listed ONLY so 5b never moves ACE's own former prose into `inputs/`, where Phase 1 would read it as curated source evidence (#1325). Never read them, never pass them to a phase |
-     | `iterate-state.yaml` (and `iterate-state-legacy-*.yaml`) | `/ace:iterate` | the campaign: golden pointer, pass streak and kill switch all reset (#1282) |
-     | `*parked outbound draft*` | inbox-triage / email-communicator | ACE reads its OWN unsent email back as curated Phase 1 source evidence (ace#2112). Matches a name containing `parked` … `draft`, or `outbound draft` |
-     | `*_comms-log*` | email-communicator / inbox-triage | Gmail `thread_id` routing, as well as poisoning the evidence pack (ace#929) |
-     | `inputs` / `runs` / `current` / `eval-calibration` / `feedback` | ACE | folders are never moved anyway; listed so doctor doesn't call them cruft |
-
-     Every one of these is a file ACE ITSELF writes to the opp root, so
-     migrating it feeds ACE's own prior output back in as curated
-     source evidence — the `no-inferred-backstory` class through a
-     self-referential back door. Subfolders are never moved. (The
-     migrate itself catches the "operator drops the source doc next to
-     opp.yaml" case — jjackson/ace#299.)
-
-     **Writing a new durable per-opp file?** Register it in
-     `lib/opp-root-files.ts` in the same PR, or Step 5b will migrate it
-     and the skill will stop finding it on the next run. Per-RUN state
-     belongs under `runs/<run-id>/`.
-
-     **Do NOT re-propose gating this on Drive AUTHORSHIP.** The obvious
-     structural fix — ask "did ACE write this?" instead of "is this name
-     registered?" — was measured against the live Drive root on 2026-09-07
-     and does not work: ACE's root is a SHARED DRIVE, so `owners[]` is
-     EMPTY on 68 of 68 opp-root files, `lastModifyingUser` never resolves
-     to a human across 132 files, and 54 of 64 operator-dropped files
-     already inside `inputs/` carry the service account as last modifier —
-     the same value an ACE-authored draft carries. A gate built on it would
-     decline to migrate the partner's own source documents. Full numbers
-     and the `appProperties` alternative: `lib/opp-root-files.ts` § Why
-     this is still an enumeration (ace#2112).
-   - **5c. Capture the manifest — files AND the ids of the subfolders you
-     did not descend into.** List `<opp>/inputs/` via `drive_list_folder`.
-     For each direct child FILE, capture `{file_id, name, mime_type}` under
-     `inputs:`. For a Drive SHORTCUT, also capture `resolved_target_id` and
-     `resolved_target_mime_type`. `generate_inputs_manifest` already returns
-     both, and `drive_list_folder` returns them as `shortcutDetails.targetId` /
-     `.targetMimeType`. Phase 1 reads comment threads at the target, because
-     `drive_list_comments` does not follow shortcuts: the shortcut's own id
-     answers `File not found` (ace#2372). For each direct child SUBFOLDER, capture
-     `{folder_id, name}` under `subfolders_not_listed:` — **mandatory, not
-     optional** (ace#1648). Also record `source_folder_id`, the `inputs/`
-     folder's own id. No extra call is needed for the subfolders:
-     `generate_inputs_manifest` already returns them in `files[]` carrying
-     `mime_type: application/vnd.google-apps.folder` — it is this step that
-     used to drop them on the floor. Write the result as
-     `runs/<runId>/inputs-manifest.yaml` via `drive_create_file`:
-
-     ```yaml
-     opportunity: <opp>
-     run_id: <runId>
-     captured_at: <ISO timestamp>
-     source_folder_id: <inputs-folder-id>
-     inputs:
-       - file_id: <id>
-         name: <name>
-         mime_type: <mime>
-       - file_id: <shortcut-id>
-         name: <name>
-         mime_type: application/vnd.google-apps.shortcut
-         resolved_target_id: <target-id>          # shortcuts only
-         resolved_target_mime_type: <target-mime> # shortcuts only
-       - ...
-     subfolders_not_listed:        # ALWAYS present; `[]` when there are none
-       - folder_id: <id>
-         name: <name>
-       - ...
-     ```
-
-     **Why the folder ids are mandatory.** `inputs[]` stays direct-child
-     FILES only — its job is to freeze the evidence set Phase 1 synthesizes
-     from, and widening it would change what counts as evidence. But a
-     published instrument bundle is naturally a SUBFOLDER of `inputs/` (a
-     vendor download), and `pdd-to-deliver-app` Step 4k resolves the
-     `[FIXED]` source instrument FROM THIS MANIFEST. With no folder id
-     recorded, that workbook is unaddressable, 4k used to skip silently, and
-     the run reported green having verified no constants at all — the
-     `hh-poverty-targeting` failure class (9 of 17 scorecard point values
-     wrong, 101 lookup values invented). Recording the id lets 4k walk it one
-     level; it is NOT permission to compose a path by name.
-
-   - **5d. Halt only if still empty.** If after auto-create + migration
-     `<opp>/inputs/` contains zero direct child files, halt with the
-     fallback message in § Fallback below. Subfolders inside `inputs/`
-     don't count as files; if every direct child is a subfolder the
-     manifest's `inputs[]` is empty and the same fallback fires — their ids
-     are still recorded under `subfolders_not_listed` per 5c, but a manifest
-     with no evidence files is not a Phase-1 seed.
-
-   Phase agents materialize their own `<N>-<phase>/` folders when
-   they run (see § Per-Phase Folder Lifecycle); the orchestrator does
-   NOT pre-create `1-design/` here. The manifest is the sole seed for
-   Phase 1 — `idea-to-pdd` reads each file via the manifest's
-   `file_id`s as the evidence pack (no file is copied into the run
-   folder; no single `pdd.md` is picked). Free-text seed material goes
-   into `inputs/` as a regular file.
-
-6. **Initialize `run_state.yaml`** at `<opp>/runs/<runId>/run_state.yaml` with:
-   - `mode`, `created` (ISO timestamp), all steps as `pending`
-   - `initiated_by: <email>` from `git config user.email` (fallback: `unknown`)
-   - `last_actor: <email>` and `last_actor_at: <ISO timestamp>` — same email,
-     same timestamp at creation
-   - `opportunity: <opp>` (matches the State Schema field name) and
-     `run_id: <runId>` — recorded so a transcript reader can identify
-     the run from run_state.yaml alone.
-   - `workspace: <run_workspace.workspace>` — the ace-web workspace the run
-     is built in (written on EVERY run, default workspace included). Every
-     later reader — the summary URL, `run-surface-audit`,
-     `output-preview-capture`, `/ace:release` — takes the workspace from here.
-
-7. **Ingest the prior run, and close it out.** A new run does NOT start
-   from nothing and does NOT start from everything. Both halves matter and
-   neither happens by itself.
-
-   - **7a. Inherit.** The prior run is the newest older sibling under THIS
-     opp folder's `runs/` — in the run's own workspace (`resolve_opp_path`
-     with `aceRootFolderId: run_workspace.drive_root_folder_id`). For a
-     partner workspace that is the partner's run (e.g. the clone its reviewers
-     already reviewed), and the reviewers' saved answers bind from that
-     workspace's own `<opp>/inputs/decision-overrides.yaml` — ace-web writes it
-     under the workspace's Drive root and `decisions_append_rows` walks up
-     from THIS run folder to find it, so nothing extra is needed as long as
-     the run folder is in the right workspace. Call `ingestPriorRun` from
-     `lib/decisions-ingest.ts` with the **immediately-prior run's**
-     `decisions.yaml` plus the accumulated `human-decided` set. What
-     carries is weighted by WHERE a decision came from, never by how
-     recent it is: `human-decided` **binds**, `ai-default` is **advisory**
-     and freely re-decidable, `superseded` does not travel. Read **one
-     run back**, never the full history — that is the anti-cruft rule,
-     and it is why the operator had to hand-reset an opp's
-     `open-questions.md` on 2026-08-19 after six runs of ACE's own
-     reasoning had piled up.
-
-     Before writing any decision row, check it with
-     `conflictsWithRuling`. A non-null result means this run is about to
-     overwrite something a human settled: honour it, or record the change
-     as an explicit revision naming the person to re-escalate to. The
-     check matches on `id` AND `feedback_ref`, because a run that renames
-     the question would otherwise walk straight past the ruling — one
-     reviewer's 9 comments were raised under 22 different ids.
-
-   - **7b. Close out the run this one replaces.** A run that was killed
-     mid-phase never executes again, so it cannot write its own epitaph —
-     and abandonment is the MAJORITY path, not an edge case. Starting a
-     fresh run is the evidence the old one died. Write `outcome` onto the
-     PRIOR run's `run_state.yaml` (`lib/run-record.ts`): `state`,
-     `determined_by: next-run`, `closed_by: <this run id>`, and the
-     `cause`/`cause_class` if you know it. When you cannot say, use
-     `inferOutcome` — it needs no cooperation from the dead session.
-
-     Also write this run's `lineage` (`supersedes` / `forked_from` plus a
-     one-line `reason`). ACE has been recording that reason as prose for
-     months — `hh-poverty-targeting/20260728-0705`'s notes open with
-     "WHY A FRESH RUN, NOT A RESUME OF 20260727-1406:" and then explain it
-     correctly. `lineage.reason` is where that sentence belongs.
-
-   Both are cheap and both are load-bearing: without 7a a reviewer's
-   ruling is re-derived from scratch every run, and without 7b the run
-   history is a row of anonymous stopping points.
-
-8. **Ensure `<opp>/opp.yaml` exists.** Read it (`drive_read_file`); if
-   missing, create with:
-
-   ```yaml
-   display_name: <opp>          # default to slug; operator can edit later
-   slug: <opp>
-   tags: []
-   created_at: <ISO timestamp>
-   created_by: <email>
-   ```
-
-   If opp.yaml already exists, leave it alone — skip this step entirely
-   on existing opps. `connect-program-setup` is the only phase skill
-   that mutates `opp.yaml` (writes the durable `connect.program` block
-   on first program create). All other per-run state lives in
-   `run_state.yaml.phases.*.products.*`; ace-web enumerates runs by
-   scanning `runs/` directly, not by reading opp.yaml.
-
-7b. **Write the per-run `README.md` index.** Call the
-   `render_run_readme` atom with `{runId: "<runId>"}` (omit
-   `phaseStatus` — all phases default to `pending` at this point); it
-   returns `{markdown}`. Then write the markdown to
-   `<opp>/runs/<runId>/README.md` via `drive_create_file` — using the
-   run folder id returned by Step 5's `drive_create_folder`. The
-   `render_run_readme` call (id-free) and the `drive_create_file` write
-   batch into Step 5's second message (the file-writes batch), NOT into
-   the folder-create message. **This is the ONLY place you call
-   `render_run_readme`.** From here on the README refreshes itself: the
-   boundary fence's `verify_phase_artifacts` call derives the phase-status
-   map from `run_state.yaml` and rewrites `README.md` on every phase
-   completion, reporting `readme_refreshed` — see § Per-Phase Folder
-   Lifecycle in `agents/orchestrator-reference.md`.
-
-   Do NOT shell out to `npx tsx -e "..."` against `lib/run-readme.ts`
-   — the `render_run_readme` atom exists specifically to remove that dance.
-
-9. **Log the run setup explicitly.** Emit a log line in this exact form
-   so transcript readers and ace-web's ingest can pick it up:
-
-   ```
-   [orchestrator] starting workspace=<workspace> opp=<opp> run_id=<runId> mode=<mode>
-     tenancy: hq=<hq_domain> pm_org=<pm_org> holding_org=<holding_org> ocs=<ocs_team> (<ocs_source>)
-     inputs_folder=<opp>/inputs (read-only, <N> files in manifest)
-     run_folder=<opp>/runs/<runId>
-     manifest=<opp>/runs/<runId>/inputs-manifest.yaml
-   ```
+4–9. **Fresh mode: read `docs/orchestrator/new-run.md § Steps 4–9` now and
+   follow it** — 4 create the run folder; 5 capture the inputs manifest
+   (5a ensure `inputs/`, 5b auto-migrate stray top-level docs, 5c manifest,
+   5d halt via § Fallback only if still empty); 6 initialize
+   `run_state.yaml`; 7 ingest the prior run and close it out; 8 ensure
+   `opp.yaml`; 7b write the run `README.md`; 9 log the run setup line.
+   **Resume mode runs only its Step 5**, unconditionally (see step 3).
 
 10. **Begin Phase 1.**
 
-### Fallback — `inputs/` is still empty after auto-create + migration
-
-Stop with this message. Fires when the explicit-opp path's Step 5d
-finds zero files in `inputs/` after the orchestrator auto-created the
-folder and tried to migrate any stray top-level docs (5a + 5b), AND
-when the zero-arg discovery path finds no opp at all with an `inputs/`
-that has files in it. Do NOT silently fall back to the legacy `PDD/`
-picker.
-
-> Opp `<opp>` has no source material in `inputs/` (orchestrator
-> already auto-created the folder and tried to migrate any top-level
-> docs into it — nothing was found).
->
-> `inputs/` is the human-curated evidence pack that seeds the PDD.
-> Drop in any combination of source docs, SOPs, questionnaires,
-> spreadsheets, prior-pass drafts, or notes — there is no required
-> filename. Phase 1 (`idea-to-pdd`) reads everything in `inputs/`
-> and synthesizes a formal PDD as the Phase 1 output.
->
-> Drop the source material into `ACE/<opp>/inputs/` (the folder
-> already exists), and re-run `/ace:run <opp>`. Top-level drops
-> directly under `ACE/<opp>/` are also fine — the orchestrator
-> auto-migrates them into `inputs/` on next run.
-
-The legacy `PDD/` flat folder is kept readable by ace-web for back-compat
-viewing of legacy opps, but is no longer consulted for new runs.
 
 ## Workflow
 
@@ -1996,8 +1476,8 @@ When invoked with an opportunity, execute these phases in order.
 
 **Per-phase block shape.** Each `### Phase N` block lists `Dispatch`, `Inputs (inline at handoff)`, `Atoms / skills used`, `Products`, and optionally `Gate` + `Notes`. Two contracts apply to **every** phase and are NOT restated per block — read them once here:
 
-- **Write-back.** Every phase writes `phases.<phase-name>.{status, started_at, completed_at, verdict, summary_artifact, steps}` per [§ Phase Write-Back Contract](orchestrator-reference.md#phase-write-back-contract). The boundary fence (§ Phase boundary fence below) governs WHEN.
-- **Gate baseline.** Any `[BLOCKER]` from the phase's eval verdicts halts the run, regardless of mode. The per-phase `Gate:` field below only lists *additional* named pause points or phase-specific gate behavior beyond that baseline; absence of a `Gate:` field means "BLOCKER-only, no named pause point in default mode" — see [§ Pause Points](orchestrator-reference.md#pause-points) for the full table.
+- **Write-back.** Every phase writes `phases.<phase-name>.{status, started_at, completed_at, verdict, summary_artifact, steps}` per [§ Phase Write-Back Contract](../docs/orchestrator-reference.md#phase-write-back-contract). The boundary fence (§ Phase boundary fence below) governs WHEN.
+- **Gate baseline.** Any `[BLOCKER]` from the phase's eval verdicts halts the run, regardless of mode. The per-phase `Gate:` field below only lists *additional* named pause points or phase-specific gate behavior beyond that baseline; absence of a `Gate:` field means "BLOCKER-only, no named pause point in default mode" — see [§ Pause Points](../docs/orchestrator-reference.md#pause-points) for the full table.
 
 `Inputs (inline at handoff)` items are passed via the prompt template in § Pre-flight & per-phase conventions → "Pass artifacts inline at phase handoff". Read the label as *passed at handoff*, not as *inline bytes required*: an input over the 40,000-char inline cap — most often the PDD — is passed **by reference** (fileId + `total_length` + a `drive_read_file(fileId, writeToPath=…)` instruction) per that section's guard.
 
@@ -2068,7 +1548,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 
 **Gate:** checkpoint-on-`app-deploy` — a `[BLOCKER]` halts with `status: blocked`, no prompt, in `default`/`auto`; pauses in `review`.
 
-**Notes:** Phase 3 is a subagent, which gives the heaviest phase in the run its own context window — but a subagent inherits nothing, so **Inputs** above must be complete at handoff. See `CLAUDE.md § Agent topology`. The stall watchdog does **not** run down while this phase waits on the Nova architect — measured, see § Auto-retry silent Agent dispatches — so a long Nova build is not a reason to flatten Phase 3 to inline (ace#2059).
+**Notes:** Phase 3 is a subagent and inherits nothing, so **Inputs** above must be complete at handoff. A long Nova build is not a reason to flatten it to inline (§ Auto-retry silent Agent dispatches, ace#2059).
 
 **Multi-role runs** (the PDD lists two or more `worker_roles` and does not choose one shared opportunity — `lib/worker-roles.ts`, `skills/_worker-roles.md`): Phase 3 builds one Learn + Deliver pair PER ROLE — the primary role at `products.apps.{learn,deliver}` as always, each other role at `products.apps.roles.<key>`, with `products.apps.worker_roles` listing them. On a resume it builds only the roles whose pair is not yet released (`commcare-setup.md § Step 0.95`). **Before dispatching Phase 4 — including on a resume whose Phase 3 is already `done` — run `scripts/worker-roles.ts --pdd <pdd> --commcare-products <phase 3 products as JSON>`; a non-empty `owed_by_phase3` means the PDD gained a role after Phase 3 finished. Set `phases.commcare-setup.status: in_progress` (`merge: 'deep'`) and dispatch `Agent(commcare-setup)` again** — its Step 0.95 restores "every declared role has a released pair" and builds only the missing roles, leaving the released pairs alone. Phase 4 refuses to start with roles owed (`connect-setup.md § Step 2b` entry guard). The Phase 3→4 release check (each app released at or after its latest upload, ace#2938) applies to every role's apps, read from `3-commcare/roles/<key>/` for the extra roles.
 
@@ -2083,7 +1563,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 **Products:** Program configured; Opportunity configured with verification rules and delivery/payment units; opportunity **activated** (`is_test=true`); ACE test user (`${ACE_E2E_PHONE}`) pre-invited (`4-connect/connect-program-setup.md`, `4-connect/connect-opp-setup.md`); and the Phase 4 decision rows (rule rows with `scope` + `enforcement`, latitudes, ambiguities) — the review artifact is the decisions log (`docs/decisions-contract.md`).
 
 
-**Notes:** Phase 4 activates the opp and invites the ACE test user (`${ACE_E2E_PHONE}`) so Phase 6 `app-screenshot-capture` has a real signed-in user (not placeholder screenshots). The opp is created with `is_test=true` so prod LLO-facing analytics/payment exports/partner dashboards exclude these dogfood runs; activation here is therefore not a Phase 8→9 boundary violation. Phase 9's `llo-launch` is idempotent on already-active opps (skip-and-log) and still sends the real-LLO invite to the awarded LLO. LLO invite-list prep is deferred to Phase 9. After Phase 4 completes, the orchestrator refreshes `current/` shortcuts (see § Per-Phase Folder Lifecycle in reference). **Multi-role runs:** Phase 4 creates one opportunity per role on the one program, each wired to its own role's released apps (`products.connect.opportunity` = primary, `products.connect.role_opportunities.<key>` = the rest); add each role's `3-commcare/roles/<key>/app-deploy_summary.md` to the Inputs. `verify_phase_products` fails a `done` Phase 4 that is missing an opportunity for any role Phase 3 built.
+**Notes:** Phase 4 activates the opp and invites the ACE test user (`${ACE_E2E_PHONE}`) so Phase 6 `app-screenshot-capture` has a real signed-in user (not placeholder screenshots). The opp is created with `is_test=true` so prod LLO-facing analytics/payment exports/partner dashboards exclude these dogfood runs; activation here is therefore not a Phase 8→9 boundary violation. After Phase 4 completes, the orchestrator refreshes `current/` shortcuts (see § Per-Phase Folder Lifecycle in reference). **Multi-role runs:** Phase 4 creates one opportunity per role on the one program, each wired to its own role's released apps (`products.connect.opportunity` = primary, `products.connect.role_opportunities.<key>` = the rest); add each role's `3-commcare/roles/<key>/app-deploy_summary.md` to the Inputs. `verify_phase_products` fails a `done` Phase 4 that is missing an opportunity for any role Phase 3 built.
 
 ### Phase 5: OCS Setup
 
@@ -2109,7 +1589,7 @@ normal. Name the missing asks at the Phase 1→2 pause. Do NOT widen
 
 **Products:** Phase-6 artifacts under `6-qa-and-training/` — screenshot bundles, 5 training docs (LLO guide, FLW guide, quick reference, FAQ, deck spec), optional training deck render, onboarding email.
 
-**Notes:** One live dispatch per run: the agent claims `phases.qa-and-training.dispatch` first and refuses while another live dispatch holds it; a re-dispatch after a returned dispatch names it in `supersedes` (§ Auto-retry silent Agent dispatches, ace#3352). Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, every training skill needs only the PDD and the built apps, and that inference silently stripped all seven partner-facing training artifacts from such a run while the phase still reported `verdict: pass` — the same field waiving the boundary fences, so nothing asked where they went. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted. **When the run DECLARED no chatbot** (`scope.chatbot.included: false`, § Chatbot scope — the declaration, not Phase 5's status), Phase 6 still runs in full; add `chatbot: none — <scope.chatbot.reason>` to the dispatch so no artifact mentions a support chatbot, and `ocs-knowledge-refresh` records `status: skipped, reason: chatbot-not-in-scope`.
+**Notes:** One live dispatch per run: the agent claims `phases.qa-and-training.dispatch` first and refuses while another live dispatch holds it; a re-dispatch after a returned dispatch names it in `supersedes` (§ Auto-retry silent Agent dispatches, ace#3352). Phase 6→7 is no longer a mandatory pause (§ Modes). No 1-1 LLO contact happens here — that begins in Phase 9. Phase 6 splits shallow (in `/ace:run`, ~5 LLM judges) vs deep (out-of-band via `/ace:qa-deep`); `llo-launch` (Phase 9) requires fresh deep verdicts. **App-QA-only mode — READ it, never DERIVE it.** The mode is active ONLY when `phases.qa-and-training.mode` is literally `app-QA-only` in the loaded `run_state.yaml`, an explicit opt-in written by whoever seeded the run (the iteration-loop case). When it is set, add a context line to the dispatch — "run app-QA-only mode per your agent definition" — so the agent runs only the mobile app-QA walk and marks the Step-2 training skills `skipped` (`agents/qa-and-training.md § Mode: app-QA-only`). **Do NOT infer it from `phases.ocs-setup.status == skipped`** (ace#2897): skipping the chatbot is the normal shape of a 1/2/3/4/6 run, and every training skill needs only the PDD and the built apps. A run without Phase 5 gets Phase 6 IN FULL, with the optional OCS widget URL simply omitted. **When the run DECLARED no chatbot** (`scope.chatbot.included: false`, § Chatbot scope — the declaration, not Phase 5's status), Phase 6 still runs in full; add `chatbot: none — <scope.chatbot.reason>` to the dispatch so no artifact mentions a support chatbot, and `ocs-knowledge-refresh` records `status: skipped, reason: chatbot-not-in-scope`.
 
 ### Phase 7: Synthetic Data and Workflows
 
@@ -2162,7 +1642,7 @@ reads `skipped` as `done`, so dispatches 2 and 3 never run. Report the skip and 
 
 **Gate:** **no phase pause** — `/ace:run` proceeds straight from Phase 7 to Phase 8 without halting (no run-time gate; see § Pause Points in reference).
 
-**Notes:** **Under `/ace:run` the DDD loop is dispatched from here (above), one level shallower than when the phase runs it itself** — the phase keeps its own `Agent(canopy:ddd)` for every other dispatcher. **Depth constraint — Phase 7 is a subagent, and the chain below it is the deepest ACE has.** On that fallback path its Step 3 dispatches `Agent(canopy:ddd)`, which fans out per-scene judges and specialist fixers of its own. As a subagent the chain computes to depth 4 inside a budget of 5 (`lib/agent-depth.ts`), which buys the heaviest remaining phase its own context window. It had been a procedure doc while the budget could not carry that; the budget, not the form, was the constraint. When `spark-facilitator/20260813-2126` ran it as a subagent, the nested dispatch was unreachable under the Claude Code of the time, so only a single render+judge pass executed — no loop, no convergence rule, no stopping rule — and a human halted it after four hand-driven iterations. That cause was an insufficient depth budget, now pinned at 5. The graph stays machine-checked so it cannot outgrow that budget — `test/lib/agent-depth.test.ts`. Same reasoning as Phase 3.
+**Notes:** **Under `/ace:run` the DDD loop is dispatched from here (above), one level shallower than when the phase runs it itself** — the phase keeps its own `Agent(canopy:ddd)` for every other dispatcher. **Depth constraint — Phase 7 is a subagent, and the chain below it is the deepest ACE has:** on that fallback path its Step 3 dispatches `Agent(canopy:ddd)`, which fans out judges and fixers of its own, computing to depth 4 inside a budget of 5 (`lib/agent-depth.ts`, machine-checked by `test/lib/agent-depth.test.ts`).
 
 **No irreversible external action.** The connect-labs `SyntheticOpportunity` row is reversible via `synthetic_disable`; workflows can be deleted via `workflow_delete`. See `agents/synthetic-data-and-workflows.md`.
 
@@ -2434,7 +1914,7 @@ Turn N+2:  Branch on classify_phase_writeback AND verify_phase_artifacts
                                           update_yaml_file stub fallback
                                           per § Phase Write-Back
                                           Verifier in
-                                          `agents/orchestrator-reference.md`;
+                                          `docs/orchestrator-reference.md`;
                                           otherwise retry
              - classify='error'       → halt with the [BLOCKER] message
                                           per § Producer Artifact
@@ -2447,7 +1927,7 @@ Turn N+2:  Branch on classify_phase_writeback AND verify_phase_artifacts
            resource id — re-dispatch would mint a SECOND chatbot / opp /
            solicitation. Instead FINISH the write-back inline from the
            landed artifacts. See § External-resource phases: finish inline
-           in `agents/orchestrator-reference.md`.
+           in `docs/orchestrator-reference.md`.
            Independently of the branch above — and NEVER as part of it —
            echo verify_run_claims.summary verbatim in the phase's one-line
            summary when a claims file exists ("claims: 2/5 met, 1 not met").
@@ -2485,235 +1965,77 @@ Turn N+3:  STOP GATE (Step 0 of advancing — the UNCONDITIONAL
 ```
 
 **Products-presence check (Turn N+2 — the `verify_phase_products` atom).**
-`classify_phase_writeback` only checks the run_state *shape*;
-`verify_phase_artifacts` only checks Drive *files*. Neither asserts that
-the phase wrote its typed `products.<block>` in the shape the public
-summary page (ace-web `apps/opps/summary.py`) and downstream phases
-actually read. A phase can return `classify='ok'` + `verify.ok=true`
-while having written outputs only under `steps.*` or a lone
-`summary_artifact` (leep run 20260527-1528: Phase 8's EOI + Phase 7's
-walkthroughs never surfaced because no `products` block was written), OR
-having written the block in a *drifted* shape — `products.opportunity`
-instead of `products.connect.opportunity`, the deck under
-`products.training_materials` instead of `products.training.deck` — which
-renders the summary section blank (malaria-rdt/20260604-1604,
-jjackson/ace#705).
-
-`verify_phase_products(fileId, phase)` (call #4 in Turn N+1) is the
-single deterministic check for this, replacing the old hand-maintained
-"required `products.<block>`" map. It validates against
-`lib/phase-products-schema.ts` — the cross-repo single source of truth
-(generated to `docs/phase-products-schema.json`, which ace-web reads). On
-a `status: done` phase (`mode:complete`) it asserts BOTH the block's shape
-AND that every required handoff key is present
-(`REQUIRED_PRODUCT_KEYS` — e.g. `connect.opportunity.url` + `connect.domain` +
-`connect.ace_test_user.invite_row_present`,
-`qa-and-training`'s `training.docs.onboarding_email`); on an in-flight
-phase (`mode:fragment`) it shape-checks only, so incremental writes pass;
-`mode:skipped` for phases with no products contract
-(`scenarios-and-acceptance`, `execution-management`, `closeout` end-state
-blocks are exempt). Branch on `products.ok` per the Turn N+2 list above.
-
-The write-time guard (`update_yaml_file`'s `validateAs:{kind:'phase-products',
-phase}`) stops *shape* drift at the source for skills that write via
-`update_yaml_file`; this fence check is the backstop that also catches a
-required handoff key that was *never written at all* (e.g. a dropped
-subagent that never reached its deck/onboarding write) and the multi-writer
-`drive_update_file` paths the write-time guard doesn't sit on. The phase
-agents' own definitions carry the explicit `products.<block>` write step
-(see e.g. `agents/solicitation-management.md` § After Step 2,
-`agents/synthetic-data-and-workflows.md` § Completion) — this is the
-structural backstop for when a subagent skips it.
+`classify_phase_writeback` checks only the run_state *shape* and
+`verify_phase_artifacts` only Drive *files*; neither asserts the phase wrote
+its typed `products.<block>` in the shape the ace-web summary page and
+downstream phases read (a missing block, or a drifted one such as
+`products.opportunity` for `products.connect.opportunity`, renders a blank
+section — jjackson/ace#705). `verify_phase_products(fileId, phase)` (call #4
+in Turn N+1) is that check, against `lib/phase-products-schema.ts` (generated
+to `docs/phase-products-schema.json`, which ace-web reads): `mode:complete` on
+a `done` phase asserts shape AND every `REQUIRED_PRODUCT_KEYS` handoff key;
+`mode:fragment` shape-checks an in-flight phase; `mode:skipped` for phases with
+no products contract. It is the backstop to `update_yaml_file`'s write-time
+`validateAs:{kind:'phase-products', phase}` guard, which catches shape drift
+but not a key that was never written. Branch on `products.ok` per the Turn
+N+2 list above.
 
 ### Self-heal sweep (Turn N+3, one dispatch per issue, never blocking)
 
-`CLAUDE.md § Self-heal a filed issue when you can, then close it` (Jon,
-2026-07-22) has been an unenforced prose rule: it appears twice in
-CLAUDE.md and **zero times** in this file, so compliance depended on the
-model remembering it mid-run. Measured 2026-08-18 over 119 issues filed
-since 08-11: **58%** of issues filed by a live run were fixed the same
-day, against **71%** for issues filed retrospectively by a review
-session. The gap is the rule losing to the phase loop — exactly what
-CLAUDE.md predicts of prose ("invariants are hooks, not memory — prose
-relies on the model choosing to comply, which fails under load"). Seven
-issues sat open from two days of runs; three of them (ace#1484, #1485,
-#1486) were static edits inside one skill directory.
+**If this phase filed no ACE issue, there is nothing to sweep.** Otherwise
+**read `docs/orchestrator/self-heal-sweep.md` now and follow it.** In short:
+classify each issue the phase filed as self-healable or not (one-line
+comment on the ones left open); dispatch **one** fix-and-ship subagent per
+self-healable issue, per § Fix-and-ship subagent template in
+`docs/orchestrator-reference.md`, each with `isolation: "worktree"`,
+backgrounded (FOREGROUND in a one-shot runner turn, `CANOPY_ONE_SHOT_TURN=1`),
+in the SAME message as `Agent(<next-phase>)`. It never blocks the run, and
+it exhausts the self-healable set or reports `N of M` and why.
 
-So the decision is a fence step, not a memory. **At Turn N+3, for every
-ACE issue this phase filed**, classify it once:
+**The run DOES consume its own fix — take the update at the next phase
+boundary, never mid-phase.** Standing operator directive (Jon,
+2026-08-18): *"`/ace:run` should always try to be the most up to date; we
+are always improving ACE."* A run that finishes on code we already knew
+was wrong spends hours proving a stale premise. So when a self-heal
+merges — or when the boundary currency check below reports drift — run
+`/ace:update` at the **next phase boundary**, in the same message as the
+fence, and say in the run notes which version the remaining phases are
+on.
 
-| | Test | Action |
+The boundary is the whole of the safety margin: it is the one point where
+no phase is in flight, so nothing is hot-swapped underneath a running
+skill. Do NOT update in the middle of a phase, and do NOT kill a phase in
+flight to take an update — **`qa-and-training` in particular consumes a
+one-way precondition** (Learn completion is one-way per `(test user,
+opportunity)`), so an interrupted walk cannot be re-run without a fresh
+opportunity, which costs a fresh Phase 4.
+
+Know what each action actually does, because only one of them is
+`/ace:update`'s job:
+
+| Action | Takes effect on | Who can run it |
 |---|---|---|
-| **self-healable** | root cause understood AND the fix is bounded, low-risk, and lands in the ACE repo (a skill/doc/recipe/atom/contract edit) | dispatch it (below) |
-| **not** | it makes a **device-truth** claim with no recorded evidence, needs human product/legal/taste judgment, is a risky cross-cutting refactor, or you cannot validate it this session | leave open; comment ONE line saying which of those it is |
+| `/ace:update` | disk + registry only — **new sessions**, and reads off disk. Skills already bound in THIS session keep resolving to the pre-update `installPath` | the orchestrator |
+| `/reload-plugins` | skills, agents, commands, hooks already bound | the operator |
+| full Claude restart | **MCP subprocesses** — nothing else respawns them | the operator |
 
-For each self-healable issue, dispatch **one background subagent** per
-§ Fix-and-ship subagent template in `agents/orchestrator-reference.md`
-— it runs `skills/shipping` end to end and closes the issue referencing
-its PR. **Every one of them is launched with `isolation: "worktree"`**
-(rule 5 below — this is the fan-out point, so it is where the flag either
-gets passed N times or gets forgotten N times). Batch the dispatches into
-the SAME message as `Agent(<next-phase>)`.
+**`/ace:update` does not change which skill code this session executes.**
+Every skill this session loads after an update still comes off the
+pre-update `installPath`. Only `/reload-plugins` rebinds skills, and per row
+2 that is the **operator's** command — the orchestrator cannot run it
+(ace#1729).
 
-**In a one-shot runner turn (`CANOPY_ONE_SHOT_TURN=1`), dispatch them in
-the FOREGROUND** — same template, same `isolation: "worktree"`, no
-`run_in_background`, still in the same message as `Agent(<next-phase>)`.
-Foreground calls in one message run side by side, so the next phase still
-starts at once; the turn simply ends after all of them return. The
-session ends with the turn there, so a background dispatch's notification
-could never land: canopy's `one_shot_turn_guard` refuses it, and that
-refusal is not "subagents are blocked" — retry in the foreground. Measured
-on `Bednet-check-2-visit/20261018-0554` (cloud-ec2-2): the sweep's
-background dispatch was refused, the foreground retry shipped ace#3147,
-and the run reported "the runner refuses background agents" as a blocker.
+So the update is real for the registry, real for the next session, and
+**inert for the phases still to run in this one**. Never report an update
+as having changed what the remaining phases execute; see § Plugin currency
+at the boundary for what to do about it.
 
-Five rules make this safe to run inside a live `/ace:run`:
+When the update reports `MCP_CHANGED: yes`, the remaining phases still run
+on the OLD MCP code until the operator restarts. Say so explicitly rather
+than implying the update fixed it, and write a handoff (§ Pre-flight Step
+1) before recommending the restart so the resumed session does not
+re-derive what this one established.
 
-1. **It never blocks the run.** The dispatches are backgrounded (in a
-   one-shot turn, foreground but side by side) and the next phase starts
-   in the same message. A self-heal that fails, stalls,
-   or needs a device costs the run nothing — the issue simply stays open,
-   which is where it already was.
-2. **One issue per dispatch, no bundling.** A subagent that fans out
-   across several issues is how a phase boundary becomes a build session.
-
-   **Bundling is what's banned, not volume.** "One dispatch per issue" caps
-   how much any single subagent does; it does NOT cap how many dispatches
-   the sweep makes. If the phase filed eleven self-healable issues, that is
-   eleven dispatches, not the first few.
-
-3. **Exhaust the self-healable set, or report `N of M` and why.** The sweep
-   is done when every issue is either dispatched or has a one-line reason
-   on it — never when the count got uncomfortable. If you stop early, the
-   boundary note must say **how many of how many** and name the blocking
-   reason per remaining issue. A reason that applies equally to the ones
-   you *did* ship is not a reason.
-
-   **The stop is the defect; the silence is not.** Measured on
-   `bednet-o0sen`, 2026-09-01: a post-run sweep classified ~26 issues,
-   closed 14, shipped 5 PRs and stopped — and it *did* disclose, naming
-   "Closed: 14 of ~26" and a per-issue reason. Jonathan's correction was
-   still *"don't stop at 5, fix everything."* Two things had gone wrong,
-   and neither was truncation:
-
-   - **The stated reason did not survive its own paragraph.** Five of the
-     held issues were held for being `mcp/` code — in a sweep that had
-     already shipped `#1813`, an `mcp/ocs/` change, on the
-     unit-tests-plus-named-residual basis `CLAUDE.md` prescribes. The
-     session wrote *"My reason for holding these does not survive
-     scrutiny … I applied that rule once and stopped"* and then stopped
-     anyway. **A reason you have already refuted in writing is not a
-     reason — ship or drop it, don't narrate it.**
-   - **VERSION contention was treated as a stopping condition.** The other
-     half of the stated reason was that "five PRs just raced for VERSION."
-     That race is expected and already solved: `bash scripts/version-bump.sh
-     --rebase-first` then `git push --force-with-lease` (`CLAUDE.md` §
-     Version-collision recipe), which `skills/shipping` runs. It costs one
-     rebase per collision. It is a serialization cost, never a reason to
-     leave a `blocks-e2e` issue open.
-
-   **And it answers the question Jonathan actually asked** — *"wouldn't
-   self-healing be particularly efficient since you just found them?"* Yes,
-   and it measurably is: the expensive part of a fix is reconstructing why
-   the code is wrong, and at the moment of filing you still have that for
-   free. What makes it *feel* slow is downstream of the fix — premise
-   re-verification, negative-control design, and PR serialization — none of
-   which is cheaper later, and all of which gets more expensive once the
-   repro is cold. The gap between finding and fixing is not a cost of
-   self-healing; it is the cost of deferring it.
-4. **The run DOES consume its own fix — take the update at the next phase
-   boundary, never mid-phase.** Standing operator directive (Jon,
-   2026-08-18): *"`/ace:run` should always try to be the most up to date; we
-   are always improving ACE."* A run that finishes on code we already knew
-   was wrong spends hours proving a stale premise. So when a self-heal
-   merges — or when the boundary currency check below reports drift — run
-   `/ace:update` at the **next phase boundary**, in the same message as the
-   fence, and say in the run notes which version the remaining phases are
-   on.
-
-   The boundary is the whole of the safety margin: it is the one point where
-   no phase is in flight, so nothing is hot-swapped underneath a running
-   skill. Do NOT update in the middle of a phase, and do NOT kill a phase in
-   flight to take an update — **`qa-and-training` in particular consumes a
-   one-way precondition** (Learn completion is one-way per `(test user,
-   opportunity)`), so an interrupted walk cannot be re-run without a fresh
-   opportunity, which costs a fresh Phase 4.
-
-   Know what each action actually does, because only one of them is
-   `/ace:update`'s job:
-
-   | Action | Takes effect on | Who can run it |
-   |---|---|---|
-   | `/ace:update` | disk + registry only — **new sessions**, and reads off disk. Skills already bound in THIS session keep resolving to the pre-update `installPath` | the orchestrator |
-   | `/reload-plugins` | skills, agents, commands, hooks already bound | the operator |
-   | full Claude restart | **MCP subprocesses** — nothing else respawns them | the operator |
-
-   **`/ace:update` does not change which skill code this session executes.**
-   Every skill this session loads after an update still comes off the
-   pre-update `installPath`. Measured on `spark-facilitator/20260820-0817` —
-   an update at a phase boundary moved installed 0.13.1003 → 0.13.1008, and
-   the very next skill load printed `Base directory for this skill:
-   …/cache/ace/ace/0.13.1003/skills/demo-data-setup`, then stayed on 1003 for
-   the rest of the session. Only `/reload-plugins` rebinds skills, and per row
-   2 that is the **operator's** command — the orchestrator cannot run it
-   (ace#1729).
-
-   So the update is real for the registry, real for the next session, and
-   **inert for the phases still to run in this one**. Never report an update
-   as having changed what the remaining phases execute; see § Plugin currency
-   at the boundary for what to do about it.
-
-   When the update reports `MCP_CHANGED: yes`, the remaining phases still run
-   on the OLD MCP code until the operator restarts. Say so explicitly rather
-   than implying the update fixed it, and write a handoff (§ Pre-flight Step
-   1) before recommending the restart so the resumed session does not
-   re-derive what this one established.
-
-5. **Every dispatch gets its OWN worktree — `isolation: "worktree"`, no
-   exceptions.** A dispatched subagent inherits the dispatcher's working
-   directory, so without the flag it runs `git checkout -b`, `git add -A`
-   and `scripts/version-bump.sh` **in the orchestrator's worktree, while
-   the orchestrator is using it**. On `poverty-graduation/20260905-0924` a
-   Phase 1 subagent moved the branch out from under a live `/ace:run` and
-   the orchestrator's next commit landed on the subagent's branch — PRs
-   #1995 and #1999 still share one head branch under unrelated titles.
-   Nothing failed, which is the problem: both actors run `git add -A`, and
-   in the 3-minute window between them either would have swept the other's
-   in-progress edits into its own commit.
-
-   **This rule is load-bearing precisely BECAUSE of rule 2.** Eleven
-   self-healable issues means eleven concurrent subagents; eleven of them
-   branching and staging in ONE shared worktree is a guaranteed collision,
-   and every corruption it produces is silent. `isolation: "worktree"` is
-   harness-enforced, so it holds where an instruction would not. Full
-   incident + the `--expect-branch` backstop for any path that forgets the
-   flag: `agents/orchestrator-reference.md § Dispatch it into its OWN
-   worktree`. ace#2001.
-
-**Attempting the fix is itself the premise check, and that is half the
-value.** Filing costs nothing and touches no artifact, so an unverified
-claim survives into a filed issue; ace#1481 asserted "grep for `MSA` —
-all zero hits" when the clause is at `templates/work-order-template.md:147`
-and in both documents it cited, and a follow-up comment then claimed to
-have confirmed the absence. A self-heal attempt opens that file and the
-issue dies on sight. If the fix attempt refutes the issue, **close it
-`--reason "not planned"` with the evidence** — that is a successful sweep,
-not a failed one.
-
-**But the premise is not the part that fails.** Across 2026-08-29..09-06
-the premise held on every self-healed issue and the *suggested fix* failed
-in four shapes — **wrong** (ace#2004), **under-scoped** (ace#2027),
-**no-op** (ace#1768), **stale** (ace#1766). So the sweep's dispatch is
-NOT "apply the fix in the issue": every dispatch carries
-`agents/orchestrator-reference.md § The filed remedy is a lead, not an
-instruction`, whose two checks (re-read the cited `file:line` against
-current `origin/main`; execute the remedy before adopting it) cover all
-four. **The sweep is the caller, so it enforces the return:** a dispatch
-that comes back without a `Remedy:` line — `as-filed` / `re-derived` /
-`refuted`, plus what was run — is an incomplete return, exactly like
-"auto-merge armed", and must be sent back rather than counted as shipped.
-`Remedy: refuted` closing the issue `not planned` counts as a completed
-dispatch. ace#1900.
 
 **Open asks (run-end, once).** Nothing is written for open asks — they are
 a filter over this run's `decisions.yaml` (operator decision 2026-10-07,
@@ -2780,7 +2102,7 @@ ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "ace/ace/0\.[0-9.]*" | 
 Four outcomes, and they are NOT the same:
 
 - **installed == live MCP == origin/main** → current; say nothing.
-- **installed < origin/main** → run `/ace:update` here, per rule 3 above.
+- **installed < origin/main** → run `/ace:update` here, per "The run DOES consume its own fix" above.
   If its Step 1 says `RUNNER_MANAGED` (a canopy cloud runner: ACE's
   marketplace is a `directory` source such as `/opt/agents/ace`, refreshed by
   canopy's fleet hook at session start — ace#3143), there is nothing to take
@@ -2832,13 +2154,8 @@ Then act on the diff — do not just print it:
   that the remaining phases run on `$BOUND` skill code, and continue. Name
   the changed files anyway; a later phase may pick one up.
 - **Changed files owned by a PENDING phase** → **halt and ask the operator
-  for `/reload-plugins`.** Name the phase, the skill, and what changed. This
-  is the case that nearly published a broken public artifact: on
-  `spark-facilitator/20260820-0817` the bound `skills/solicitation-create`
-  differed from installed, and the bound copy would have published a
-  partner-facing solicitation page stating that work starts ~2 weeks before
-  applications close (ace#1685). The fixed skill was on disk and would not
-  have run.
+  for `/reload-plugins`.** Name the phase, the skill, and what changed — the
+  case that nearly published a broken partner-facing solicitation (ace#1685).
 
 Silence is the failure mode. Whichever branch fires, the run notes must say
 which version the remaining phases' skills are actually on — never imply the
@@ -2851,13 +2168,7 @@ launched from**. A session bound at 0.13.915 keeps reading 0.13.915's
 recipes no matter how current the disk is. That reads as hot-patchable and
 is not, which is exactly how a Phase 6 device walk runs against superseded
 selectors while every version file on disk says the run is current.
-
-Measured (ace#1500), `bednet-check-2-visit/20260817-1720`: bound at
-0.13.915, ran to Phase 6 while main reached 0.13.930 — 13 changed files
-under `mcp/`, 21 under `skills/` + `agents/`. Two costs. A premise retired
-as false that same day (`a9e4ff06`, HQ uploads update in place) was
-propagated verbatim into the Phase 4 dispatch; and five static mobile
-recipes changed under a device walk already in flight.
+(ace#1500.)
 
 **Forbidden boundary improvisations.** Aside from the currency check above,
 the boundary fence's 7 tool calls listed earlier are the COMPLETE set. Do
@@ -2927,12 +2238,10 @@ producing skills still write their primary artifacts). Useful for fast
 smoke iterations where the operator plans to run `/ace:eval --all`
 afterward.
 
-**Eval failures don't halt the run by default.** A per-step eval that
-returns `verdict: fail` does NOT halt the orchestrator outside the named
-Pause Points — the verdict is recorded for the dashboard / `opp-eval`,
-and the run continues. The named Pause Points (see § Pause Points) still
-apply, where `[BLOCKER]` concerns from the eval do halt. This keeps the
-eval signal visible without making every rubric a hard halt.
+**Eval failures don't halt the run by default.** A per-step eval
+`verdict: fail` is recorded for the dashboard / `opp-eval` and the run
+continues; at the named Pause Points (§ Pause Points) its `[BLOCKER]`
+concerns still halt.
 
 **Backstop.** `/ace:eval --all <opp-name>` runs every applicable
 per-step `-eval` skill against an existing opp's artifacts (the
@@ -2943,67 +2252,22 @@ improved.
 
 ## Umbrella Eval
 
-The `opp-eval` skill (dispatched via `/ace:eval <opp-name> --mode
-quick|deep|monitor`) is an **umbrella aggregator** that rolls every
-per-skill `-eval` verdict for an opportunity into a single run-level
-scorecard and drafts improvement recommendations. It walks every
-phase folder under `ACE/<opp-name>/runs/<run-id>/` collecting
-`*_verdict*.yaml`, groups scores into 7 skill-category dimensions
-(design, commcare, connect, ocs, solicitation, operate, closeout), and
-writes a human scorecard + machine verdict (advisory only — it gates
-no phase).
+`opp-eval` (`/ace:eval <opp-name> --mode quick|deep|monitor`) rolls every
+per-skill `-eval` verdict for a run into one advisory scorecard. It is
+ad-hoc: it gates no phase, and the orchestrator never dispatches it —
+operators invoke it via `/ace:eval`. See `skills/opp-eval/SKILL.md`.
 
-opp-eval is **ad-hoc**, not part of the `--mode review` auto-pause
-flow. It does not gate any phase. It can be run anytime during or
-after an opportunity — mid-run for a health check, end-of-run for a
-retrospective, or on a schedule (`--monitor` mode) for drift
-detection. The orchestrator does not dispatch opp-eval automatically;
-operators invoke it via `/ace:eval`.
+## Run end
 
-opp-eval picks up verdict files via directory discovery (next to the
-producer artifact as `<N>-<phase>/<producer>-eval_verdict[-<mode>].yaml`
-— there is no top-level `verdicts/` directory), so new per-skill
-`-eval` rubrics need no change to opp-eval itself. Skills that still
-self-evaluate inline get `[INFO]` gap notes until a rubric arrives.
-
-## Run end: sweep unanswered claims
-
-**Whenever the run stops — completion, the Phase 8→9 gate, or a halt —
-sweep `runs/<run-id>/claims.yaml`.** Every claim still without a verdict
-becomes `NOT REACHED`, with `evidence` naming the checkpoint that never ran
-(`lib/run-claims.ts::sweepUnreached`).
-
-This is at RUN END and not in Phase 10 on purpose. Closeout is gated behind
-Phase 9, and the common shape today is a run that completes Phases 1–8 and
-halts at the 8→9 boundary by design — a sweep living in Phase 10 would
-never run for any of them, which is precisely the set of runs a counterpart
-is reading.
-
-**`NOT REACHED` accuses; it never passes.** A run closing with NOT REACHED
-claims is reporting a real gap, and `all_met` is false. That is the intended
-outcome, not a bug to tidy — rendering an unanswered claim as met, or
-dropping it, recreates the silence the mechanism exists to remove.
-
-Report the claim tally in the run's closing summary alongside the phase
-verdicts, and lead the counterpart-facing section with it
-(`lib/render-claims.ts`).
-
-## Run end: capture remaining output previews
-
-**Whenever the run stops — completion, the Phase 8→9 gate, or a halt — after
-the claims sweep, invoke `Skill(output-preview-capture)` once over ALL phases:**
-`opp`, `run_id`, `captured_phase` = the last phase that ran, NO phase filter, and
-`--run-end`. Each phase agent from Phase 3 to 8 already ran it for its own
-outputs; this pass catches what they could not — an output a later phase changed,
-a capture that failed transiently, a phase that halted before its write-back,
-and the CommCare-app fallback (the HQ form summary) for an app the Phase 6 walk
-left without frames, including a run that halted before Phase 6 (`--run-end`
-never defers).
-
-Best effort, like every call of it: it never fails the run and is not a
-boundary-fence check. Report its one line — `previews: N captured, M gaps left
-(<why>)` — in the run's closing summary next to the claim tally, so "every
-output is a doc or has a picture" is a stated result, not an assumption.
+**Whenever the run stops — completion, a pause point, the Phase 8→9 gate, or
+a halt — read `docs/orchestrator/run-end.md` now and follow it.** In order:
+surface and audit the run-summary URL (`run-surface-audit`, then
+`run-surface-audit-eval`) and lead the close-out with it; draft — never send
+— the close-out reply when `run_state.yaml.triggered_by.thread_id` is set
+(`pendingCloseoutNotice`, `lib/triggering-thread.ts`); sweep unanswered
+claims to `NOT REACHED` (`lib/run-claims.ts::sweepUnreached`); run
+`Skill(output-preview-capture)` once over all phases with `--run-end`; and,
+when `--ace-web-url` was passed, the optional transcript upload.
 
 ## Error Handling
 
@@ -3020,7 +2284,7 @@ When `--dry-run` is passed to `/ace:run`:
 - Effectful skills (those that send emails, publish apps, create tickets, or call external APIs) write their intended actions to `comms-log/dry-run-<step>.md` instead of executing
 - LLM-as-Judge evaluation still runs at each step
 - Gates still apply per the active mode (default/review/auto)
-- `run_state.yaml` marks dry-run steps so they're distinguishable from real runs (e.g. a `dry_run: true` flag on the step entry); the step `status` stays in the standard `done | error | incomplete` enum ([reference § Phase Write-Back Contract](orchestrator-reference.md#phase-write-back-contract)), not the retired `success`/`blocked` vocabulary
+- `run_state.yaml` marks dry-run steps so they're distinguishable from real runs (e.g. a `dry_run: true` flag on the step entry); the step `status` stays in the standard `done | error | incomplete` enum ([reference § Phase Write-Back Contract](../docs/orchestrator-reference.md#phase-write-back-contract)), not the retired `success`/`blocked` vocabulary
 - Pass the dry-run flag to all phase agents
 
 ## Sandbox Mode
@@ -3030,27 +2294,9 @@ When `--sandbox` is passed to `/ace:run`:
 - MCP servers read `ACE_SANDBOX=true` environment variable to determine endpoint routing
 - Can be combined with `--dry-run` for maximum safety
 
-## Post-Run: ace-web Transcript Upload (optional)
+## See also: docs/orchestrator-reference.md
 
-When `/ace:run` is invoked with `--ace-web-url URL`, after all phases
-complete (or on fatal error) the orchestrator dispatches the
-`upload-transcript` skill with the current transcript path and the
-provided base URL. This is a best-effort hook — an upload failure is
-logged but does not alter the run's success/failure status.
-
-Requirements:
-- `ACE_WEB_PAT_TOKEN` must be set in the environment (ACE's own ace-web
-  token from `/ace:setup`, or a human's own via `/ace:ace-web-pat-mint`). If absent, log a warning and
-  skip the upload.
-- The transcript path is whatever the operator is writing stream-json to
-  (typically `$JSONL_PATH` in a scripted run). If not resolvable, skip.
-
-This is the only ace-web dependency in the ACE plugin. Without
-`--ace-web-url` the plugin is entirely standalone.
-
-## See also: orchestrator-reference.md
-
-Reference content for this orchestrator lives in `agents/orchestrator-reference.md`:
+Reference content for this orchestrator lives in `docs/orchestrator-reference.md`:
 
 - `## Agent Topology` — architectural diagram + level-0/subagent constraints
 - `## State Schema` + `## Your State` — `run_state.yaml` and `opp.yaml` shapes

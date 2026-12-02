@@ -176,6 +176,7 @@ export const DISPATCH_GRAPH: readonly DispatchNode[] = [
     why: 'Dispatches one fix+ship subagent per dirty run (agents/iterate-loop.md Step 6).',
   },
   { name: 'ocs-tester', form: 'subagent', owner: 'ace', dispatches: [] },
+  { name: 'targeting-analyst', form: 'subagent', owner: 'ace', dispatches: [] },
 
   // ── Leaf subagents dispatched from ACE skills ───────────────────────────
   {

@@ -647,7 +647,7 @@ architect with neither and was resumed on time. A foreground sleep over 270 s
 is refused by canopy's `sleep_cap_guard` (each wake past the 5-minute prompt
 cache re-writes your whole context). Polling Nova's `list_apps` while you wait
 also burns its rate limit (that run hit *"Too many requests"*). Full rule:
-`agents/orchestrator-reference.md § Waiting on children`.
+`docs/orchestrator-reference.md § Waiting on children`.
 
 The two builds are otherwise independent — Learn reads the PDD's
 learning objectives (or the sentinel spec for focus-group), Deliver
@@ -793,7 +793,7 @@ so nothing from it had saved.
   (`runs/<run-id>/3-commcare/pdd-to-{learn,deliver}-app-eval_verdict.yaml`
   + `app-release-eval_verdict.yaml`); the orchestrator synthesizes any
   pause-time summary from those at runtime (gate-briefs removed in
-  0.13.116 — see `agents/orchestrator-reference.md § Pause Points`).
+  0.13.116 — see `docs/orchestrator-reference.md § Pause Points`).
 
 ### Step 1.4: Deterministic lint gate (`nova-app-lint`) — after EVERY build and EVERY repair edit
 
@@ -1041,7 +1041,7 @@ master `3-commcare/app-test-cases.yaml` AND per-journey recipe files
 `app-screenshot-capture` requires for pre-flight. An inline-composed
 master file with no per-recipe siblings will halt Phase 6 at
 pre-flight (real failure mode from turmeric run 20260509-0455). See
-`agents/orchestrator-reference.md § Skill Invocation Discipline`.
+`docs/orchestrator-reference.md § Skill Invocation Discipline`.
 
 - Reads: pdd-to-app-journeys.md, both app summaries, Nova blueprints
 - Writes:
@@ -1228,8 +1228,7 @@ section leaves `products: null` while both apps exist, and § Step 0's resume
 check then reads "a fresh run that has built nothing" and re-dispatches the
 build — minting a duplicate pair. `verify_phase_products` validates an in-flight
 phase for shape only (`mode: fragment`), so the incremental write passes the
-fence. Full rationale: `agents/orchestrator-reference.md § Write an EXTERNAL
-identifier in the step that mints it`.
+fence ([`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back, step 1).
 
 **Multi-role run (Step 0.95):** the summary carries one section per role
 (its apps, HQ ids, release state and verdicts, pointing into
@@ -1241,13 +1240,11 @@ is a required handoff key, and `verify_phase_products` runs its strict check
 on `partial` too. Write `blocked` naming the unbuilt role — Phase 4 cannot
 create that role's opportunity without its released apps.
 
-Write phase summary to `ACE/<opp-name>/runs/<run-id>/3-commcare/commcare-setup_summary.md`,
-then write the `phases.commcare-setup` block per `agents/orchestrator-reference.md
-§ Phase Write-Back Contract`. Phase 3 is a procedure doc executed by the
-top-level orchestrator session inline (see § Agent Topology), so the
-orchestrator owns this write. Required top-level keys on the patch:
-`phases`, `last_actor`, `last_actor_at`. (0.13.116: legacy `gates.app-deploy`
-flip dropped — derived from phases.commcare-setup.status + per-skill verdicts.)
+Then per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back: summary at
+`3-commcare/commcare-setup_summary.md`, then the `phases.commcare-setup` block.
+Phase 3 is a subagent (`CLAUDE.md § Agent topology`), so this agent owns the
+write. (No `gates.*` flip — pause-point status derives from the phase block +
+per-skill verdicts.)
 
 **Residuals are first-class state, not build-note prose
 (dimagi-internal/ace#867).** Any deferred manual step this phase records
@@ -1284,16 +1281,7 @@ after the step has been performed AND re-verified via its
 
 #### Output previews (best effort — after the write-back, before you return)
 
-Every output this phase built must end up either a doc ace-web can draw or with
-one or more good screenshots (ace-web `docs/specs/2026-09-29-output-previews-design.md`,
-addendum). **After** the `phases.commcare-setup` write-back above — ace-web reads this
-phase's outputs from `run_state.yaml` — invoke `Skill(output-preview-capture)` with
-`opp`, `run_id`, `captured_phase: commcare-setup` and the phase filter `commcare-setup`. The Learn / Deliver apps are DEFERRED here by design — their pictures come from the Phase 6 emulator walk (`app-screenshot-capture`), and the HQ form-summary fallback runs from Phase 6 on.
-It photographs what ace-web's gap list still shows for this phase, looks at every
-frame, and files the good ones under this phase's `previews/` folder. It **never
-fails or blocks the phase**: whatever it returns, put its one line —
-`previews: N captured, M gaps left (<why>)` — in the phase summary (update
-`<phase>_summary.md` if it is already written) and in the text you return.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Output previews with `<phase>` = `commcare-setup`. The Learn / Deliver apps are DEFERRED here by design — their pictures come from the Phase 6 emulator walk (`app-screenshot-capture`), and the HQ form-summary fallback runs from Phase 6 on.
 
 #### Verdict-gate rule for `-eval` skills (since 0.13.207)
 
@@ -1333,14 +1321,14 @@ wrote `done`/`pass` with 9 of 10 required artifacts absent, and Phases 4 and 5
 ran on it (ace#2174). `update_yaml_file` now REFUSES that write outright with
 `PHASE_ARTIFACTS_INCOMPLETE`, naming each missing path and its `producedBy` —
 so the `partial` write-back above is not advice, it is the only other way the
-phase can close. See `agents/orchestrator-reference.md § `done` is enforced at
+phase can close. See `docs/orchestrator-reference.md § `done` is enforced at
 the WRITE`.
 
 `partial` is a **legal, terminal** phase status — `validate_run_state`
 accepts it and `classify_phase_writeback` returns `ok` (terminal, not a
 retry trigger), so writing it does NOT cost a phase re-dispatch. Full
 enum + the three-fence table:
-`agents/orchestrator-reference.md § Phase Write-Back Contract §
+`docs/orchestrator-reference.md § Phase Write-Back Contract §
 `partial`: a phase that shipped but parked something`. Three things a
 `partial` write-back owes:
 
@@ -1381,5 +1369,5 @@ as "flip `gates.commcare-setup` to `partial`"; gates removed —
 
 This rule applies to every phase agent, not just `commcare-setup`. The
 canonical implementation is the Phase Write-Back Verifier procedure in
-`agents/orchestrator-reference.md`; this file documents the contract
+`docs/orchestrator-reference.md`; this file documents the contract
 for the procedure-doc form of the agent (Phase 2 / Phase 3).

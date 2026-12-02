@@ -62,7 +62,7 @@ only creates or reuses the program.
 ## Phase folder anchor
 
 The connect-setup agent passes a `phaseFolderId` (the `4-connect` folder ID,
-anchored to the run folder per `agents/orchestrator-reference.md § Per-Phase
+anchored to the run folder per `docs/orchestrator-reference.md § Per-Phase
 Folder Lifecycle`). **Every `drive_create_file` write in this skill MUST set
 `parentFolderId = phaseFolderId`** — `drive_create_file`'s `parentFolderId` is
 required and must be a folder ID, never a path string. Writing by path-string
@@ -145,7 +145,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 3a. **Reconcile reused program content against THIS run's PDD
    (jjackson/ace#1078).** Only the program's *identity* is durable
    (UUID, org, delivery type, currency, country, name — see
-   `agents/orchestrator-reference.md § Fork Points`). Its *content*
+   `docs/orchestrator-reference.md § Fork Points`). Its *content*
    (description, budget, dates) was authored from the PDD of whichever
    run created it, and a later run's PDD can contradict it — the live,
    LLO-facing program once advertised an enforced 500m GPS payment gate

@@ -18,7 +18,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ORCH = readFileSync(join(process.cwd(), 'agents/ace-orchestrator.md'), 'utf8');
-const REF = readFileSync(join(process.cwd(), 'agents/orchestrator-reference.md'), 'utf8');
+const REF = readFileSync(join(process.cwd(), 'docs/orchestrator-reference.md'), 'utf8');
 
 function branchSlice(md: string): string {
   const start = md.indexOf('Turn N+2:  Branch on classify_phase_writeback');

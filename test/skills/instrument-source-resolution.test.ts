@@ -36,7 +36,8 @@ import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const BUILD_SKILL = path.join(REPO_ROOT, 'skills/pdd-to-deliver-app/SKILL.md');
-const ORCHESTRATOR = path.join(REPO_ROOT, 'agents/ace-orchestrator.md');
+// Step 5c moved with Steps 4-9 to the read-when-needed run-init doc.
+const ORCHESTRATOR = path.join(REPO_ROOT, 'docs/orchestrator/new-run.md');
 
 const skill = fs.readFileSync(BUILD_SKILL, 'utf8');
 const orchestrator = fs.readFileSync(ORCHESTRATOR, 'utf8');

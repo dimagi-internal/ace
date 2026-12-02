@@ -152,7 +152,7 @@ All three converge on the realized `${var}` map (`par_url`); everything from
   (`sed -n 's/^ACE_HQ_USERNAME=//p' <plugin-data>/.env`), never `source`.
 - Canopy runtime resolvable for `uv run python -m scripts.ddd.validate` and
   `record_video` — resolved from the INSTALLED canopy plugin via its
-  `scripts/canopy-runtime.sh` (the `CANOPY_RT` two-liner in step 6; no local
+  `scripts/canopy-runtime.sh` (canopy repo; the `CANOPY_RT` two-liner in step 6; no local
   checkout assumption). Requires `uv` on PATH; if resolution fails, run
   `/canopy:update`.
 

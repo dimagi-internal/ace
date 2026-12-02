@@ -82,7 +82,7 @@ describe('ACE-owned opp-root registry (#1282, #1325)', () => {
 
   it('the orchestrator Step 5b doc lists every registry entry — sync is enforced, not asserted', () => {
     const doc = fs.readFileSync(
-      path.join(process.cwd(), 'agents/ace-orchestrator.md'),
+      path.join(process.cwd(), 'docs/orchestrator/new-run.md'),
       'utf8',
     );
     for (const e of ACE_OWNED_OPP_ROOT) {
@@ -153,7 +153,7 @@ describe('parked outbound drafts + the rejected authorship gate (#2112)', () => 
   });
 
   it('Step 5b logs what it DECLINES, not only what it moves', () => {
-    const doc = read('agents/ace-orchestrator.md');
+    const doc = read('docs/orchestrator/new-run.md');
     const start = doc.indexOf('**5b. Auto-migrate top-level docs');
     const end = doc.indexOf('**5c.', start);
     expect(start, 'Step 5b block').toBeGreaterThan(-1);
@@ -176,7 +176,7 @@ describe('parked outbound drafts + the rejected authorship gate (#2112)', () => 
     expect(lib, 'with the counts, not a summary').toMatch(/68 of 68/);
     expect(lib).toMatch(/54 of 64/);
 
-    const doc = read('agents/ace-orchestrator.md');
+    const doc = read('docs/orchestrator/new-run.md');
     const start = doc.indexOf('**5b. Auto-migrate top-level docs');
     const step5b = doc.slice(start, doc.indexOf('**5c.', start));
     expect(step5b, 'and the executing prose warns against re-proposing it').toMatch(

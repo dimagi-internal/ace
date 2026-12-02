@@ -82,7 +82,7 @@ and only a happens-to-be-clean tree kept the two commits from swallowing each ot
 --show-current` + `--expect-branch` turns that into an `exit 4` **before** the `git add -A`, and
 catches both sides — the agent that checked out under someone and the one checked out from under.
 It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatch
-(`agents/orchestrator-reference.md § Dispatch it into its OWN worktree`). *Enforced:*
+(`docs/orchestrator-reference.md § Dispatch it into its OWN worktree`). *Enforced:*
 `test/agents/fix-and-ship-isolation.test.ts` + `test/scripts/version-bump-expect-branch.test.ts`.
 
 ## ACE-local notes (the ONLY hand-edited section — fleet-process changes go to canopy)
@@ -225,7 +225,7 @@ It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatc
   `git show origin/main:<path>` rather than the issue's quote, and *execute* the remedy — count a
   proposed matcher's hits on real input, apply a proposed edit and read what the surrounding code
   then needs. `as-filed` without a ran-command is not `as-filed`. Full contract + the four-shape
-  table: `agents/orchestrator-reference.md § The filed remedy is a lead, not an instruction`
+  table: `docs/orchestrator-reference.md § The filed remedy is a lead, not an instruction`
   (ace#1900). *Enforced:* `test/skills/remedy-verification-contract.test.ts`.
 
 ## The merge queue (LIVE)
@@ -357,7 +357,7 @@ None. `git` + `gh` only.
 ## Related skills
 
 - `agent-turn-review` — gates the *report* about the merge, never the merge itself.
-- `agents/orchestrator-reference.md § Fix-and-ship subagent template` — the dispatch wrapper.
+- `docs/orchestrator-reference.md § Fix-and-ship subagent template` — the dispatch wrapper.
 
 ## Change Log
 

@@ -4771,7 +4771,7 @@ server.tool(
 // Wraps `lib/run-state-validator.ts` so the orchestrator's Phase Write-Back
 // Verifier can call it as a single MCP atom instead of relaying through a
 // drive_read_file + manual parse. The validator's source-of-truth contract
-// lives in `agents/orchestrator-reference.md § Phase Write-Back Contract`.
+// lives in `docs/orchestrator-reference.md § Phase Write-Back Contract`.
 
 server.tool(
   'validate_run_state',

@@ -439,7 +439,7 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
       returned the 8 threads. A `File not found` on a shortcut id means you called the
       wrong id; it does not mean the document has no comments. Take the target from the
       entry's `resolved_target_id` (the orchestrator records it at capture, per
-      `agents/ace-orchestrator.md` step 5c). If a shortcut entry has none (a manifest
+      `docs/orchestrator/new-run.md` step 5c). If a shortcut entry has none (a manifest
       captured before 5c recorded it), resolve the target with `drive_list_folder` on
       the manifest's `source_folder_id` and read that child's `shortcutDetails.targetId`.
       Do not skip the entry. Replies go to the same target id.

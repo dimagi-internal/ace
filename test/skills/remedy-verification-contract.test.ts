@@ -69,11 +69,11 @@ const ANCHOR = DEFAULT_ANCHOR;
 const FIELD = 'Remedy:';
 const VOCAB = ['as-filed', 're-derived', 'refuted'] as const;
 
-const OWNER = 'agents/orchestrator-reference.md';
+const OWNER = 'docs/orchestrator-reference.md';
 
 /** Surfaces that must carry the field + vocabulary and cite the anchor. */
 const CARRIERS = [
-  'agents/ace-orchestrator.md',
+  'docs/orchestrator/self-heal-sweep.md',
   'skills/shipping/SKILL.md',
 ] as const;
 
@@ -177,8 +177,8 @@ describe('remedy-verification contract (ace#1900)', () => {
     }
     // Pinned so a future refactor that silently drops a check is visible.
     expect(counts).toEqual({
-      'agents/orchestrator-reference.md': 8, // anchor + 2 checks + required-field + field + 3 tokens
-      'agents/ace-orchestrator.md': 5, // field + 3 tokens + anchor citation
+      'docs/orchestrator-reference.md': 8, // anchor + 2 checks + required-field + field + 3 tokens
+      'docs/orchestrator/self-heal-sweep.md': 5, // field + 3 tokens + anchor citation
       'skills/shipping/SKILL.md': 5, // field + 3 tokens + anchor citation
       'CLAUDE.md': 2, // premise-only clause + anchor route
     });
@@ -199,7 +199,7 @@ describe('remedy-verification contract (ace#1900)', () => {
     // The owner is internally consistent after the rename; the citers are not.
     const violations = checkRemedyContract(corpus, renamed);
     expect(violations).toEqual([
-      `agents/ace-orchestrator.md: does not cite "${renamed}" by name`,
+      `docs/orchestrator/self-heal-sweep.md: does not cite "${renamed}" by name`,
       `skills/shipping/SKILL.md: does not cite "${renamed}" by name`,
       `CLAUDE.md: rule 1 must route remedy verification to "${renamed}"`,
     ]);

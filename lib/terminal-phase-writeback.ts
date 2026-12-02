@@ -53,7 +53,7 @@
  *   - ship the missing artifacts (each `missing[]` entry carries the
  *     `producedBy` skill to dispatch), or
  *   - write `status: partial` with a verdict naming the gap
- *     (`agents/orchestrator-reference.md § `partial`: a phase that shipped but
+ *     (`docs/orchestrator-reference.md § `partial`: a phase that shipped but
  *     parked something`). `partial` is TERMINAL and does not halt downstream
  *     phases — it is the honest write-back the Phase Write-Back Contract has
  *     mandated all along, and it is deliberately NOT guarded here.
@@ -178,7 +178,7 @@ export function formatIncompleteTerminalWriteBack(
     `Two legal ways forward: (1) ship them — dispatch each producedBy skill, then retry this write; or ` +
     `(2) write \`status: partial\` with a verdict naming the gap (e.g. partial-producer-deferred) plus a ` +
     `status_note, which is TERMINAL and does not halt downstream phases ` +
-    `(agents/orchestrator-reference.md § \`partial\`). ` +
+    `(docs/orchestrator-reference.md § \`partial\`). ` +
     `Required-ness is declared in lib/artifact-manifest.ts and is the same set the boundary fence's ` +
     `verify_phase_artifacts reports. ace#2174 (regression of ace#892).`
   );

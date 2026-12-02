@@ -31,8 +31,8 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const ORCH = ['agents/ace-orchestrator.md', 'agents/orchestrator-reference.md'];
-const REF = 'agents/orchestrator-reference.md';
+const ORCH = ['agents/ace-orchestrator.md', 'docs/orchestrator-reference.md'];
+const REF = 'docs/orchestrator-reference.md';
 
 /** Rows of the checkpoint table: `| <point> | <phase> | default | review | auto |`. */
 function checkpointRows(): string[][] {

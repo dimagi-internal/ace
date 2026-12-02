@@ -43,7 +43,7 @@ const NON_DISPATCH_MENTIONS: Record<string, string> = {
   // declared nodes, so their "never write Agent(this)" lines in commands/ need
   // no entry here; adding one would be inert. Only genuinely undeclared names
   // belong below.
-  X: 'agents/orchestrator-reference.md uses Agent(X) as a placeholder for "a top-level Agent call", not a real target.',
+  X: 'docs/orchestrator-reference.md uses Agent(X) as a placeholder for "a top-level Agent call", not a real target.',
 };
 
 /**
@@ -67,6 +67,16 @@ function dispatchTargetsInRepo(): Map<string, string[]> {
     if (!fs.existsSync(abs)) continue;
     for (const f of fs.readdirSync(abs)) {
       if (f.endsWith('.md')) files.push(path.join(abs, f));
+    }
+  }
+  // Orchestrator reference docs live under docs/ (anything under agents/
+  // registers as a subagent) but still carry dispatch templates — scan them.
+  const ref = path.join(REPO_ROOT, 'docs', 'orchestrator-reference.md');
+  if (fs.existsSync(ref)) files.push(ref);
+  const orchDocs = path.join(REPO_ROOT, 'docs', 'orchestrator');
+  if (fs.existsSync(orchDocs)) {
+    for (const f of fs.readdirSync(orchDocs)) {
+      if (f.endsWith('.md')) files.push(path.join(orchDocs, f));
     }
   }
   const skillsDir = path.join(REPO_ROOT, 'skills');
@@ -115,6 +125,18 @@ describe('agent dispatch graph', () => {
       missing,
       `declared as owner:'ace' but no agents/<name>.md or skills/<name>/SKILL.md:\n  ${missing.join('\n  ')}`,
     ).toEqual([]);
+  });
+
+  it('declares every agents/*.md as a node', () => {
+    // Every .md under agents/ is a dispatchable subagent or an inline procedure
+    // doc; one missing from the graph is invisible to the depth arithmetic
+    // (targeting-analyst was, until it was added).
+    const undeclared = fs
+      .readdirSync(path.join(REPO_ROOT, 'agents'))
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => f.replace(/\.md$/, ''))
+      .filter((n) => !declared.has(n));
+    expect(undeclared, `agents/ docs missing from DISPATCH_GRAPH: ${undeclared.join(', ')}`).toEqual([]);
   });
 
   it('names every entry point', () => {

@@ -1174,7 +1174,7 @@ re-introduces the lost-update class of bug.
 **Decisions log clause (added 2026-05-08).** Every phase MUST also
 append rows to `ACE/<opp>/runs/<run-id>/decisions.yaml` for any
 load-bearing default the phase applied that meets the bar criterion
-(see [`docs/superpowers/specs/2026-05-08-decisions-log-design.md`](../docs/superpowers/specs/2026-05-08-decisions-log-design.md) §
+(see [`docs/superpowers/specs/2026-05-08-decisions-log-design.md`](superpowers/specs/2026-05-08-decisions-log-design.md) §
 Scope and `skills/idea-to-pdd/SKILL.md` § Decisions Log Convention §
 Bar criterion). Each phase's primary writing skill owns the rows it
 writes. Schema and YAML helpers live in `lib/decisions-schema.ts`.
@@ -1183,7 +1183,7 @@ writes. Schema and YAML helpers live in `lib/decisions-schema.ts`.
 The per-run build memo is retired (owner decision: *"get rid of the build memo
 and improve decisions so it serves the same purpose"*); what it carried now
 lives on the rows. Field contract — ace-web renders against it, so field names
-are fixed: [`docs/decisions-contract.md`](../docs/decisions-contract.md).
+are fixed: [`docs/decisions-contract.md`](decisions-contract.md).
 Producers write `plain` on every partner-facing row (REQUIRED at the write
 boundary) plus `check_at` / `correct_looks_like` where a reviewer can look
 (`skills/_decisions-review-fields.md`). The write boundary stamps `audience:
@@ -1267,7 +1267,7 @@ in `overridesApplied`. Override ids the run never raises are ignored —
 the file is opp-level and cumulative across review sessions. A malformed
 overrides file fails the append LOUD (silently dropping an expert's
 saved review is the failure mode this closes). Contract:
-`lib/decision-overrides.ts`; writer spec: ace-web
+`lib/decision-overrides.ts`; writer spec: ace-web repo
 `docs/specs/2026-07-24-decision-review-save-design.md`.
 
 **A phase may never WRITE `status: human-decided` — that file is where a human
@@ -1699,7 +1699,7 @@ waited on the DDD loop with `perl -e 'select(undef,undef,undef,540..595)'` seven
 times (then 300 s and 420 s on a preview child) — each wake a 450–720k
 re-cache, and slower for it; kaduna Phase 3 ran a `Monitor` of `sleep 290` ticks
 to stay alive when it did not need to. canopy's `hooks/sleep_cap_guard.py`
-(canopy#952) now refuses any foreground wait whose sleeps total more than
+(canopy repo, canopy#952) now refuses any foreground wait whose sleeps total more than
 270 s — `sleep`, perl/python sleeps, loops counted by iteration — and names
 these three patterns:
 

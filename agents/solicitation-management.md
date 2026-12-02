@@ -187,7 +187,7 @@ After Step 2:
 
 1. **Write the phase summary** to `ACE/<opp-name>/runs/<run-id>/8-solicitation-management/solicitation-management_summary.md`. Lists the published solicitation URL + deadline (from `products.solicitation`), the candidate LLO invites sent (from `llo-invite_invitations.md`), and the next-step instruction for the operator to run `/ace:step solicitation-review` after the deadline.
 
-2. **Write the `phases.solicitation-management` block** per [`agents/orchestrator-reference.md § Phase Write-Back Contract`](../agents/orchestrator-reference.md#phase-write-back-contract). Set `phases.solicitation-management.verdict: halt-at-phase-8-to-9-boundary` to mark the orchestrator's halt point, populate `summary_artifact:` with the file ID from step 1. (0.13.116: legacy `gates.llo-invite` + `gates.solicitation-review` flips dropped. The Phase 8→9 halt is gated on `phases.solicitation-management.products.selected_llo.org_slug` being non-null in the current run's `run_state.yaml` — populated only by manual `/ace:step solicitation-review` — which preserves the HITL checkpoint without a `gates.<name>` field.)
+2. **Write the `phases.solicitation-management` block** per [`docs/orchestrator-reference.md § Phase Write-Back Contract`](../docs/orchestrator-reference.md#phase-write-back-contract). Set `phases.solicitation-management.verdict: halt-at-phase-8-to-9-boundary` to mark the orchestrator's halt point, populate `summary_artifact:` with the file ID from step 1. (0.13.116: legacy `gates.llo-invite` + `gates.solicitation-review` flips dropped. The Phase 8→9 halt is gated on `phases.solicitation-management.products.selected_llo.org_slug` being non-null in the current run's `run_state.yaml` — populated only by manual `/ace:step solicitation-review` — which preserves the HITL checkpoint without a `gates.<name>` field.)
 
    **REQUIRED — write `products.solicitation` as part of this block, not only under `steps`.** The summary page (ace-web `apps/opps/summary.py::_read_solicitation`) and downstream readers consume `phases.solicitation-management.products.solicitation`, NOT `steps.solicitation-create`. Recording the solicitation only under `steps` leaves the summary's Solicitation section blank even though the EOI published fine (observed: leep run 20260527-1528 — the live EOI didn't surface on the summary page because `products.solicitation` was never written). Populate:
 
@@ -210,16 +210,7 @@ After Step 2:
 
 ### Output previews (best effort — after the write-back, before you return)
 
-Every output this phase built must end up either a doc ace-web can draw or with
-one or more good screenshots (ace-web `docs/specs/2026-09-29-output-previews-design.md`,
-addendum). **After** the `phases.solicitation-management` write-back above — ace-web reads this
-phase's outputs from `run_state.yaml` — invoke `Skill(output-preview-capture)` with
-`opp`, `run_id`, `captured_phase: solicitation-management` and the phase filter `solicitation-management`. Expect the solicitation, opened in its own labs program context.
-It photographs what ace-web's gap list still shows for this phase, looks at every
-frame, and files the good ones under this phase's `previews/` folder. It **never
-fails or blocks the phase**: whatever it returns, put its one line —
-`previews: N captured, M gaps left (<why>)` — in the phase summary (update
-`<phase>_summary.md` if it is already written) and in the text you return.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Output previews with `<phase>` = `solicitation-management`. Expect the solicitation, opened in its own labs program context.
 
 ## MCP Tools Used (across all skills in this phase)
 

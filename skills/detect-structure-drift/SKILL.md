@@ -3,7 +3,7 @@ name: detect-structure-drift
 description: >
   Audit the ACE plugin's internal structure for drift between the three
   sources of truth — agent frontmatter, lib/artifact-manifest.ts, and
-  agents/orchestrator-reference.md § State Schema. Reports unclaimed
+  docs/orchestrator-reference.md § State Schema. Reports unclaimed
   manifest producers, orphan SKILL.md directories, missing skill files,
   phase-vocab mismatches, and state-schema parity gaps.
 disable-model-invocation: true
@@ -15,7 +15,7 @@ The ACE plugin's lifecycle is described in three machine-or-human-readable place
 
 1. **Agent frontmatter** — `agents/<phase-agent>.md` YAML headers. Each phase agent declares `phase`, `phase_ordinal`, `phase_display`, and ordered `skills:` + `recurring_skills:` + `manual_skills:` arrays with nested `qa_skill:`, `eval_skill:`, `has_judge:` properties. This is the structural spine — `apps/system/reader.py` in ace-web parses this for the /system page. (`manual_skills:` is the HITL track — e.g. `solicitation-review` in `solicitation-management.md`. Treat its entries as phase-claimed for every check.)
 2. **`lib/artifact-manifest.ts`** — every artifact a run writes to Drive, with `producedBy: <skill-or-agent>` + `phase: <name>`. The execution roster: the broadest enumeration of skills that actually do work in `/ace:run`.
-3. **`agents/orchestrator-reference.md` § State Schema** — prose `run_state.yaml` template showing per-phase skill ordering. Human-curated documentation that the orchestrator writes against.
+3. **`docs/orchestrator-reference.md` § State Schema** — prose `run_state.yaml` template showing per-phase skill ordering. Human-curated documentation that the orchestrator writes against.
 
 This skill compares them and surfaces drift. It is read-only and idempotent.
 
@@ -34,12 +34,12 @@ Determine `$PLUGIN_ROOT`. If `$CLAUDE_PLUGIN_ROOT` is set, use it. Else walk up 
 
 Issue these reads in parallel so all the content is in context for cross-checks:
 
-- Every file matching `$PLUGIN_ROOT/agents/*.md` — Read each. Parse the YAML frontmatter (between the first two `---` lines). Collect for every agent: `name`, `phase`, `phase_ordinal`, `phase_display`, `skills` (list of objects), `recurring_skills` (list of objects), `manual_skills` (list of objects). **Skip `agents/orchestrator-reference.md`** — it's the state-schema source for Check E, not an agent (it has an empty frontmatter block). Agents without a `phase:` field are non-phase agents — currently `ace-orchestrator`, `ocs-tester`, `sweep`. Non-phase agents that DO have a `skills:` array (e.g. `ocs-tester` re-claiming `ocs-chatbot-qa`/`ocs-chatbot-eval`) still contribute their names to the `phase_claimed` set for Check C purposes — those skills are reachable via that agent.
+- Every file matching `$PLUGIN_ROOT/agents/*.md` — Read each. Parse the YAML frontmatter (between the first two `---` lines). Collect for every agent: `name`, `phase`, `phase_ordinal`, `phase_display`, `skills` (list of objects), `recurring_skills` (list of objects), `manual_skills` (list of objects). (`docs/orchestrator-reference.md` is the state-schema source for Check E; it lives outside `agents/` because every `.md` there registers as a subagent.) Agents without a `phase:` field are non-phase agents — currently `ace-orchestrator`, `ocs-tester`, `sweep`. Non-phase agents that DO have a `skills:` array (e.g. `ocs-tester` re-claiming `ocs-chatbot-qa`/`ocs-chatbot-eval`) still contribute their names to the `phase_claimed` set for Check C purposes — those skills are reachable via that agent.
 - `$PLUGIN_ROOT/lib/artifact-manifest.ts` — Read. Extract:
   - The `export const PHASES = [...]` array (the canonical phase vocab).
   - Every `producedBy: '<name>'` occurrence with its surrounding `phase: '<name>'` value. Build `manifest_producers: Map<producer_name, set<phase>>`.
 - `$PLUGIN_ROOT/lib/artifact-manifest-roles.ts` — Read. Extract `PHASE_FOLDERS` keys.
-- `$PLUGIN_ROOT/agents/orchestrator-reference.md` — Read. Find the **first** `phases:` YAML block (the State Schema section starting around line 44). For each `<phase>:` heading and its child `<skill>: <status>` lines, collect `state_schema: Map<phase_name, list[skill_name]>`. Stop at the first non-indented line after the block.
+- `$PLUGIN_ROOT/docs/orchestrator-reference.md` — Read. Find the **first** `phases:` YAML block (the State Schema section starting around line 44). For each `<phase>:` heading and its child `<skill>: <status>` lines, collect `state_schema: Map<phase_name, list[skill_name]>`. Stop at the first non-indented line after the block.
 - Use Glob (or `ls` via Bash) on `$PLUGIN_ROOT/skills/*/SKILL.md` to enumerate every SKILL.md directory. Record the set `skill_dirs`.
 
 ### Step 3: Build the canonical phase spine
@@ -56,7 +56,7 @@ PHASE SPINE (agent frontmatter):
   10       closeout                       Closeout                             closeout
 
 NON-PHASE AGENTS:
-  ace-orchestrator, orchestrator-reference, ocs-tester, sweep
+  ace-orchestrator, ocs-tester, sweep
 ```
 
 ### Step 4: Run the drift checks
@@ -187,4 +187,4 @@ The report is the only side-effect. **Do not** modify any file. **Do not** propo
 
 - `apps/system/reader.py` (in `ace-web`) — the parser that produces the /system page. Currently does NOT promote nested `qa_skill:` / `eval_skill:` entries into phase rows for display; they fall to "Utility Skills." This skill makes that gap visible via Check C's manifest-only and judge-claimed groupings.
 - `lib/artifact-manifest.ts` § header comment — names this skill's #2 source-of-truth explicitly: "single source of truth for ... which skill produces each artifact."
-- `agents/orchestrator-reference.md` § State Schema — the human-curated `run_state.yaml` template that Check E grades against.
+- `docs/orchestrator-reference.md` § State Schema — the human-curated `run_state.yaml` template that Check E grades against.

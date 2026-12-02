@@ -49,12 +49,7 @@ Invoke the `cycle-grade` skill.
 - Depends on: Step 3
 
 ### Completion
-Write final summary to
-`ACE/<opp-name>/runs/<run-id>/10-closeout/closeout_summary.md`,
-then write the `phases.closeout` block per
-`agents/orchestrator-reference.md § Phase Write-Back Contract`. Closeout has
-no named gate (it's the terminal phase), so the patch sets
-`phases.closeout.status: done` + `phases.closeout.verdict: closed`
-without a `gates` field. Required top-level keys: `phases`,
-`last_actor`, `last_actor_at`.
+Per [`skills/_phase-tail.md`](../skills/_phase-tail.md) § Write-back: summary at `10-closeout/closeout_summary.md`, then
+the `phases.closeout` block with `status: done` + `verdict: closed` (the
+terminal-phase verdict; no `gates` field).
 Email admin group with closeout report.

@@ -10,7 +10,7 @@ Compare the three sources of structural truth in the ACE plugin and report drift
 
 1. **Agent frontmatter** in `agents/*.md` — the phase spine.
 2. **`lib/artifact-manifest.ts`** — the execution roster.
-3. **`agents/orchestrator-reference.md` § State Schema** — the human-curated `run_state.yaml` template.
+3. **`docs/orchestrator-reference.md` § State Schema** — the human-curated `run_state.yaml` template.
 
 Read-only and idempotent. Surfaces unclaimed skills, orphan SKILL.md directories, missing skill files, phase-vocab mismatches, and state-schema parity gaps.
 
