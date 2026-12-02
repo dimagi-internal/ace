@@ -200,6 +200,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/docs/ocs-legacy-start-sunset.test.ts': { issues: ['ace#3524', 'dimagi/open-chat-studio#4777'] },
   'test/docs/orchestrator-inline-handoff-fallback.test.ts': { issues: ['ace#2221', 'ace#1103'], observed: 'spark-facilitator/20260907-1120' },
   'test/docs/tracker-link-not-a-counterpart-deliverable.test.ts': { issues: ['ace#2386', 'ace#2378'] },
+  'test/docs/lib-symbol-references.test.ts': { issues: ['ace#3580'], note: 'First scan found one stale attribution: agents/synthetic-data-and-workflows.md credited cascadeBuildOutcomes to lib/cascade-build-qa.ts; it lives in skills/demo-data-setup-qa/checks.ts.' },
   'test/docs/upstream-absence-claims.test.ts': { issues: ['ace#1833', 'dimagi-internal/connect-labs#1331', 'voidcraft-labs/commcare-nova#545', 'ace#1886', 'ace#1621'] },
   'test/skills/app-deploy-xml-lint-no-ampersand.test.ts': { issues: ['ace#2207', 'ace#2150'], observed: 'spark-facilitator/20260907-1120' },
   'test/skills/deliver-summary-nova-uuids.test.ts': { issues: ['ace#2144'], observed: 'spark-facilitator/20260906-2233' },

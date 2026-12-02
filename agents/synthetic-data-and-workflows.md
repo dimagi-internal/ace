@@ -207,7 +207,8 @@ Its § Process (ace-run) C0–C7 runs, in order:
    registry) → `workflow_rebuild_history` weekly (handed down to every opp report)
    → `benchmarks_publish` per saved run, oldest first.
 6. **C6** — `verifyCascadeStoryLanded` against the saved runs, then
-   `cascadeBuildOutcomes` (`lib/cascade-build-qa.ts`, ace#2735): flagged records
+   `cascadeBuildOutcomes` (`skills/demo-data-setup-qa/checks.ts`, over the checks in
+   `lib/cascade-build-qa.ts`; ace#2735): flagged records
    follow the PDD's review route, no worker-table rate is binary, no displayed
    column is constant, no drill level has one child everywhere. These were DDD
    findings on `spark-facilitator/20261004-1706`; they are build defects, fixed
