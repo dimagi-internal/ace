@@ -137,7 +137,7 @@ Per indicator `meta`:
 | key | rule |
 |---|---|
 | `indicator` | `<SERIES>_<pdd-id>` (`SF_P1` for PDD P1); `series: [<SERIES>]` in the doc |
-| `label` | ≤ 3 words, the programme's words |
+| `label` | ≤ 3 words, the programme's words, naming the thing measured (§ 3 "Labels") |
 | `plain` | ONE sentence a funder reads in a tooltip |
 | `category` | from the PDD's own grouping (Delivery / Progression / Participation / Data quality…); every category listed in `display.categories` |
 | `direction` | `higher` / `lower` / `none` as the PDD implies |
@@ -217,6 +217,38 @@ The "before" alone capped that run's DDD demo at clarity 2 after every build fix
 `(PDD §7.2 S-1)` — the worker review prints those, so they fail too. *Enforced:*
 `lib/registry-display-text.ts`, run by `semantic-registry-author-qa`
 (`display-text`) and `demo-data-setup-qa` (check 28).
+
+**Labels name the thing measured, in the reader's words.** Plain English is not
+enough: a label must also say WHAT it measures. That applies to every `label`
+you write: indicator `meta.label`, `case_fields` / `visit_fields` / `visit_flags`
+labels, `reading.label`, and the `properties` / `aggregates` labels.
+- **A yes/no label states what is true about its subject**, using the field's own
+  noun: "Consent confirmed", "Net seen hanging". Do not write a verb with no
+  subject ("Still agrees").
+- **A duration or gap label names both events and the unit**: "Days from
+  registration to follow-up". "Gap", "delay" or "interval" on their own do not
+  say between what.
+- **No comparison or threshold with no subject in the name**, like "Over target"
+  or "Under 3 days". Name the thing counted and put the threshold in `plain` (or
+  in a measure's `means`).
+- **Keep the length limits.** An indicator `meta.label` stays at most 3 words. If
+  both events do not fit, name what is counted ("Early follow-ups") and let `plain`
+  give the events and the threshold ("Of the follow-ups, the share made less than
+  3 days after the household was registered").
+
+| field (bednet-check-2-visit/20261202-1251) | before | after |
+|---|---|---|
+| `case_fields[consent_confirmed].label` | Still agrees | Consent confirmed |
+| `BN_GAP meta.label` | Gap under 3 days | Early follow-ups |
+| `properties[short_gap].label` | Gap under 3 days | Short gap from registration to follow-up |
+
+The judge read "Still agrees" as "said and seen agree" and scored the scene
+clarity 2. It held "Gap under 3 days" down for not naming its two events, and the
+DDD loop stopped without converging (ace#3615). *Checked (warn, heuristic):*
+`lib/registry-label-clarity.ts`, reported under `semantic-registry-author-qa`'s
+`display-text`. It flags a label that opens on a comparison, a gap that names no
+events, a yes/no label that shares no word with its field, and a label that
+shares no word with its field or its description (ace#3619).
 
 Two more keys turn ids into things a reader can use (connect-labs #2243, #2251):
 - `entity.label_field: entity_name` — the case table and the worker review head a

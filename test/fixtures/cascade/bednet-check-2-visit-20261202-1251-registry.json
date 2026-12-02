@@ -1,0 +1,421 @@
+{
+ "properties_doc": {
+  "version": 1,
+  "entity": {
+   "name": "household",
+   "plural": "households",
+   "key": "household_case_id",
+   "cohort_date": "first_visit"
+  },
+  "visit_columns": [
+   {
+    "name": "is_consented",
+    "sql": "COALESCE(consent_confirmed = 'yes', FALSE)"
+   },
+   {
+    "name": "is_withdrawn",
+    "sql": "COALESCE(consent_confirmed = 'no', FALSE)"
+   },
+   {
+    "name": "is_hanging",
+    "sql": "COALESCE(consent_confirmed = 'yes' AND net_hanging = 'yes', FALSE)"
+   },
+   {
+    "name": "is_slept",
+    "sql": "COALESCE(consent_confirmed = 'yes' AND slept_under_net = 'yes', FALSE)"
+   },
+   {
+    "name": "is_short_gap",
+    "sql": "COALESCE(CAST(days_since_registration AS DECIMAL) < 3, FALSE)"
+   }
+  ],
+  "pipelines": {
+   "entity": "visits"
+  },
+  "constants": {
+   "MIN_GAP_DAYS": 3
+  },
+  "aggregates": [
+   {
+    "name": "num_records",
+    "label": "Follow-up records",
+    "means": "Follow-Up Visit forms filed for the household (one, since the case closes on submission, PDD §6 Entity Lifecycle).",
+    "sql": "COUNT(*)"
+   },
+   {
+    "name": "first_visit",
+    "label": "Spot-checked on",
+    "means": "Date of the household's follow-up visit.",
+    "sql": "MIN(visit_date)"
+   },
+   {
+    "name": "last_visit",
+    "label": "Latest record",
+    "means": "Date of the household's most recent follow-up record.",
+    "sql": "MAX(visit_date)"
+   },
+   {
+    "name": "consented_visits",
+    "label": "Consent re-affirmed",
+    "means": "Follow-ups with consent_confirmed = yes (the payment predicate, PDD §10 Layer A).",
+    "sql": "COUNT(*) FILTER (WHERE is_consented)"
+   },
+   {
+    "name": "withdrawn_visits",
+    "label": "Consent withdrawn",
+    "means": "Follow-ups with consent_confirmed = no (PDD §9 SM-7).",
+    "sql": "COUNT(*) FILTER (WHERE is_withdrawn)"
+   },
+   {
+    "name": "hanging_visits",
+    "label": "Net seen hanging",
+    "means": "Consented follow-ups where the net was visibly hanging (PDD §9 SM-1).",
+    "sql": "COUNT(*) FILTER (WHERE is_hanging)"
+   },
+   {
+    "name": "slept_visits",
+    "label": "Slept under net",
+    "means": "Consented follow-ups where the household reported someone slept under the net (PDD §9 SM-2).",
+    "sql": "COUNT(*) FILTER (WHERE is_slept)"
+   },
+   {
+    "name": "short_gap_visits",
+    "label": "Gap under 3 days",
+    "means": "Follow-ups less than 3 days after registration (PDD §10 Layer B minimum gap, R7).",
+    "sql": "COUNT(*) FILTER (WHERE is_short_gap)"
+   }
+  ],
+  "properties": [
+   {
+    "name": "consented",
+    "label": "Consent re-affirmed",
+    "type": "bool",
+    "means": "The household re-affirmed consent at its follow-up (PDD §10 Layer A).",
+    "sql": "COALESCE(consented_visits > 0, FALSE)"
+   },
+   {
+    "name": "withdrew",
+    "label": "Consent withdrawn",
+    "type": "bool",
+    "means": "The household withdrew consent at its follow-up (PDD §9 SM-7).",
+    "sql": "COALESCE(withdrawn_visits > 0, FALSE)"
+   },
+   {
+    "name": "net_hung",
+    "label": "Net seen hanging",
+    "type": "bool",
+    "means": "The net was seen hanging at the consented follow-up (PDD §9 SM-1).",
+    "sql": "COALESCE(hanging_visits > 0, FALSE)"
+   },
+   {
+    "name": "slept_under",
+    "label": "Slept under net",
+    "type": "bool",
+    "means": "The household reported someone slept under the net (PDD §9 SM-2).",
+    "sql": "COALESCE(slept_visits > 0, FALSE)"
+   },
+   {
+    "name": "report_minus_seen",
+    "label": "Report minus observation",
+    "type": "int",
+    "means": "Per household: 1 when it reported sleeping under the net but the net was not seen hanging, -1 for the reverse, else 0; summed over consented households this is SM-2 minus SM-1 on the same cases (PDD §9 SM-3).",
+    "sql": "LEAST(slept_visits, 1) - LEAST(hanging_visits, 1)"
+   },
+   {
+    "name": "short_gap",
+    "label": "Gap under 3 days",
+    "type": "bool",
+    "means": "The follow-up came less than 3 days after registration (PDD §10 Layer B, R7).",
+    "sql": "COALESCE(short_gap_visits > 0, FALSE)"
+   }
+  ]
+ },
+ "indicators_doc": {
+  "version": 1,
+  "cube": "bednet_spot_check_household",
+  "description": "One row per household (the followed entity, PDD §6). Indicators from PDD §9 and the Layer B minimum-gap review rule of PDD §10.",
+  "defaults": {
+   "min_denominator": 1
+  },
+  "series": [
+   "BN"
+  ],
+  "display": {
+   "title": "Bednet use spot-check (synthetic)",
+   "entity": {
+    "name": "household",
+    "plural": "households",
+    "label_field": "entity_name"
+   },
+   "worker": {
+    "name": "field worker",
+    "plural": "field workers"
+   },
+   "organisation": {
+    "name": "partner",
+    "plural": "partners"
+   },
+   "categories": [
+    "Net use",
+    "Consent",
+    "Data quality"
+   ],
+   "headline_count": 5,
+   "case_fields": [
+    {
+     "field": "first_visit_date",
+     "label": "Spot-checked on",
+     "format": "date"
+    },
+    {
+     "field": "consent_confirmed",
+     "label": "Still agrees",
+     "format": "text"
+    },
+    {
+     "field": "net_hanging",
+     "label": "Net hanging",
+     "format": "text"
+    },
+    {
+     "field": "slept_under_net",
+     "label": "Slept under it",
+     "format": "text"
+    },
+    {
+     "field": "days_since_registration",
+     "label": "Days since registration",
+     "format": "count"
+    }
+   ],
+   "visit_fields": [
+    {
+     "field": "days_since_registration",
+     "label": "Days since registration",
+     "format": "count"
+    },
+    {
+     "field": "gps_accuracy_m",
+     "label": "GPS accuracy (metres)",
+     "format": "count"
+    }
+   ],
+   "visit_flags": [
+    {
+     "column": "flagged",
+     "label": "Sent to review",
+     "description": "Held for a person to review: a follow-up less than 3 days after registration, or a household that withdrew consent (not paid)."
+    }
+   ],
+   "reading": {
+    "column": "gps_accuracy_m",
+    "label": "GPS accuracy",
+    "unit": "metres"
+   },
+   "targets_note": "Targets come from the programme design: the net seen hanging in at least 70% of spot-checked households, someone reported sleeping under it in at least 75%, and those two figures no more than 15 points apart. The design sets no target for withdrawals or short gaps, so none is shown. GPS accuracy is recorded for reviewers and never used to refuse a visit. Synthetic data."
+  },
+  "measures": [
+   {
+    "name": "bn_sm1",
+    "title": "Net seen hanging",
+    "type": "number",
+    "sql": "100.0 * {bn_sm1_numerator} / NULLIF({bn_sm1_denominator}, 0)",
+    "meta": {
+     "indicator": "BN_SM1",
+     "unit": "%",
+     "category": "Net use",
+     "prominence": "Top",
+     "direction": "higher",
+     "bands": [
+      70,
+      55
+     ],
+     "target": 70,
+     "label": "Net seen hanging",
+     "headline": 1,
+     "order": 1,
+     "flw_applicable": true,
+     "benchmarkable": true,
+     "plain": "Of the households that agreed to the follow-up, the share where the worker saw the net hanging over the sleeping area.",
+     "scope_note": "PDD §9 SM-1 — share of spot-checked households where the net was visibly hanging, target ≥ 70%."
+    }
+   },
+   {
+    "name": "bn_sm1_numerator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.net_hung"
+     }
+    ]
+   },
+   {
+    "name": "bn_sm1_denominator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.consented"
+     }
+    ]
+   },
+   {
+    "name": "bn_sm2",
+    "title": "Slept under net",
+    "type": "number",
+    "sql": "100.0 * {bn_sm2_numerator} / NULLIF({bn_sm2_denominator}, 0)",
+    "meta": {
+     "indicator": "BN_SM2",
+     "unit": "%",
+     "category": "Net use",
+     "prominence": "Top",
+     "direction": "higher",
+     "bands": [
+      75,
+      60
+     ],
+     "target": 75,
+     "label": "Slept under net",
+     "headline": 2,
+     "order": 2,
+     "flw_applicable": true,
+     "benchmarkable": true,
+     "plain": "Of the households that agreed to the follow-up, the share that said someone slept under the net last night.",
+     "scope_note": "PDD §9 SM-2 — share of spot-checked households reporting someone slept under the net last night, target ≥ 75%."
+    }
+   },
+   {
+    "name": "bn_sm2_numerator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.slept_under"
+     }
+    ]
+   },
+   {
+    "name": "bn_sm2_denominator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.consented"
+     }
+    ]
+   },
+   {
+    "name": "bn_sm3",
+    "title": "Said versus seen gap",
+    "type": "number",
+    "sql": "100.0 * {bn_sm3_numerator} / NULLIF({bn_sm3_denominator}, 0)",
+    "meta": {
+     "indicator": "BN_SM3",
+     "unit": "pts",
+     "category": "Net use",
+     "prominence": "Top",
+     "direction": "lower",
+     "bands": [
+      15,
+      25
+     ],
+     "target": 15,
+     "label": "Said versus seen",
+     "headline": 3,
+     "order": 3,
+     "flw_applicable": true,
+     "benchmarkable": true,
+     "plain": "How many points the households' own report of sleeping under the net runs ahead of the nets the worker saw hanging, on the same households.",
+     "scope_note": "PDD §9 SM-3 — divergence between SM-2 and SM-1 on the same cases, target ≤ 15 percentage points."
+    }
+   },
+   {
+    "name": "bn_sm3_numerator",
+    "type": "sum",
+    "sql": "{CUBE}.report_minus_seen"
+   },
+   {
+    "name": "bn_sm3_denominator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.consented"
+     }
+    ]
+   },
+   {
+    "name": "bn_gap",
+    "title": "Follow-ups under 3 days",
+    "type": "number",
+    "sql": "100.0 * {bn_gap_numerator} / NULLIF({bn_gap_denominator}, 0)",
+    "meta": {
+     "indicator": "BN_GAP",
+     "unit": "%",
+     "category": "Data quality",
+     "prominence": "Top",
+     "direction": "lower",
+     "label": "Gap under 3 days",
+     "headline": 4,
+     "order": 1,
+     "flw_applicable": true,
+     "benchmarkable": true,
+     "plain": "Of the follow-ups, the share made less than 3 days after the household was registered. These are sent for review, not blocked.",
+     "scope_note": "PDD §10 Layer B minimum gap (R7): follow-up date minus registration date at least 3 days; shorter gaps flagged for review, not blocked. No threshold set for the rate."
+    }
+   },
+   {
+    "name": "bn_gap_numerator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.short_gap"
+     }
+    ]
+   },
+   {
+    "name": "bn_gap_denominator",
+    "type": "count"
+   },
+   {
+    "name": "bn_sm7",
+    "title": "Consent withdrawn",
+    "type": "number",
+    "sql": "100.0 * {bn_sm7_numerator} / NULLIF({bn_sm7_denominator}, 0)",
+    "meta": {
+     "indicator": "BN_SM7",
+     "unit": "%",
+     "category": "Consent",
+     "prominence": "Top",
+     "direction": "none",
+     "label": "Consent withdrawn",
+     "headline": 5,
+     "order": 1,
+     "flw_applicable": true,
+     "benchmarkable": true,
+     "plain": "Of the follow-ups, the share where the household chose not to continue. Reported only; withdrawn visits are not paid.",
+     "scope_note": "PDD §9 SM-7 — follow-up withdrawal rate, reported, no target."
+    }
+   },
+   {
+    "name": "bn_sm7_numerator",
+    "type": "count",
+    "filters": [
+     {
+      "sql": "{CUBE}.withdrew"
+     }
+    ]
+   },
+   {
+    "name": "bn_sm7_denominator",
+    "type": "count"
+   }
+  ]
+ },
+ "deployment": {
+  "version": 1,
+  "llo_map": {
+   "10237": "Riverbend Household Health (example)",
+   "10238": "Cedar Hollow Outreach (example)",
+   "10239": "Lantern Path Community Trust (example)",
+   "10240": "Fieldstone Neighbors Network (example)",
+   "10241": "Bluewater Family Outreach (example)"
+  }
+ }
+}

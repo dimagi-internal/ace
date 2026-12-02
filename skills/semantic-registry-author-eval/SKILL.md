@@ -38,11 +38,13 @@ Pipeline-only: grades a run's PDD-authored semantic registry, which exists only 
 | `definition_correctness` | 0.25 | the compiled chain (`semantic_registry_explain`) computes what the label claims; entity key is the followed thing, not the deliver-unit key | one chain double-counts or mis-keys | the entity is wrong, so every figure is wrong |
 | `coverage_honesty` | 0.20 | every PDD metric is an indicator or listed not-computable with a real reason; targets only where the PDD states them | a metric silently missing | a proxy presented as a PDD metric, or an invented target |
 | `domain_expert_fitness` (out-of-chain) | 0.15 | the programme's M&E lead would accept these as their own indicators — the partner/worker/case levels are the ones they manage by | usable but framed in ACE's words | definitions a practitioner would not recognise as theirs |
-| `legibility` | 0.10 | labels and `plain` sentences read to a funder with no ACE context | jargon in a few labels | unreadable |
+| `legibility` | 0.10 | labels and `plain` sentences read to a funder with no ACE context; every label names the thing measured (a yes/no label states what is true, a gap names both events, no threshold with no subject; `semantic-registry-author` § 3 "Labels") | jargon in a few labels, or a label like "Still agrees" / "Gap under 3 days" | unreadable |
 
 **Hard deductions.** An indicator with no PDD anchor that QA somehow passed:
 `coverage_honesty ≤ 3`. Entity keyed on Connect's deliver-unit `entity_id` when
 the app's unit key is not the followed entity: `definition_correctness ≤ 2`.
+A QA `display-text` label warning (`lib/registry-label-clarity.ts`) left
+unaddressed: `legibility ≤ 3` (ace#3619).
 
 **Inflation guard.** If the producer's summary claims "all PDD metrics covered"
 and any PDD § Success Metrics row is neither an indicator nor listed

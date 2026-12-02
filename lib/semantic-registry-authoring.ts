@@ -16,6 +16,7 @@
  */
 
 import { checkRegistryDisplayText, DISPLAY_TEXT_FIX } from './registry-display-text.js';
+import { LABEL_FIX, lintRegistryLabels } from './registry-label-clarity.js';
 import { checkLayer1Paths, type Layer1Field, type ReleasedForm } from './layer1-path-check.js';
 
 export interface RegistryDocs {
@@ -315,6 +316,14 @@ export function checkRegistryAuthoring(reg: RegistryDocs, opts: AuthoringOptions
   // the place for the citation.
   for (const f of checkRegistryDisplayText(doc).findings) {
     add('display-text', `${f.path}: "${f.match}" in "${f.text}" — ${DISPLAY_TEXT_FIX[f.rule]}`);
+  }
+
+  // ── Labels say what they measure (ace#3619) ────────────────────────────
+  // Heuristic, so `warn`: "Still agrees" on a consent flag and "Gap under 3
+  // days" (bednet-check-2-visit/20261202-1251) were plain English, passed the
+  // lint above, and held the DDD judge's clarity down (ace#3615).
+  for (const f of lintRegistryLabels(reg).findings) {
+    add('display-text', `${f.path}: label "${f.label}"${f.field ? ` (field \`${f.field}\`)` : ''} (${f.rule}) — ${LABEL_FIX[f.rule]}`, undefined, 'warn');
   }
 
   // ── Layer 1 against the released app (ace#2883) ────────────────────────
