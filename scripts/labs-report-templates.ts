@@ -31,6 +31,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import { parse as parseYaml } from 'yaml';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { resolveLabsReportClick } from '../lib/labs-report-frame.js';
 import { makeLabsCall } from '../lib/labs-rpc.js';
 import {
   cascadeOf,
@@ -153,11 +154,13 @@ async function main() {
             }
           });
         }
-        // A scene that opens a tab first (the opp report's Benchmarks) — same click the recipe makes.
+        // A scene that opens a tab first (the opp report's Benchmarks) — same click the recipe makes,
+        // which enters the labs sandbox frame when the report is drawn in one (ace#3602).
         const click = arg('click');
         if (click) {
           // By visible text: R.Tabs renders tabs that are not role=button.
-          await page.getByText(click, { exact: true }).first().click({ timeout: 30_000 });
+          const target = await resolveLabsReportClick(page, click);
+          await target.locator.click({ timeout: 30_000 });
           await page.waitForTimeout(Number(arg('settle-ms') ?? 4000));
         }
         await page.screenshot({ path: need('out'), fullPage: argv.includes('--full-page') });
