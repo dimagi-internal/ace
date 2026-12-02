@@ -375,6 +375,9 @@ function checkReviewRoutingPlan(
   }
 }
 
+/** At most this many workers within one partner may share a surname (ace#3603). */
+export const MAX_SURNAME_PER_PARTNER = 2;
+
 /**
  * The display roster (ace#2727): workers and followed entities carry the names
  * a viewer reads. Required for invented partners; a programme mirror that
@@ -412,6 +415,27 @@ function checkDisplayRoster(
       if (w.partner !== undefined && !labels.has(w.partner)) fail(`worker ${w.username}: partner "${w.partner}" is not a partner in the plan`);
       const real = realPeople.find((r) => key.includes(r));
       if (real) fail(`worker ${w.username}: display name "${w.display_name}" is a real person's name from the inputs ("${real}") — invent one`);
+    }
+    // One surname covering a partner's roster reads as invented (ace#3603:
+    // 4 of 12 workers "Sandoval", flagged by the DDD judges every pass).
+    const surnames = new Map<string, Map<string, number>>();
+    for (const w of plan.workers) {
+      const parts = (w.display_name ?? '').trim().toLowerCase().split(/\s+/);
+      if (parts.length < 2) continue;
+      const byPartner = surnames.get(w.partner ?? '') ?? new Map<string, number>();
+      const last = parts[parts.length - 1];
+      byPartner.set(last, (byPartner.get(last) ?? 0) + 1);
+      surnames.set(w.partner ?? '', byPartner);
+    }
+    for (const [partner, counts] of surnames) {
+      for (const [surname, n] of counts) {
+        if (n > MAX_SURNAME_PER_PARTNER) {
+          (programme ? warn : fail)(
+            `${n} workers${partner ? ` of partner "${partner}"` : ''} share the surname "${surname}" — ` +
+              `more than ${MAX_SURNAME_PER_PARTNER} reads as a generator artefact, not a team; vary the surnames`,
+          );
+        }
+      }
     }
     for (const s of plan.signals) {
       if ((s.kind === 'standout_worker' || s.kind === 'data_quality') && !usernames.has(s.carrier)) {
