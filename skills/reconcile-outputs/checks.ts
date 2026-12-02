@@ -548,21 +548,30 @@ export function checkOneNamePerField(
  * different email domain than the contract and the platform links used. The
  * partner's note: if the domain is wrong, false-record reporting and worker
  * suspension have no route at all.
+ *
+ * Three failures: support addresses on more than one domain; more than one
+ * reply-time commitment; a reply-time commitment the work order does not carry
+ * (`skills/_program-facts.md` § Per-run facts: the commitment must agree across
+ * work order, manager guide and FAQ).
+ *
+ * Deliberately NOT counted (ace#3596, bednet-check-2-visit/20261202-1251):
+ * - The address under a work order's "Address for correspondence:" heading.
+ *   That is where formal legal notices go (`(617) 649-2214; legal@dimagi.com`
+ *   on every work order), not a route for escalations.
+ * - A "within N working days" sentence that is not about replying, e.g. the
+ *   onboarding email's "we'd like it done within 3 working days of this email".
  */
 export function checkSupportRouteAgrees(artifacts: Artifact[]): QACheckResult {
   const domains = new Map<string, string[]>();
   const slaClaims = new Map<string, string[]>();
 
   for (const a of artifacts) {
-    const t = norm(a.text);
-    for (const m of t.matchAll(/[\w.+-]+@([\w-]+\.[\w.-]+)/g)) {
-      const d = m[1].toLowerCase().replace(/[.,;)]+$/, '');
+    for (const addr of supportAddresses(a.text)) {
+      const d = addr.split('@')[1];
       if (!domains.has(d)) domains.set(d, []);
       if (!domains.get(d)!.includes(a.label)) domains.get(d)!.push(a.label);
     }
-    const sla = t.match(/\bwithin (one|1|two|2|three|3) working days?\b/i);
-    if (sla) {
-      const k = sla[0].toLowerCase();
+    for (const k of replyTimeCommitments(a.text)) {
       if (!slaClaims.has(k)) slaClaims.set(k, []);
       if (!slaClaims.get(k)!.includes(a.label)) slaClaims.get(k)!.push(a.label);
     }
@@ -581,6 +590,13 @@ export function checkSupportRouteAgrees(artifacts: Artifact[]): QACheckResult {
         [...slaClaims.entries()].map(([s, l]) => `"${s}" (${l.join('/')})`).join(' vs '),
     );
   }
+  const workOrder = artifacts.find((a) => /work order|contract/i.test(a.label));
+  if (workOrder) {
+    for (const [k, labels] of slaClaims) {
+      if (labels.includes(workOrder.label)) continue;
+      failures.push(`${labels.join('/')} promise a reply "${k}" that the work order does not carry`);
+    }
+  }
 
   if (failures.length === 0) return pass();
   return {
@@ -591,6 +607,38 @@ export function checkSupportRouteAgrees(artifacts: Artifact[]): QACheckResult {
       'guide and the FAQ — and make sure the contract carries the commitment the guides promise. ' +
       'See skills/_program-facts.md § Per-run facts.',
   };
+}
+
+/** Lines after this heading are the legal-notices block of a work order. */
+const NOTICES_HEADING = /\b(address for correspondence|addresses? for notices?|legal notices?)\b/i;
+/** How many lines below the heading the notices block runs (address, city, phone/email). */
+const NOTICES_SPAN = 8;
+
+/** Email addresses an artifact gives as a route for help, lower-cased. */
+function supportAddresses(text: string): string[] {
+  const out: string[] = [];
+  let noticesUntil = -1;
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (NOTICES_HEADING.test(line)) noticesUntil = i + NOTICES_SPAN;
+    if (i <= noticesUntil) return;
+    for (const m of line.matchAll(/[\w.+-]+@[\w-]+\.[\w.-]+/g)) {
+      out.push(m[0].toLowerCase().replace(/[.,;)]+$/, ''));
+    }
+  });
+  return out;
+}
+
+const REPLY_TIME = /\bwithin (one|1|two|2|three|3) working days?\b/i;
+const ABOUT_REPLYING = /\b(repl(y|ies|ied)|respond\w*|response|answer\w*)\b/i;
+
+/** "within one working day", lower-cased, for each sentence that commits to a reply time. */
+function replyTimeCommitments(text: string): string[] {
+  const out: string[] = [];
+  for (const sentence of norm(text).split(/(?<=[.!?])\s+/)) {
+    const m = sentence.match(REPLY_TIME);
+    if (m && ABOUT_REPLYING.test(sentence)) out.push(m[0].toLowerCase());
+  }
+  return out;
 }
 
 // ── 10. A taught floor is taught with its target ───────────────────

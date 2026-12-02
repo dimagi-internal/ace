@@ -1,0 +1,33 @@
+Quick Reference — Bednet Use Spot-Check (2 visits)
+Limits
+* 6 follow-ups per day
+* 90 follow-ups in total
+* Withdrawn-consent follow-ups count toward both.
+Pay
+* Paid once per household, on the follow-up, when consent is re-confirmed yes.
+* "Did not sleep under it" is still paid. Record the truth.
+* Rate is proposed, not final: USD 2–3 per verified follow-up, set by your organization (the app shows USD 2 for now).
+Need help?
+* LLO coordinator: ______________  Phone: ______________ (filled in at onboarding)
+* Program help chat: https://www.openchatstudio.com/c/pgRTGBj7OKeOwCiCpx113mTthVQrf8EQ/
+First visit — Register Household (not paid)
+1. Read the consent script aloud.
+2. Record the household's actual answer.
+3. If no: stop. Submit. Do not register further.
+4. If yes: enter household head name.
+5. Enter date the bednet was given (today or earlier).
+6. Enter how many people live there (1–30).
+7. Submit.
+Follow-up — at least 3 days after registering (the paid visit)
+1. Open the household from your follow-up list. Never re-register.
+2. Read the consent re-affirmation aloud; record the answer.
+3. If no: stop. Submit. The visit ends here.
+4. If yes: ask if someone slept under the net last night.
+5. Check: is the net visibly hanging over the sleeping area?
+6. Stand at the household; capture GPS once accuracy settles.
+7. If hanging: photograph the whole net with the camera. Keep faces out.
+8. Submit. The household leaves your list.
+When to stop
+* Household declines or withdraws: record it, stop, submit.
+* No adult present to consent: do not register; come back later.
+* Fewer than 3 days since registration: wait.

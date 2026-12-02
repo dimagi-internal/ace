@@ -1,0 +1,134 @@
+FLW Training Guide — Bednet Use Spot-Check: Two-Visit Household Follow-Up
+For field workers delivering this opportunity.
+What you'll be doing
+You will visit households that have received an insecticide-treated bednet and register them in the app. At least three days later you go back to the same household, ask again if they agree to take part, and check whether the net is being used: did someone sleep under it last night, and is it hanging over the sleeping area? On that second visit you also record the household's location and, if the net is hanging, take a photo of it.
+
+
+Each household is visited twice, but only the second visit (the follow-up) is paid, and only when the household says yes to taking part again. A truthful "no, they did not sleep under it" is still paid. You are paid for checking honestly, not for good news.
+Before you start (one-time setup)
+1. Open your job in Connect. After you sign in to Connect, open the job "Bednet Use Spot-Check — Two-Visit Household Follow-Up". The job page shows the details: up to 90 visits in total, up to 6 a day, and it ends on Jan 17, 2027. Tap Start Learning — Download App. Connect job page with the Start Learning button
+  
+
+2. Open the Learn app. When the download finishes, the Learn app opens on its home screen with the job card at the top. Tap Start to see the training. Learn app home screen with the Start tile
+  
+
+Complete the Learn app
+The Learn app has two modules. Do them in order. You must finish both before Connect lets you start real visits.
+Module 1 — Baseline check
+This is a short check of what you already know. It has three questions. It does not count toward passing, and you are not told your answers — the training comes next. Baseline check opening screen
+  
+
+
+
+Choose the answer you think is right and tap the arrow to go on. A Baseline check question with an answer selected
+  
+
+
+
+The last screen tells you to go to Module 2. Tap FINISH. Baseline check closing screen with FINISH
+  
+
+Module 2 — Training and post-test
+Open Training and post-test. You will see two tiles: Training lessons and Post-test. Training and post-test menu
+  
+
+
+
+Training lessons come first. There are ten short lessons, one per screen. They cover how you are paid, which visit is paid, consent at both visits, finding a household on your list, the two observations, the three-day gap, and how to take the location and photo. Read each lesson carefully — every post-test question is answered in them.
+
+
+Post-test. When you have finished the lessons, open Post-test. It has 7 questions. A post-test question with an answer selected
+  
+
+
+
+* The passing score is 100%: all 7 answers must be correct.
+* If you miss one, the app sends you back to the Training lessons. Read them again and retake the post-test.
+
+
+When you pass, the result reads "You answered all 7 questions correctly and passed the post-test." Tap FINISH. Post-test pass result
+  
+
+
+
+Back in Connect, your job now shows Learn — Completed with a certificate showing your score of 100. Tap Start Visits — Download App to get the work app. Connect job page after Learn is complete
+  
+
+Doing one delivery (the Deliver app)
+The work app home screen shows your job card and how many visits you have done today (for example, Daily Visits 0/6). Tap Start. Deliver app home screen
+  
+
+
+
+You will see two tiles: Register household (visit 1) and Follow-up visits (visit 2). Register household and Follow-up visits tiles
+  
+
+Visit 1 — Register Household (not paid)
+1. Tap Register household, then the Register Household form.
+2. Consent. Read the consent script aloud to the household, then record their real answer to "Does this household agree to take part?" Registration consent screen
+  
+
+   * If they say No, the form stops there. Tap FINISH. Do not ask anything else. This household never appears on your follow-up list.
+3. Household details (only if they said Yes): type the household head name, set the date the bednet was given (today or earlier), and enter how many people live in this household. Tap FINISH. Household details screen with FINISH
+  
+
+
+
+The household now waits on your follow-up list.
+Visit 2 — Follow-Up Visit (the paid visit)
+Wait at least 3 days after registration.
+
+
+1. Tap Follow-up visits. Find the household on your list by the household head's name and the bednet date. Never register the household again — always use the list. Follow-up visits list
+  
+
+2. Tap the household. Check the details (status "Registered, awaiting spot-check") and tap CONTINUE. Household detail with CONTINUE
+  
+
+3. Consent again. Read the script and record the answer to "Does this household still agree to take part?" — Yes, the household still agrees or No, the household withdraws. This answer is what makes the visit payable. If they withdraw, the form ends here; tap FINISH. Follow-up consent screen
+  
+
+4. Bednet use (both are required): "Does the household say they slept under the bednet last night?" and "Was the bednet visibly hanging over the sleeping area?" Record what you are told and what you see, even if the answer is No. Bednet use questions
+  
+
+5. Location. Stand at the household and tap RECORD LOCATION. Wait until the accuracy number settles before going on. Location screen with accuracy readout
+  
+
+6. Photo (only when the net is hanging): tap TAKE PICTURE and photograph the net hanging over the sleeping area. Photos from the gallery cannot be used. Then tap FINISH. Photo question with TAKE PICTURE and FINISH
+  
+
+
+
+After FINISH you return to the form list. Form list after the visit is saved The household's case is now closed and it leaves your follow-up list for good. Follow-up list after the household is closed
+  
+   
+
+
+Sync. On the home screen, tap Sync with Server so your visits reach Connect. The job card then shows your visit count, for example Daily Visits 1/6. Home screen after sync
+  
+
+
+
+What good looks like: consent read aloud and the real answer recorded; both observations answered truthfully; a location taken at the household; a clear photo of the hanging net when it is hanging.
+If something goes wrong
+* Nobody is home, or no adult can give consent: do not open the form. The household stays on your list; come back another day.
+* The location will not record: move to an open spot right at the household, tap RECORD LOCATION again, and wait for the accuracy number to settle.
+* The photo is blurred or does not show the net: tap REMOVE IMAGE, then TAKE PICTURE again.
+* Sync fails (no network): your finished forms stay on the phone. Tap Sync with Server again when you have signal.
+Common pitfalls
+* Registering and never going back. Registration is not paid. Only the follow-up earns money, so plan your follow-ups.
+* Registering a household a second time. This makes a duplicate and the real household is never followed up. Always open it from the Follow-up visits list.
+* Going back too soon. Wait at least 3 days after registration, or the visit is flagged in review.
+* Skipping consent or recording what you expect. Read the script every time and record the household's actual answer.
+* Reporting use that did not happen. You are paid the same for a truthful "No". Honest answers protect your payments.
+* Taking the location away from the household. Stand at the household and let the accuracy settle.
+* Trying to visit a household twice. Once the follow-up is submitted, the household is closed and leaves your list.
+What you get paid for
+You are paid for each verified follow-up visit where the household says yes to taking part again — one payment per household. Registration visits are not paid. A follow-up where the household withdraws is honest, completed work, but it is not paid.
+
+
+The rate is proposed, not final: USD 2–3 per verified follow-up visit, set by the implementing organization (the app shows USD 2 for now). You can do up to 6 visits a day and 90 in total. Connect works out your earned total from approved visits, and your organization sends the payment and records it in Connect.
+Where to get help
+* Your coordinator: ______________  Phone: ______________ (your organization fills this in when you start) Call them if: a registered household is missing from your list, the app will not let you finish a form, a household wants to withdraw and you are unsure what to record, or your visits do not appear after you sync.
+* Your organization's manager: ______________
+* For questions about the program rules, you can also ask the program's help assistant: program help chat. Your coordinator remains your first contact.

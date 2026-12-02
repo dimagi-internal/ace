@@ -77,7 +77,7 @@ that document's own `-qa` skill.
 | `no_device_or_camera_guidance` | a partner-facing artifact recommends a handset or a camera setting |
 | `approvals_stay_generic` | a named permission, authority, fee or lead time appears |
 | `one_name_per_field` | the same captured field is called different things in different artifacts |
-| `support_route_agrees` | escalation addresses use more than one domain, or reply-time commitments differ |
+| `support_route_agrees` | support addresses use more than one domain (a work order's legal-notices address is not one), reply-time commitments differ, or a guide promises a reply time the work order does not carry |
 | `floor_taught_with_target` | training teaches a minimum visit length without the target range |
 
 Each check's docstring in `checks.ts` names what it deliberately does **not** catch. Those
