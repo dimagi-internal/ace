@@ -1434,6 +1434,66 @@ export function checkNoDenyListedParty(raw: string, ctx?: QACheckContext): QAChe
   return checkTextAgainstDenyList(normalizeDriveExport(raw), denyList, 'The work order');
 }
 
+/**
+ * Check 18: § 8.1 Permissions stays generic (dimagi-internal/ace#3557).
+ *
+ * Operator ruling 2026-11-25 (`pdd-to-work-order § Approvals stay generic`):
+ * § 8.1 is ONE generic approvals line. It never names a permission and never
+ * requires the partner to send Dimagi copies of permissions obtained. The
+ * template wrapped that line in an "including:" lead-in (turning it into an
+ * item in a list of permissions) and closed with a hardcoded "copies of all
+ * written permissions" sentence, so every rendered work order shipped the
+ * obligation the ruling removed while QA passed 20/20
+ * (bednet-check-2-visit/20261202-1251).
+ *
+ * Fails when § 8.1 requires copies of permissions/approvals, introduces its
+ * content with an "including:" lead-in, or lists more than one bullet (a list
+ * of named permissions). An absent § 8.1 heading is not this check's failure.
+ */
+export function checkApprovalsStayGeneric(raw: string): QACheckResult {
+  const wo = normalizeDriveExport(raw);
+  const lines = wo.split('\n');
+  const headingRe = /^\s*(?:#{2,4}\s+)?(?:\*\*)?8\.1\.?\s+Permissions\b/i;
+  const start = lines.findIndex((l) => headingRe.test(l));
+  if (start === -1) return { pass: true, detail: 'no § 8.1 Permissions heading found' };
+
+  // Stop at the next numbered heading (8.2 Ethics in the template).
+  const nextHeadingRe = /^\s*(?:#{2,4}\s+)?(?:\*\*)?\d+(?:\.\d+)?\.?\s+[A-Z]/;
+  let end = lines.length;
+  for (let i = start + 1; i < lines.length; i++) {
+    if (nextHeadingRe.test(lines[i])) {
+      end = i;
+      break;
+    }
+  }
+  const section = lines.slice(start + 1, end).filter((l) => !/<<<BULLETS_/.test(l));
+  const body = section.join('\n');
+
+  const problems: string[] = [];
+  if (/\bcop(?:y|ies)\b[^.\n]*\b(?:permissions?|approvals?|notifications?|licen[cs]es?)\b/i.test(body)) {
+    problems.push('requires the partner to provide Dimagi copies of permissions obtained');
+  }
+  if (/\bincluding\s*:/i.test(body)) {
+    problems.push('introduces the approvals line with an "including:" lead-in, framing it as a list of permissions');
+  }
+  const bullets = section.filter((l) => /^\s*(?:[*\-•●]|\d+[.)])\s+\S/.test(l));
+  if (bullets.length > 1) {
+    problems.push(`lists ${bullets.length} items where the ruling allows one generic approvals line`);
+  }
+
+  if (problems.length === 0) return { pass: true };
+  return {
+    pass: false,
+    detail: `§ 8.1 Permissions ${problems.join('; ')} (operator ruling 2026-11-25).`,
+    auto_fix_hint:
+      'Render § 8.1 as exactly the one generic approvals line: "The partner will take all ' +
+      'required approvals from respective authorities for smooth deployment." Never name a ' +
+      'permission, authority, fee or lead time, and never require copies of permissions. ' +
+      'If the text comes from the template rather than {{permissions_body}}, fix the live ' +
+      'template gdoc and templates/work-order-template.md. See pdd-to-work-order § Approvals stay generic.',
+  };
+}
+
 // ── Dates inside the period of performance (tekzal Round 1, item 2) ──
 
 /**
@@ -1715,5 +1775,13 @@ export const CHECKS: QACheck[] = [
       'The LLO-facing work order names no party on the opp\u2019s inputs/confidentiality.yaml ' +
       'llo_facing_deny_list (whole-word, case-insensitive; ace#3190)',
     run: (wo: string, ctx?: QACheckContext) => checkNoDenyListedParty(wo, ctx),
+  },
+  {
+    id: 'approvals_stay_generic',
+    type: 'static',
+    description:
+      '\u00a7 8.1 Permissions is the one generic approvals line: no "including:" list lead-in, ' +
+      'no named permissions, no requirement to send Dimagi copies (ruling 2026-11-25; ace#3557)',
+    run: (wo: string) => checkApprovalsStayGeneric(wo),
   },
 ];

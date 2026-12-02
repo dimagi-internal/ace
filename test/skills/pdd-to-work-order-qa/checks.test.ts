@@ -34,6 +34,7 @@ import {
   CHECKS,
   checkAnnexuresExcludeInternalDocuments,
   checkNoDenyListedParty,
+  checkApprovalsStayGeneric,
 } from '../../../skills/pdd-to-work-order-qa/checks';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -489,8 +490,8 @@ describe('checkNoScaffoldingMarkers', () => {
 });
 
 describe('CHECKS array', () => {
-  test('exports twenty checks in canonical order', () => {
-    expect(CHECKS).toHaveLength(20);
+  test('exports twenty-one checks in canonical order', () => {
+    expect(CHECKS).toHaveLength(21);
     const ids = CHECKS.map((c) => c.id);
     expect(ids).toEqual([
       // First deliberately: "this is not a template render" explains every
@@ -519,6 +520,7 @@ describe('CHECKS array', () => {
       'commercial_terms_match_solicitation',
       'annexures_exclude_internal_documents',
       'no_deny_listed_party',
+      'approvals_stay_generic',
     ]);
   });
 });
@@ -753,9 +755,19 @@ describe('export-format independence (ace#1609)', () => {
   test('the markdown export of a healthy work order passes every check', async () => {
     const failures: string[] = [];
     for (const check of CHECKS) {
+      // Captured 2026-08-23, before the 2026-11-25 approvals ruling: its § 8.1
+      // is the old "including:" list of named permissions, which the ruling
+      // now forbids. That is a content verdict, not an export artefact, so it
+      // is pinned separately below (ace#3557).
+      if (check.id === 'approvals_stay_generic') continue;
       if (!(await check.run(GDOC_WO_MARKDOWN, ctx)).pass) failures.push(check.id);
     }
     expect(failures).toEqual([]);
+  });
+
+  test('the pre-ruling § 8.1 fails approvals_stay_generic on both exports (ace#3557)', () => {
+    expect(checkApprovalsStayGeneric(GDOC_WO_MARKDOWN).pass).toBe(false);
+    expect(checkApprovalsStayGeneric(GDOC_WO_PLAIN).pass).toBe(false);
   });
 
   test('markdown and plain-text exports of the same document agree check-for-check', async () => {
@@ -1936,5 +1948,54 @@ describe('the two internal-consistency checks against the real Round 1 export', 
     const r = checkDatesInsidePeriodOfPerformance(REAL_WO);
     expect(r.detail).toMatch(/2026-10-13\.\.2026-11-13/);
     expect(r.pass).toBe(true);
+  });
+});
+
+// ─── approvals_stay_generic (ace#3557) ───────────────────────────────
+
+describe('checkApprovalsStayGeneric (ace#3557)', () => {
+  const GENERIC = 'The partner will take all required approvals from respective authorities for smooth deployment.';
+
+  test('fails the verbatim bednet-check-2-visit/20261202-1251 render', () => {
+    const wo = [
+      '8.1 Permissions',
+      'The partner is responsible for securing all in-country permissions required to conduct the field activities, including:',
+      `* ${GENERIC}`,
+      'The partner will provide Dimagi with copies of all written permissions or notifications obtained.',
+      '8.2 Ethics',
+      'Ethics text.',
+    ].join('\n');
+    const r = checkApprovalsStayGeneric(wo);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toContain('copies');
+    expect(r.detail).toContain('including:');
+  });
+
+  test('passes the hand-fixed render (generic line, no copies, no including:)', () => {
+    const wo = ['8.1 Permissions', 'The partner owns the approvals process for this work:', `* ${GENERIC}`, '8.2 Ethics', 'x'].join('\n');
+    expect(checkApprovalsStayGeneric(wo).pass).toBe(true);
+  });
+
+  test('fails a list of named permissions', () => {
+    const wo = ['### 8.1 Permissions', '', '* Market permission from the district', '* Police clearance', '', '### 8.2 Ethics'].join('\n');
+    const r = checkApprovalsStayGeneric(wo);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toContain('2 items');
+  });
+
+  test('scope stops at § 8.2: a copies sentence elsewhere does not fire', () => {
+    const wo = ['8.1 Permissions', `* ${GENERIC}`, '8.2 Ethics', 'Keep copies of approvals on file.'].join('\n');
+    expect(checkApprovalsStayGeneric(wo).pass).toBe(true);
+  });
+
+  test('no § 8.1 heading is a pass (all_required_sections_present owns it)', () => {
+    expect(checkApprovalsStayGeneric('Background\nnothing').pass).toBe(true);
+  });
+
+  test('the repo template mirror § 8.1, rendered with the generic line, passes', () => {
+    const tpl = readFileSync(join(__dirname, '../../../templates/work-order-template.md'), 'utf8');
+    expect(tpl).not.toMatch(/copies of all written permissions/i);
+    expect(tpl).not.toMatch(/in-country permissions required to conduct the field activities, including:/i);
+    expect(checkApprovalsStayGeneric(tpl.replace('{{permissions_body}}', `* ${GENERIC}`)).pass).toBe(true);
   });
 });

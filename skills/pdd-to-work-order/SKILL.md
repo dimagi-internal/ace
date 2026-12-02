@@ -476,6 +476,10 @@ schedule time, no budget line and no stated consequence — while the partner kn
 permissions, days to weeks, and usually a fee. The partner owns the process: *"if they don't like
 the terms and conditions of work order, they can reject the work."*
 
+The template frames this line with a neutral lead-in only ("The partner owns the approvals process
+for this work:"): no "including:" list, and no closing sentence asking for copies (ace#3557).
+*Enforced:* `pdd-to-work-order-qa § approvals_stay_generic`.
+
 ### Local-language material is the partner's responsibility
 
 State it plainly: interpreting or translating worker-facing material into local languages is the
