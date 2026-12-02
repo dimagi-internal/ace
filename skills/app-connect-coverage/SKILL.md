@@ -118,7 +118,7 @@ prevent infinite Nova loops.
 
 **From the Phase 3 snapshot when you have one (ace#3132).** With a
 `nova_snapshot` from Step 1.4, run
-`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check`.
+`ace-tsx scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --app <nova_app_id> --check`.
 On exit 0 (`FRESH`), take Step 1's map from
 `scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --outline` and
 Step 3's per-form reads from `--form <formUuid>` — no `get_app`, no

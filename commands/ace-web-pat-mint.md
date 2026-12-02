@@ -24,8 +24,7 @@ so `/ace:setup --force-env` preserves it.
 Default — token labeled `<hostname>-YYYY-MM-DD`:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/ace-web-pat-mint.ts"
+ace-tsx scripts/ace-web-pat-mint.ts
 ```
 
 Pass a label as the first argument (default `<hostname>-YYYY-MM-DD`); set

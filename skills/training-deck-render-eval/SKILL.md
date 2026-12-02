@@ -45,7 +45,7 @@ Pipeline-only: grades a run's rendered training deck, which exists only in a run
 
 1. **Capture the deck** — headless, with the Drive service account:
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/deck-visual-capture.ts" \
+   ace-tsx scripts/deck-visual-capture.ts \
      --deck <presentation id> --out <scratch>/deck-eval
    ```
    It reads the deck through the Slides API, runs the structural pre-checks

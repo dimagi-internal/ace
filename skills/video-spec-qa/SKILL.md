@@ -87,8 +87,7 @@ checks pick the new rules up automatically.
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \\
+   ace-tsx scripts/qa-run.ts \\
      --skill video-spec-qa \\
      --artifact "$TMP" \\
      --target "<workspace>/<slug>/<run-id>" \\
@@ -111,7 +110,7 @@ grades quality.
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` (to fetch spec.yaml)
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...`
+- Bash: `ace-tsx scripts/qa-run.ts ...`
 
 ## Writing the result (shared writer — every `-qa` skill)
 
@@ -121,7 +120,7 @@ detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
 input does not exist yet) into a local JSON file, then
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```

@@ -848,8 +848,7 @@ front half (how the labs-only opp + its data come to exist) differs.
    `workflow_update_render_code` / `workflow_patch_render_code`:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-render-code-utilities.ts" <render-code-path> --substitute
+   ace-tsx scripts/check-render-code-utilities.ts <render-code-path> --substitute
    # exit 0 = every utility resolves · exit 1 = MISSING utility or a count on a
    #   hard-coded plural (ace#2248), do NOT upload
    # exit 2 = could not read the stylesheet — fix that first; do NOT proceed
@@ -1254,8 +1253,7 @@ front half (how the labs-only opp + its data come to exist) differs.
      through a tool call (ace#2433).** Generate with:
 
      ```bash
-     ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-labs-synthetic-generate.ts" <manifest.yaml> --opportunity-id <labs-opp-id> --registry-gate-skip "<provider>: no semantic registry is authored"
+     ace-tsx scripts/run-labs-synthetic-generate.ts <manifest.yaml> --opportunity-id <labs-opp-id> --registry-gate-skip "<provider>: no semantic registry is authored"
      ```
 
      The script requires one registry-gate flag: `--registry-eval-verdict <file>`
@@ -1781,7 +1779,7 @@ the cascade block below is in run_state, from a carriers file naming each worker
 {"keyPrefix": "standout_worker", …}]`), and merge its output into realized.json:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/worker-review-url.ts" \
+ace-tsx scripts/worker-review-url.ts \
   --run-state <local run_state.yaml> --carriers <carriers.json>
 ```
 
@@ -1789,7 +1787,7 @@ A realized.json already written with `owning_program_id` is repaired in place,
 not re-derived by hand:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/worker-review-url.ts" --fix <local realized.json>
+ace-tsx scripts/worker-review-url.ts --fix <local realized.json>
 ```
 
 Write `products.synthetic.cascade` (`registry`, `program_id`,
@@ -1818,7 +1816,7 @@ the cascade path, so `connect-fi/20261018-1440` reached Phase 7 finalize with
 Generate both, never hand-write them:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/cascade-build-artifacts.ts" \
+ace-tsx scripts/cascade-build-artifacts.ts \
   --run-state <local run_state.yaml> --registry <local semantic-registry-author_registry.json> \
   --out-dir <local dir>
 ```
@@ -1836,7 +1834,7 @@ publish, versions + rollback). Following it makes a page fix one publish, which
 the DDD loop does in-loop (`agents/synthetic-data-and-workflows.md` § Step 3):
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-report-templates.ts" follow \
+ace-tsx scripts/labs-report-templates.ts follow \
   --run-state <local run_state.yaml> --out <patch.json>
 ```
 

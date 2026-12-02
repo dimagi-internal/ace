@@ -95,7 +95,7 @@ describe('wiring', () => {
     '%s preflights the pool and never silently borrows another version',
     (p) => {
       const s = read(p);
-      expect(s).toMatch(/\$ACE_ROOT\/scripts\/doctor-common-screenshot-pool\.ts" --format=json/);
+      expect(s).toMatch(/^\s*ace-tsx scripts\/doctor-common-screenshot-pool\.ts --format=json/m);
       expect(s).toContain('[COMMON-POOL-MISSING]');
       expect(s).not.toMatch(/use the most recent and emit an INFO note/);
     },

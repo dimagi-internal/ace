@@ -225,10 +225,9 @@ writeToPath: <abs tmp path>})` into ONE directory, then — before any upload
 call — run the strip pass over that directory:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/strip-inline-data-uris.ts" <download-dir>
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/redact-kb-answer-keys.ts" <download-dir>
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/screen-kb-deny-list.ts" <confidentiality.yaml|none> <download-dir>
+ace-tsx scripts/strip-inline-data-uris.ts <download-dir>
+ace-tsx scripts/redact-kb-answer-keys.ts <download-dir>
+ace-tsx scripts/screen-kb-deny-list.ts <confidentiality.yaml|none> <download-dir>
 ```
 
 The third screens every file against the opp's `inputs/confidentiality.yaml`

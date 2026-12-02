@@ -166,7 +166,7 @@ after the fork point, the fork came from an old deploy — retire those rows
 BEFORE the re-run starts, the same transform ace-web applies:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/decisions-retire-for-rerun.ts" \
+ace-tsx scripts/decisions-retire-for-rerun.ts \
   --decisions <local decisions.yaml> --from-ordinal <fork phase ordinal> \
   --label <source_run_id> --out <local out>
 ```
@@ -337,8 +337,7 @@ Both env vars are pre-flighted by `/ace:doctor` `[Auth liveness]`.
 
    ```bash
    # read costs zero context with writeToPath; then classify locally
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-products-gap.ts" \
+   ace-tsx scripts/check-products-gap.ts \
      /tmp/forked_run_state.yaml --label "<run_id>"
    ```
 

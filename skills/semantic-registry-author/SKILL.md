@@ -278,7 +278,7 @@ record the same again. Then build the old→new map from those two listings —
 never from id arithmetic — with `scripts/relink-rebuilt-history.ts` (`lib/history-relink.ts`):
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/relink-rebuilt-history.ts" \
+ace-tsx scripts/relink-rebuilt-history.ts \
   --before before.json --after after.json --map-out map.json [--in FILE --out FILE [--bare]]
 ```
 
@@ -290,7 +290,7 @@ cloned into:
   file (`drive_read_file writeToPath`), then
 
   ```bash
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/relink-rebuilt-history.ts" \
+  ace-tsx scripts/relink-rebuilt-history.ts \
     --before before.json --after after.json --run-state run_state.yaml --out products-patch.json
   ```
 

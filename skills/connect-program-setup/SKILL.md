@@ -36,7 +36,7 @@ type a slug here. On the **reuse** path the org recorded in
 obeyed** (ace#3128): before any call against a recorded program, run the gate
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-reused-program-org.ts" \
+ace-tsx scripts/check-reused-program-org.ts \
   --recorded "<opp.yaml.connect.program.url>" --pm-org "<connect_orgs.pm_org>" \
   [--tenancy-pm-org "<connect_pm_org from bin/ace-bind --show, when bound>"]
 ```

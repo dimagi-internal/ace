@@ -383,8 +383,8 @@ composited frame in any evidence manifest.
 3. Render each frame:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/composite-pool-frame.ts" \
+   ACE_ROOT="$(ace-root)"
+   ace-tsx scripts/composite-pool-frame.ts \
      --spec "$ACE_ROOT/templates/training-deck/_common/composites/connect-<version>.yaml" \
      --frame connect-home --base <capture.png> --dump <capture.xml> \
      --font <dir>/Roboto-Regular.ttf --out <poolDir>/connect-home.png

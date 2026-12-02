@@ -81,8 +81,7 @@ reads any mapping there with a `file_id` as an output.
    (below) and writes nothing to Drive:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" capture \
+   ace-tsx scripts/output-preview-capture.ts capture \
      --opp <opp> --run <run_id> --captured-phase <captured_phase> \
      [--phase <phase-to-filter>] [--run-end] \
      --run-state <local run_state.yaml> [--test-prompts <local pdd-to-test-prompts.md>] \
@@ -153,7 +152,7 @@ reads any mapping there with a `file_id` as an output.
         when it exists (it does once Phase 6 has run).
       - Run:
         ```bash
-        node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" clear-plan \
+        ace-tsx scripts/output-preview-capture.ts clear-plan \
           --listing <listing.json> [--index <old _previews.yaml>] \
           --cited run_state.yaml=<local run_state.yaml> \
           [--cited 6-qa-and-training/app-screenshot-capture_manifest.yaml=<local manifest>]
@@ -180,7 +179,7 @@ reads any mapping there with a `file_id` as an output.
       each upload response). `index` refuses any frame whose `sharing` is not
       `anyone-with-link`, missing included. Then:
       ```bash
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" index \
+      ace-tsx scripts/output-preview-capture.ts index \
         --plan <scratch dir>/plan.json --gap <gap id> --uploaded <uploads.json>
       ```
       It writes `<scratch dir>/<slug>/_previews.yaml` (`buildCaptureIndex` →
@@ -195,7 +194,7 @@ reads any mapping there with a `file_id` as an output.
       per line instead:
       ```bash
       printf '%s\n' "${GAP_IDS[@]}" | while IFS= read -r id; do
-        node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" index \
+        ace-tsx scripts/output-preview-capture.ts index \
           --plan "$PLAN" --gap "$id" --uploaded "$SCRATCH/uploads-${id//[^A-Za-z0-9]/-}.json"
       done
       ```
@@ -207,7 +206,7 @@ reads any mapping there with a `file_id` as an output.
 
 5. **Re-fetch the gap list and report.**
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/output-preview-capture.ts" gaps \
+   ace-tsx scripts/output-preview-capture.ts gaps \
      --opp <opp> --run <run_id> [--phase <phase>] --refresh
    ```
    **`--refresh` is required here** — it sends `?refresh=true` (ace-web#832),

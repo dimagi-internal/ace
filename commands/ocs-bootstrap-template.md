@@ -37,22 +37,21 @@ OCS chatbot that `ocs-agent-setup` clones for every new opportunity.
 ## Usage
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
 
 # Default run (clones the first chatbot found on the team)
 OCS_TEAM_SLUG=<your team> \
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/bootstrap-ocs-golden-template.ts"
+  ace-tsx scripts/bootstrap-ocs-golden-template.ts
 
 # With an explicit source chatbot
 OCS_TEAM_SLUG=<your team> \
 OCS_BOOTSTRAP_SOURCE_ID=7804 \
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/bootstrap-ocs-golden-template.ts"
+  ace-tsx scripts/bootstrap-ocs-golden-template.ts
 
 # Force a refresh (archives the existing template and recreates)
 OCS_TEAM_SLUG=<your team> \
 OCS_BOOTSTRAP_SOURCE_ID=7804 \
 OCS_BOOTSTRAP_FORCE=1 \
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/bootstrap-ocs-golden-template.ts"
+  ace-tsx scripts/bootstrap-ocs-golden-template.ts
 ```
 
 ## Expected output

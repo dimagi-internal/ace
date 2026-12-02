@@ -58,7 +58,7 @@ artifact write. Hold onto `runFolderId` for the Step 0 self-check at completion.
 
 Download the PDD and
 `phases.commcare-setup.products` (as JSON) and run
-`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/worker-roles.ts" --pdd <pdd.md> --commcare-products <p3.json>`.
+`ace-tsx scripts/worker-roles.ts --pdd <pdd.md> --commcare-products <p3.json>`.
 A non-empty `owed_by_phase3` means the PDD declares a role Phase 3 has not
 built — the normal shape when the PDD gained a role after Phase 3 finished.
 **HALT before creating anything** with a `[BLOCKER]`: *"Phase 3 has not built

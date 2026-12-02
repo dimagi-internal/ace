@@ -103,7 +103,7 @@ describe('both OCS upload skills run the deny-list screen before uploading (ace#
     const text = readFileSync(join(REPO_ROOT, 'skills', skill, 'SKILL.md'), 'utf8');
 
     it(`${skill} invokes scripts/screen-kb-deny-list.ts and cites ace#3223`, () => {
-      expect(text).toMatch(/node "\$ACE_ROOT\/node_modules\/tsx\/dist\/cli\.mjs" "\$ACE_ROOT\/scripts\/screen-kb-deny-list\.ts"/);
+      expect(text).toMatch(/^\s*ace-tsx scripts\/screen-kb-deny-list\.ts /m);
       expect(text).toMatch(/ace#3223/);
       expect(text).toMatch(/confidentiality\.yaml/);
     });

@@ -340,7 +340,7 @@ Take the approved PDD and decisions.yaml and produce a contractual Work Order dr
    default `text/plain` export and save it locally):
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/design-doc-share-plan.ts" <local confidentiality.yaml | none>
+   ace-tsx scripts/design-doc-share-plan.ts <local confidentiality.yaml | none>
    ```
 
    - `anyone-with-link` (no confidentiality file):

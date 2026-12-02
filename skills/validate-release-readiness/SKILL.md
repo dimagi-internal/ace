@@ -248,7 +248,7 @@ Resolve the run folder (`resolve_opp_path` → `runs/<run-id>`), download
 `run_state.yaml` locally (`drive_read_file` `writeToPath`), bind the session
 (`"$CLAUDE_PLUGIN_ROOT/bin/ace-bind" <workspace>/<opp>`), and pick a scratch
 dir. `$RC` below is
-`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/release-readiness.ts"`,
+`ace-tsx scripts/release-readiness.ts`,
 and `$FLAGS` is `--reviewers "<list>"` plus `--cc "<list>"` when given, plus each `--waive "<id>=<reason>"` given, plus whichever of
 `--forward-source`, `--allow-cross-workspace-forward`, `--allow-shared connect`
 were given — the SAME `$FLAGS` on every command below and later on

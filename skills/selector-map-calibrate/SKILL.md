@@ -161,8 +161,7 @@ reuse one whose Learn the demo phone already finished; #568).
 ### Step 3 — Harvest drift (headless)
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-atlas-drift.ts" <dump-dir> --apk <apk> --out <report>.md
+ace-tsx scripts/probe-atlas-drift.ts <dump-dir> --apk <apk> --out <report>.md
 ```
 
 Read the two sections: **resource-ids in dumps but NOT in the map** (candidate

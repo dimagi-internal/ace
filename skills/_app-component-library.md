@@ -547,7 +547,7 @@ must not skip: `set_field_options_source` refuses a `text` field
 first; and the bind must be proven with a `get_field` read-back through
 `verifyLookupBind`, because `add_fields` reports `"options": []` on a field
 that IS correctly bound. Re-check with `scripts/probe-nova-fixtures.ts`
-(resolve `$ACE_ROOT` first, per `skills/nova-capability-adoption`) — exit 0 is
+(`ace-tsx scripts/probe-nova-fixtures.ts`) — exit 0 is
 the expected state, exit 2 means the bind regressed and rung 1 is unavailable
 again. Full contract: `playbook/integrations/nova-integration.md § The fixtures
 (Project data table) channel`.

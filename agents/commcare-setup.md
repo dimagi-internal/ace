@@ -179,7 +179,7 @@ result:
   space joined since then is missing until Refresh is pressed on the CommCare
   HQ card at `https://commcare.app/settings` — ACE does that headless with its
   own Google login:
-  `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-refresh-hq-domains.ts" --domain <ACE_HQ_DOMAIN>`
+  `ace-tsx scripts/nova-refresh-hq-domains.ts --domain <ACE_HQ_DOMAIN>`
   (`ACE_ROOT` resolved as in the Nova contract probe block below). Then re-call `get_hq_connection`.
   - exit 0 and the space is now listed → proceed to Step 1.
   - exit 3 (`still-missing`) → halt; the HQ key's user cannot reach the space.
@@ -332,8 +332,7 @@ authoritative answer is one command away — it diffs the live `tools/list`
 against what ACE actually sends and names every parameter that moved:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-nova-contract.ts"
+ace-tsx scripts/probe-nova-contract.ts
 ```
 
 **2. Build-path callability.**
@@ -490,7 +489,7 @@ account produced 103 of the 124 HTTP 429s in the T140 baseline (ace#3301).
 Before dispatching the architect or any Nova-writing step, take the lease:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-account-lease.ts" \
+ace-tsx scripts/nova-account-lease.ts \
   acquire --holder "<opp>/<run-id>"
 ```
 
@@ -520,7 +519,7 @@ and `learn_module_visibility`, and decide with `planWorkerRoles`
 Download the PDD to a local file and run:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/worker-roles.ts" --pdd <local pdd.md>
+ace-tsx scripts/worker-roles.ts --pdd <local pdd.md>
 ```
 
 It reads the parameters exactly as `idea-to-pdd-qa § platform_constraints`
@@ -587,7 +586,7 @@ build's tables (ace#3126). Contract: [`skills/_nova-project.md`](../skills/_nova
 Read `opp.yaml` `nova.project_id`, then run:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-project.ts" \
+ace-tsx scripts/nova-project.ts \
   --opp <opp> --workspace <run_state.workspace> [--recorded <opp.yaml nova.project_id>] --create
 ```
 
@@ -801,8 +800,7 @@ Run once per app, right after its build returns (and after Step 1's
 turn-0 check confirms the app is saved):
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-lint.ts" \
+ace-tsx scripts/nova-app-lint.ts \
   --app <nova_app_id> --type learn|deliver --run-id <run-id> \
   --out "<scratch>/nova-app-lint_<app>.json" \
   --snapshot-out "<scratch>/nova-app-snapshot_<app>.json"

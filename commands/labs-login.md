@@ -5,7 +5,7 @@ description: Establish a Connect-Labs UI session for walkthrough automation. Dri
 Run the labs walkthrough login script:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 bash "$ACE_ROOT/bin/ace-labs-walkthrough-login"
 ```
 

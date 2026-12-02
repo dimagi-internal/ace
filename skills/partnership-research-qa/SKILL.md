@@ -107,7 +107,7 @@ detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
 input does not exist yet) into a local JSON file, then
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```

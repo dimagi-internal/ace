@@ -1204,7 +1204,7 @@ raise the conflict.
    `text/markdown`, which escapes YAML) and save the text locally:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/design-doc-share-plan.ts" <local confidentiality.yaml | none>
+   ace-tsx scripts/design-doc-share-plan.ts <local confidentiality.yaml | none>
    ```
 
    Act on the plan's `mode`, and nothing else:

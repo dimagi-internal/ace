@@ -107,7 +107,7 @@ and takes them only from environment variables it is told to read, or from stdin
 Run the scripts from the installed plugin:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
 ```
 

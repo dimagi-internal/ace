@@ -40,9 +40,8 @@ marketplace work) and finds **unresolved** applicants, it resolves them in the s
 without asking. **One command does the mechanical part**, for the open rounds:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory-eoi.ts" run            # import, list, draft: writes nothing
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory-eoi.ts" run --apply    # ... and add them, import again
+ace-tsx scripts/llo-directory-eoi.ts run            # import, list, draft: writes nothing
+ace-tsx scripts/llo-directory-eoi.ts run --apply    # ... and add them, import again
 ```
 
 It runs the labs `marketplace_import` tool for the open rounds only (`--round <slug>` for named
@@ -141,8 +140,7 @@ Columns move because people maintain the sheet by hand. So every cell is placed
 ### 1. Read the contract and the live sheet (read-only)
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" contract
+ace-tsx scripts/llo-directory.ts contract
 ```
 
 This prints `connectLabsSha` (the connect-labs `main` commit) and the sheet id, tabs and required
@@ -230,7 +228,7 @@ because the sheet is hand-maintained.
 ### 3. Plan: duplicates, target rows, emptiness (read-only)
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" plan --org org.json --contact contact.json --dates dates.json --submitted <YYYY-MM-DD|none>
+ace-tsx scripts/llo-directory.ts plan --org org.json --contact contact.json --dates dates.json --submitted <YYYY-MM-DD|none>
 ```
 
 `--dates` and `--submitted` are required. No run adds an org without its join
@@ -287,7 +285,7 @@ applicants: write, then report). Otherwise show the operator:
 On an explicit yes, write with `apply`, using the same three files and `--submitted`:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" apply --org org.json --contact contact.json --dates dates.json --submitted <YYYY-MM-DD|none>
+ace-tsx scripts/llo-directory.ts apply --org org.json --contact contact.json --dates dates.json --submitted <YYYY-MM-DD|none>
 ```
 
 `apply` re-runs the plan and refuses (exit 1, nothing written) unless it is
@@ -306,7 +304,7 @@ operator approves (`skills/inbox-triage` § parked drafts).
 `apply` prints `verify`'s result. To re-check later:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" verify --org org.json --org-row <n> --contact contact.json --contact-row <m> --dates dates.json --dates-row <k>
+ace-tsx scripts/llo-directory.ts verify --org org.json --org-row <n> --contact contact.json --contact-row <m> --dates dates.json --dates-row <k>
 ```
 
 `verify` exits 0 only when all three rows read back cell for cell as written. It
@@ -354,7 +352,7 @@ read-back.
 3. **Plan** (read-only):
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" enrich-plan --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
+   ace-tsx scripts/llo-directory.ts enrich-plan --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
    ```
 
    For each drafted header it reports `current`, `proposed` and an `action`:
@@ -379,7 +377,7 @@ read-back.
 5. **Write**, with the same files and flags:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/llo-directory.ts" enrich-apply --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
+   ace-tsx scripts/llo-directory.ts enrich-apply --org org.json [--contact-enrich contact.json] [--new-contact new-contact.json] [--replace "<header>"]... [--append "<header>"]...
    ```
 
    `enrich-apply` re-plans and refuses unless `ready`. It writes each changed

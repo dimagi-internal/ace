@@ -70,8 +70,7 @@ The static check functions live at `skills/synthetic-walkthrough-spec-qa/checks.
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill synthetic-walkthrough-spec-qa --artifact "$TMP" --target "<opp-name>:<persona>" --capture-path "7-synthetic/synthetic-walkthrough-spec_<persona>.yaml"
+   ace-tsx scripts/qa-run.ts --skill synthetic-walkthrough-spec-qa --artifact "$TMP" --target "<opp-name>:<persona>" --capture-path "7-synthetic/synthetic-walkthrough-spec_<persona>.yaml"
    ```
 
    The runner imports `CHECKS` from `skills/synthetic-walkthrough-spec-qa/checks.ts`,
@@ -100,7 +99,7 @@ QA is **necessary but not sufficient**. A passing QA result means the spec is st
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file`, `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -122,7 +121,7 @@ detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
 input does not exist yet) into a local JSON file, then
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```

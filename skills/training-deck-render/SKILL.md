@@ -92,8 +92,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     (dimagi-internal/ace#2429).
 
     ```bash
-    ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-stencil-token-drift.ts" \
+    ace-tsx scripts/check-stencil-token-drift.ts \
       --deck <copied presentationId>
     ```
 
@@ -139,7 +138,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
     `ACE_TRAINING_DECK_TEMPLATE_ID` needs no rotation:
 
     ```bash
-    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-stencil-token-drift.ts" \
+    ace-tsx scripts/check-stencil-token-drift.ts \
       --repair
     ```
 
@@ -328,8 +327,7 @@ the shared link. Use the in-place re-render script instead
 (dimagi-internal/ace#864):
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/rerender-training-deck-in-place.ts" \
+ace-tsx scripts/rerender-training-deck-in-place.ts \
   --deck <presentationId> \
   --spec <new-spec.yaml> \
   --old-spec <spec.yaml that produced the CURRENT slides>

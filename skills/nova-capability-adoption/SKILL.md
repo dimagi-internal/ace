@@ -80,8 +80,7 @@ most important line in this procedure.
 ### Step 1 — Confirm the surface exists
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-nova-contract.ts"   # live tool count
+ace-tsx scripts/probe-nova-contract.ts   # live tool count
 ```
 
 Compare against the last count recorded in
@@ -245,7 +244,7 @@ Two traps this file will teach you the hard way:
 Where the capability is inert, also land a **tripwire probe** with a pure
 verdict function and exit codes that say what to do next
 (`scripts/probe-nova-fixtures.ts`: `0` adopt fully, `2` still blocked, `3`
-regression; invoke it through `$ACE_ROOT` as above). Prose asks to be re-read; an exit code gets checked.
+regression; invoke it through `ace-tsx` as above). Prose asks to be re-read; an exit code gets checked.
 
 ### Step 6 — Close the loop upstream
 

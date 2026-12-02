@@ -94,7 +94,7 @@ makes the scratch match.
 
 Read `nova_app_id` per app from the Step 1 summaries. **With a
 `nova_snapshot` (Phase 3 Step 1.4, ace#3132), run
-`node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check`
+`ace-tsx scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --app <nova_app_id> --check`
 first; on exit 0 (`FRESH`) read every form from it
 (`scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --forms`, or
 `--form <formUuid>` one at a time) instead of `get_form`.** Step 9's
@@ -117,8 +117,7 @@ List it with `drive_list_folder`, write the listing to `$WORK/listing.json`,
 and classify:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-media-classify.ts" "$WORK/listing.json" --out "$WORK/classification.json"
+ace-tsx scripts/run-media-classify.ts "$WORK/listing.json" --out "$WORK/classification.json"
 ```
 
 You get `{assets, guidance, unsupported, ignored}`. Report `unsupported` and
@@ -226,7 +225,7 @@ For each `generated` row, compute `prompt_hash` over the trimmed
 `3-commcare/app-media-coverage_generated/<app>/<prompt_hash>.png`; on a miss:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-content-generator.ts" "$WORK/gen/<prompt_hash>.json" "$WORK/gen/<prompt_hash>.png"
+ace-tsx scripts/run-content-generator.ts "$WORK/gen/<prompt_hash>.json" "$WORK/gen/<prompt_hash>.png"
 ```
 
 Input JSON — written to `$WORK/gen/<prompt_hash>.json`, never a shared path —
@@ -257,7 +256,7 @@ and a badge reading `FLW-UG045`.
 Two commands per asset. First bound its size for the device:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-media-prepare.ts" <file> --out-dir "$WORK/prepared"
+ace-tsx scripts/run-media-prepare.ts <file> --out-dir "$WORK/prepared"
 ```
 
 It downscales to 800px longest edge and falls back to JPEG when a photograph
@@ -269,7 +268,7 @@ not get there — surface the message; do not attach an oversized asset.
 Then upload, and record the returned `asset_id` into the plan row:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-nova-media-upload.ts" <prepared-file> --filename <name> --project-id <the app's project_id>
+ace-tsx scripts/run-nova-media-upload.ts <prepared-file> --filename <name> --project-id <the app's project_id>
 ```
 
 **Upload into the app's own Nova Project** (ace#3126, [`skills/_nova-project.md`](../_nova-project.md)):

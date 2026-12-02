@@ -668,7 +668,7 @@ written.
     context), or reuse the caller's:
 
     ```bash
-    ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+    ACE_ROOT="$(ace-root)"
     TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
     # caller passed nova_snapshot: it must be FRESH (exit 0), else take your own
     $TSX "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check

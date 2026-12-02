@@ -153,7 +153,7 @@ A module name appears in more places than its tile. For each rename:
 - **Keep real photos** that fit. **Keep a detailed clinical diagram** over any generated
   replacement, cropping out text that contradicts the app (rubric §6).
 - Generate the rest with Dimagi's Content Generator, invoked the way `app-media-coverage` does
-  (`run-content-generator.ts <input.json> <out.png>` under the resolved `$ACE_ROOT`), with one
+  (`ace-tsx scripts/run-content-generator.ts <input.json> <out.png>`), with one
   shared style directive plus one scene sentence per image.
   Observed limits (2026-10-26):
   - **No reference-image input.** It can't copy a diagram's level of detail, and its prompt

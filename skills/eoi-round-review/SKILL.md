@@ -561,7 +561,7 @@ record others will read: cite the organisation's answers, never a person.
       both there ("has fields a review does not take", observed 2026-12-01 on
       chp-rfi-2026). Off a labs page the payload is far above the 128 KB a single shell
       argument can carry, so pass it from a file:
-      `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-call.ts"
+      `ace-tsx scripts/labs-call.ts
       marketplace_reviews_write @write-<n>.json`. 408 reviews went in as 24 calls of 17.
     - **Pace the writes.** The connect-labs MCP allows 30 writes per minute per user,
       counted across every session writing as that user. In the dry run, 14 of 44
@@ -648,8 +648,7 @@ record others will read: cite the organisation's answers, never a person.
       then add the Overview as the first tab and name the second:
 
       ```bash
-      ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/gdoc-tab.ts" --doc <docId> --md overview.md \
+      ace-tsx scripts/gdoc-tab.ts --doc <docId> --md overview.md \
         --title "Overview" --index 0 --rename-tab "Tab 1=Review details"
       ```
 

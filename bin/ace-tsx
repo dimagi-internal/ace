@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# ace-tsx — run one of ACE's bundled TypeScript files with the plugin's own tsx.
+#
+#   ace-tsx scripts/qa-run.ts --skill foo …     # path relative to the ACE root
+#   ace-tsx /abs/path/to/file.ts …              # absolute paths pass through
+#
+# The root comes from bin/ace-root (installed plugin first — see there). tsx is
+# `node <root>/node_modules/tsx/dist/cli.mjs`, never `npx tsx`: the plugin
+# cache's .bin/tsx is a dereferenced copy that cannot find its chunks (ace#2252;
+# test/scripts/tsx-invocation.test.ts). The working directory is NOT changed, so
+# relative file arguments after the script still resolve against the caller.
+# Enforced: test/scripts/ace-root-tsx.test.ts.
+set -eu
+
+if [ $# -lt 1 ]; then
+  echo "usage: ace-tsx <script.ts relative to the ACE root> [args…]" >&2
+  exit 64
+fi
+ROOT="$("$(cd "$(dirname "$0")" && pwd)/ace-root")"
+SCRIPT="$1"; shift
+case "$SCRIPT" in /*) ;; *) SCRIPT="$ROOT/$SCRIPT" ;; esac
+TSX="$ROOT/node_modules/tsx/dist/cli.mjs"
+if [ ! -f "$SCRIPT" ]; then
+  echo "[ace-tsx] ERROR: $SCRIPT not found under the ACE root ($ROOT) — run /ace:update." >&2
+  exit 2
+fi
+if [ ! -f "$TSX" ]; then
+  echo "[ace-tsx] ERROR: $TSX missing — run /ace:setup (npm install) in $ROOT." >&2
+  exit 2
+fi
+exec node "$TSX" "$SCRIPT" "$@"

@@ -74,8 +74,7 @@ six; do not re-grade the four fact dimensions by hand.
 2. Run the fact half and read its findings:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/fact-check-eval.ts" connect-opp \
+   ace-tsx scripts/fact-check-eval.ts connect-opp \
      --input <live.json> --pdd <pdd.md> --run-state <run_state.yaml> --target <opp>/<run-id>
    ```
 3. Grade ONLY `deployability` and `archetype_config_coherence` per the table

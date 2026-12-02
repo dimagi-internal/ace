@@ -96,7 +96,7 @@ Before dispatching anything:
 4. **Verify `bin/ace-labs-walkthrough-login` is reachable.** Run:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+   ACE_ROOT="$(ace-root)"
    ls "$ACE_ROOT/bin/ace-labs-walkthrough-login"
    ```
 

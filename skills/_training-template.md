@@ -359,8 +359,8 @@ Publishing one of these is a **two-step write**, and step 2 is not optional:
 2. **Embed the frames into the converted doc:**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/embed-doc-screenshots.ts" <docId> \
+   ACE_ROOT="$(ace-root)"
+   ace-tsx scripts/embed-doc-screenshots.ts <docId> \
      --screenshots <drive_folders.previews_learn from app-screenshot-capture_manifest.yaml> \
      --screenshots <drive_folders.previews_deliver from app-screenshot-capture_manifest.yaml> \
      --screenshots <folderId of ACE/_common/connect-screenshots/<v>/, if the prose cites common frames>

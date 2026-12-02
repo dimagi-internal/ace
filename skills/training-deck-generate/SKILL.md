@@ -78,8 +78,7 @@ Single file: `ACE/<opp>/runs/<run-id>/6-qa-and-training/training-deck-spec.yaml`
      **Preflight the common pool first (ace#3060):**
 
      ```bash
-     ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/doctor-common-screenshot-pool.ts" --format=json
+     ace-tsx scripts/doctor-common-screenshot-pool.ts --format=json
      ```
 
      Exit 0 means the pinned APK's pool is usable. Exit 1 means it
@@ -404,8 +403,7 @@ screenshot-blocked run cannot lose it.
     Write the validated spec to a local file, then:
 
     ```bash
-    ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-    node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/bind-deck-frames.ts" \
+    ace-tsx scripts/bind-deck-frames.ts \
       --spec <local spec.yaml> --run-folder <Drive id of ACE/<opp>/runs/<run-id>> \
       --out <local bound-spec.yaml> --report <local bind-report.json>
     ```

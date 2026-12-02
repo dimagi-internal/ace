@@ -347,8 +347,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    download directory:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/strip-inline-data-uris.ts" <download-dir>
+   ace-tsx scripts/strip-inline-data-uris.ts <download-dir>
    ```
 
    It rewrites in place and prints one JSON line of per-file
@@ -389,7 +388,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
      base64 strip, after it and before the first upload:
 
      ```bash
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/redact-kb-answer-keys.ts" <download-dir>
+     ace-tsx scripts/redact-kb-answer-keys.ts <download-dir>
      ```
 
      It rewrites in place: drops each summary's `## Build notes` section whole
@@ -429,7 +428,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
      must never be uploaded); pass `none` when the opp has no such file:
 
      ```bash
-     node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/screen-kb-deny-list.ts" <confidentiality.yaml|none> <download-dir>
+     ace-tsx scripts/screen-kb-deny-list.ts <confidentiality.yaml|none> <download-dir>
      ```
 
      It prints one JSON line of per-file `{pass, hits, detail}`. **Exit 1
@@ -1104,8 +1103,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    composed prompt to a file and audit it BEFORE Step 8 publishes it:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/audit-composed-prompt.ts" /tmp/<run>-composed-prompt.md
+   ace-tsx scripts/audit-composed-prompt.ts /tmp/<run>-composed-prompt.md
    ```
 
    The script calls `auditComposedPrompt` from

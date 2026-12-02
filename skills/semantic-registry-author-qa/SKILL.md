@@ -69,7 +69,7 @@ Run both gates and write the result in one step:
    `writeToPath`). The default `text/plain` export drops the `#` heading markers
    `pddSectionIds` keys on, which disables the `pdd-anchor` check without a word.
 3. ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/semantic-registry-author-qa.ts" \
+   ace-tsx scripts/semantic-registry-author-qa.ts \
      --registry <semantic-registry-author_registry.json> --pdd <pdd.md> \
      --partners <opp id,opp id,…> --labs-validate <validate.json> \
      --layer1 <semantic-registry-author_layer1.json> --ccz-dir <unzipped released Deliver CCZ> \

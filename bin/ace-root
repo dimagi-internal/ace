@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# ace-root — print the installed ACE plugin root (one line, no trailing slash).
+#
+#   ACE_ROOT="$(ace-root)"          # then "$ACE_ROOT/templates/…", "$ACE_ROOT/bin/…"
+#   ace-root --source               # also say where the answer came from (stderr)
+#
+# Replaces the inline one-liner skills/commands/agents used to carry ~72 times:
+#   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "…['ace@ace'][0]['installPath']")}"
+# which hardcoded the `ace@ace` registry key (ACE is also installed as
+# `ace@canopy-agents`, canopy#895) and the first array entry. Resolution order —
+# installed FIRST, `$PWD` never a candidate (the order bin/ace-reset-labs-run
+# uses, ace#2351):
+#   1. $CLAUDE_PLUGIN_ROOT       — only when it is an ACE root (not canopy's)
+#   2. installed_plugins.json    — installPath of `ace@ace`, else any `ace@<mp>`
+#                                  (bin/_ace-plugin-paths.sh ace_registry_field)
+#   3. newest plugin cache dir   — registry missing or unreadable
+#   4. this script's own checkout — a dev worktree with no install
+#
+# Plugin bin/ is on the Bash tool's PATH while ACE is enabled, so skills call it
+# by name. Env: ACE_PLUGIN_REGISTRY overrides ~/.claude/plugins/installed_plugins.json.
+# Exit 2 (nothing on stdout) when no ACE root can be found.
+# Enforced: test/scripts/ace-root-tsx.test.ts.
+set -eu
+
+SELF_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+# shellcheck source=bin/_ace-plugin-paths.sh
+. "$SELF_DIR/bin/_ace-plugin-paths.sh"
+
+_is_ace_root() {
+  [ -n "${1:-}" ] && [ -f "$1/.claude-plugin/plugin.json" ] \
+    && grep -q '"name": *"ace"' "$1/.claude-plugin/plugin.json" 2>/dev/null
+}
+
+ROOT=""; SRC=""
+if _is_ace_root "${CLAUDE_PLUGIN_ROOT:-}"; then ROOT="$CLAUDE_PLUGIN_ROOT"; SRC="CLAUDE_PLUGIN_ROOT"; fi
+if [ -z "$ROOT" ]; then
+  C="$(ace_registry_field installPath || true)"
+  if _is_ace_root "$C"; then ROOT="$C"; SRC="installed_plugins.json"; fi
+fi
+if [ -z "$ROOT" ]; then
+  C="$(ace_newest_cache_root || true)"
+  if _is_ace_root "$C"; then ROOT="$C"; SRC="plugin-cache-newest"; fi
+fi
+if [ -z "$ROOT" ] && _is_ace_root "$SELF_DIR"; then ROOT="$SELF_DIR"; SRC="script-self-dir"; fi
+
+if [ -z "$ROOT" ]; then
+  echo "[ace-root] ERROR: no ACE plugin root (checked CLAUDE_PLUGIN_ROOT, ${ACE_PLUGIN_REGISTRY:-$HOME/.claude/plugins/installed_plugins.json}, the plugin cache, and $SELF_DIR). Run /ace:setup." >&2
+  exit 2
+fi
+if [ "${1:-}" = "--source" ]; then echo "ace-root: $SRC" >&2; fi
+printf '%s\n' "${ROOT%/}"

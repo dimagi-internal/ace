@@ -574,10 +574,10 @@ paraphrase the schema here — read the model / schema and validate.
    report arrives over a message bridge. Capture each scene's end-frame text
    with a browser that enters the frame, then run the check against it:
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/capture-scene-text.ts" \
+   ace-tsx scripts/capture-scene-text.ts \
      --spec <demo-run>/7-synthetic/<demo-slug>.yaml --realized <demo-run>/7-synthetic/realized.json \
      --out <scratch>/scene-text
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/narration-claims.ts" \
+   ace-tsx scripts/narration-claims.ts \
      --spec <demo-run>/7-synthetic/<demo-slug>.yaml --check --screen-text <scratch>/scene-text
    ```
    The capture is read-only. It replays each scene's `wait_for` and `click`
@@ -610,7 +610,7 @@ paraphrase the schema here — read the model / schema and validate.
    restates scene 1/2's headline fact (Kuunika 66.0% ...)"*, and *"Scene 5 ... is a
    side-branch ... its slot is not load-bearing"*. Run:
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/demo-arc-precheck.ts" \
+   ace-tsx scripts/demo-arc-precheck.ts \
      --spec <demo-run>/7-synthetic/<demo-slug>.yaml --realized <demo-run>/7-synthetic/realized.json \
      --prompt-out <scratch>/arc-precheck-prompt.md
    ```
@@ -653,7 +653,7 @@ paraphrase the schema here — read the model / schema and validate.
    `labs_synthetic_opp_id`, or `program_id` for a program-owned workflow), saved
    to a local file — then:
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/check-gap-copy.ts" \
+   ace-tsx scripts/check-gap-copy.ts \
      --why-brief <demo-run>/7-synthetic/why_brief.yaml --spec <demo-run>/7-synthetic/<demo-slug>.yaml \
      --render <key>=<scratch>/<key>.render.jsx ...   # one --render per dashboard
    ```
@@ -755,7 +755,7 @@ paraphrase the schema here — read the model / schema and validate.
        resolution in `reasoning`.
    - Publish through the pinned wrapper (never a bare canopy call):
      ```bash
-     ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+     ACE_ROOT="$(ace-root)"
      _CANOPY_PLUGIN="$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['canopy@canopy'][0]['installPath'])")"
      CANOPY_RT="$(bash "$_CANOPY_PLUGIN/scripts/canopy-runtime.sh")" || { echo "ERROR: canopy runtime not found - run /canopy:update"; exit 1; }
      (cd "$CANOPY_RT" && "$ACE_ROOT/bin/ace-canopy-web" --workspace <ws> -- uv run python -m scripts.ddd.demo_set publish <path>/board.json)

@@ -12,9 +12,11 @@
  * The rule (fixed 2026-07-24, see canopy PR #395 for the sibling change): every
  * executable invocation of bundled code resolves the plugin root first —
  *
- *   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "...installPath from
- *     ~/.claude/plugins/installed_plugins.json...")}"
- *   npx --prefix "$ACE_ROOT" tsx "$ACE_ROOT/scripts/<f>.ts" ...
+ *   ace-tsx scripts/<f>.ts ...          # bundled TypeScript
+ *   ACE_ROOT="$(ace-root)"               # any other bundled path
+ *
+ * (`bin/ace-root` / `bin/ace-tsx`, on the Bash PATH via plugin bin/; they
+ * replaced an inline python3 one-liner, test/scripts/ace-root-tsx.test.ts.)
  *
  * New exceptions go in ALLOWED with a reason, not around this test.
  */

@@ -92,8 +92,7 @@ same code as the atom and signs in as ace@ with canopy's Google token
 (`lib/ace-google-auth.ts`), the identity the MCP uses.
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-email-blocks.ts" <documentId> <blocks.json>
+ace-tsx scripts/run-email-blocks.ts <documentId> <blocks.json>
 ```
 
 ## Terminology

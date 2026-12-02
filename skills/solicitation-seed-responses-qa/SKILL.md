@@ -76,8 +76,7 @@ The functions live in `skills/solicitation-seed-responses-qa/checks.ts`. Each re
 5. **Run the checks:**
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \
+   ace-tsx scripts/qa-run.ts \
      --skill solicitation-seed-responses-qa \
      --artifact "$BUNDLE" \
      --target "<opp>/<run-id>" \
@@ -96,7 +95,7 @@ The functions live in `skills/solicitation-seed-responses-qa/checks.ts`. Each re
 Write the result file through the shared writer, never by hand:
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill solicitation-seed-responses-qa --target <opp>/<run-id> \
   --capture-path 8-solicitation-management/solicitation-seed-responses_roster.md \
   --outcomes <outcomes.json> --out <local result.yaml>

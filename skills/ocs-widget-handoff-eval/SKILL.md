@@ -57,8 +57,7 @@ code implements; do not re-grade them by hand.
 2. Run (add `--no-probe` under `--dry-run`):
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/fact-check-eval.ts" ocs-widget-handoff \
+   ace-tsx scripts/fact-check-eval.ts ocs-widget-handoff \
      --handoff <handoff.md> --run-state <run_state.yaml> --target <opp>/<run-id> --out <local verdict.yaml>
    ```
    **No-public-link mode (ace#3222).** When the run withholds a public chat

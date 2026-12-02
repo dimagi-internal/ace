@@ -375,6 +375,23 @@ Trivial typo fixes don't need a row; behavior changes do. When in doubt, append.
 If a body sentence needs the history ("see the 2026-08-13 row"), link the
 CHANGELOG.md rather than restating it.
 
+## Running bundled code from a skill
+
+A skill's Bash runs in the user's project, not in ACE's checkout, so every
+call to ACE's own code resolves the plugin root first
+(`test/skills/runtime-resolution.test.ts`). Two shims in the plugin's `bin/`
+— on the Bash tool's PATH while ACE is enabled — do it:
+
+```bash
+ace-tsx scripts/<file>.ts [args…]   # bundled TypeScript, via the plugin's own tsx
+ACE_ROOT="$(ace-root)"               # any other bundled path: "$ACE_ROOT/templates/…"
+```
+
+`ace-root` prefers an ACE `$CLAUDE_PLUGIN_ROOT`, then the registry's
+`ace@<any marketplace>` installPath, then the newest cache dir. Never paste
+the old inline `python3 -c` registry resolver (it hardcoded the `ace@ace` key)
+(`test/scripts/ace-root-tsx.test.ts`), and never `npx tsx` (ace#2252).
+
 ## Mechanics vs pipeline
 
 ACE builds programs and keeps them running. The second job is mostly

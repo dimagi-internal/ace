@@ -118,8 +118,7 @@ procurement and fulfilment.
       manifest is the one labs received:
 
       ```bash
-      ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-      node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-labs-synthetic-generate.ts" <plan's manifest> --opportunity-id <synthetic opp> --registry-eval-verdict <registry_eval_verdict>
+      ace-tsx scripts/run-labs-synthetic-generate.ts <plan's manifest> --opportunity-id <synthetic opp> --registry-eval-verdict <registry_eval_verdict>
       ```
    3. Record labs' returned `record_counts` verbatim in the plan, never the manifest's authored
       totals: on connect-fi/20261018-1440 the generator kept 1,557 of 1,614 authored visits.

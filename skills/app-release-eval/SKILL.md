@@ -66,8 +66,7 @@ gather the inputs and run the script:
    `3-commcare/app-release-eval_verdict.yaml`:
 
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/fact-check-eval.ts" app-release \
+   ace-tsx scripts/fact-check-eval.ts app-release \
      --summary <summary.md> --learn-ccz <learn.json|FAILED> --deliver-ccz <deliver.json|FAILED> \
      [--payable-slugs <slug,slug>] [--connect-deliver-units <du.json|FAILED>] \
      --target <opp>/<run-id> --out <local verdict.yaml>

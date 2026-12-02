@@ -34,7 +34,7 @@ so. Do not invent real place names — use labelled test places (`Area 1`, `FLW 
    - Call Nova's `get_hq_connection`. `configured: true` with the space in `available_domains[].name` →
      proceed to step 1.
    - `configured: true`, space NOT listed → refresh Nova's stored list yourself, **once**:
-     `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-refresh-hq-domains.ts" --domain <space>`
+     `ace-tsx scripts/nova-refresh-hq-domains.ts --domain <space>`
      (`ACE_ROOT` resolved as in `agents/commcare-setup.md` § Nova contract probe), then re-call `get_hq_connection`.
      - exit 0 and the space is now listed → proceed.
      - exit 3 (`still-missing`) → **halt**: the HQ key's user is not a member of the space. Tell the requester

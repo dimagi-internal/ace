@@ -101,8 +101,7 @@ The static check functions live at `skills/idea-to-pdd-qa/checks.ts` as importab
 
 3. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" --skill idea-to-pdd-qa --artifact "$TMP" --target "<opp-name>" --capture-path "1-design/idea-to-pdd.md" --artifact-mime-type "<mimeType from step 1>" --pdd-description "<run_state.yaml phases.idea-to-design.products.pdd.description>" --decisions "<local copy of the run's decisions.yaml>"
+   ace-tsx scripts/qa-run.ts --skill idea-to-pdd-qa --artifact "$TMP" --target "<opp-name>" --capture-path "1-design/idea-to-pdd.md" --artifact-mime-type "<mimeType from step 1>" --pdd-description "<run_state.yaml phases.idea-to-design.products.pdd.description>" --decisions "<local copy of the run's decisions.yaml>"
    ```
 
    **`--decisions` is REQUIRED** whenever § Program Parameters has a
@@ -147,7 +146,7 @@ QA is **necessary but not sufficient**. A passing QA result means the PDD is gra
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` (always with `exportAs: 'text/markdown'` — the PDD is a rendered gdoc), `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -169,7 +168,7 @@ detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
 input does not exist yet) into a local JSON file, then
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```

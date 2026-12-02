@@ -126,7 +126,7 @@ and has no result at all.
    `{check, not_judged: "<why>"}` for a spec-dependent row.
 3. Run:
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/demo-data-setup-qa.ts" \
+   ace-tsx scripts/demo-data-setup-qa.ts \
      --run-state <run_state.yaml> --realized <realized.json> \
      [--story <cascade-story.yaml>] [--history <history.json>] [--visits <visits.json>] [--outcomes <outcomes.json>] \
      [--real-people <names.txt>] [--registry <semantic-registry-author_registry.json>] \

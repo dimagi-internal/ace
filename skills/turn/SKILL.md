@@ -85,7 +85,7 @@ improvements ship once (a canopy PR) instead of N backports.
   builds"): the first attempt could read nothing and changed nothing; the rerun worked only after
   someone minted ACE's ace-web token and installed Chromium by hand. If
   `~/.claude/plugins/data/ace-ace/.env` is absent, or lacks `ACE_WEB_PAT_TOKEN` and the request
-  touches ace-web, run `bash "$ACE_ROOT/bin/ace-setup"` (resolve `ACE_ROOT` as in the probe below)
+  touches ace-web, run `bash "$(ace-root)/bin/ace-setup"`
   FIRST. It writes `.env` from the vault, installs the Chromium the ace-web mint needs, and mints
   ACE's own token. MCP servers started before the write keep their old env until Claude restarts, so
   for the rest of this turn reach ace-web with the token read from `.env`, never `source` the file
@@ -283,8 +283,7 @@ improvements ship once (a canopy PR) instead of N backports.
   invocation must:
 
   ```bash
-  ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-  node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/probe-counterpart-asks.ts"
+  ace-tsx scripts/probe-counterpart-asks.ts
   ```
 
   **Not `npx tsx ...`** — the installed plugin cache's `node_modules/.bin/tsx`

@@ -147,8 +147,7 @@ The static check functions live at `skills/solicitation-review-qa/checks.ts` as 
 
 5. **Run all checks** via the generic CLI runner:
    ```bash
-   ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" \
+   ace-tsx scripts/qa-run.ts \
      --skill solicitation-review-qa \
      --artifact "$REC" \
      --context-recommendation "$REC" \
@@ -201,7 +200,7 @@ quality; QA's job is to ensure they have a fair input.
 ## MCP Tools Used
 
 - Google Drive: `drive_read_file` — **always with `exportAs: 'text/plain'`** for BOTH the recommendation and scoring artifacts (see § Process step 1; the same as `pdd-to-work-order-qa` and `pdd-to-test-prompts-qa`, the inverse of `idea-to-pdd-qa`, which requires `text/markdown`), `drive_list_folder`, `drive_create_file`
-- Bash: `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-run.ts" ...` (runs static checks via `lib/qa-runner.ts`)
+- Bash: `ace-tsx scripts/qa-run.ts ...` (runs static checks via `lib/qa-runner.ts`)
 
 ## Mode Behavior
 
@@ -226,7 +225,7 @@ detail, auto_fix_hint}}`, or `{check, not_judged: "<why>"}` for a check whose
 input does not exist yet) into a local JSON file, then
 
 ```bash
-node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/qa-result.ts" write \
+ace-tsx scripts/qa-result.ts write \
   --skill <this skill> --target <opp>/<run-id> --capture-path <artifact path> \
   --outcomes <outcomes.json> --out <local result.yaml>
 ```

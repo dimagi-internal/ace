@@ -196,11 +196,11 @@ Pipeline-only: grades a run's Nova-built Learn app against its PDD, which exists
 
    **Run the deterministic lint FIRST and take these gates from it — do not
    re-derive them by reading.** One call:
-   `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-lint.ts" --app <nova_app_id> --type learn`
+   `ace-tsx scripts/nova-app-lint.ts --app <nova_app_id> --type learn`
 
    **Read the Phase 3 snapshot, not Nova (ace#3132).** When the dispatch
    passes `nova_snapshot`, first run
-   `node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check`.
+   `ace-tsx scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --app <nova_app_id> --check`.
    On exit 0 (`FRESH`), lint with `--from-bundle <nova_snapshot>` in place of
    `--app`, and take every blueprint read in this rubric from the snapshot:
    `scripts/nova-app-snapshot.ts --snapshot <nova_snapshot> --outline` for
@@ -208,7 +208,7 @@ Pipeline-only: grades a run's Nova-built Learn app against its PDD, which exists
    place of `get_form`; the response is byte-for-byte what `get_form`
    returned). This eval writes nothing to Nova, so nothing it reads needs to
    be live. On any other exit, or with no `nova_snapshot`, read live as below.
-   (`$ACE_ROOT` resolved as in `agents/commcare-setup.md § Step 1.4`). Its
+   (via `ace-tsx`). Its
    rules `app-name` (`naming_convention`), `learn-form-navigation`
    (`form_navigation`), `connect-markers` (exactly one assessment —
    `single_gating_assessment`) and `learn-display-gating`

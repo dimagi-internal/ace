@@ -39,7 +39,7 @@ If Step 1.7 attached any media, re-run the Step 1.4 lint with `--snapshot-out` f
 write is followed by a re-lint, and that rewrites the snapshot). Then, once per app:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
 $TSX "$ACE_ROOT/scripts/nova-app-snapshot.ts" --snapshot <nova_snapshot> --app <nova_app_id> --check
 ```

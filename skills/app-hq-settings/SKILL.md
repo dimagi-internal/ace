@@ -196,8 +196,7 @@ For each app in scope, enumerate its forms and modules against the
 **draft** with `run-form-walk`:
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
-WALK_OUT="$(node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-form-walk.ts" <hq_domain> <hq_app_id> --draft-only --with-fields --out-scratch)"
+WALK_OUT="$(ace-tsx scripts/run-form-walk.ts <hq_domain> <hq_app_id> --draft-only --with-fields --out-scratch)"
 jq . "$WALK_OUT"
 ```
 
@@ -347,12 +346,12 @@ Then, per form:
 2. Apply the attribute **on disk**:
 
    ```bash
-   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/run-xform-acquire.ts" \
+   ace-tsx scripts/run-xform-acquire.ts \
      "$D/<form_unique_id>.xml" -o "$D/<form_unique_id>.acquire.xml"
    ```
 
-   (`$ACE_ROOT` is the plugin root resolved in Step 2 — reuse it, do not
-   re-derive it, and never invoke a bare relative `scripts/` path.)
+   (`ace-tsx` resolves the installed plugin root itself — never invoke a
+   bare relative `scripts/` path.)
 
    It rewrites only the matched `<upload>` start tags and leaves every
    other byte identical (`lib/xform-acquire.ts`, unit-tested in
@@ -711,11 +710,11 @@ the camera-only residual if one exists, annotating
     `docs/atom-schemas.md`; do not paraphrase it here.
 
 - **Scripts (Bash, not MCP):**
-  - `"$ACE_ROOT/scripts/run-xform-acquire.ts" <form.xml> [-o <out.xml>]` — the Step-3
+  - `ace-tsx scripts/run-xform-acquire.ts <form.xml> [-o <out.xml>]` — the Step-3
     edit, performed ON DISK so the XForm never enters context. Wraps
     `lib/xform-acquire.ts`; JSON summary on stderr; exit 3 on a
     conflicting appearance hint.
-  - `"$ACE_ROOT/scripts/run-form-walk.ts"` — Step 2's draft uid + field
+  - `ace-tsx scripts/run-form-walk.ts` — Step 2's draft uid + field
     inventory.
   - `commcare_set_menu_display({domain, app_id, module_unique_id,
     display_style?}) → {status, app_version?}` — set a module's menu to

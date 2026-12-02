@@ -154,7 +154,7 @@ dispatches `canopy:visual-judge` to score the visual dimensions.
 ### Step 6: Capture the workflow render
 
 ```bash
-ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(python3 -c "import json,os; d=json.load(open(os.path.expanduser('~/.claude/plugins/installed_plugins.json'))); print(d['plugins']['ace@ace'][0]['installPath'])")}"
+ACE_ROOT="$(ace-root)"
 B=~/.claude/skills/gstack/browse/dist/browse
 export BROWSE_STATE_FILE=/tmp/polish-eval-${OPP_SLUG}.json
 
