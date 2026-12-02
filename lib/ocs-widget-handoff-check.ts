@@ -7,7 +7,7 @@
  * |--------------------------------|--------|-----|
  * | widget_url_resolves            | 0.25   | the handoff's OCS URL is the public link `/c/<token>/` (legacy `/start/` only = WARN ≤ 6 before the 2026-12-07 OCS sunset, BLOCKER ≤ 3 on/after it — OCS #4777, ace#3524; the retired `/chatbots/embed/` ≤ 3), `public_id` + `embed_key` present, and an anonymous probe answers 200 with neither "not published" banner (a 503 maintenance page is PLATFORM, never a deduction — ace#1812) |
  * | connect_opp_binding            | 0.20   | the handoff names the opportunity run_state records; a different opportunity id = −4, none = ≤ 4 |
- * | operator_instructions_clarity  | 0.30   | three elements present (share-the-link, verify-the-bot incl. the `public_id` as the RUN check — ace#2488, what embed_key is for once CCC-301 ships), −2 each missing; a phantom Connect paste-in instruction is an auto-fail ≤ 3 (ace#1811). The ONLY judgment left: the skill may deduct up to 2 more for readability, with a reason |
+ * | operator_instructions_clarity  | 0.30   | three elements present (share-the-link, verify-the-bot incl. the RUN check — the `/c/<token>/` link's token, or `public_id` on a legacy/no-link handoff; ace#2488, ace#3592 — what embed_key is for once CCC-301 ships), −2 each missing; a phantom Connect paste-in instruction is an auto-fail ≤ 3 (ace#1811). The ONLY judgment left: the skill may deduct up to 2 more for readability, with a reason |
  * | credential_hygiene             | 0.25   | no cross-opportunity credential in the doc (named env keys with a value, auth headers, PEM, AWS keys, or any configured secret VALUE verbatim). `link_token`, `team_slug`, `public_id`, `embed_key` are public-by-construction and never a finding (ace#1680) |
  *
  * ## The no-public-link mode (ace#3222)
@@ -310,7 +310,9 @@ export function checkWidgetHandoff(input: WidgetHandoffInput): Verdict {
     withheld
       ? ['what to do today (the authorised non-public route, and that no public chat link was made)', STATES_NO_PUBLIC_LINK.test(body) && namesNonPublicRoute(body)]
       : ['what to do today (share the public chat link)', !!(publicUrl || (legacyUrl && !sunsetPast)) && /\b(share|send|open|link)\b/i.test(body)],
-    ['how to verify the bot (test prompt + public_id as the run check)', /\b(test|verify|check|confirm)\b/i.test(body) && hasPublicId],
+    // The run discriminator a reader can SEE: the /c/<token>/ link's token when
+    // there is one (it carries no public_id), else the public_id (ace#3592).
+    ['how to verify the bot (test prompt + the link token, or public_id, as the run check)', /\b(test|verify|check|confirm)\b/i.test(body) && (!!publicUrl || hasPublicId)],
     ['what embed_key / public_id are for (the embed once CCC-301 ships)', /embed[_ ]key/i.test(body) && /(CCC-301|embed)/i.test(body.replace(/embed[_ ]key/gi, ''))],
   ];
   for (const [label, ok] of elements) {

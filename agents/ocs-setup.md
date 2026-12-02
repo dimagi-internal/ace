@@ -94,12 +94,15 @@ possible when CCC-301 ships.
 - Output: `ACE/<opp-name>/runs/<run-id>/5-ocs/ocs-setup_widget-handoff.md` with the
   public chat URL, the credentials, the Connect opportunity this bot is bound to
   (an identity reference for the operator), a chat-test prompt whose answer is
-  opp-specific, and the **run-level check: the `public_id` inside the link**.
-  Every run of an opp gets its own bot built from the same PDD, so the chat-test
-  prompt confirms the *opportunity*, never the *run* — and the public chat page
-  renders neither the bot's name nor the opportunity. The `public_id` in the URL
-  is the only discriminator a reader holding the link can actually see; name it
-  as such (ace#2488)
+  opp-specific, and the **run-level check: the token inside the public link**
+  (`/c/<token>/`). Every run of an opp gets its own bot built from the same PDD,
+  so the chat-test prompt confirms the *opportunity*, never the *run* — and the
+  public chat page renders neither the bot's name nor the opportunity. The
+  link's token is per-chatbot (OCS allows one public link per chatbot), so it is
+  the only discriminator a reader holding the link can actually see; name it as
+  such (ace#2488, ace#3592). The `/c/<token>/` link carries **no** `public_id`:
+  `public_id` stays an embed credential, and is the visible run check only on
+  the legacy `/a/<team>/chatbots/<public_id>/start/` URL of pre-2026-10-16 runs
 
 **No-public-link variant (ace#3222).** When `run_state.yaml` →
 `run_constraints.no_public_chat_link` holds a reason, `ocs-agent-setup` made no
