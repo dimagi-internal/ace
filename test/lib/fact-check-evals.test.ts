@@ -19,7 +19,7 @@ import { validateVerdict } from '../../lib/verdict-schema';
 import { composeVerdict, parseResidue } from '../../lib/deterministic-verdict';
 import { checkAppRelease } from '../../lib/app-release-check';
 import { checkConnectOppSetup, checkOppConfigFacts, expectedPaymentUnitCount, parsePerUnitValues } from '../../lib/connect-opp-config-check';
-import { checkWidgetHandoff, findCredentialLeaks, resolvePublicLinkWithheld, NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER } from '../../lib/ocs-widget-handoff-check';
+import { checkWidgetHandoff, findCredentialLeaks, ocsUrlsIn, resolvePublicLinkWithheld, NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER } from '../../lib/ocs-widget-handoff-check';
 
 const SUMMARY = `---
 apps:
@@ -273,6 +273,16 @@ describe('ocs-widget-handoff-eval (deterministic)', () => {
     const v = checkWidgetHandoff(wBase);
     expect(v.verdict).toBe('pass');
     expect(validateVerdict(v).ok).toBe(true);
+  });
+
+  it('a bolded public link (how ocs-agent-setup writes it) still passes (ace#3591)', () => {
+    const bolded = HANDOFF.replace(/(https:\/\/www\.openchatstudio\.com\/c\/\S+)/, '**$1**');
+    expect(bolded).toContain('/c/Zx81kLmN0pQrStUvWxYz12345678abcd/**');
+    expect(ocsUrlsIn(bolded)[0]).toBe('https://www.openchatstudio.com/c/Zx81kLmN0pQrStUvWxYz12345678abcd/');
+    expect(ocsUrlsIn('_https://www.openchatstudio.com/c/abc/_.')).toEqual(['https://www.openchatstudio.com/c/abc/']);
+    const v = checkWidgetHandoff({ ...wBase, handoffText: bolded });
+    expect(v.verdict).toBe('pass');
+    expect(v.dimensions.widget_url_resolves.score).toBe(10);
   });
 
   it('link_token, team_slug, public_id and embed_key are never hygiene findings (ace#1680)', () => {
