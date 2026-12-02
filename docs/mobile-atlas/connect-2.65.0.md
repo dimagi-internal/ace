@@ -54,7 +54,9 @@ without the gate (`06c-after-cta-35s.xml`).
 | Job intro + Learn modules sheet | **calibrated** | `05b-opp-detail.xml`, `05c-opp-detail-scrolled.xml`, `06a-learn-modules-sheet.xml` |
 | "Launching App" dialog → Learn home | **calibrated** | `06b-after-cta-8s.xml`, `06c-after-cta-35s.xml` |
 | Learn suite grid, module forms, form entry | **calibrated** | `07a-learn-menu.xml`, `07c-module-forms.xml`, `07d-form-entry.xml` |
-| Learn progress (Learn in progress) | **calibrated** (screen); CTA tap not exercised | `09a-learn-in-progress.xml` |
+| Learn progress (Learn in progress) | **calibrated** (screen + CTA tap; the tap on a baked cc-2.65.0 lease, ace#3597) | `09a-learn-in-progress.xml`, `12a-learn-progress-baked.xml`, `12b-after-learn-progress-cta-learn-home.xml` |
+| Job intro inline Learn download ("Step N of M") | **calibrated** (baked lease, ace#3597) | `13a-job-intro-before-inline-download.xml`, plus the 2.65.0 common screenshot pool's `learn-install` frame and its device video |
+| PersonalID drawer → phone entry → app lock, first-start, jobs list | **calibrated** (baked lease, ace#3597) | `14a`, `14b`, `15a`, `15b`, `15c` |
 | Delivery home (Learn complete) + CTA → Deliver home | **calibrated** | `09b-delivery-home.xml`, `09c-delivery-home-scrolled.xml`, `10a-deliver-home.xml` |
 | Recipes re-run on 2.65.0 | **calibrated** | `recipe-*.xml` (claim, learn-launch, resume, deliver-launch) |
 | Learn assessment + result, Learn-complete certificate (`learnCompleteView`) | **uncovered** | needs a fresh `/ace:run` opp (Learn completion is one-way, #568) |
@@ -87,16 +89,27 @@ tap the card through its title text (`.*${OPP_RUN_ID}.*`).
 `06a`: `tv_modules_title`, `rv_modules`, `tv_module_name`, `tv_module_estimate`),
 a Delivery section (`card_max_visits`, `card_days`, `card_max_earnings`) and
 `connect_intro_cta_bar`: `cta_title_text` "Start Learning", `cta_subtitle_text`
-"Download Learn", `cta_button` "Download App". Tapping the CTA shows "Launching
-App" / "Communicating with server…" (`progress_dialog_title`,
-`progress_dialog_message`, `06b`) and lands on the Learn home in about 30 s.
+"Download Learn", `cta_button` "Download App". Tapping the CTA downloads Learn
+INLINE, on this same screen: there is no full-screen "Downloading Learn App"
+page on 2.65.0 (2.64.0 had one). The bar's subtitle reads "Starting Learn",
+then "Step N of M" while a spinner stands where the button was, then
+"Download complete, launching app…" (seen in the device video of the
+2026-12-02 baked-lease walk, ace#3597). Then "Launching App" / "Communicating
+with server…" (`progress_dialog_title`, `progress_dialog_message`, `06b`) and
+the Learn home in about 30 s. The "Step N of M" bar lasts about 2 s; it is the
+`learn-install` frame of the common screenshot pool.
 On a fresh machine a claimed opp whose Learn app is not installed there shows
 the job intro again.
 
 **Learn progress** (`09a`): `learnProgressView`, `learn_progress_job_title`,
 `learn_progress_card` ("Modules Completed", "0 of 10", "Complete all modules to
 unlock assessment."), `learn_progress_sync_card`, "Up Next" continue card, and
-`learn_progress_cta_bar` ("Continue Learning" / `cta_button` "Start").
+`learn_progress_cta_bar` ("Continue Learning" / "Learn Modules" / `cta_button`
+"Start"). One `cta_button` tap opened the installed Learn app's home
+(`12b`, `nsv_home_screen`), on a baked cc-2.65.0 lease with 0 of 2 modules
+done (ace#3597). The screen only appears when the Learn app is installed on
+THAT device; a fresh machine shows a claimed-but-not-downloaded opp as the job
+intro again.
 
 **Delivery home** (`09b`, `09c`): toolbar subtitle "Delivery",
 `connect_delivery_home_tabs` (Dashboard / Payment / Visits / More),
@@ -129,8 +142,13 @@ resource table and stay `unverified`.
    a fresh `/ace:run` opportunity. `deliver-launch.yaml` taps the
    `deliver-download-button` row (`cta_button` on 2.65.0) if a CTA is showing,
    which covers that screen by construction but has not been observed there.
-2. The Learn-progress CTA **tap** was not exercised (the screen and its guard
-   were). The bednet run that follows ace#3404 exercises it.
-3. Everything was walked on 2.65.0 installed over the cc-2.64.0 image. The
-   first session after the owner bakes `cc-2.65.0` repeats the walk on the
-   real state (`skills/connect-apk-upgrade` Step 8).
+2. ~~The Learn-progress CTA tap was not exercised.~~ **Closed 2026-12-02
+   (ace#3597)**: walked on a baked cc-2.65.0 lease as worker-2 on opp
+   20261202-1251, `12a` → one tap → `12b`; `static/connect-claim-opp.yaml`'s
+   learn-progress branch then passed end to end on the same device.
+3. ~~Walked only over the cc-2.64.0 image.~~ **Closed 2026-12-02 (ace#3597)**:
+   the baked `cc-2.65.0` lease (image baseline `c5f8a1242963`) cold-booted,
+   registered worker-1 and worker-2, and ran `connect-login`,
+   `connect-claim-opp`, the four baseline pool recipes and the learn-progress
+   walk, all passing. Verification checklist:
+   `docs/mobile-calibration/connect-2.65.0-upgrade-verification.md`.
