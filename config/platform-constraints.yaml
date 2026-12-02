@@ -16,7 +16,7 @@
 #               cannot be cited does not ship here (it belongs in an issue).
 #               Re-verify when bumping the sha; test/lib/platform-constraints.test.ts
 #               pins the format.
-#   fact      — the platform behaviour, one plain sentence (becomes `reasoning`).
+#   fact      — the platform behavior, one plain sentence (becomes `reasoning`).
 #   when      — predicate over the PDD's § Program Parameters, plus the derived
 #               facts computed in lib/platform-constraints.ts `deriveFacts` (named
 #               there; never re-derived in prose). Grammar:
@@ -28,7 +28,12 @@
 #   question / plain / options / recommended — the decision row the finding
 #               becomes (options = remedy options; recommended = the safe default,
 #               must be one of options). Plain-language fields follow
-#               docs/decisions-contract.md § Plain-language gate.
+#               docs/decisions-contract.md § Plain-language gate, and are written
+#               in US spelling (skills/_terminology.md; pinned by the config test).
+#   recommended_when — OPTIONAL. `[{when: <pred>, recommended: <option>}]`, first
+#               match wins: the default follows what the PDD actually designs
+#               instead of one fixed answer (ace#3558). `recommended` above is the
+#               fallback when none matches.
 #   remedy    — what the PDD author changes (becomes the QA auto_fix_hint).
 #
 # Speed is the point (Jon, 2026-10-16: "good as long as it is fast"): this is a
@@ -97,7 +102,7 @@ rules:
     recommended: Every worker sees every module
     remedy: >-
       Declare `learn_module_visibility | all-workers` in § Program Parameters
-      (or the alternative the programme chose — `opportunity_structure |
+      (or the alternative the program chose — `opportunity_structure |
       per-role` with one Learn and one Deliver app per role) — the PDD names more than one
       worker role (`worker_roles`, `role_property` or a second-role count) but
       does not say how Learn modules are shown, and Connect counts every module
@@ -141,7 +146,7 @@ rules:
     source:
       - dimagi/commcare-connect@c7409bd35:commcare_connect/opportunity/models.py:679-680
     fact: >-
-      A payment unit's worker amount and organisation amount are whole numbers of
+      A payment unit's worker amount and organization amount are whole numbers of
       the opportunity's currency; Connect stores no fractional amounts.
     when:
       any:
@@ -207,7 +212,7 @@ rules:
     recommended: Per payment unit
     remedy: >-
       State in § Program Parameters that `daily_cap_per_flw` is per payment unit;
-      if the programme needs a per-worker daily ceiling across units, say so —
+      if the program needs a per-worker daily ceiling across units, say so —
       Connect cannot hold it, so it must be enforced in the app or by review.
 
   - id: optional-only-payment-unit-never-completes
@@ -307,9 +312,9 @@ rules:
       A repeat visit by the same worker on the same entity id lands on the same
       completed-work record and, with the opportunity's duplicate check off
       (always, under automatic visit verification), is reset to pending,
-      approved and paid again; so a programme that pays per repeat visit needs
+      approved and paid again; so a program that pays per repeat visit needs
       a per-visit or per-period key to keep its records distinct, and a
-      programme that pays once per entity needs a stop that is not the key: an
+      program that pays once per entity needs a stop that is not the key: an
       app-side closure or eligibility rule, a computed paid-slot field with a
       form-field rule, or the payment unit's limits.
     when:
@@ -331,6 +336,12 @@ rules:
       - Add a period or visit number to the key
       - One paid visit per entity, stopped in the app or by a form rule
     recommended: Add a period or visit number to the key
+    recommended_when:
+      # A design that pays once per entity stops repeats with a closure or a
+      # rule, not the key — defaulting it to "add a period key" contradicts
+      # the design (bednet-check-2-visit/20261202-1251, ace#3558).
+      - when: {fact: pays_once_per_entity, op: truthy}
+        recommended: One paid visit per entity, stopped in the app or by a form rule
     remedy: >-
       If every repeat visit is paid, add a per-visit, per-period or per-round
       component to `entity_id_grain` (e.g. "participant id + scheduled month")
@@ -356,7 +367,7 @@ rules:
       any:
         - {fact: paid_work_before_start, op: truthy}
     question: How is paid work before the opportunity start date handled?
-    plain_question: What happens to paid work done before the programme's start date?
+    plain_question: What happens to paid work done before the program's start date?
     plain: >-
       Work done before the start date is treated as practice and is not paid, so
       the start date is set before any paid work begins.
@@ -375,7 +386,7 @@ rules:
       - dimagi/commcare-connect@c7409bd35:commcare_connect/opportunity/models.py:222-261
     fact: >-
       When a worker claims the opportunity, Connect reserves her full visit limit
-      per payment unit, priced at worker plus organisation pay, out of the
+      per payment unit, priced at worker plus organization pay, out of the
       remaining budget; once the budget is reserved, later workers get fewer or no
       paid visits.
     when:
@@ -471,7 +482,7 @@ rules:
       The platform cannot switch on the location, repeat-visit, distance or
       photo check the design asks for, so how should that check be done instead?
     plain: >-
-      The platform turns those checks off for every new programme, so the
+      The platform turns those checks off for every new program, so the
       worker's form captures what the check needed and the team reviews it
       after the visit.
     options:

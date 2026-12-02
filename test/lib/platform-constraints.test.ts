@@ -19,6 +19,7 @@ import {
   validatePlatformConstraints,
   type PlatformConstraintsConfig,
 } from '../../lib/platform-constraints';
+import { findUkSpellings } from '../../lib/us-spelling';
 import { extractArchetype, programParametersFromPdd } from '../../skills/idea-to-pdd-qa/checks';
 
 const KADUNA = readFileSync(
@@ -59,6 +60,26 @@ describe('config/platform-constraints.yaml', () => {
         'verification-flags-off-under-auto-verify',
       ]),
     );
+  });
+
+  it('writes every human-read field in US spelling (ace#3558; skills/_terminology.md)', () => {
+    const hits: string[] = [];
+    for (const r of cfg.rules) {
+      const fields = { fact: r.fact, question: r.question, plain_question: r.plain_question, plain: r.plain, remedy: r.remedy, options: r.options.join('\n') };
+      for (const [k, v] of Object.entries(fields)) {
+        for (const f of findUkSpellings(v)) hits.push(`${r.id}.${k}: ${f.word} -> ${f.suggestion}`);
+      }
+    }
+    expect(hits).toEqual([]);
+  });
+
+  it('rejects a recommended_when outside options or over an unknown fact', () => {
+    const rule = cfg.rules[0];
+    const bad: PlatformConstraintsConfig = {
+      connect_sha: 'c7409bd35',
+      rules: [{ ...rule, recommended_when: [{ when: { fact: 'made_up', op: 'truthy' }, recommended: 'nope' }] }],
+    };
+    expect(() => validatePlatformConstraints(bad)).toThrow(/recommended_when\[0\] unknown fact "made_up".*\n.*recommended_when\[0\] recommended must be one of options/s);
   });
 
   it('rejects an uncited rule, an unknown fact and a recommended outside options', () => {
@@ -167,6 +188,40 @@ describe('each rule fires on its predicate and only there', () => {
   it('derives two roles from a role property even without worker_roles', () => {
     expect(deriveFacts(params({ role_property: 'worker role on the HQ user' })).worker_role_count).toBe(2);
     expect(deriveFacts(params({})).worker_role_count).toBe(1);
+  });
+});
+
+describe('the repeat-visit default follows the design (ace#3558)', () => {
+  const RULE = 'repeat-visit-same-entity-is-duplicate';
+  const ONCE = 'One paid visit per entity, stopped in the app or by a form rule';
+  const PERIOD_KEY = 'Add a period or visit number to the key';
+  const aiDefault = (rows: Record<string, string>) => {
+    const f = checkPlatformConstraints(params(rows), 'longitudinal-visits').find((x) => x.rule.id === RULE);
+    expect(f, 'rule should fire').toBeDefined();
+    return findingToDecisionRow(f!)['ai-default'];
+  };
+  // bednet-check-2-visit/20261202-1251, verbatim grain: one paid follow-up per
+  // household, repeats stopped by closing the case.
+  const BEDNET_GRAIN = 'household case id (read into the follow-up form via case-ref)';
+
+  it('a once-per-entity design defaults to the one-paid-visit stop, not a period key', () => {
+    expect(aiDefault({ entity_id_grain: BEDNET_GRAIN, payment_unit_count: '1', paid_visits_per_entity: '1' })).toBe(ONCE);
+    expect(aiDefault({ entity_id_grain: BEDNET_GRAIN, paid_visits_per_entity: 'once (case closes on the paid follow-up)' })).toBe(ONCE);
+    expect(aiDefault({ entity_id_grain: BEDNET_GRAIN, payment_rate_unit: 'verified follow-up, paid once per household' })).toBe(ONCE);
+  });
+
+  it('a pay-every-repeat design, or one the PDD leaves unsettled, keeps the period-key default', () => {
+    expect(aiDefault({ entity_id_grain: 'participant id', paid_visits_per_entity: 'every' })).toBe(PERIOD_KEY);
+    expect(aiDefault({ entity_id_grain: 'participant id', paid_visits_per_entity: '6' })).toBe(PERIOD_KEY);
+    expect(aiDefault({ entity_id_grain: 'participant id', payment_rate_unit: 'once per participant per month' })).toBe(PERIOD_KEY);
+    // payment_unit_count = 1 is NOT a once-per-entity signal: one unit paid monthly is common.
+    expect(aiDefault({ entity_id_grain: BEDNET_GRAIN, payment_unit_count: '1' })).toBe(PERIOD_KEY);
+  });
+
+  it('derives pays_once_per_entity only when the PDD says so', () => {
+    expect(deriveFacts(params({})).pays_once_per_entity).toBeUndefined();
+    expect(deriveFacts(params({ paid_visits_per_entity: '1' })).pays_once_per_entity).toBe(true);
+    expect(deriveFacts(params({ paid_visits_per_entity: 'every repeat visit' })).pays_once_per_entity).toBe(false);
   });
 });
 
