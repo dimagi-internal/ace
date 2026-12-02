@@ -74,7 +74,7 @@ export interface Opportunity {
    */
   dashboard_read?: DashboardReadStatus;
   name: string;
-  short_description: string;
+  short_description?: string;          // undefined when the read surface does not carry it (ace#3585)
   description: string;
   organization_slug?: string;          // LLO org executing the opp (`organization` in API)
   // Display NAME of the holding org, from a program-manager org's list page
