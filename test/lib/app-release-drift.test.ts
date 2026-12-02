@@ -445,6 +445,18 @@ describe('novaVisibleFieldCount excludes an UNLABELLED container (ace#1807)', ()
     );
   });
 
+  it('a `connect_activity` field is not visible — it compiles to the model, not the body (ace#3582)', () => {
+    // The spark-facilitator meeting-record fixture carries its <deliver> marker
+    // in the model with only calculate binds; walkFormFields never emits it.
+    const marker: NovaBlueprintField = { kind: 'connect_activity', label: 'Record a community meeting' };
+    expect(countNovaVisibleFields([f(), marker, h()])).toBe(1);
+    expect(countNovaVisibleFields([...MEETING, marker])).toBe(
+      walkFormFields(readFileSync(join(CCZ_FIXTURES, 'spark-facilitator-meeting-record.xml'), 'utf8')).length,
+    );
+    // Inside a labelled group too: the group counts, the marker does not.
+    expect(countNovaVisibleFields([g('Learn', f(), marker)])).toBe(2);
+  });
+
   it('a labelled `repeat` counts like a labelled group', () => {
     expect(countNovaVisibleFields([{ kind: 'repeat', label: 'Members', children: [f(), h()] }])).toBe(
       2,
