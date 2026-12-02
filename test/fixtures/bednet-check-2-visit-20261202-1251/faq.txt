@@ -1,0 +1,190 @@
+FAQ — Bednet Use Spot-Check: Two-Visit Household Follow-Up
+Common questions from implementing organizations (LLOs) and front-line workers (FLWs). Each question is tagged [LLO] or [FLW] so you can find your own.
+
+
+Who to ask when this FAQ does not answer you
+
+
+Your coordinator: ______________________   Phone: ______________________
+
+
+Call them if: a household says it was pressured to agree, a household asks for its photo or information to be deleted, you meet a safety or health emergency at a household, you submitted a follow-up with a wrong answer, or the app will not submit or sync.
+
+
+You can also ask the program's help chatbot at https://www.openchatstudio.com/c/pgRTGBj7OKeOwCiCpx113mTthVQrf8EQ/ — in addition to your coordinator, never instead.
+Household interaction and consent
+[FLW] Q: What do I say to a household before I record anything?
+
+
+Read the consent script that appears on the first screen of the form out loud, word for word, then ask the question below it. At registration it is "Does this household agree to take part?"; at the follow-up it is "Does this household still agree to take part?". The script tells the household what the visit is for, that taking part is voluntary, that they can stop at any time (even after saying yes), who sees their answers, and that saying no costs them nothing — they keep the net. Record the answer the household actually gives, not the one you hoped for.
+
+
+[FLW] Q: The household says no at registration. What do I do?
+
+
+Record "no" and submit. The form asks nothing further, and the household is never added to your follow-up list, so you never go back to it. This is not a mistake or a failure on your part — a recorded "no" is the correct result. Do not register them anyway "in case they change their mind".
+
+
+[FLW] Q: At the follow-up the household no longer agrees, or wants to stop part-way. What happens?
+
+
+Record "no" on "Does this household still agree to take part?". The form ends there: you do not ask about the net, take a location or take a photo. Submit it — the household is closed and leaves your list. A withdrawn-consent follow-up is not payable, but it is a real, recorded outcome and not a failure on your part; never record "yes" for a household that has not said yes.
+
+
+[FLW] Q: The family already agreed at registration. Do I really have to read the consent part again at the follow-up?
+
+
+Yes, every time. The household may withdraw, and the follow-up's consent answer is what decides whether the visit is payable. Skipping the script, or ticking "yes" without asking, is not allowed.
+
+
+[LLO] Q: A household says my worker pressured them into saying yes. What should I do?
+
+
+Treat it as a serious consent problem. Speak to the household and the worker, record what happened, and tell the program team. The fortnightly supervisor back-check revisits a share of each worker's closed households, including consent-withdrawn ones, partly to catch exactly this.
+
+
+[FLW] Q: Who counts as an eligible household?
+
+
+A household that received an insecticide-treated bednet in the distribution this program follows, with an adult (18 or older) present who can agree, and that you can reach again at least 3 days later. If only a child is home, or the household never got a net, do not register it — come back when an adult is there.
+
+
+[FLW] Q: Nobody slept under the net last night. Should I still record that?
+
+
+Yes — record exactly what the household tells you. An honest "no" is a valid, payable result: payment depends on the household agreeing at the follow-up, not on what you observed. Never help a family hang the net before you record whether it was hanging.
+App and device
+[FLW] Q: How do I find a household I registered last week?
+
+
+Open "Follow-up visits" and pick the household from your list. Each row shows the household head's name and the date the bednet was given. Never start a new "Register household" form for a household you already registered — that creates a duplicate.
+
+
+[FLW] Q: Two households on my list have the same head name. How do I tell them apart?
+
+
+Check the date the bednet was given, shown next to each name. If that is the same too, open each household's details to see its registration date before you start, and back out without submitting if it is the wrong one.
+
+
+[FLW] Q: A household I registered is not on my list. What now?
+
+
+Usually there is a reason: the household said no at registration, you have already done its follow-up, or someone else registered it (you only see your own households). Sync your phone and check again. Do not register it again; if none of those reasons fits, tell your coordinator.
+
+
+[FLW] Q: Why does the app sometimes not ask for a photo?
+
+
+The photo is asked only when you record that the net was visibly hanging over the sleeping area. If the net was folded, stored or not up, there is no photo to take and nothing is broken.
+
+
+[FLW] Q: What should the net photo show?
+
+
+Take one photo from the doorway or the foot of the sleeping place, showing the whole net and the sleeping surface under it. Keep people's faces out of the frame where you can. You can retake a blurred photo before you submit.
+
+
+[FLW] Q: Can I attach a photo from my gallery if the camera is slow?
+
+
+No. The photo question opens the camera only; a gallery picture cannot be attached. Never use a photo from another household — identical images across households are flagged in the photo review.
+
+
+[FLW] Q: How do I record the location, and what accuracy do I need?
+
+
+Stand at the household, tap the location button, wait for the accuracy reading to settle, then accept it. No accuracy level is required and no fix is refused, but the accuracy is sent with the visit and reviewed afterwards. Never take the location at a different house.
+
+
+[FLW] Q: I submitted a follow-up and then noticed a wrong answer. Can I fix it?
+
+
+Not in the app. Submitting closes the household, so it leaves your list and cannot be reopened. Tell your coordinator which household it was and what was wrong. Do not register the household again to redo it.
+
+
+[FLW] Q: I have no signal at the household. Is my visit lost?
+
+
+No. The form saves on the phone, the household leaves your list straight away, and the visit syncs the next time you have a connection. Sync before the end of the day.
+Payment and verification
+[FLW] Q: Which visit am I paid for?
+
+
+Only the follow-up. You are paid once per household, for a follow-up visit on which the household agreed to continue. Registration is unpaid — a worker who registers ten households and never goes back is paid for none of them.
+
+
+[FLW] Q: How much is each follow-up worth?
+
+
+The rate is proposed, not final: USD 2–3 per verified follow-up visit, set by your implementing organization (the app shows USD 2 for now). Because registration is unpaid, the rate covers the registration-and-follow-up pair, plus your own transport and airtime.
+
+
+[FLW] Q: I was just trying the app out. Does that survey still count?
+
+
+Yes. Everything you send from this opportunity is real. A follow-up you send while finding your way around still counts as one of your follow-ups, and it uses up one of the 90 you can send. If you send two while practising, you have 88 left to earn from, not 90. Ask your coordinator before you send anything you are unsure about.
+
+
+[LLO] Q: Can my team practise inside this opportunity?
+
+
+No. Connect makes either a test opportunity, which holds only test data, or a real one. This is a real opportunity, so it cannot hold test users or test data — every entry is a real entry, counted against verified or rejected visits, and it comes out of that worker's own total. Do your practising before the opportunity goes live.
+
+
+[LLO] Q: Why was one of my worker's follow-ups flagged and not approved?
+
+
+The opportunity has one verification rule on the "Verified follow-up visit" payment unit: consent_confirmed must be "yes". A follow-up where the household withdrew consent fails that rule and is rejected, so it is not payable. Connect does not check the GPS location or the photo — those are reviewed afterwards by your supervisor.
+
+
+[LLO] Q: How many follow-ups can a worker send?
+
+
+Up to 6 a day and 90 in total per worker (proposed caps; at the current USD 2 that is at most USD 180 per worker). Withdrawn-consent follow-ups count toward both caps even though they are not payable, which is why the caps carry one extra a day and five extra in total.
+
+
+[LLO] Q: Connect shows my workers' follow-ups as approved, but they have not received money. Why?
+
+
+Workers are paid through Connect's standard worker payment: Connect works out each worker's earned total from approved records, and your organization sends the payment and records it in Connect. An approved total with no recorded payment is yours to pay. If the earned and recorded amounts still disagree, contact the program team.
+
+
+[LLO] Q: Is Connect's GPS verification flag switched on?
+
+
+No. Connect removes the GPS flag on opportunities that use automatic visit verification, which this one does. Instead, every payable follow-up carries a location by design, because location is required whenever the household agrees. Location quality is checked in your post-visit review.
+
+
+[LLO] Q: What score do workers need on the training test?
+
+
+100%: all 7 post-test questions correct. A worker who gets 6 of 7 has not passed; she goes back to the training lessons and retakes the test, and there is currently no limit on retakes. Once she passes, Connect shows Learn as completed with a certificate and a "Download App" button for the work app.
+Logistics and supervision
+[FLW] Q: How long do I wait between registering a household and going back?
+
+
+At least 3 days, counted from the day you registered it, not from the date the net was given. The app does not stop you going back sooner, but a follow-up less than 3 days after registration is flagged in review. Registered on Monday means Thursday at the earliest.
+
+
+[LLO] Q: Why are my workers not earning in their first few days?
+
+
+Nothing is payable until a registered household is at least 3 days old. Plan for about 3 unpaid ramp days at the start, then roughly 5 follow-ups and 5 registrations a day.
+
+
+[LLO] Q: A worker is sick or has left. Can someone else do her follow-ups?
+
+
+Not in the app as built: each worker sees only the households she registered. The design does not define a hand-over process, so raise it with the program team rather than having another worker register those households again.
+
+
+[LLO] Q: What supervision does my organization have to do?
+
+
+Every fortnight, back-check 10% of each worker's closed households across all outcomes (net used, not used, consent withdrawn), and review at least 20% of each worker's net photos and their locations. A worker whose back-checks agree less than 80% of the time gets coaching and a full back-check of her next fortnight.
+
+
+[LLO] Q: It is the last week and some registered households will not get a follow-up. What happens?
+
+
+They stay open on the worker's list, are not paid, and are reported as not followed up at close-out. Never submit a follow-up for a household the worker has not actually visited. The opportunity runs to 17 January 2027 (proposed dates).

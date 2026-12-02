@@ -1,0 +1,499 @@
+slug: bednet-check-2-visit
+name: Bednet Use Spot-Check — Two-Visit Household Follow-Up with Photo and GPS Evidence
+program: Bednet Use Spot-Check — Two-Visit Household Follow-Up
+archetype: longitudinal-visits
+template_id: connect-training-atomic
+generated_at: 2026-12-02T17:10:00Z
+source:
+  pdd_doc_id: 1l5dFXwmb-ZPvnk9AK7XpD2wTgSAcwCEkzzcensXNZ30
+  run_id: 20261202-1251
+manifest:
+  common: {}
+  opp:
+    connect-login-first-start: https://drive.google.com/uc?export=view&id=13KPafFt9zJ_pg7PlWAuADms93XC-7wFk
+    connect-login-home: https://drive.google.com/uc?export=view&id=1xTN7VDtMUsJeqGLex1302BYPo8Pl6mwU
+    claim-opp-list: https://drive.google.com/uc?export=view&id=17sElbLupfQmmOChQ0zgQdh8wSGwcH6tT
+    claim-opp-list-synced: https://drive.google.com/uc?export=view&id=1D7oSJOnJ1zxgpBrWDSESGiNXmCcook_8
+    claim-opp-card: https://drive.google.com/uc?export=view&id=11DBKNb9TqMkT6aOP7tw7UGSBm2M8LDEx
+    claim-opp-intro: https://drive.google.com/uc?export=view&id=142Z_AA9Yj0bPzrklyMsqsAfMWVoq7BJf
+    claim-opp-handoff-learn-home: https://drive.google.com/uc?export=view&id=14G3qWsBSv4m0vaxt0RqXARJ12QBjojdg
+    learn-launch-home-tiles: https://drive.google.com/uc?export=view&id=1tfZc9o13ZWItGPu60bHpGGfiUbb22cLv
+    learn-launch-suite-root: https://drive.google.com/uc?export=view&id=1Xl4GxXYJkS-WR39SgOnwVMcAuFBjb76i
+    learn-tap-module-before-Baseline check: https://drive.google.com/uc?export=view&id=1rB-NH4-a0PlKwf4WV6EaQ8vCuwEZdhEC
+    learn-tap-module-intermediate-Baseline check: https://drive.google.com/uc?export=view&id=1OfXSPznVWTtRxQaku56POSG4A_cWRfHC
+    learn-tap-module-after-Baseline check: https://drive.google.com/uc?export=view&id=1PLJq5dFdCYctFjR0Ft-SAzbcwro70iHV
+    journey-learn-m1-baseline-intro: https://drive.google.com/uc?export=view&id=1v0fZsTDQCKFaxtCFv5FA16xDr5qPJ0Ut
+    journey-learn-m1-baseline-q1-answered: https://drive.google.com/uc?export=view&id=1O1vpMJX0V1n-MBCc2_ryXZ20-qoz7Jxo
+    journey-learn-m1-baseline-q2-answered: https://drive.google.com/uc?export=view&id=1ZIk18LhqUL6LXoeichkgaL2wLHIfB4zj
+    journey-learn-m1-baseline-q3-last-item: https://drive.google.com/uc?export=view&id=1cWtlzAR1-ijn9K30DabZCWtxIF9JJyeI
+    journey-learn-m1-baseline-q3-last-item-result: https://drive.google.com/uc?export=view&id=14DGMIdYHT289afQ0ak9dQ7vlPoR705Sn
+    journey-learn-m1-baseline-submitted: https://drive.google.com/uc?export=view&id=1TwYGcetO99ffHye8ZGWDjC91YaxIc3CP
+    learn-suite-reentry-from-module-suite-root-m2: https://drive.google.com/uc?export=view&id=1dv5oMWZ6arNfEQ1buSbH1kxJEt01kdXW
+    learn-tap-module-form-row-Training lessons: https://drive.google.com/uc?export=view&id=1Ncuaezfqol44P3a_X0_0H51hrgPGhiJr
+    learn-tap-module-after-Training and post-test: https://drive.google.com/uc?export=view&id=1-vDwk4HBP9pZaFJbQXJevfju0RZCsUJb
+    journey-learn-m2-training-finished: https://drive.google.com/uc?export=view&id=1q46DRlhhxUcRAUaqGKnJJAUcXNudmq7l
+    learn-tap-module-after-Post-test: https://drive.google.com/uc?export=view&id=146D4OwyVCzvO6rDvT2TxBEuYj7UCeTpd
+    journey-learn-m2-posttest-q1-answered: https://drive.google.com/uc?export=view&id=1CGsjovZMUgF1hgOsZL0LKpiaojZPxXeJ
+    journey-learn-m2-posttest-q2-answered: https://drive.google.com/uc?export=view&id=14BakCel1AdDdFgQ7aczzXPOyA3szw2Qp
+    journey-learn-m2-posttest-q3-answered: https://drive.google.com/uc?export=view&id=1DPvKv0Lb20MEnVMO4GI3RrQNClOjxtN7
+    journey-learn-m2-posttest-q4-answered: https://drive.google.com/uc?export=view&id=1jsgOP-2Lgoxi20VP4V4-scdwX756cCSM
+    journey-learn-m2-posttest-q5-answered: https://drive.google.com/uc?export=view&id=1xbU6QmAGr_ifjWmDMb6qwFxHWn_qd3jT
+    journey-learn-m2-posttest-q6-answered: https://drive.google.com/uc?export=view&id=1xSKHFuTmpbm0DX_gdTD9WfCfaPzbiBnL
+    journey-learn-m2-posttest-q7-last-item: https://drive.google.com/uc?export=view&id=1GqVD9aUBsXoZeO-Pfa4xj0pPffLVvMOp
+    journey-learn-m2-posttest-q7-last-item-result: https://drive.google.com/uc?export=view&id=1fEG6YM6DdFukscV82jtWyq5NjiSfXz7O
+    journey-learn-m2-posttest-submitted: https://drive.google.com/uc?export=view&id=1yeGQkONIjtnrOVPZAGeYEaMze3J8KWRZ
+    journey-learn-final: https://drive.google.com/uc?export=view&id=1fGQ0yyAzSSRirOocPRlqiCbTx8fDw3Pi
+    connect-resume-opp-list-synced: https://drive.google.com/uc?export=view&id=19ht7w3Pq1xIIWMaVQ0D9q9TSeu7oq9XV
+    connect-resume-opp-card: https://drive.google.com/uc?export=view&id=1UYAX9ek5MVA-7XHly428FumDmciPQMam
+    connect-resume-opp-landed: https://drive.google.com/uc?export=view&id=16Be0he-r0EMGiVD3pEqdSbg2OtkEBhl3
+    deliver-launch-download-gate: https://drive.google.com/uc?export=view&id=1C9oyGb18o3DOjMktVy5Tqlsbw6ScEQym
+    deliver-launch-home: https://drive.google.com/uc?export=view&id=1caSaOZ4XGZn3nOE2speBsNB0Eb1iogau
+    deliver-form-walk-module-list-register: https://drive.google.com/uc?export=view&id=1AG067p4j4ekAdo-MoXOUBcQXXA-nWmgO
+    deliver-form-walk-form-list-register: https://drive.google.com/uc?export=view&id=1InNnbi3dktYj0_crIeEbgn86j46jsjwM
+    deliver-form-walk-form-question-register: https://drive.google.com/uc?export=view&id=1vlprLUB6Y7Olc-debTqOsFT5p5igrxho
+    journey-deliver-register-consent-answered: https://drive.google.com/uc?export=view&id=1cKd4obJ0NUXlMqcxdL8CXAf8Yk3hIsN0
+    journey-deliver-register-details-last-item: https://drive.google.com/uc?export=view&id=1ceProN59ueaJ0cD64OontmbbZ-8tpBKO
+    journey-deliver-register-submitted: https://drive.google.com/uc?export=view&id=11TRk4xtffeNwjLXSOdOauo_ShYqxXwCQ
+    journey-deliver-home-between-legs: https://drive.google.com/uc?export=view&id=1TZ37aOpDRRD3ufK1m6Z80flCmp8LWTNf
+    deliver-form-walk-module-list-followup: https://drive.google.com/uc?export=view&id=1u048sntIKH0K70Yy7G8h-PK_MFVKls_O
+    deliver-case-select-list-followup: https://drive.google.com/uc?export=view&id=10SRiBpueYnssGUyCzGDxL5iuecbbcLSE
+    deliver-case-select-detail-followup: https://drive.google.com/uc?export=view&id=1qrPPY3uQVBUv0yqDJsws9y-2Eah3P2XK
+    deliver-case-select-selected-followup: https://drive.google.com/uc?export=view&id=111n1wLgvp4srmwA5FgaRueOZzT8NCCbC
+    deliver-form-walk-form-question-followup: https://drive.google.com/uc?export=view&id=1P2Nb7kWwGiUmBJ-gkSpdGiIaKuNB-eU3
+    journey-deliver-followup-consent-answered: https://drive.google.com/uc?export=view&id=14eL0yuqy6qqHnLm9uPPHuq7QBltjIv-Z
+    journey-deliver-followup-observations-answered: https://drive.google.com/uc?export=view&id=1t3zdxSyG4vnqAdc2WBFWWAPGIDb6sMGF
+    journey-deliver-followup-location-captured: https://drive.google.com/uc?export=view&id=1QNyllsgEbFXHocyliMmPyn2BOW7gz8uD
+    journey-deliver-followup-photo-question: https://drive.google.com/uc?export=view&id=1gsP2Jy7z0zDJaLGZFQzzM23hWAq5xOZ8
+    journey-deliver-followup-photo-last-item: https://drive.google.com/uc?export=view&id=1tMLHHHIRJpJK2lFie9o9AOy5hW0B9Cht
+    journey-deliver-followup-submitted: https://drive.google.com/uc?export=view&id=1hgBfoaNRovMnd57eZIRJzu63q8EGehvs
+    journey-deliver-case-list-after-close: https://drive.google.com/uc?export=view&id=1etE_1iTK7Cb649uyYVJLGL1xjiHT3wsX
+    deliver-sync-success: https://drive.google.com/uc?export=view&id=1wNHA-UQxja3TOG53oysXcxoo4YGk0f5Y
+    journey-deliver-final: https://drive.google.com/uc?export=view&id=1ioIKKFTy90GERRn3W3FNUVTblrKdy61u
+    claim-opp-intro--below-title: https://drive.google.com/uc?export=view&id=1wuqV8zRVX3kd2WEnNQ0hAiveliJ2mcDV
+    claim-opp-handoff-learn-home--below-title: https://drive.google.com/uc?export=view&id=1l2hXxBWym4HEZRtGoBMb6nZbim-fyxHa
+    deliver-launch-home--below-title: https://drive.google.com/uc?export=view&id=1Hj9Z0ehGt5mCl-NQ40i4rqTO7lb12czj
+    deliver-sync-success--below-title: https://drive.google.com/uc?export=view&id=16_QbNvUxg8W6B4BvG9BBklXwbbv2c-LJ
+voice:
+  audience: flw
+  language: en
+modules:
+  - id: welcome
+    title: Welcome & Introductions
+    slides:
+      - id: cover
+        layout: cover
+        title: Bednet Spot-Check
+        subtitle: FLW Training
+        date: December 2026
+        notes: "Welcome everyone and introduce yourself as the trainer. Explain that today's session prepares them for the Bednet Use Spot-Check: registering households that received an insecticide-treated bednet, then returning at least three days later to check whether the net is being used. By the end of the session they will have their phones set up, will know how to complete both training sections in the Learn app, and will know exactly what makes a follow-up visit payable. Ask everyone to keep their phone charged and nearby."
+      - id: agenda
+        layout: agenda
+        title: Today's Agenda
+        items:
+          - label: Welcome and introductions
+          - label: Setting up Connect on your phone
+          - label: "Your opportunity: Learn, Deliver, Verify, Pay"
+          - label: Practice and hands-on
+          - label: Knowledge check and next steps
+          - label: Resources and help
+        notes: 'Walk through the agenda quickly so the group knows where the session is going. Highlight that the third block, "Your opportunity", is the heart of the day: it covers the two visits, the consent question that decides payment, and the location and photo steps. Plan a break after phone setup, because installs and sign-in take different amounts of time for different people. You set the pace of the session; spend longer wherever your group has the most questions.'
+      - id: icebreaker
+        layout: exercise
+        title: Two Truths and a Lie
+        body: |-
+          Each person shares three statements about themselves: two true, one false.
+
+          The group guesses which one is the lie. Go around the room until everyone has had a turn.
+        notes: This icebreaker suits a group of eight to twelve workers, which is the expected team size for this work. Go first yourself to model it, and keep each turn short. The point is to get people talking before the technical part of the day, because later you will ask them to practice reading the consent script aloud to each other. If the group already knows each other well, ask everyone to include one statement about a bednet they have seen in use.
+  - id: platform-setup
+    title: Connect Platform Setup
+    common: true
+    slides:
+      - id: what-is-connect
+        layout: content
+        title: What is Connect?
+        body: |-
+          Connect matches you with paid work opportunities:
+          - Learn: complete training sections on your phone
+          - Deliver: do field work using guided forms
+          - Verify: your work is checked for quality
+          - Pay: you earn for verified, quality work
+        notes: "Connect is the app that links workers to paid jobs like this one. Read the four words aloud: Learn, Deliver, Verify, Pay. Every Connect job follows these four steps, and the rest of today follows the same order. Ask whether anyone has used Connect before; if so, pair them with someone new for the setup steps that follow. Make sure everyone has a charged Android phone with mobile data or access to the training room's internet before the installs begin."
+      - id: account-setup
+        layout: content
+        title: Getting Your Phone Ready
+        body: |-
+          1. Install CommCare from the Google Play Store.
+          2. Sign in with PersonalID, your Connect account: enter your name as it is on your ID, and your own phone number.
+          3. Enter the code sent to you by text message.
+          4. Take your profile photo and allow location access when asked.
+        notes: "These are the account steps every worker completes once. There are no pictures of these setup pages for this version of the app, so walk around the room and help people on their own phones. Watch for typing mistakes in the phone number: the code is sent to that number, so a wrong digit stalls setup. The name should match the worker's government ID. If a text message does not arrive within a few minutes, check the number and the signal before requesting a new code. Nobody needs to scan a code or enter an app code for this job."
+      - id: claim-opportunity
+        layout: walkthrough
+        title: Claiming Your Opportunity
+        image: "@claim-opp-intro--below-title"
+        body: |-
+          Find the Bednet Use Spot-Check job in Connect and open it. Read the details: 2 Learn modules, 90 visits in total and up to 6 a day.
+
+          Under "Start Learning", tap "Download App" to accept the work and get the Learn app.
+        notes: "The screenshot is this job's own page in Connect before it is claimed, shown below its title: it expires on 17 January 2027, lists maximum earnings of 180 US dollars, 2 Learn modules, 90 total visits with up to 6 a day, and the Download App button under Start Learning at the bottom. Ask workers to read the page before they tap, because starting is how they accept the work. Make sure every worker claims the right job; the coordinator can confirm it. Tapping Download App starts the Learn app download."
+      - id: install-learn
+        layout: walkthrough
+        title: Installing the Learn App
+        image: "@claim-opp-handoff-learn-home--below-title"
+        body: |-
+          After you claim the job, Connect downloads the Learn app. When the download finishes, the Learn app opens on its home page.
+
+          Tap "Start" to see the two training sections.
+        notes: The screenshot shows the Learn app home page the worker lands on once the download finishes, with the Start, View Job Status, Sync with Server and Log out tiles. The download can take a few minutes on a slow connection, so keep phones on the training room internet. If a download stalls, closing and reopening Connect usually resumes it; if not, note the worker and come back to them.
+      - id: syncing
+        layout: content
+        title: Keeping Your Data in Sync
+        body: |-
+          Your phone sends data to the server when you have internet.
+
+          - Sync before starting work to get the latest updates
+          - Sync after your visits to send your work
+          - If you are offline, your work is saved on the phone and sent when you reconnect
+        notes: Syncing is how work leaves the phone and reaches the program. Work saved offline is safe on the phone, but it is not counted until it is synced. Encourage workers to sync whenever they have a signal and at least once at the end of each working day. A visit that never syncs is never verified and never paid, which is the most avoidable way to lose earnings.
+  - id: your-opportunity
+    title: Your Opportunity
+    slides:
+      - id: opp-overview
+        layout: content
+        title: What This Work Is
+        body: |-
+          A bednet that has been handed out is not always a bednet that is used. Your job is to find out whether the nets are used.
+
+          - Visit 1: register a household that received a net, after it agrees to take part.
+          - Visit 2: return at least 3 days later, ask again for consent, check the net, record the location and, if the net is hanging, take one photo.
+
+          You are paid once per household, for the follow-up visit.
+        notes: "Explain why the program exists: nets can be stored unopened, sold, or taken down, so counting nets handed out does not tell anyone whether people are protected. The follow-up is a separate visit about a later night, which is why it happens days after registration. Stress that an honest answer is always the right answer. A household that did not sleep under the net is a real finding, and the visit is still paid when the household agrees to take part. Ask the group whether anyone has done household visits before."
+      - id: opp-pillars
+        layout: content
+        title: Four Parts of Every Connect Job
+        body: |-
+          - Learn: complete two training sections in the Learn app and pass the post-test with 7 out of 7.
+          - Deliver: register households, then do one follow-up visit per household.
+          - Verify: each follow-up is checked against the job's rules.
+          - Pay: you earn for each verified follow-up visit.
+        notes: "This slide is the map for the rest of the session. Each of the four words comes back as a divider slide, so trainees can always tell which part of the job they are in. Emphasise the Learn gate: the work app does not open until both training sections are complete and the post-test is passed with every question correct. Tell them not to worry: the training lessons teach every answer, and they will work through them together in the practice block."
+      - id: learn-section
+        layout: section
+        title: Learn
+        notes: 'Transition: "Learn, what you need to know before your first visit." Explain that the Learn app has two sections, and every worker completes both. The first, Baseline check, is a short check of what they already know; the second, Training and post-test, holds the training lessons followed by the post-test. Nobody can skip ahead to field work, so this is worth getting right today while help is in the room.'
+      - id: learn-module-baseline
+        layout: walkthrough
+        title: Baseline check
+        image: "@journey-learn-m1-baseline-q1-answered"
+        body: |-
+          The first section asks three questions about how this job works, before any teaching. It is not scored and it does not block you.
+
+          Pick the answer you believe is right, then go on to the training section.
+        notes: "The screenshot shows the first Baseline check question: Joseph starts work on Connect next week, how will he earn money for this bednet work? Four answer choices are listed. Reassure the group that there is no pass mark here: the program uses these answers only to see what workers already knew before the training. Ask them to answer honestly rather than guess what the trainer wants. The real test is the post-test in the next section, and the training lessons teach everything it asks."
+      - id: learn-module-training
+        layout: walkthrough
+        title: Training and post-test
+        image: "@learn-tap-module-after-Training and post-test"
+        body: |-
+          The second section holds two forms: "Training lessons", ten short lessons on how this job works, and the "Post-test".
+
+          The lessons cover pay, consent, your follow-up list, the 3-day gap, the two observations, the location and the photo.
+        notes: "The screenshot is the first Training lessons screen, which says everything in the post-test is taught in these lessons. Walk through what the ten lessons cover: being paid per verified delivery; that only the follow-up visit is paid, with the worked example of Amina, who registered ten households in one morning, never went back, and was paid for none of them; consent at registration; consent again at the follow-up; working from the follow-up list; both observations; one follow-up per household; the 3-day gap; the three household statuses; and how to take the location and the photo. Ask the room why Amina earned nothing."
+      - id: learn-post-test
+        layout: walkthrough
+        title: "Post-test: 7 of 7 to Pass"
+        image: "@journey-learn-m2-posttest-q7-last-item-result"
+        body: |-
+          The post-test has 7 questions, one for each key rule. You must answer all 7 correctly to pass.
+
+          When you pass, you see this message. Connect opens your work app once both training sections are complete.
+        notes: "The screenshot is the result screen a worker sees after answering all seven questions correctly: it says they passed the post-test and that Connect opens the work app once every training module is complete, with a FINISH button. The pass mark is 100 percent because every question covers a rule that costs the worker money or wastes a visit if misunderstood. If someone does not pass, they reread the training lessons for the questions they missed and ask you or their coordinator before trying again."
+      - id: who-you-visit
+        layout: content
+        title: Who You Will Visit
+        body: |-
+          You visit households that received an insecticide-treated bednet.
+
+          - An adult aged 18 or older must be present to agree for the household.
+          - The household must be reachable again at least 3 days later.
+          - If the household says no at registration, record that and stop.
+
+          Your organization tells you which area and households are yours.
+        notes: 'Go through the inclusion rules. A household without a net, or without an adult present who can agree, is not registered. Make clear that saying no is always allowed and costs the household nothing: they keep their net. Your implementing organization assigns each worker an area drawn from its own distribution records, and each worker follows up the households on their own list. Ask: "What do you do if only a child is at home?" The answer is to come back when an adult is present.'
+      - id: deliver-section
+        layout: section
+        title: Deliver
+        notes: 'Transition: "Deliver, doing the two visits." The next slides walk through the Deliver app screen by screen, using real screenshots of the app. Encourage trainees to follow along on their own phones once their Learn sections are done. Remind them that there are only two forms: Register Household, which is unpaid, and Follow-Up Visit, which is the paid one.'
+      - id: deliver-home
+        layout: walkthrough
+        title: The Deliver App Home
+        image: "@deliver-launch-home--below-title"
+        body: |-
+          After you finish Learn, Connect downloads the Deliver app, your work app. It opens on this home page.
+
+          Tap "Start" to begin a visit, "View Job Status" to see your progress, and "Sync with Server" to send your work.
+        notes: "The screenshot shows the Deliver app home tiles: Start, View Job Status, Sync with Server (last synced: never) and Log out. On the phone, a job card above these tiles also shows Daily Visits against the limit of 6 and the completion date, 17 January 2027. The daily count includes follow-ups where the household withdraws consent, which is why the limit has a little room. Ask trainees to find the Sync tile on their own phones; they will use it at least at the end of every working day."
+      - id: form-register-household
+        layout: walkthrough
+        title: "Form 1: Register Household"
+        image: "@journey-deliver-register-consent-answered"
+        body: |-
+          Tap "Start", then "Register household". Read the consent script aloud, word for word, then ask "Does this household agree to take part?"
+
+          Record the household's real answer. If they say no, the form ends there. This visit is not paid.
+        notes: "The screenshot shows the Register Household consent screen: the end of the read-aloud script and the question, with \"Yes, the household agrees\" selected. Have one volunteer read the script aloud to the room. Point out what it promises: taking part is the household's choice, they can stop at any time including at the return visit, a person reviews a sample of photos and locations, and saying no costs them nothing. Never record \"yes\" to keep a visit going. A household that declines never appears on your follow-up list."
+      - id: form-register-details
+        layout: walkthrough
+        title: "Register Household: Household Details"
+        image: "@journey-deliver-register-details-last-item"
+        body: |-
+          If the household agrees, you record three things:
+          - the household head's name
+          - the date the bednet was given (today or earlier)
+          - how many people live there (1 to 30)
+
+          Then tap "FINISH". The household now appears on your follow-up list.
+        notes: The screenshot shows the Household details screen filled in with a sample head name, Grace Banda, the bednet date and a household size of six, with the FINISH button at the top. Stress that the head's name and the bednet date are how the worker will recognise this household on the list days later, so spell the name carefully. The bednet date can be today if the net was given at this visit. Registration is not paid, but without it there is nobody to follow up.
+      - id: form-follow-up-visit
+        layout: walkthrough
+        title: "Form 2: Follow-Up Visit"
+        image: "@deliver-case-select-list-followup"
+        body: |-
+          At least 3 days after registering, tap "Start", then "Follow-up visits". Find the household on your list by head name and bednet date, and tap it.
+
+          Never register the same household again.
+        notes: 'The screenshot shows the follow-up list with its columns, Household head, Bednet given, Registered on and Status, and one household whose status is "Registered, awaiting spot-check". The app does not stop a follow-up that comes sooner than three days; it is your job to wait, and short gaps are flagged when the work is reviewed. Ask: "You return to a household and cannot find it on your list. What do you do?" Check the spelling and ask your coordinator. Do not register it again.'
+      - id: followup-consent
+        layout: walkthrough
+        title: "Follow-Up: Ask for Consent Again"
+        image: "@journey-deliver-followup-consent-answered"
+        body: |-
+          Read the consent script aloud again, then ask "Does this household still agree to take part?"
+
+          Record the real answer. This answer is what makes the visit payable. If the household withdraws, the visit ends here.
+        notes: 'The screenshot shows the Follow-Up Visit consent screen with the read-aloud script and "Yes, the household still agrees" selected. This is the single most important screen in the job. The visit is paid when the household re-affirms consent, not because of what the worker observes. A withdrawal is recorded as itself and ends the visit; it is not paid. Never record "yes" for a household that said no. Ask the room to repeat back: "Consent yes is what makes a follow-up payable."'
+      - id: followup-observations
+        layout: walkthrough
+        title: "Follow-Up: The Two Net Questions"
+        image: "@journey-deliver-followup-observations-answered"
+        body: |-
+          When the household agrees, answer both questions:
+          - Does the household say they slept under the bednet last night?
+          - Was the bednet visibly hanging over the sleeping area?
+
+          An honest "No" is a correct answer, and the visit is still paid.
+        notes: The screenshot shows the Bednet use screen with both yes/no questions and a picture of a hung net beside the answer. The first question is what the household reports; the second is what the worker sees. Both are required whenever consent is given. Paying workers for "yes" answers would hide the truth the program exists to find. If the net is hanging, the app asks for a photo later; if not, it skips the photo. Ask someone to explain the difference between the two questions.
+      - id: followup-location
+        layout: walkthrough
+        title: "Follow-Up: Record the Location"
+        image: "@journey-deliver-followup-location-captured"
+        body: |-
+          Stand at the household and tap "RECORD LOCATION". Wait for the accuracy reading to settle before you go on.
+
+          Record the location only at the household, never from somewhere else.
+        notes: The screenshot shows the location question after a reading was captured, with latitude, longitude, altitude and an accuracy of five metres. A poor reading is still saved, but reviewers look at locations later, so it is worth waiting outdoors for a better one. Never record the location from your home or the road. Location checks happen during review, after the visit, so the app itself will not warn you about a wrong place.
+      - id: followup-photo
+        layout: walkthrough
+        title: "Follow-Up: Photo of the Hanging Net"
+        image: "@journey-deliver-followup-photo-last-item"
+        body: |-
+          This question comes only when the net is hanging. Tap "TAKE PICTURE" and photograph the whole net and the sleeping place beneath it.
+
+          Then tap "FINISH" to submit the visit. Keep faces out of the photo where you can.
+        notes: The screenshot shows the photo question with its illustration and framing hint, the TAKE PICTURE and REMOVE IMAGE buttons, and below them a test picture from the training phone's simulated camera, not a real net. The FINISH button at the top submits the visit. One photo per visit, taken with the camera. Reviewers check for a hung net over a sleeping place, not a folded net and not a reused photo; identical photos across households are flagged. Ask permission before photographing inside someone's home, and keep faces out of the frame where possible.
+      - id: followup-after-submit
+        layout: content
+        title: After You Submit
+        body: |-
+          When you finish the form, the household leaves your follow-up list for good. Each household is checked once.
+
+          This happens whether the household agreed or withdrew at the follow-up.
+        notes: On the test phone for this job, the follow-up list showed only its column headers right after submitting, because the one household on it had been spot-checked and closed. Explain that there is no second follow-up for any household, so a worker cannot be paid twice for one home. If a household is missing from the list before you have visited it, contact your coordinator rather than registering it again.
+      - id: deliver-sync
+        layout: walkthrough
+        title: Sync and Check Your Daily Visits
+        image: "@deliver-sync-success--below-title"
+        body: |-
+          Tap "Sync with Server" to send your work. The tile then says the sync was successful.
+
+          Sync at the end of each working day, and whenever you have internet.
+        notes: 'The screenshot shows the Deliver app home after a sync: the Sync with Server tile reads "Sync Successful", partly covered by a small message saying no forms were sent this time, because the visit had already been sent. On the test phone, the Daily Visits count on the job card above these tiles moved to 1 of 6 after the follow-up. Work saved on the phone is safe offline, but it only reaches the program, and counts toward payment, once it is synced. Encourage workers to sync whenever they have a signal.'
+      - id: verify-section
+        layout: section
+        title: Verify
+        notes: "Transition: \"Verify, how your work is checked.\" Every follow-up is checked against the job's rules, and some checks happen later, by people at the implementing organization. The aim of this part is that nobody is surprised when a visit is not paid, and that everyone understands why honest answers protect them."
+      - id: verify-payable
+        layout: content
+        title: What Makes a Follow-Up Payable
+        body: |-
+          A follow-up is paid when the household answers "Yes, the household still agrees" to the consent question.
+
+          - The net answers do not decide payment. "No" is a payable answer.
+          - If consent is withdrawn, the visit is recorded but not paid.
+          - Registration visits are never paid.
+          - Each household gives at most one paid follow-up.
+        notes: 'This is the rule most workers get wrong, so take time over it. The payment rule checks the consent answer on the Follow-Up Visit, nothing else. Reporting that nobody slept under the net does not lose the payment, and neither the location nor the photo decides it. A withdrawn-consent visit still counts against the daily and total limits. Ask the group: "A household says yes to consent, but the net is folded in a corner. Is the visit paid?" Yes, it is.'
+      - id: verify-review
+        layout: content
+        title: How Your Work Is Reviewed
+        body: |-
+          After you submit, your organization reviews the work:
+          - a reviewer looks at a sample of photos
+          - locations are checked, for example two households recorded at the same spot
+          - visits sooner than 3 days after registration are flagged
+          - a supervisor revisits some households to check the answers
+
+          Honest, careful work passes review.
+        notes: Explain each review in plain terms. At least a fifth of each worker's photos are reviewed against the photo rules. Locations are compared, and two different households recorded by one worker within ten metres of each other on the same day are flagged. Every fortnight a supervisor revisits about one in ten closed households and asks the questions again; workers whose answers often disagree get coaching. The app does not refuse a visit for a poor location or a short gap, so these checks rely on workers doing it right.
+      - id: pay-section
+        layout: section
+        title: Pay
+        notes: 'Transition: "Pay, what you earn and how it reaches you." Be clear that the rate on the next slide is proposed, not final. The organization that runs this work sets the final figure. Avoid promising any amount beyond what is on the slide. Invite workers to write down any payment questions; you will collect them for the coordinator at the end.'
+      - id: pay-stats
+        layout: stats
+        title: What You Earn
+        stats:
+          - big: USD 2
+            label: Per verified follow-up visit (proposed)
+          - big: 6 per day
+            label: Most follow-ups counted in one day
+          - big: 90 in total
+            label: Most follow-ups counted for this job
+        notes: "The rate is proposed, not final: USD 2 to 3 per verified follow-up, set by your implementing organization; the app shows USD 2 for now, which is why the job page lists maximum earnings of 180 US dollars. Registration visits are unpaid. Each worker can have up to six follow-ups counted per day and ninety for the whole job, and withdrawn-consent visits count toward both limits. Because registration is unpaid, the follow-up payment really pays for both visits together."
+      - id: pay-how
+        layout: content
+        title: How Payment Reaches You
+        body: |-
+          Connect adds up what you have earned from your approved follow-up visits.
+
+          Your implementing organization then sends the payment and records it in Connect, where you can confirm it.
+
+          The job runs until 17 January 2027. Ask your coordinator how and when payments are sent.
+        notes: "Explain the payment channel accurately: Connect works out each worker's earned total from approved visits, and the implementing organization sends the money and records the payment in Connect. Connect does not send money by itself. Payment method and timing are decided by the organization, so direct those questions to the coordinator rather than guessing. Remind the group that only synced, approved follow-ups count."
+      - id: safety-ethics
+        layout: content
+        title: Consent, Privacy and Safety
+        body: |-
+          - Read the consent script aloud at both visits and record the real answer.
+          - A household can say no, or stop at any time, at no cost to them.
+          - Keep faces out of photos where you can.
+          - Do not share household answers, photos or locations with anyone outside the work.
+          - If you feel unsafe, leave and tell your coordinator.
+        notes: 'This applies across all four parts of the job. Households are trusting workers with information about their homes. Practice what to say when someone declines: thank them, record the answer, and leave politely. Never pressure a household, and never record "yes" for them. If a worker meets a situation that feels unsafe, the visit can wait; their safety comes first. Invite questions about anything that would make them uncomfortable.'
+  - id: practice
+    title: Practice & Hands-On
+    slides:
+      - id: practice-module-baseline
+        layout: exercise
+        title: "Complete: Baseline check"
+        body: |-
+          In the Learn app, complete the Baseline check now.
+
+          Answer the three questions honestly. There is no pass mark. Raise your hand when you finish or if you need help.
+        notes: 'Walk around the room while workers answer. Watch for anyone who cannot find the section: it is the first tile in the Learn app. Some workers will want to know whether they got the answers right; tell them the training lessons cover all of it. Do not give answers during this section, because it measures what people knew before the training. Move on once everyone has reached the closing "Thank you" message, which points them to Training and post-test.'
+      - id: practice-module-training
+        layout: exercise
+        title: "Complete: Training and post-test"
+        body: |-
+          In "Training and post-test", work through "Training lessons", then take the "Post-test".
+
+          You need all 7 answers correct to pass. Raise your hand if you get stuck on any question.
+        notes: "This is the longest hands-on block. Encourage workers to read every lesson rather than skipping through, because each post-test question checks one of them. The question that trips most people is what makes a follow-up payable: the answer is the consent re-affirmation, not the two net observations. Another is the registration question: if a household declines, record the answer and stop. If someone fails, sit with them, go back over the lessons behind the questions they missed, then let them try again."
+      - id: practice-form
+        layout: exercise
+        title: Talk Through a Follow-Up Visit
+        body: |-
+          With a partner, talk through a Follow-Up Visit from start to finish: find the household, read the consent script, answer both net questions, record the location and take the photo.
+
+          Compare your steps when you are done.
+        notes: "Once workers have passed Learn, their Deliver app is available, but every real submission is real data. If your organization has set up a practice arrangement, use it; otherwise walk through the steps using the slides and talk through each answer rather than submitting. Check that pairs remember the order: consent first, then the net questions, then the location, then the photo only if the net is hanging."
+      - id: practice-role-play
+        layout: exercise
+        title: Simulated Follow-Up Visit
+        body: |-
+          Pair up. One person plays the household member, the other is the worker.
+
+          Run the whole visit from greeting to the end. Then switch roles. In round two, the household member withdraws consent.
+        notes: 'The second round practices the hardest moment: a household that changes its mind. The worker records "no", thanks the household and ends the visit politely, without arguing. Ask observers to listen for whether the consent script was read in full, word for word. Afterwards, ask: "Was the withdrawn visit paid?" No. "Was recording it correctly still the right thing to do?" Yes.'
+  - id: evaluation
+    title: Evaluation & Next Steps
+    slides:
+      - id: knowledge-check
+        layout: exercise
+        title: Knowledge Check
+        body: |-
+          1. Which visit is paid: registration or follow-up?
+          2. What makes a follow-up payable: the consent answer or the net answers?
+          3. How many days must you wait before the follow-up?
+          4. How do you find a household for the follow-up?
+          5. When does the app ask for a photo?
+        notes: "Ask each question aloud and take answers from different people. Answers: 1, only the follow-up visit is paid. 2, the household's \"yes\" to the consent question; honest net answers, including \"no\", do not change payment. 3, at least three days after registration; the app will not stop you sooner, but short gaps are flagged in review. 4, open \"Follow-up visits\" and select it from your list by head name and bednet date; never register it again. 5, only when the net was visibly hanging."
+      - id: readiness-checklist
+        layout: checklist
+        title: Field Readiness Checklist
+        items:
+          - Phone charged, with space for photos
+          - Signed in to PersonalID and Connect
+          - Both Learn sections complete, post-test passed
+          - Deliver app reaches its home page
+          - Synced at least once
+          - Consent script practiced aloud
+          - Know your area and your coordinator
+        notes: "Go through the list item by item and ask workers to raise a hand for each one they have done. The most common gap is the post-test: anyone who has not passed cannot use the Deliver app, so plan time with them before field work starts. The second is sync: ask everyone to sync now while there is a connection. If someone does not yet know their assigned area, note it for the coordinator."
+      - id: next-steps
+        layout: content
+        title: What Happens Next
+        body: |-
+          - First 3 days: register households in your area. No follow-ups are due yet.
+          - From day 4: follow up households registered at least 3 days earlier, and keep registering new ones.
+          - Sync every day.
+          - The job ends on 17 January 2027.
+        notes: Explain the rhythm of the job. In the first three days there are no payable visits, because no household is old enough for a follow-up yet; that is expected. After that, a typical day mixes new registrations with follow-ups of earlier households. Your coordinator confirms the start date, the area and any daily plan. Remind everyone that registering households and never returning earns nothing.
+  - id: resources
+    title: Resources & Help
+    slides:
+      - id: where-to-get-help
+        layout: content
+        title: Where to Get Help
+        body: |
+          - Your coordinator: named by your implementing organization at onboarding — your first contact for any question about your work, and for urgent issues
+          - Quick Reference Card: Keep it with you in the field
+          - FAQ Document: Answers to the most common questions
+          - Connect Help Site: [step-by-step guides for the app](https://dimagi.atlassian.net/wiki/spaces/connectpublic/pages/3146907771/Connect+Mobile+Application)
+        notes: "Your coordinator is named by your implementing organization at onboarding; write their name and phone number on the board if you have them. The coordinator is the first contact for anything about the work: a household missing from the list, a sync that will not finish, or a payment question. The quick reference card and the FAQ cover the most common questions. The Connect help site link is optional reading for anyone who wants more detail."
+      - id: learn-more
+        layout: content
+        title: Learn More About Connect
+        body: |
+          The Connect Help Site covers the platform in more detail than we can today:
+
+          - [Setting up your account](https://dimagi.atlassian.net/wiki/spaces/connectpublic/pages/3146907799/ConnectID+Signup)
+          - [Using the app day to day](https://dimagi.atlassian.net/wiki/spaces/connectpublic/pages/3146907771/Connect+Mobile+Application)
+          - [How visits get verified](https://dimagi.atlassian.net/wiki/spaces/connectpublic/pages/3146940710/Verify+Approve+Visits+by+a+Connect+Worker)
+          - [How and when you get paid](https://dimagi.atlassian.net/wiki/spaces/connectpublic/pages/3214966794/Payments+for+Verified+Service+Delivery)
+
+          You do not need any of these to start work — everything required is in this session.
+        notes: "These links go to the public Connect help site. They are optional: everything a worker needs to start this job is covered in today's session. Point out the payments page for workers who want to understand how verified visits turn into payment. If the training room has internet, open one link on the projector so workers see what the help site looks like."
+      - id: training-assistant
+        layout: content
+        title: Ask the Training Assistant
+        body: |-
+          Have a question about the rules of this job between sessions? Ask the [training assistant](https://www.openchatstudio.com/c/pgRTGBj7OKeOwCiCpx113mTthVQrf8EQ/).
+
+          It answers from the training material. For anything about a specific household, a payment or a problem with the app, ask your coordinator.
+        notes: 'The training assistant is a chat that answers questions about this job using the training material. It is useful in the evening, when a worker remembers a question from the day. Make clear that it does not replace the coordinator: anything about a specific household, a payment, or a problem with the app goes to the coordinator. If the room has internet, try one question together, for example "If nobody slept under the net last night, is my follow-up still paid?" The answer is yes.'
+      - id: closing
+        layout: closing
+        title: Thank You
+        body: |
+          You are ready to make a difference.
+
+          Remember:
+          - Complete your Learn modules before going into the field
+          - Ask your coordinator whenever you have questions
+          - Your coordinator is here to support you
+
+          Good luck!
+        notes: "Thank everyone for their time. Repeat the three things that matter most: read the consent script aloud and record the real answer, wait at least three days before the follow-up, and sync every day. Remind workers to finish both Learn sections before going into the field. Collect any open questions for the coordinator, and confirm when and where the team meets for its first field day."

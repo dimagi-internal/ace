@@ -1,0 +1,28 @@
+Subject: Your new ACE opportunity is ready — Bednet Use Spot-Check
+
+
+Hi {{LLO_FIRST_NAME}},
+
+
+Your team's new ACE opportunity, Bednet Use Spot-Check — Two-Visit Household Follow-Up, is configured and ready for FLW invites. Thank you for bringing {{LLO_ORG}}'s community experience to this work.
+What this opportunity is about
+Handing out a bednet is not the same as the net being used. Your FLWs register households that received a net, then return at least three days later to check it is in use: re-asking consent, recording usage and location, and photographing a hanging net. FLWs are paid once per household, for the follow-up, and only when the household re-affirms consent.
+Your one next step
+Accept the opportunity invite. It takes about 5 minutes, and we'd like it done within 3 working days of this email: [PLACEHOLDER — your organisation's Connect opportunity link, sent when your opportunity is set up]
+Then, before your FLWs start
+* Read the LLO Manager Guide, your operations playbook: https://docs.google.com/document/d/1qz_6F8qs5jCbqWXdtdXzMW0WN4LHVmLARIPpKnpPerY/edit
+* Print the FLW Quick Reference card for each FLW: https://docs.google.com/document/d/1xcLlUdl82YrF4bcu20NWcbCVzpU_n1lw20DcZ4E2NMg/edit
+* Send the FLW Training Guide to your roster: https://docs.google.com/document/d/1QcKK3fhXc6XYh8DwiU_q0qmeneVrwj30pZhV03E2r5E/edit
+* For your FLW briefing: the FAQ (https://docs.google.com/document/d/1d0LPTQQpUngjJFvmc9iq4VEwzP7FMwzLZm_NvUAvAzY/edit) and training deck (https://docs.google.com/presentation/d/1bfCVsvLwN-RJIVdx3AyPQ0RFTvUAWYU7CKjWJI5GlXA/edit).
+What FLWs get paid
+The rate is proposed, not final: USD 2–3 per verified follow-up visit, set from {{LLO_ORG}}'s justified proposal (the app shows USD 2 for now), with up to 6 paid visits a day and 90 per FLW through 17 January 2027. Connect works out each worker's earned total from approved records, and your organisation sends the payment and records it in Connect.
+Where to ask questions
+The support assistant at https://www.openchatstudio.com/c/pgRTGBj7OKeOwCiCpx113mTthVQrf8EQ/ answers questions about this opportunity: payment rules, consent, the follow-up visit. Open it any time. For platform questions or escalations, reply to this email.
+Next 48 hours
+We'll check in once your first 5 FLW submissions land to confirm quality looks right.
+
+
+Thanks for partnering with us, {{LLO_NAME}}. We're looking forward to seeing the data.
+
+
+— The ACE team ace@dimagi-ai.com

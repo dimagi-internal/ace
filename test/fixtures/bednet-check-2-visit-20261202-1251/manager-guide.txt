@@ -1,0 +1,172 @@
+LLO Manager Guide — Bednet Use Spot-Check — Two-Visit Household Follow-Up
+For LLO operators overseeing field worker (FLW) deployment of this opportunity. It assumes you already know how Connect works in general and covers only what is specific to this opportunity.
+What your FLWs are doing
+Your FLWs visit households that have received an insecticide-treated bednet. On the first visit they read a consent script, record the household's answer and, if the household agrees, register it with three facts: the household head's name, the date the net was given, and how many people live there. At least three days later they return to the same household, opened from their follow-up list, and ask the household to confirm it still agrees. If it does, they record whether someone slept under the net last night and whether the net is visibly hanging, capture the household's GPS location, and photograph the net if it is hanging. Each household is checked once. The output is an honest measure of bednet use, so a truthful "no, nobody slept under it" is as valuable as a "yes".
+
+
+Workers complete a two-module Learn app first and must answer all 7 post-test questions correctly (passing score 100) before the Deliver app unlocks. A worker who passes sees "You answered all 7 questions correctly and passed the post-test" (post-test result). Their Connect job page then shows Learn as completed, with a certificate card (Score 100) and a button to download the Deliver app (job page after Learn). Learn completion is one-way per worker per opportunity.
+  
+   
+Day-to-day responsibilities
+* Morning check-in: phones charged and synced since the last field day; camera working (the photo question takes a camera capture only, not a gallery image); location services on. Confirm each worker's plan for the day: about 5 follow-ups of households registered at least 3 days ago, plus about 5 new registrations. Check that every worker covers only their own contiguous area from your distribution records.
+
+
+* Quality watch (first submissions, then weekly): the payable record is the Follow-Up Visit form. For each worker's first follow-ups, check that:
+
+
+   * registration and follow-up are at least 3 days apart (counted from the registration date, not the bednet date). Shorter gaps are not blocked by the app, so you have to catch them;
+   * every consented follow-up has both observations and a location;
+   * a "hanging" answer has a photo and a "not hanging" answer has none;
+   * a withdrawn-consent follow-up carries no observations, location or photo;
+   * household size is between 1 and 30, and no follow-up is dated in the future.
+
+
+The case detail a worker sees shows the registration date the gap is measured from (case detail). The location screen shows the accuracy reading before the worker accepts the fix (location question). Poor accuracy is recorded, never refused, so review it rather than expecting the app to stop it. The photo should show the whole net and the sleeping surface, taken from the doorway or the foot of the sleeping place, with faces kept out of frame (photo question).
+  
+      
+
+
+* Supervision obligations (from the design, Layer B and Layer C):
+
+
+   * Photo review: at least 20% of each worker's photographed follow-ups, drawn evenly across workers and across the fortnight. Review 100% for any worker whose photos confirm a hung net less than 90% of the time. Flag folded nets, photos with no sleeping place, and identical images used for different households.
+   * Location review: flag two different households' follow-up fixes by one worker within 10 m of each other on the same day. Once area boundaries exist, flag fixes outside the worker's assigned area.
+   * Fortnightly back-check: your supervisor re-visits 10% of each worker's closed cases, at the end of weeks 2 and 4. Draw them as 4 in 10 "slept yes and hanging yes", 1 in 10 "slept yes and not hanging", 3 in 10 "slept no", and 2 in 10 "consent withdrawn".
+
+
+* Daily cap enforcement: Connect caps each worker at 6 follow-up visits per day and 90 in total. Withdrawn-consent follow-ups count toward both caps but are not paid, which is why the caps carry one extra visit a day and five in total. Registrations are unpaid and do not count toward the caps. A worker who registers many households and never returns earns nothing. Check that registrations and follow-ups keep pace.
+
+
+* Escalations. The design has no separate escalation section. These are the triggers it sets, and who handles each:
+
+
+Trigger
+	Your action
+	Who else
+	A worker's back-check agreement on the two observations is below 80%
+	Coach the worker and back-check 100% of their next fortnight
+	Report it in your fortnightly summary to the ACE program team
+	A worker's photos confirm a hung net less than 90% of the time
+	Review 100% of that worker's photos
+	Same
+	A suspected fabricated, reused-photo or wrong-household record
+	Hold its payment (see below)
+	Escalation contact, to have it rejected
+	Withdrawals cluster on one worker (possibly used to end visits early)
+	Pull that worker's withdrawn cases into the back-check
+	Escalation contact if confirmed
+	A paid worker should stop receiving work
+	Gather the evidence
+	The program manager suspends the worker in Connect
+	App defect: missing household on the list, a form that will not submit, sync failure
+	Note the worker, the household and the time
+	ACE program team
+	Payment mechanics
+* Worker rate: the rate is proposed, not final. The design proposes USD 2–3 per verified follow-up visit, and the final figure is set from your organization's justified response. The app shows USD 2 for now (payment unit "Verified follow-up visit"). Each worker is capped at 6 per day and 90 in total, so a worker can earn at most USD 180 at the current rate.
+* Organization amount: USD 1 per verified follow-up visit, also proposed. It is there to fund the supervision, photo/location review and back-check load above.
+* Budget: the test opportunity is configured with a maximum budget of USD 4,050, enough for 15 workers. The design's proposed budget is USD 3,300 for 12 workers, and it must be re-derived if the rate is awarded at USD 3. All amounts are proposed.
+* How workers are paid: through Connect's standard worker payment. Connect works out each worker's earned total from approved records, and your organization sends the payment and records it in Connect.
+* Verification rules:
+   * One Connect rule is configured: the Follow-Up Visit is paid only when consent_confirmed = yes. A follow-up where the household withdraws consent is rejected and not paid. Payment does not depend on whether the net was used or hanging, nor on the GPS fix or the photo.
+   * Connect's own GPS flag was requested but is not available on this opportunity: it is removed when automatic visit verification is on. Connect therefore does no location, distance, photo or duplicate check. Location is required in the form on every paid follow-up, and all of these checks are your post-hoc reviews above.
+   * One follow-up per household is enforced by the app, not by Connect: submitting the follow-up closes the case and removes the household from the list (follow-up list after the visit).
+  
+
+* Window: 2026-12-01 to 2027-01-17 (47 days), as configured on the test opportunity. The design proposes 2026-12-07 to 2027-01-17. Your own opportunity's dates are set when it is created. The worker's job card shows a "days" figure that counts down to the end date from the day it is viewed, so it is not the length of the window.
+
+
+Example: the opportunity overview, with dates, budget, Connect Workers, Services Delivered and Worker Payments (opportunity overview). This is ACE's test opportunity, opened as ACE's program-manager org; your organization's name and figures will appear here on your own opportunity.
+  
+
+When a paid record turns out to be false
+Under automatic visit verification there is no Reject button you can use on a visit that Connect has already approved, and Connect has no screen for rejecting completed work. If review shows that a record was fabricated after Connect approved it (for example a reused photo, a location that cannot be the household, or a back-check household that was never visited):
+
+
+1. Hold that record's payment. Do not pay it.
+2. Send the record to the escalation contact. Include the worker, the visit date, the household (head name and case), the evidence and your reason. The escalation contact gets the rejection applied in Connect.
+3. Before your next payment run, check the worker's earned total on the Worker Payments tile of the opportunity overview (see the example above). Until that total drops, do not pay the record. Once the record is rejected, it drops out of the worker's earned total.
+4. Money already paid: Connect does not claw it back. Recovering it is between your organization and the worker, under your own terms with the worker. Never offset it against other workers' payments. Deleting a recorded payment in Connect only removes the record, and the worker is told their earnings were adjusted. Use that only for a payment you recorded but never actually made.
+5. Stopping future work: suspending a worker is the program manager's action. Request it through the escalation contact and supply the evidence. Once a worker is suspended, Connect rejects their later visits on arrival.
+6. Organization fee: a held or rejected record does not earn the USD 1 organization amount. Do not invoice it.
+
+
+The design sets no consequence ladder for the worker. The consequence is your organization's decision under its own terms with the worker. Record the decision.
+Pre-deployment UAT (do this before inviting FLWs)
+Walk every journey on a test phone and tick each criterion. Record at least five distinct, actionable feedback items. Dimagi reviews your feedback together with its own acceptance checks; a deployment round proceeds only on Dimagi's written authorization under the Work Order.
+
+
+Journey 1 — Learn: complete training and pass the gate
+
+
+* Both modules are visible to the worker; Module 1 records answers without a score and does not gate progress.
+* Module 2 teaching content appears before the post-test and covers every rule the seven questions ask about (pay per verified delivery, paid visit, consent re-affirmation as the payment trigger, opening from the list, both observations required on consent, once-only plus 3-day gap, consent at registration).
+* The post-test has exactly 7 single-answer questions; 7/7 passes and 6/7 does not.
+* After passing, the module list shows both modules complete on return to the app's home screen.
+* Full walk (both modules) completes in under 20 minutes for a first-time reader.
+
+
+Journey 2 — Deliver: register a household (consented and declining)
+
+
+* With consent "yes", exactly three further questions appear (head name, net date, household size); with consent "no", none appear and the form can be submitted.
+* Consenting registration completes in under 3 minutes including reading the consent script.
+* After submission, a consenting household appears on the follow-up list showing head name and net date; a declining household does not appear on it at any point (the case record it produces carries consent_given = no and is excluded).
+* Every validation message names the field and the rule and is recoverable in-form without losing prior answers.
+
+
+Journey 3 — Deliver: the full two-visit spot-check
+
+
+* The follow-up is started from the case list, never from a blank registration form.
+* On a consented visit, both observations and a location are required before submit; the photo question appears only when the net is recorded as visibly hanging, and it accepts a camera capture only.
+* The location question's hint tells the worker to stand at the household and wait for the accuracy reading to settle; the accuracy reading is visible on screen before she accepts the fix; the accepted fix's accuracy is submitted as part of the record and is available to the post-hoc location review; no fix is refused for accuracy. (Graded on submitted data, not only on screenshots.)
+* The photo question's hint states the protocol (from the doorway or foot of the sleeping place, whole net and sleeping surface in frame, faces kept out where possible), and a photo can be retaken before submit.
+* After submit, the household no longer appears on the follow-up list.
+* The follow-up visit completes in under 5 minutes from opening the form, excluding GPS settle time.
+
+
+Journey 4 — Deliver: find the right household to follow up
+
+
+* Every case-list row shows household head name and date bednet given.
+* From the list or the case detail, the worker can see when the household was registered (the date the three-day gap is measured from), and at least one further identifier (e.g. household size) to separate same-name, same-date households.
+* The list contains only her own consenting, not-yet-followed-up households: no declining households, no closed households, none registered by another worker.
+* Selecting a row opens the follow-up for that household (the record she registered, not a new one).
+* A worker can identify and open the intended household in under 30 seconds from a list of 10 or more.
+
+
+Journey 5 — Deliver: follow-up writes back to the household (not hanging, and consent withdrawn)
+
+
+* No field from registration (head name, net date, household size) is asked again on the follow-up.
+* After submit, the same household case (not a new case) carries the follow-up's observations and location and is closed; no second household case is created by a follow-up.
+* A withdrawn-consent follow-up submits with consent recorded as "no" and no observations, location or photo, and closes the case.
+* A "not hanging" answer never asks for a photo; a "hanging" answer always does.
+* Changing an answer before submit updates which questions appear without clearing unrelated answers.
+
+
+Journey 6 — Deliver: trying to check a household a second time
+
+
+* A household whose follow-up has been submitted never reappears on that worker's follow-up list, including after sync.
+* There is no path inside the Deliver app to start a second follow-up for a closed household.
+* At most one Follow-Up Visit form submission exists per household case.
+
+
+Journey 7 — Deliver: bad input is caught and fixed in-form
+
+
+* Blank required fields, household size outside 1–30, a head name over 60 characters and a future net date are each refused at the screen with a message naming the rule.
+* Yes/no observations and consent are answered by picking an option, never by typing.
+* Every rejection is recoverable in-form: after correcting the value, all previously entered answers are still present.
+* No submission can reach the server with a required field missing on the branch that requires it (consent-yes registration fields; consent-yes follow-up observations and location; hanging-net photo).
+Where the data lives
+* HQ domain: connect-ace-prod is where ACE built and tested the Learn and Deliver apps. Your organization's opportunity runs on its own copies of these apps, set up when your opportunity is created.
+* Connect opportunity URL: [PLACEHOLDER — your organisation's Connect opportunity link, sent when your opportunity is set up]
+* Submission audit: on your opportunity's page, use the Connect Workers tile for per-worker progress, Services Delivered for approved and rejected follow-ups, and Worker Payments for earned and due totals (see the example overview above). For the photo, location and back-check reviews, use the submitted Follow-Up Visit forms. Each one carries the household case id, consent, the two observations, the location with its accuracy, and the photo.
+Where to get help
+* Support assistant (instant answers about this opportunity): https://www.openchatstudio.com/c/pgRTGBj7OKeOwCiCpx113mTthVQrf8EQ/. You need no account. Use it for questions about the rules, payment and the app.
+* Connect platform issues: the "Need help?" button on any Connect page, shown in the opportunity overview example above.
+* ACE program team: ace@dimagi-ai.com, for app defects, the fortnightly review summary, and anything the assistant cannot answer. [expected reply time to be confirmed at onboarding]
+* Escalation contact (record rejections, worker suspension): [to be named by Dimagi at onboarding — name, email, expected reply time]. Until a contact is named, send these to the ACE program team above.
+* Your organization's own field contact for workers: [to be named by your organization at onboarding — name, phone, hours]

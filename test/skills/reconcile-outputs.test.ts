@@ -112,10 +112,15 @@ describe('reconcile-outputs: the real Round 1 artifacts must FAIL', () => {
     expect(r.detail).toMatch(/stock|availability/);
   });
 
-  it('catches the two escalation domains — row 29', () => {
+  it('catches the reply-time promise the contract does not carry — row 29', () => {
+    // The guides promise "within one working day" from ace@dimagi-ai.com; the
+    // work order carries no support route and no reply time. Its only dimagi.com
+    // address is the legal-notices line, which is not a support route (ace#3596).
     const r = checkSupportRouteAgrees(ROUND_1);
     expect(r.pass).toBe(false);
-    expect(r.detail).toMatch(/dimagi-ai\.com|domain/);
+    expect(r.detail).toMatch(/within one working day/);
+    expect(r.detail).toMatch(/work order does not carry/);
+    expect(r.detail).not.toMatch(/legal@|dimagi\.com \(work order/);
   });
 
   it('catches training that teaches the floor without the target — row 32', () => {
@@ -343,6 +348,84 @@ describe('reconcile-outputs: bednet-check-2-visit/20261202-1251 (ace#3596)', () 
     const r = checkPaymentConditionCountAgrees([BEDNET[0], three], {});
     expect(r.pass).toBe(false);
     expect(r.detail).toMatch(/work order = 4, FAQ = 3/);
+  });
+
+  // Full documents, verbatim — the support route lives far from the excerpts above.
+  const BEDNET_FULL: Artifact[] = [
+    artifact('work order', 'fixtures/bednet-check-2-visit-20261202-1251/work-order.txt'),
+    artifact('manager guide', 'fixtures/bednet-check-2-visit-20261202-1251/manager-guide.txt'),
+    artifact('FAQ', 'fixtures/bednet-check-2-visit-20261202-1251/faq.txt'),
+    artifact('onboarding email', 'fixtures/bednet-check-2-visit-20261202-1251/onboarding-email.txt'),
+  ];
+
+  it('does not count the legal-notices address as a support route', () => {
+    // Work order line 240, under "Address for correspondence:".
+    expect(BEDNET_FULL[0].text).toContain('(617) 649-2214; legal@dimagi.com');
+    expect(BEDNET_FULL[1].text).toContain('ACE program team: ace@dimagi-ai.com');
+    const r = checkSupportRouteAgrees(BEDNET_FULL);
+    expect(r.pass, r.detail).toBe(true);
+  });
+
+  it('does not read "within 3 working days of this email" as a reply-time promise', () => {
+    // Onboarding email: a deadline for the partner to accept the invite.
+    expect(BEDNET_FULL[3].text).toContain('within 3 working days of this email');
+    const r = checkSupportRouteAgrees([BEDNET_FULL[0], BEDNET_FULL[3]]);
+    expect(r.pass, r.detail).toBe(true);
+  });
+
+  it('still catches a support address on a second domain outside the notices block', () => {
+    const guide: Artifact = {
+      label: 'manager guide',
+      text: BEDNET_FULL[1].text.replace('ACE program team: ace@dimagi-ai.com', 'ACE program team: support@dimagi.com'),
+    };
+    const r = checkSupportRouteAgrees([BEDNET_FULL[0], guide, BEDNET_FULL[3]]);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toMatch(/dimagi\.com \(manager guide\)/);
+    expect(r.detail).toMatch(/dimagi-ai\.com \(onboarding email\)/);
+  });
+
+  it('still catches a guide reply-time promise the work order does not carry', () => {
+    const guide: Artifact = {
+      label: 'manager guide',
+      text: BEDNET_FULL[1].text.replace(
+        '[expected reply time to be confirmed at onboarding]',
+        'Reply time within one working day.',
+      ),
+    };
+    const r = checkSupportRouteAgrees([BEDNET_FULL[0], guide]);
+    expect(r.pass).toBe(false);
+    expect(r.detail).toMatch(/manager guide promise.*within one working day.*work order does not carry/);
+  });
+
+  it('accepts the promise once the work order carries it', () => {
+    const guide: Artifact = {
+      label: 'manager guide',
+      text: 'ACE program team: ace@dimagi-ai.com. Reply time within one working day.',
+    };
+    const wo: Artifact = {
+      label: 'work order',
+      text: 'Support. Dimagi will reply to escalations sent to ace@dimagi-ai.com within one working day.',
+    };
+    expect(checkSupportRouteAgrees([wo, guide]).pass).toBe(true);
+  });
+
+  it('the run\'s whole artifact set reconciles clean on all ten checks', () => {
+    // Every artifact the run's reconcile-outputs_result.yaml listed, with the
+    // settled facts it recorded (paymentConditionCount and alias groups unset).
+    const dir = 'fixtures/bednet-check-2-visit-20261202-1251';
+    const set: Artifact[] = [
+      ...BEDNET_FULL,
+      artifact('FLW guide', `${dir}/flw-guide.txt`),
+      artifact('quick reference card', `${dir}/quick-reference.txt`),
+      artifact('training deck spec', `${dir}/training-deck-spec.yaml`),
+    ];
+    const { verdict, failures } = runReconciliation(
+      set,
+      { workerCap: 12, perWorkerCap: 90, campaignTotal: 1020 },
+      [],
+    );
+    expect(failures.map((f) => `${f.check}: ${f.detail}`)).toEqual([]);
+    expect(verdict).toBe('pass');
   });
 });
 

@@ -1,0 +1,245 @@
+Work Order Agreement #[Work order number assigned at contract execution]
+Bednet Use Spot-Check: Two-Visit Household Follow-Up with Photo and Global Positioning System (GPS) Evidence
+Work Order Number
+	[Work order number assigned at contract execution]
+	Work Order Date
+	2026-12-07
+	Work Order Title
+	Bednet Use Spot-Check: Two-Visit Household Follow-Up with Photo and Global Positioning System (GPS) Evidence
+	Period of Performance
+	2026-12-07 to 2027-01-17
+	1. Background
+[Partner Name] (henceforth, referred to as "partner") is the implementing partner for the work described in this Work Order.
+
+
+Distributing an Insecticide-Treated Net (ITN) is not the same as the net being used. Nets are diverted, resold, stored unopened, or hung and later taken down. A distribution program that counts nets handed over measures its own activity rather than the outcome it exists to produce.
+This Work Order funds verification of use after distribution. Frontline Workers (FLWs) register households that have received an ITN, then return at least three days later to check whether the net is in use. The check is a separate visit about a later night, the FLW is paid for the check rather than for the registration, and a household may withdraw at the follow-up, with the withdrawal recorded as itself and never as non-use. The FLWs work in the CommCare app on Android phones. Connect verifies each follow-up and records the amounts it earns the FLW and the partner; Dimagi pays the partner under section 6, and the partner pays its FLWs.
+2. Scope of Work
+This Work Order covers a two-visit household follow-up. The partner follows each household as one record across a registration visit and one follow-up visit at least three days later, and only the follow-up visit is payable.
+
+
+For each engagement, the partner will:
+
+
+* Recruit and supervise 8 to 12 FLWs, each of whom completes the Learn app with a score of 100% before starting field work. While fewer than 12 FLWs have joined, replace any FLW who leaves so that delivery continues; a replacement that would take the total past 12 requires a written amendment to section 6.1, because Connect reserves each joining FLW's full limit against the cap.
+* At the registration visit (visit 1), read the consent script aloud and record the household's actual answer; where the household agrees, record the household head's name, the date the net was given and the number of people living in the household.
+* At the follow-up visit (visit 2), at least three days after registration, open the same household from the FLW's own list, read the consent re-affirmation and record the household's answer.
+* Where the household re-affirms consent, record whether someone slept under the net last night and whether the net was visibly hanging over the sleeping area, capture the household's location while standing at the household, and take a live camera photo of the net when it is reported hanging.
+* Follow up each registered household once; submitting the follow-up closes the household's record and removes it from the FLW's list.
+* Own the follow-up schedule and the re-contact of registered households.
+* Interpret or translate the consent script and other worker-facing material into the local languages the households speak; the partner may translate the English text and give each FLW a copy.
+* Pay each FLW the FLW amount Connect records for that FLW's verified follow-ups, and record each payment in Connect.
+* Run the fortnightly supervisor back-check and the photo review described in section 4.3.
+
+
+The partner will not:
+
+
+* Start a new registration for a household that is already on an FLW's list, in place of a follow-up.
+* Follow up a household that declined consent at registration.
+* Ask the observations, take the location or take the photo where the household withdraws consent at the follow-up.
+* Claim payment for registration visits or for net distribution, which are not payable under this Work Order.
+3. Geographic Coverage
+Dimagi has not set the geography for this work. The partner will propose the operating country and the districts it will cover, drawn from its own ITN distribution records. Each FLW will work a contiguous area and follow up only the households that FLW registered.
+Dimagi has configured the Connect opportunity behind this Work Order with the United States and US dollars as a placeholder only; this is not a claim that the work runs there. A deployment in another country requires a replacement Connect program in that country's currency, and Dimagi and the partner will restate the payment figures in section 6 in that currency before contract execution.
+4. Deliverables and Verification
+4.1 Primary Deliverable
+The primary deliverable is verified follow-up visits: one per household, from 8 to 12 FLWs. Dimagi expects this could allow 480 to 1,020 households to be followed up over the period of performance.
+The follow-ups produce the program's measures of net use. Dimagi suggests aiming for at least 70% of followed-up households with the net visibly hanging, at least 75% reporting that someone slept under the net last night, a gap of no more than 15 percentage points between those two shares, at least 90% of reviewed photos showing a hung net over a sleeping place, and at least 85% of consenting registrations receiving a follow-up. Though these are not hard requirements, since no baseline exists for this population, the partner will report against each of them.
+4.2 Definition of a Verified Unit
+A unit qualifies as "verified" and is payable under this Work Order only when all of the following are met:
+
+
+* The FLW submits the visit on the follow-up form, against a household that FLW registered and opened from the FLW's own list.
+* The household re-affirms its consent at the start of the follow-up and the FLW records that answer. This consent answer is the payment condition: a truthful report that nobody slept under the net is still payable.
+* Both observations are recorded: whether someone slept under the net last night, and whether the net was visibly hanging over the sleeping area.
+* Connect's automatic visit verification approves the visit.
+
+
+Dimagi verifies units through Connect's automatic visit verification, which approves a follow-up only when the household's consent re-affirmation is recorded as yes. A follow-up where the household withdraws consent is completed, honest work, but nothing was observed, so it is not payable; it still counts toward the daily and total limits on follow-up submissions in section 6.2. The location and the photo are not payment conditions, and Connect performs no location or photo check on this opportunity. Instead, the form requires the household's location on every follow-up where consent is re-affirmed, and a live camera photo whenever the net is reported hanging, and the partner reviews photos after the visit as set out in section 4.3. Each household yields at most one payable follow-up, because submitting the follow-up closes the household's record.
+4.3 Reporting Deliverables
+* Weekly progress report (every Monday): follow-ups, consent withdrawals and verified follow-ups per FLW from Connect, and registrations and households registered but not yet followed up per FLW from the CommCare project data, which Dimagi will send the partner each Friday. The partner will list in this report any follow-up made less than three days after the household's registration.
+* Fortnightly back-check report: a supervisor re-visits 10% of each FLW's closed follow-ups, drawn as 4 in 10 where someone slept under the net and the net was hanging, 1 in 10 where someone slept under it but it was not hanging, 3 in 10 where nobody slept under it and 2 in 10 where consent was withdrawn; confirms the location was the household; and reports each FLW's agreement on both observations. Any FLW below 80% agreement receives coaching and a 100% back-check of the next fortnight.
+* Fortnightly photo review: the partner checks at least 20% of each FLW's photos, drawn evenly across the fortnight, and all photos of any FLW below the 90% target, against the photo protocol: the whole net hanging over a sleeping place, not a folded net.
+* Close-out report: results against each measure in section 4.1, the consent rate at registration, the withdrawal rate at follow-up, the median and range of days between registration and follow-up, the households registered but never followed up, and a reconciliation of verified follow-ups against the amounts Connect recorded and the payments the partner made to each FLW.
+5. Deliverables and Deadlines
+#
+	Deliverable
+	Due
+	1
+	List of 8 to 12 recruited FLWs, each with Learn completed at 100%
+	2026-12-11
+	2
+	Weekly progress report (section 4.3), every Monday
+	2026-12-14 to 2027-01-11
+	3
+	First fortnightly back-check report and photo review
+	2026-12-21
+	4
+	Second fortnightly back-check report and photo review
+	2027-01-04
+	5
+	Last field day: every registered household followed up or reported as not followed up
+	2027-01-08
+	6
+	Close-out report and reconciliation (section 4.3)
+	2027-01-12
+	7
+	
+
+	
+
+	8
+	
+
+	
+
+	
+
+Every date in this table falls inside the Period of Performance stated in the header. The partner plans and sequences the work; this Work Order states what is due and by when, and does not prescribe a week-by-week schedule. The partner will flag any delivery risk in writing to Dimagi within 24 hours of identification.
+6. Payment Terms
+6.1 Total Not-to-Exceed
+Dimagi's total financial commitment under this Work Order is USD 3,300, not-to-exceed, inclusive of all field collection costs, FLW compensation, supervision, transport, and partner reporting time.
+6.2 Payment Schedule
+#
+	Milestone
+	% of Cap
+	Amount (USD)
+	Trigger / Deliverable
+	Expected Timing
+	1
+	Mobilization advance
+	10%
+	330
+	Execution of this Work Order
+	On execution
+	2
+	Final reconciliation
+	90%
+	Up to 2,970
+	Verified follow-ups: fortnightly invoices, then acceptance of the close-out report for the balance
+	Within 10 business days of each invoice; balance within 15 business days of acceptance
+	
+
+Dimagi will pay the partner an advance of USD 330 upon execution of this Work Order to enable them to commence work. The advance will be deducted from the partner's first invoice, and payments for completed visits will be made after accounting for the advance.
+Dimagi will pay only for verified units, at the per-visit rate proposed in the partner's solicitation response, for each verified follow-up visit in the two-visit sequence. Only the follow-up visit is payable; the registration visit is not payable.
+Rates. For each verified follow-up visit, Connect records an FLW amount of [Per-follow-up FLW amount, USD 2 to 3 proposed] and a partner amount of [Per-follow-up partner amount, USD 1 proposed]. Dimagi and the partner will complete both bracketed amounts at contract execution from the partner's costed response. At the proposed USD 2 and USD 1, the cap is 12 FLWs x 90 follow-ups x USD 3 = USD 3,240, within the not-to-exceed in section 6.1; if the completed amounts give a higher figure, Dimagi and the partner will restate section 6.1 and the amounts in the table above as the same percentages of the new cap before signing.
+Flow of funds. Connect records amounts; it moves no money. Dimagi pays the partner under the schedule above; the partner pays each FLW the FLW amount Connect recorded and records each payment in Connect. Dimagi never pays an FLW directly.
+The rates are all-in. The FLW amount is the FLW's pay for the registration-and-follow-up pair, including the FLW's own transport and phone data, and the partner passes it to the FLW in full. The partner amount carries every partner cost: recruitment, supervision, the fortnightly back-check, the photo review and reporting time.
+Limits on follow-up submissions. No more than 6 follow-up submissions per FLW per day, and 90 per FLW in total, are payable. Connect counts every follow-up submission toward both limits, including one where the household withdraws consent, which is not paid, and does not approve a submission over either limit. The limits leave room for about one withdrawal in eighteen follow-ups; the partner will tell Dimagi in its weekly report if withdrawals run higher, so the limits can be reviewed.
+Invoices and acceptance. At the end of each fortnight the partner will invoice the FLW amounts and partner amounts Connect has recorded for verified follow-ups to date, less the advance on the first invoice, and Dimagi will pay each invoice within 10 business days of receipt. The close-out report is accepted when it contains every item listed in section 4.3 and its reconciliation matches the amounts Connect recorded. Dimagi will review it within 15 business days of submission; absent written rejection identifying the deficient items within that window, the report is deemed accepted, and Dimagi pays the balance of verified amounts not yet paid, up to the cap.
+7. Roles and Responsibilities
+Responsibility
+	Dimagi
+	Partner
+	Configure the Learn and Deliver apps in CommCare
+	Lead
+	Reviews
+	Set up the Connect opportunity, payment unit and consent verification rule
+	Lead
+	—
+	Recruit 8 to 12 FLWs and replace any who leave, within the 12-FLW limit
+	—
+	Lead
+	FLW training and Learn completion at 100%
+	Produces (Learn app)
+	Lead
+	Translation or interpretation of worker-facing material into local languages
+	—
+	Lead
+	Registration visits with consent
+	—
+	Lead
+	Follow-up schedule, re-contact and follow-up visits
+	—
+	Lead
+	Automatic visit verification and the amounts Connect records
+	Lead
+	Reviews
+	Paying FLWs and recording each payment in Connect
+	—
+	Lead
+	Fortnightly back-check and photo review
+	Reviews
+	Lead
+	Weekly progress data, progress reports and close-out report
+	Produces (weekly CommCare data); reviews reports
+	Produces (reports)
+	8. Permissions, Ethics, and Compliance
+8.1 Permissions
+The partner owns the approvals process for this work:
+
+
+* The partner will take all required approvals from respective authorities for smooth deployment.
+
+
+
+
+8.2 Ethics
+The work is operational monitoring of a net distribution, not research and not clinical care, and it processes personal data: the household head's name, the household's location and a photo taken inside the home. Each FLW will read the consent script aloud at both visits and record the answer the household actually gives; only a household member aged 18 or older may consent. The FLW asks nothing further of a household that declines at registration or withdraws at the follow-up. FLWs will photograph only the net over the sleeping area, and will retake before submitting any photo that shows a person's face.
+8.3 Security and Duty of Care
+The partner retains sole responsibility for the safety and security of its field teams. The partner will not deploy FLWs to areas where the prevailing security situation, in the partner's professional judgement, poses an unacceptable risk.
+9. Data Handling
+Field
+	Value
+	Project overview
+	A two-visit household follow-up that checks whether distributed ITNs are in use, recorded in the CommCare app on Android phones and verified in Connect.
+	Data subjects
+	Households that received an ITN and consent to take part, including the named household head; the FLWs who collect the data.
+	Personal information processed
+	Household head's name; number of people in the household; date the net was given; consent answers; the household's GPS location and its accuracy, which identify the household; a photo of the net over the sleeping area inside the home; the FLW's identity on each submission.
+	Purpose of processing
+	To confirm that a follow-up took place against a registered, consenting household, to pay for verified follow-ups, and to measure net use.
+	Technical and organizational security
+	FLWs enter data in the CommCare app on phones protected by a personal identification number (PIN), the app sends it encrypted to Dimagi's servers, and Dimagi limits access by role.
+	Measures by Partner
+	The partner will restrict project data, including locations and photos, to named staff who need it, will not copy data out of Connect or CommCare except for the reports in section 4.3, and will report any suspected data breach to Dimagi within 24 hours of identification.
+	Data storage location
+	United States (Dimagi's servers). The partner will confirm before contract execution whether its operating country requires in-country storage.
+	Data protection
+	FLWs read consent aloud and record the answer at both visits, and record a withdrawal at the follow-up as itself. The partner reviews photos only against the photo protocol. Dimagi and the partner retain data for the duration of this Work Order and as the parties' Master Services Agreement (MSA) provides.
+	Signatures
+IN WITNESS WHEREOF, the parties hereto have caused this Work Order to be executed by their authorized agents as of the date first above written, and annexed to the parties' Master Services Agreement (MSA) dated __________________.
+
+
+Subcontractor
+	Dimagi, Inc.
+	By: __________________________
+
+
+Name: [Partner Signatory Name]
+
+
+Title: [Partner Signatory Title]
+
+
+Date: ________________________
+
+
+Address for correspondence:
+
+
+[Partner Address]
+	By: __________________________
+
+
+Name: Lucina Tse
+
+
+Title: COO Dimagi, Inc.
+
+
+Date: ________________________
+
+
+Address for correspondence:
+245 Main Street, 2nd Floor,
+Cambridge, MA 02142
+
+
+(617) 649-2214; legal@dimagi.com
+	Annexures
+N/A
+
+
+Cambridge, Massachusetts, USA ｜ Cape Town, South Africa ｜ New Delhi, India ｜ www.dimagi.com
