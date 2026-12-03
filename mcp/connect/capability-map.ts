@@ -58,6 +58,7 @@ export type Capability =
   | 'accept_program_application'
   | 'send_flw_invite'
   | 'delete_unaccepted_flw_invites'
+  | 'import_payments'
   | 'list_flw_invites'
   | 'add_org_member'
   | 'remove_org_member'
@@ -95,6 +96,7 @@ export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   accept_program_application:   { backend: 'REST',       restTarget: 'POST /api/programs/{program_id}/applications/{application_id}/accept/' },
   send_flw_invite:              { backend: 'REST',       restTarget: 'POST /api/opportunities/{id}/invite_users/' },
   delete_unaccepted_flw_invites: { backend: 'PLAYWRIGHT', restTarget: 'DELETE /api/opportunities/{id}/invites/ (not yet shipped)' },
+  import_payments:              { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/opportunity/{id}/payment_import/ (HTML multipart CSV upload; no REST equiv)' },
   list_flw_invites:             { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/workers/ (not yet shipped — the workers table is an htmx HTML fragment; see lib/connect-flw-invites.ts)' },
   add_org_member:               { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/organization/member (HTML form; no REST equiv)' },
   remove_org_member:            { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/organization/member/remove | /organization/invite/{id}/revoke (HTML; no REST equiv)' },

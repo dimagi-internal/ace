@@ -107,13 +107,14 @@ export function assertAceOwnedHqDomain(
   domain: string,
   allowForeignDomain?: string,
   env: NodeJS.ProcessEnv = process.env,
+  action = 'delete an app',
 ): void {
   const target = domain.trim().toLowerCase();
   const owned = (env.ACE_HQ_DOMAIN ?? '').trim().toLowerCase();
 
   if (!owned) {
     throw new DestructiveGuardError(
-      `Refusing to delete an app in domain "${domain}": ACE_HQ_DOMAIN is unset, ` +
+      `Refusing to ${action} in domain "${domain}": ACE_HQ_DOMAIN is unset, ` +
         `so there is no way to tell an ACE-owned project space from someone ` +
         `else's. Run /ace:setup --force-env.`,
     );
@@ -123,7 +124,7 @@ export function assertAceOwnedHqDomain(
     return;
   }
   throw new DestructiveGuardError(
-    `Refusing to delete app in domain "${domain}": ACE owns "${owned}" ` +
+    `Refusing to ${action} in domain "${domain}": ACE owns "${owned}" ` +
       `(ACE_HQ_DOMAIN). If this is deliberate, pass allow_foreign_domain with ` +
       `the exact domain name "${domain}" — a bare true is not accepted, so the ` +
       `override has to name what it is overriding.`,

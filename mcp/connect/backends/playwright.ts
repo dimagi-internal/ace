@@ -291,6 +291,31 @@ export interface PlaywrightBackendOptions {
   session?: PlaywrightSession;
 }
 
+/** The CSV Connect's payment import reads (header names from visit_import.py PAYMENT_COLS, lowercase-matched). */
+export function buildPaymentsCsv(rows: Array<{ username: string; amount: number; payment_date?: string; payment_method?: string; payment_operator?: string }>): string {
+  const cell = (v: unknown) => {
+    const t = v == null ? '' : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const head = ['Username', 'Payment Amount', 'Payment Date (YYYY-MM-DD)', 'Payment Method', 'Payment Operator'];
+  for (const r of rows) {
+    if (!r.username) throw new ConnectValidationError(['every payment row needs a username']);
+    if (!Number.isFinite(r.amount) || r.amount < 0) throw new ConnectValidationError([`payment amount for ${r.username} must be a non-negative number`]);
+    if (r.payment_date && !/^\d{4}-\d{2}-\d{2}$/.test(r.payment_date)) throw new ConnectValidationError([`payment date for ${r.username} must be YYYY-MM-DD`]);
+  }
+  const lines = rows.map((r) => [r.username, r.amount, r.payment_date ?? '', r.payment_method ?? '', r.payment_operator ?? ''].map(cell).join(','));
+  return [head.join(','), ...lines].join('\n') + '\n';
+}
+
+/** The payment-import status modal: still running (it polls itself), or finished with these row errors. */
+export function parsePaymentImportModal(html: string): { finished: boolean; errors: string[] } {
+  const running = /hx-trigger="every/.test(html);
+  const errors = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)]
+    .map((m) => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  return { finished: !running, errors };
+}
+
 async function httpErrorFor(res: APIResponse, urlPath: string, method: string = 'GET'): Promise<HttpError> {
   let body = '';
   try { body = await res.text(); } catch { /* swallow */ }
@@ -3043,6 +3068,52 @@ export class PlaywrightBackend implements ConnectClient {
       return { requested: args.user_invite_ids.length };
     }
     throw await httpErrorFor(res, path, 'POST');
+  };
+
+  /**
+   * Worker payments import (connect_import_payments). Connect's view
+   * (`payment_import`, @opp_standard_access_required) takes a multipart CSV
+   * under the field `payments` and queues `bulk_update_payments_task`, then
+   * 302s to the worker-payments tab with `?payment_import_task_id=<id>`. The
+   * status view answers `HX-Refresh: true` once the import finished with no
+   * row errors, else renders the modal (a spinner while running, the row
+   * errors once finished — and then NOTHING was written: the import is
+   * all-or-nothing, commcare_connect/opportunity/visit_import.py).
+   */
+  importPayments: ConnectClient['importPayments'] = async (args) => {
+    if (args.payments.length === 0) throw new ConnectValidationError(['import_payments needs at least one payment row']);
+    const tabPath = `/a/${args.organization_slug}/opportunity/${args.opportunity_id}/workers/payments/`;
+    const tab = await this.request.get(tabPath);
+    if (tab.status() !== 200) throw await httpErrorFor(tab, tabPath);
+    const csrf = extractFormCsrfToken(await tab.text()) ?? this.opts.csrfToken;
+    const csv = buildPaymentsCsv(args.payments);
+    const postPath = `/a/${args.organization_slug}/opportunity/${args.opportunity_id}/payment_import/`;
+    const res = await this.request.post(postPath, {
+      multipart: {
+        csrfmiddlewaretoken: csrf,
+        payments: { name: 'payments.csv', mimeType: 'text/csv', buffer: Buffer.from(csv, 'utf8') },
+      },
+      maxRedirects: 0,
+      headers: { Referer: `${this.opts.baseUrl}${tabPath}`, 'X-CSRFToken': csrf },
+    });
+    if (res.status() !== 302) throw await httpErrorFor(res, postPath, 'POST');
+    const location = res.headers()['location'] ?? '';
+    const taskId = /payment_import_task_id=([^&]+)/.exec(location)?.[1] ?? null;
+    if (!taskId) {
+      // Refused before queueing (bad format, another import running): Connect
+      // redirects with a messages-framework error and no task id.
+      return { task_id: null, rows: args.payments.length, status: 'errors', errors: [`Connect queued no import (redirected to ${location || 'nowhere'})`] };
+    }
+    const statusPath = `/a/${args.organization_slug}/opportunity/payment_import_status/${taskId}`;
+    for (let i = 0; i < 20; i++) {
+      const st = await this.request.get(statusPath, { headers: { 'HX-Request': 'true', Referer: `${this.opts.baseUrl}${tabPath}` } });
+      if (st.status() !== 200) throw await httpErrorFor(st, statusPath);
+      if ((st.headers()['hx-refresh'] ?? '') === 'true') return { task_id: taskId, rows: args.payments.length, status: 'done', errors: [] };
+      const parsed = parsePaymentImportModal(await st.text());
+      if (parsed.finished) return { task_id: taskId, rows: args.payments.length, status: 'errors', errors: parsed.errors };
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    return { task_id: taskId, rows: args.payments.length, status: 'pending', errors: [] };
   };
 
   /**

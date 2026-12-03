@@ -1143,6 +1143,37 @@ server.tool('commcare_seed_cases',
   async (args) => runAtom(async () => (await commcareClient(args.server)).seedCases(args))
 );
 
+server.tool('connect_import_payments',
+  'Record payments made to Connect Workers on an opportunity, through Connect\'s worker-payments import: a CSV (username, payment amount, payment date (yyyy-mm-dd), payment method, payment operator) POSTed as multipart to /a/<org>/opportunity/<opp>/payment_import/ (HTML view, no REST equivalent; @opp_standard_access_required). Connect writes NOTHING unless every row is payable (commcare_connect/opportunity/visit_import.py bulk_update_payments), then sends each paid worker a payment notification and the payment shows on their opportunity, where the worker confirms or disputes it. REAL money records: amounts are in the opportunity\'s currency. Pass the HOLDING org (the one paying its workers). `username` is the worker\'s Connect/PersonalID username (labs messaging_playbook_dry_run lists them). Returns {task_id, rows, status: done|errors|pending, errors}: `done` = Connect\'s status view answered HX-Refresh (finished, no row errors); `errors` = the rows it refused, nothing written; `pending` = still running after ~60 s.',
+  {
+    organization_slug: z.string().describe('Holding org slug (the org that pays the workers).'),
+    opportunity_id: z.string().describe('Opportunity UUID.'),
+    payments: z.array(z.object({
+      username: z.string().min(1).describe('Connect (PersonalID) username of the worker.'),
+      amount: z.number().nonnegative().describe('Amount in the opportunity\'s currency.'),
+      payment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('YYYY-MM-DD; Connect defaults to today.'),
+      payment_method: z.string().optional().describe('e.g. "mobile money".'),
+      payment_operator: z.string().optional().describe('e.g. the mobile-money operator.'),
+    })).min(1).describe('One row per payment; all-or-nothing on Connect\'s side.'),
+  },
+  async (args) => runAtom(async () => (await client()).importPayments(args))
+);
+
+server.tool('commcare_close_cases',
+  'Close CommCare HQ cases by case_id over the Case API v2: POST /a/<domain>/api/case/v2/ with a JSON list of {create: false, case_id, close: true}, at most 100 per request (API-key auth, same as commcare_seed_cases). HQ refuses the whole request when any id is not a case in the domain, so nothing is half-closed; closing a closed case is a no-op. Returns {closed: [case_id], form_ids}. A closed case leaves every Formplayer case list on its next sync. Use: resetting a demo worker whose HQ mobile user keeps its cases across opportunities in the same space (Connect links ONE HQ user per (worker, domain) — commcare_connect/users/helpers.py create_hq_user_and_link — so a fresh opportunity on a copied Deliver app still lists the old cases). GUARDED like commcare_delete_app: refuses any domain other than ACE_HQ_DOMAIN unless allow_foreign_domain names that exact domain.',
+  {
+    server: HQ_SERVER_FIELD,
+    domain: z.string().describe('HQ project space the cases live in.'),
+    case_ids: z.array(z.string()).min(1).describe('Case ids to close (e.g. the `select` values of a connect_web case-list screen).'),
+    api_key: z.string().optional().describe('An hq-key:<name> reference from commcare_create_api_key (owned by ACE\'s HQ user). Omit to use ACE\'s configured key.'),
+    allow_foreign_domain: z.string().optional().describe('Escape hatch for closing cases outside ACE_HQ_DOMAIN. Must equal `domain` EXACTLY, as on commcare_delete_app.'),
+  },
+  async ({ allow_foreign_domain, ...args }) => runAtom(async () => {
+    assertAceOwnedHqDomain(args.domain, allow_foreign_domain, process.env, 'close cases');
+    return (await commcareClient(args.server)).closeCases(args);
+  })
+);
+
 server.tool('commcare_list_users',
   'List mobile workers (CommCareUser) in a CommCare HQ domain. GET /a/<domain>/api/v0.5/user/ via Tastypie (API key auth). Supports standard Tastypie pagination (limit/offset) and group filter. Returns each user\'s id, username, basic profile, and the full user_data dict (including custom fields like cohort_id). Used by verifier to confirm cohort_id is set on the right FLWs.',
   {
