@@ -125,6 +125,10 @@ without this offer, is never the first reply.
 3. **Keep it out of chat.** Never ask for the token in chat, never add a vault secret
    for it, and never write a sign-in script against `/o/register/`.
 4. **Use it only for the job.** Call labs with `Authorization: Bearer $(cat <file>)`.
+   **It only reads, even when it would let you write.** Registering a project, starting a
+   sync and changing storage are writes. If the job turns out to need one, stop, name the
+   write and its target to the person, and wait for their yes. When you do not know the
+   target (which CommCare project holds the data), ask; never register or sync to find out.
    Keep the token out of every output, delete the file when done, and say in the reply
    what you read with it. It does not touch `LABS_MCP_TOKEN` or any `claude mcp` entry.
 

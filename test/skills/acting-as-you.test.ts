@@ -84,6 +84,14 @@ describe('acting as you ("as me")', () => {
     expect(RULE).toMatch(/waits 30 minutes/);
   });
 
+  // With a token approved for a read, ACE once registered guessed projects and started a full
+  // sync as the person to find out where the data was.
+  it('only reads with a temporary token, and asks for a write or an unknown target instead of trying', () => {
+    expect(RULE).toMatch(/It only reads, even when it would let you write/);
+    expect(RULE).toMatch(/name the\s+write and its target to the person, and wait for their yes/);
+    expect(RULE).toMatch(/never register or sync to find out/);
+  });
+
   it('tells people not to put their own token in LABS_MCP_TOKEN', () => {
     expect(RULE).toMatch(/Never put your own labs token into `LABS_MCP_TOKEN`/);
   });
