@@ -466,8 +466,8 @@ arriving.
 
 ### 3. Mark handled threads read
 `bin/ace-mark-read <threadId> …` once fully handled or dismissed — NOT if still awaiting a human
-decision. The shim reads the thread first and **refuses (exit 3, nothing marked) while the newest
-message is not ACE's**: a read thread with their last word is what the owed-reply sweep (`canopy
+decision. Canopy reads each thread first and **refuses one whose newest message is a person's, not
+ACE's** (machine mail needs no reason): a read thread with their last word is what the owed-reply sweep (`canopy
 email dangling`) calls HANDLED, so marking it read without a reply hides the silence (ace#3447).
 - **Handled with a reply** → ACE now has the last word; plain `bin/ace-mark-read <id>`.
 - **Noise, FYI/loop-in no-op, deliberate dismissal** → `bin/ace-mark-read --no-reply "<why>" <id>`
