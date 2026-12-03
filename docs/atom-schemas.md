@@ -549,7 +549,7 @@ Render the run-folder README index and, when `runFolderFileId` is supplied, WRIT
 
 ## ace-connect
 
-Source: `mcp/connect-server.ts` — 74 atoms
+Source: `mcp/connect-server.ts` — 76 atoms
 
 ### `connect_list_programs`
 
@@ -1109,6 +1109,28 @@ Create test cases in a CommCare HQ project space over the Case API v2, IDEMPOTEN
 | `cases` | `z.array` | optional | Cases to create. Give this or seed_plan_path. |
 | `api_key` | `z.string` | optional | An hq-key:<name> reference from commcare_create_api_key (owned by ACE's HQ user). Omit to use ACE's configured key. |
 | `dry_run` | `z.boolean` | optional | Look up and plan the waves; create nothing. |
+
+### `connect_import_payments`
+
+Record payments made to Connect Workers on an opportunity, through Connect's worker-payments import: a CSV (username, payment amount, payment date (yyyy-mm-dd), payment method, payment operator) POSTed as multipart to /a/<org>/opportunity/<opp>/payment_import/ (HTML view, no REST equivalent; @opp_standard_access_required). Connect writes NOTHING unless every row is payable (commcare_connect/opportunity/visit_import.py bulk_update_payments), then sends each paid worker a payment notification and the payment shows on their opportunity, where the worker confirms or disputes it. REAL money records: amounts are in the opportunity's currency. Pass the HOLDING org (the one paying its workers). `username` is the worker's Connect/PersonalID username (labs messaging_playbook_dry_run lists them). Returns {task_id, rows, status: done|errors|pending, errors}: `done` = Connect's status view answered HX-Refresh (finished, no row errors); `errors` = the rows it refused, nothing written; `pending` = still running after ~60 s.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `organization_slug` | `z.string` | **required** | Holding org slug (the org that pays the workers). |
+| `opportunity_id` | `z.string` | **required** | Opportunity UUID. |
+| `payments` | `z.array` | **required** | One row per payment; all-or-nothing on Connect's side. |
+
+### `commcare_close_cases`
+
+Close CommCare HQ cases by case_id over the Case API v2: POST /a/<domain>/api/case/v2/ with a JSON list of {create: false, case_id, close: true}, at most 100 per request (API-key auth, same as commcare_seed_cases). HQ refuses the whole request when any id is not a case in the domain, so nothing is half-closed; closing a closed case is a no-op. Returns {closed: [case_id], form_ids}. A closed case leaves every Formplayer case list on its next sync. Use: resetting a demo worker whose HQ mobile user keeps its cases across opportunities in the same space (Connect links ONE HQ user per (worker, domain) — commcare_connect/users/helpers.py create_hq_user_and_link — so a fresh opportunity on a copied Deliver app still lists the old cases). GUARDED like commcare_delete_app: refuses any domain other than ACE_HQ_DOMAIN unless allow_foreign_domain names that exact domain.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `server` | `z.string` | optional | CommCare HQ cluster to target — e.g. "us" or "eu". Omit to use the default server ACE_HQ_DEFAULT_SERVER. All configured clusters are live at once. |
+| `domain` | `z.string` | **required** | HQ project space the cases live in. |
+| `case_ids` | `z.array` | **required** | Case ids to close (e.g. the `select` values of a connect_web case-list screen). |
+| `api_key` | `z.string` | optional | An hq-key:<name> reference from commcare_create_api_key (owned by ACE's HQ user). Omit to use ACE's configured key. |
+| `allow_foreign_domain` | `z.string` | optional | Escape hatch for closing cases outside ACE_HQ_DOMAIN. Must equal `domain` EXACTLY, as on commcare_delete_app. |
 
 ### `commcare_list_users`
 

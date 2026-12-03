@@ -114,6 +114,17 @@ workaround: Phase 4's build/QA opportunity (held by ACE's NM org) and the partne
 LLO's, which `llo-onboarding` creates in Phase 9 on fresh app copies after the partner
 accepts.
 
+### An opportunity cannot be activated while another ACTIVE one uses its Learn or Deliver app
+
+`connect_activate_opportunity` refuses with `Cannot reactivate opportunity with reused
+applications` when any other active opportunity, in any org, is wired to the same
+`cc_app_id` for Learn or Deliver (`Opportunity.shares_app_with_active_opportunity`,
+commcare_connect/opportunity/models/opportunity.py, used by both the automation API and the
+web form). Observed 2026-12-03 on program 380: a demo opportunity on the live opportunity's
+own Learn app could never be activated. So a second opportunity next to a live one needs
+copies of BOTH apps (`commcare_linked_app_copy`, same domain, `linked: false`), not only a
+fresh Deliver release; `scripts/edesia-demo/` does exactly that.
+
 ### Learn `passing_score` lives on the shared `CommCareApp` row, and a create DISCARDS it (ace#1350)
 
 The score is not a field on the opportunity. `CommCareApp` is

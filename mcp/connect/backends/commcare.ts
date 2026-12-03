@@ -3055,6 +3055,52 @@ export class CommCareBackend {
   }
 
   /**
+   * Close cases by case_id over HQ's Case API v2: `POST /a/<domain>/api/case/v2/`
+   * with a JSON list of `{create: false, case_id, close: true}` (at most 100 per
+   * request; dimagi/commcare-hq corehq/apps/hqcase/api/updates.py
+   * `_get_bulk_updates` → `JsonCaseUpdate`, whose `close` becomes the case
+   * block's close). HQ refuses the WHOLE request when one id is not a case in
+   * the domain ("No case found with ID"), so nothing is half-closed. Closing an
+   * already-closed case is a no-op update. Returns the ids HQ reported back.
+   */
+  async closeCases(args: { domain: string; case_ids: string[]; api_key?: string }): Promise<{
+    closed: string[];
+    form_ids: string[];
+  }> {
+    const label = 'commcare_close_cases';
+    const ids = [...new Set(args.case_ids.filter(Boolean))];
+    if (ids.length === 0) return { closed: [], form_ids: [] };
+    const auth = this.caseApiAuthHeader(label, args.api_key);
+    const path = `/a/${encodeURIComponent(args.domain)}/api/case/v2/`;
+    const closed: string[] = [];
+    const form_ids: string[] = [];
+    for (let i = 0; i < ids.length; i += CASE_API_V2_MAX_ITEMS) {
+      const chunk = ids.slice(i, i + CASE_API_V2_MAX_ITEMS).map((case_id) => ({ create: false, case_id, close: true }));
+      const reply = await this.runWithSessionRetry(async (request) => {
+        const res = await request.post(`${this.opts.baseUrl}${path}`, {
+          data: JSON.stringify(chunk),
+          headers: { 'Content-Type': 'application/json', Authorization: auth },
+          maxRedirects: 0,
+        });
+        if (res.status() !== 200 && res.status() !== 201) {
+          throw new Error(`${label} POST ${path} returned ${res.status()}: ${(await res.text()).slice(0, 400)}`);
+        }
+        return JSON.parse(await res.text()) as { form_id?: string; cases?: Array<{ case_id?: string; closed?: boolean }> };
+      });
+      if (reply.form_id) form_ids.push(reply.form_id);
+      const back = new Map((reply.cases ?? []).map((c) => [String(c.case_id ?? ''), c]));
+      for (const it of chunk) {
+        const c = back.get(it.case_id);
+        if (!c || c.closed === false) {
+          throw new Error(`${label}: HQ accepted the update but did not report case ${it.case_id} closed — refusing to report it closed.`);
+        }
+        closed.push(it.case_id);
+      }
+    }
+    return { closed, form_ids };
+  }
+
+  /**
    * Seed cases over HQ's Case API v2 (ace#3386). Idempotent by external_id:
    * every case already in HQ is left untouched and reported `existing`; the
    * rest are created with `POST /a/<domain>/api/case/v2/` (a JSON list of

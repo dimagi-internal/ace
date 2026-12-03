@@ -1,0 +1,151 @@
+# Edesia Kangaroo Care demo: reset and bootstrap
+
+One command puts the Kangaroo Care demo on connect-web back to its starting
+state, whatever state it is in, and checks the result:
+
+```bash
+npm ci                                              # once per checkout
+npx tsx scripts/edesia-demo/reset.ts --dry-run      # what it would do (reads only)
+npx tsx scripts/edesia-demo/reset.ts                # reset + verify (about 20 minutes)
+```
+
+It ends with a checklist and `RESULT: GREEN` (exit 0), or names the row that is
+not green (exit 1). It needs ACE's usual credentials on this machine: the
+plugin-data `.env` (`LABS_MCP_TOKEN`, `ACE_HQ_EU_*`, Connect login) and the labs
+browser login that `bin/labs-walkthrough-login.ts` refreshes at the start of the
+workers step.
+
+A reset can also be run in parts, e.g. when a step fails or a shell caps a
+command's run time. The create step prints the opportunity to continue on:
+
+```bash
+npx tsx scripts/edesia-demo/reset.ts --steps create
+npx tsx scripts/edesia-demo/reset.ts --steps workers --opportunity <uuid> --workers 5
+npx tsx scripts/edesia-demo/reset.ts --steps workers --opportunity <uuid> --workers 6,7,8
+npx tsx scripts/edesia-demo/reset.ts --steps messaging,verify --opportunity <uuid>
+```
+
+A worker step closes that worker's open cases and registers the families again,
+so re-running it after a failure starts that worker over.
+
+## What the demo is
+
+| | |
+|---|---|
+| HQ | EU, project space `connect-demo`; the streamlined apps "Learn Kangaroo Care" (`00a9aad4…`) and "Deliver Kangaroo Care" (`39ad1984…`), never the "(original backup)" ones |
+| Connect | program 380 "Community Kangaroo Care – Nigeria" (NGN) in `ace-pm-org`; the demo opportunity "Kangaroo Care Home Visits – Kano · Demo" is held by `ace-nm-org` (Halima's view). The live opportunity 2383 is never touched |
+| connect-web | <https://labs.connect.dimagi.com/connect-web/>, signed in as connect-web's pool workers |
+| Messaging | labs Messaging on program 380, channel "Community Kangaroo Care", answered by canopy agent `connect-helper` (skill `general-help`) |
+
+Personas (`config.ts`):
+
+| Persona | Pool worker | State after a reset |
+|---|---|---|
+| Maryam | ACE Test 5 | Learn done, certified 10/10, claimed. Families: Zainab Musa with baby Aminu (born 28 days ago at 33 weeks, 1,350 g, discharged from Murtala Muhammad Specialist Hospital; registered 1,480 g; visits 1,650 → 1,870 → 2,100 g, Plumpy'Mum given each visit), Hauwa Ibrahim with Fatima (1 visit), Amina Sani with Usman (registered). A NGN 9,000 mobile-money payment recorded and left unconfirmed. |
+| New recruit | ACE Test 6 | Invited only: the opportunity is a job offer, Learn not started. |
+| Team member A | ACE Test 7 | Certified, claimed, Rabi Lawal + Khadija, 2 visits. |
+| Team member B | ACE Test 8 | Certified, claimed, Ladi Garba + Yusuf, 1 visit. |
+
+Every Learn module, assessment, registration and visit is a real form submitted
+through connect-web (Formplayer → HQ → Connect), with photos from `photos/`.
+
+Pre-seeded messages, in order on each phone:
+
+| Worker | Playbook | What shows |
+|---|---|---|
+| ACE Test 6 | `job-offer` (flow `welcome`) | The job offer for Kangaroo Care home visits in Kano |
+| ACE Test 7, 8 | `certificate` (no handler) | Congratulations on passing Get Certified |
+| ACE Test 5 | `visit-verified` (agent) | Visit verified → Maryam asks how Aminu is doing → card with Aminu's weights against the 2,500 g goal |
+| ACE Test 5 | `payment-notice` (agent) | NGN 9,000 sent → Maryam asks what she earned → earnings card |
+| ACE Test 5 | `stock-low` (agent) | Plumpy'Mum running low → Maryam asks how many are left → stock card |
+
+`kc-assistant` is the inbound playbook: anything a worker writes when no
+conversation is open goes to `connect-helper`, grounded on the Kangaroo Care
+protocol and the demo's case facts (`messaging.ts`).
+
+## The live demo
+
+1. Open connect-web and check out **ACE Test 5** (Maryam). If someone holds her,
+   connect-web offers a take-over once their session is idle.
+2. Halima's view: the holding-org opportunity page the checklist prints
+   (`https://connect.dimagi.com/a/ace-nm-org/opportunity/<uuid>/`) shows the team,
+   their deliveries and earnings.
+3. Maryam's opportunity: the NGN 9,000 payment waits for her to **confirm** it.
+4. Home Visits → Aminu → record visit 4: weight **2,285 g** (`photos/scale-2285.jpg`
+   is the matching scale photo), Plumpy'Mum sachets eaten and given.
+5. Messages → "Community Kangaroo Care": the visit-verified, payment and stock cards
+   are there. Ask: *"Zainab says Aminu is feeding less than before. What should I
+   do?"* — `connect-helper` answers in about 30 s with the danger-sign steps and a
+   checklist card.
+6. The new recruit: check out **ACE Test 6**; the opportunity is a job offer →
+   accept → Learn.
+
+To send a playbook live (e.g. `certificate` after the recruit passes), preview and
+confirm it with labs `messaging_start` for that worker.
+
+## What a reset does
+
+1. **Preflight**: the HQ space is Connect-ready; workers 5–8 are free in
+   connect-web's pool (an idle checkout is taken over; a busy one stops the reset).
+2. **Retire**: deactivates every earlier demo opportunity in program 380 and
+   soft-deletes the earlier app copies. Opportunity 2383 is never touched.
+3. **Create**: copies both streamlined apps (`Learn Kangaroo Care · Demo`,
+   `Deliver Kangaroo Care · Demo`), builds and releases them, raises the program
+   budget if the new opportunity would not fit, then creates, funds (8 seats),
+   activates and renames the opportunity and invites workers 5–8.
+4. **Workers**: as each worker in connect-web: accept the invite, every Learn
+   module, Get Certified, claim; close the worker's cases left from earlier resets;
+   register families and babies; home visits; photos. Then the payment.
+5. **Messaging**: messaging on for program 380, the playbooks written, open
+   conversations with the demo workers closed, the seeds sent and answered.
+6. **Verify**: reads everything back and prints the checklist.
+
+### Why a fresh opportunity and fresh app copies
+
+- Learn completion is one-way per (worker, opportunity), so a worker can only be
+  shown "starting Learn" again on a new opportunity.
+- Connect binds a released Deliver app's deliver units to the first opportunity's
+  payment units in a holding org (ace#573): a second opportunity on the same app
+  cannot pay.
+- Connect refuses to activate an opportunity that shares its Learn or Deliver app
+  with another active opportunity ("Cannot reactivate opportunity with reused
+  applications", `Opportunity.shares_app_with_active_opportunity`). The live
+  opportunity 2383 stays active on the original apps, so the demo runs on copies.
+- One HQ mobile user per (worker, project space) keeps its cases across
+  opportunities, so the reset closes them (`commcare_close_cases`); the Deliver
+  app also refuses a baby whose name and mother's phone match one already
+  registered (closed ones included), so each reset ends the mothers' phone numbers
+  with its own day and time.
+
+## Known limits
+
+- **Dates.** Forms are submitted at reset time, so every registration and visit
+  is dated today in HQ and Connect. The story's ages come from the dates of birth.
+- **Message history.** PersonalID keeps every message, so each reset adds its
+  seeds below the previous reset's on the same channel. The newest are at the
+  bottom.
+- **New opportunities reach labs hourly.** labs reads a new opportunity's workers
+  only after its hourly `refresh_opportunities`, so right after a reset labs still
+  holds each worker's stage from the previous demo opportunity. The demo playbooks
+  therefore have no stage filter. A pool worker labs has never seen in program 380
+  needs that refresh before the messaging step.
+- **Cards are the agent's choice.** `connect-helper` decides whether a reply is a
+  card. The program context says which answers read best as cards; the checklist
+  requires the visit-verified card and reports the rest.
+- **Photos** are drawn (`make-photos.ts`), not photographs: no licence question,
+  and each scale photo shows the weight its form records.
+
+## Files
+
+| File | What |
+|---|---|
+| `reset.ts` | The command: steps, verification, checklist |
+| `config.ts` | Where the demo lives; personas, families, visits, payment |
+| `plan.ts` | Pure: demo-opportunity matching, budget, form answers, photo choice, checklist (tested in `test/scripts/edesia-demo.test.ts`) |
+| `connect-setup.ts` | Connect + HQ through ace-connect atoms (the real MCP server, spawned over stdio) |
+| `workers.ts` | Worker actions through labs `connect_web_*` |
+| `forms.ts` | Formplayer form driver: answer rules, Learn checks, assessment scoring |
+| `media.ts` | Photo answers and Formplayer sync through connect-web's page API (the MCP tools cannot upload a photo) |
+| `messaging.ts` | Playbooks, program context, seeds |
+| `clients.ts` | The ace-connect stdio client and the labs JSON-RPC client |
+| `make-photos.ts`, `photos/` | The demo's photos and their generator |

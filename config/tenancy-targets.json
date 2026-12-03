@@ -3,7 +3,7 @@
   "rules": [
     {
       "name": "connect-org-writes",
-      "tool_pattern": "(?:^|__)connect_(?:create_program|update_program|update_opportunity|set_learn_passing_score|set_verification_flags|create_payment_units?|activate_opportunity|send_llo_invite|accept_program_application|send_flw_invite|delete_unaccepted_flw_invites|add_org_member|remove_org_member)$",
+      "tool_pattern": "(?:^|__)connect_(?:create_program|update_program|update_opportunity|set_learn_passing_score|set_verification_flags|create_payment_units?|activate_opportunity|send_llo_invite|accept_program_application|send_flw_invite|delete_unaccepted_flw_invites|import_payments|add_org_member|remove_org_member)$",
       "args": {
         "organization_slug": ["connect_pm_org", "connect_holding_org"],
         "organization": ["connect_holding_org"]
@@ -22,7 +22,7 @@
     },
     {
       "name": "hq-domain-writes",
-      "tool_pattern": "(?:^|__)commcare_(?:create_api_key|seed_cases|delete_app|create_lookup_table|set_user_fields|create_ucr_expression|create_inbound_api|create_repeater|create_connection|invite_web_user|update_user_field|lookup_table_append_rows|make_build|release_build|patch_xform|upload_multimedia|set_menu_display|set_app_menu_display)$",
+      "tool_pattern": "(?:^|__)commcare_(?:create_api_key|seed_cases|close_cases|delete_app|create_lookup_table|set_user_fields|create_ucr_expression|create_inbound_api|create_repeater|create_connection|invite_web_user|update_user_field|lookup_table_append_rows|make_build|release_build|patch_xform|upload_multimedia|set_menu_display|set_app_menu_display)$",
       "args": {"domain": ["hq_domain"]}
     },
     {

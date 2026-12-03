@@ -456,6 +456,7 @@ export class RestBackend implements ConnectClient {
   setVerificationFlags = stub('setVerificationFlags') as ConnectClient['setVerificationFlags'];
   getVerificationFlags = stub('getVerificationFlags') as ConnectClient['getVerificationFlags'];
   deleteUnacceptedFlwInvites = stub('deleteUnacceptedFlwInvites') as ConnectClient['deleteUnacceptedFlwInvites'];
+  importPayments = stub('importPayments') as ConnectClient['importPayments'];
   listFlwInvites = stub('listFlwInvites') as ConnectClient['listFlwInvites'];
   addOrgMember = stub('addOrgMember') as ConnectClient['addOrgMember'];
   removeOrgMember = stub('removeOrgMember') as ConnectClient['removeOrgMember'];

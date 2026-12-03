@@ -16,6 +16,14 @@ import type {
   ListingCompleteness,
 } from './types.js';
 
+export interface ImportPaymentsResult {
+  task_id: string | null;
+  rows: number;
+  /** done = Connect reported the import finished with no row errors; errors = it refused rows (nothing written); pending = still running when we stopped polling. */
+  status: 'done' | 'errors' | 'pending';
+  errors: string[];
+}
+
 export interface ConnectClient {
   // Programs (CRUD)
   /**
@@ -432,6 +440,21 @@ export interface ConnectClient {
     opportunity_id: string;             // opportunity UUID slug
     user_invite_ids: number[];          // integer ids from connect_list_invites
   }): Promise<{ requested: number }>;
+
+  /**
+   * Record payments made to workers: Connect's worker-payments import
+   * (`POST /a/<org>/opportunity/<opp>/payment_import/`, a CSV with the columns
+   * `username, payment amount, payment date (yyyy-mm-dd), payment method,
+   * payment operator` — commcare_connect/opportunity/visit_import.py
+   * `bulk_update_payments`). Connect writes nothing unless EVERY row is payable,
+   * then notifies each paid worker. The import runs as a task; its status page
+   * answers `HX-Refresh: true` when it finished without row errors.
+   */
+  importPayments(args: {
+    organization_slug: string;
+    opportunity_id: string;
+    payments: Array<{ username: string; amount: number; payment_date?: string; payment_method?: string; payment_operator?: string }>;
+  }): Promise<ImportPaymentsResult>;
 
   /**
    * Invite a human user to a Connect workspace (organization) by email.
