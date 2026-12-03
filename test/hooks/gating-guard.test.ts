@@ -562,9 +562,9 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
    *      blocking it is what strands a stale file for the next command to
    *      publish. (Prefer the scratchpad; the rail no longer punishes not
    *      preferring it, because the punishment was worse than the crime.)
-   *   2. BAN THE LAUNDERING. A shared-tmp path anywhere in a command that also
-   *      publishes through --body-file/-F is denied — cp, mv, cat-redirect, or
-   *      a variable — unless (1) exempts it. This also retires the old
+   *   2. BAN THE LAUNDERING. A shared-tmp file that FEEDS the published body is
+   *      denied — cp, mv, cat-redirect, stdin, a `cd`, or a variable — unless (1)
+   *      exempts it. A command that merely mentions /tmp passes. This also retires the old
    *      `[\s\S]{0,300}` distance bound, which a long --title walked straight
    *      past (measured: allowed before this change, denied after).
    *
@@ -599,6 +599,11 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
         'launder via mv',
         `mv /tmp/pr2-body.md ${SCRATCH}/b.md && gh pr edit 1989 --body-file ${SCRATCH}/b.md`,
       ],
+      ['launder into the home directory', 'mv /tmp/notes.md ~/notes.md && gh issue create --title t --body-file ~/notes.md'],
+      ['a variable holding the copied file', `S=/tmp/x.md; cp "$S" ${SCRATCH}/b.md; gh pr create --title t -F ${SCRATCH}/b.md`],
+      ['stdin from a pipe', 'cat /tmp/x.md | gh issue create --title t --body-file -'],
+      ['stdin from a redirect', 'gh issue create --title t --body-file - < /tmp/x.md'],
+      ['a relative file after cd into shared tmp', 'cd /tmp/work && gh pr create --title t --body-file notes.md'],
       [
         'the shared-tmp path held in a shell variable',
         'B=/tmp/pr-body.md && gh pr create --title t --body-file "$B"',
@@ -646,6 +651,11 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
         'copying WITHIN the scratchpad then publishing',
         `cp ${SCRATCH}/a.md ${SCRATCH}/b.md && gh pr create --title t --body-file ${SCRATCH}/b.md`,
       ],
+      ['a title that mentions /tmp', 'gh issue create --title "sweep /tmp/ace-old" --body-file ~/notes/sweep.md'],
+      ['reading a /tmp log beside the publish', 'tail -5 /tmp/run.log; gh issue create --title t --body-file ~/notes/run.md'],
+      ['removing a /tmp file beside the publish', `rm -f /tmp/old.md && gh pr create --title t --body-file ${SCRATCH}/fix-rail.md`],
+      ['a /tmp variable that never feeds the body', 'LOG=/tmp/run.log; wc -l "$LOG"; gh pr comment 1 -F ./note.md'],
+      ['copying OUT to /tmp', 'cp ./note.md /tmp/note-copy.md && gh pr comment 1 -F ./note.md'],
       ['a pure write to a shared-tmp path with no gh publish at all', `cat > ${SHARED} <<'EOF'\nbody\nEOF`],
     ])('ALLOWS %s', (_label, command) => {
       const r = runGuard('Bash', { command });
@@ -738,6 +748,12 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
         `mv ${SCRATCH}/pr1-body.md ${UNIQUE} && gh pr edit 2010 --body-file ${UNIQUE}`,
       ],
       [
+        'the directory held in a variable',
+        `S=${SCRATCH} && gh pr create --title t --body-file "$S/pr-body.md"`,
+      ],
+      ['the file held in a variable', `B=${SCRATCH}/pr-body.md; gh pr create --title t --body-file "$B"`],
+      ['a bare name after cd into the scratchpad', `cd ${SCRATCH} && gh pr create --title t --body-file pr-body.md`],
+      [
         'a --title long enough to walk past any distance bound',
         `gh pr create --head feat/x --title "${'x'.repeat(320)}" --body-file ${SCRATCH}/pr-body.md`,
       ],
@@ -762,6 +778,11 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
       ],
       ['a scratchpad file that is simply not a generic body name', `gh issue comment 2019 -F ${SCRATCH}/comment.md`],
       ['a repo-relative body file — a worktree checkout is per-agent', 'gh pr create --title t --body-file ./pr-body.md'],
+      [
+        'a generic name in the title beside a unique body file',
+        `gh issue create --title "pr-body.md is ambiguous" --body-file ${UNIQUE}`,
+      ],
+      ['a home-directory file beside a mention of tmp', `ls ${SCRATCH}/; gh pr create --title t --body-file ~/notes/pr-body.md`],
       ['inline --body', 'gh issue create --title t --body "a real inline body" --label harness'],
       ['reading a generic scratchpad file with no gh publish', `cat ${SCRATCH}/pr-body.md`],
       ['gh api -F is --field, not --body-file', `gh api repos/dimagi-internal/ace/issues -F body=@${SCRATCH}/pr-body.md`],
