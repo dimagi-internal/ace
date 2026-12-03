@@ -57,44 +57,6 @@ function withFakeCanopy() {
   return { dir, log };
 }
 
-/** `canopy email read` output shapes (messages oldest → newest, as the engine returns them). */
-const thread = (...froms: string[]) => ({
-  thread_id: 'x',
-  messages: froms.map((from, i) => ({ message_id: `m${i}`, from, is_automated: false })),
-});
-const ACE_LAST = thread('Fiorenzo Conte <fconte@dimagi.com>', 'ACE <ace@dimagi-ai.com>');
-const ALIAS_LAST = thread('Fiorenzo Conte <fconte@dimagi.com>', 'ACE <ace@dimagi.ai>');
-const INBOUND_LAST = thread(
-  'ACE <ace@dimagi-ai.com>',
-  'Fiorenzo Conte <fconte@dimagi.com>',
-  'Fiorenzo Conte <fconte@dimagi.com>',
-);
-
-/** A fake `canopy` that logs every call and answers `email read <id>` from `threads`. */
-function withFakeCanopyThreads(threads: Record<string, unknown>) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-canopy-'));
-  const log = path.join(dir, 'calls.log');
-  for (const [id, data] of Object.entries(threads)) {
-    fs.writeFileSync(path.join(dir, `thread-${id}.json`), JSON.stringify(data));
-  }
-  const bin = path.join(dir, 'canopy');
-  fs.writeFileSync(
-    bin,
-    `#!/bin/bash
-echo "$@" >> "${log}"
-if [ "$1 $2" = "email read" ]; then
-  id="\${@: -1}"
-  f="${dir}/thread-$id.json"
-  if [ -f "$f" ]; then cat "$f"; exit 0; fi
-  echo "Error: read: could not read thread $id" >&2; exit 1
-fi
-exit 0
-`,
-    { mode: 0o755 },
-  );
-  return { dir, log };
-}
-
 function runShim(tool: string, args: string[], pathPrefix: string) {
   return spawnSync('python3', [path.join(REPO_ROOT, 'bin', tool), ...args], {
     encoding: 'utf8',
@@ -131,94 +93,35 @@ describe('email shims over the canopy engine', () => {
   });
 
   it('ace-mark-read execs `canopy email mark-read --repo <this repo>` with thread ids', () => {
-    const { dir, log } = withFakeCanopyThreads({ t1: ACE_LAST, t2: ACE_LAST });
+    const { dir, log } = withFakeCanopy();
     const r = runShim('ace-mark-read', ['t1', 't2'], dir);
     expect(r.status).toBe(0);
     const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
     expect(calls.at(-1)).toBe(`email mark-read --repo ${REPO_ROOT} t1 t2`);
   });
 
-  /**
-   * ace#3447. Thread 1a1691a41973d718: a partner wrote twice before a demo; a blocked auto-mode
-   * turn escalated to a board card only, sent him nothing, and the thread ended up READ — so the
-   * next turn's owed-reply sweep (`canopy email dangling`) classified it HANDLED and nobody
-   * answered for 36 h. The read-mark is what made the silence invisible, so the shim now reads
-   * the thread first and refuses while the newest message is someone else's, unless the caller
-   * states why no reply is owed with `--no-reply "<why>"` (noise, FYI, deliberate dismissal).
-   */
-  describe('owed-reply guard (ace#3447)', () => {
-    const marked = (log: string) =>
-      fs.existsSync(log) && fs.readFileSync(log, 'utf8').includes('email mark-read');
+  // ace#3447: canopy refuses to mark read a thread whose newest message is a person's, unless
+  // --no-reply says why. The shim must hand that reason over, or every dismissal is refused.
+  it('ace-mark-read passes --no-reply "<why>" to canopy', () => {
+    const { dir, log } = withFakeCanopy();
+    const r = runShim('ace-mark-read', ['--no-reply', 'noise: devops', 't1'], dir);
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(log, 'utf8').trim()).toBe(
+      `email mark-read --repo ${REPO_ROOT} --no-reply noise: devops t1`,
+    );
+  });
 
-    it('refuses when the newest message is inbound — nothing is marked', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: INBOUND_LAST });
-      const r = runShim('ace-mark-read', ['t1'], dir);
-      expect(r.status).toBe(3);
-      expect(r.stderr).toContain('REFUSED');
-      expect(r.stderr).toContain('t1');
-      expect(r.stderr).toContain('fconte@dimagi.com');
-      expect(r.stderr).toContain('--no-reply');
-      expect(marked(log)).toBe(false);
-    });
-
-    it('one owed thread in a batch refuses the whole batch and names only that thread', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: ACE_LAST, t2: INBOUND_LAST });
-      const r = runShim('ace-mark-read', ['t1', 't2'], dir);
-      expect(r.status).toBe(3);
-      expect(r.stderr).toMatch(/\bt2\b/);
-      expect(r.stderr).not.toMatch(/thread t1\b/);
-      expect(marked(log)).toBe(false);
-    });
-
-    it('treats ACE\'s alias address as ACE (config/agent.json addresses)', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: ALIAS_LAST });
-      const r = runShim('ace-mark-read', ['t1'], dir);
-      expect(r.status).toBe(0);
-      expect(marked(log)).toBe(true);
-    });
-
-    it('--no-reply "<why>" marks an inbound-last thread read and is not passed to canopy', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: INBOUND_LAST });
-      const r = runShim('ace-mark-read', ['--no-reply', 'noise: connect-devops notification', 't1'], dir);
-      expect(r.status).toBe(0);
-      const calls = fs.readFileSync(log, 'utf8').trim().split('\n');
-      expect(calls).toEqual([`email mark-read --repo ${REPO_ROOT} t1`]);
-    });
-
-    it('--no-reply=<why> form works too', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: INBOUND_LAST });
-      const r = runShim('ace-mark-read', ['t1', '--no-reply=FYI loop-in, no ask of ACE'], dir);
-      expect(r.status).toBe(0);
-      expect(fs.readFileSync(log, 'utf8').trim()).toBe(`email mark-read --repo ${REPO_ROOT} t1`);
-    });
-
-    it('--no-reply with an empty reason is refused', () => {
-      const { dir, log } = withFakeCanopyThreads({ t1: INBOUND_LAST });
-      const r = runShim('ace-mark-read', ['--no-reply', '  ', 't1'], dir);
-      expect(r.status).toBe(2);
-      expect(marked(log)).toBe(false);
-    });
-
-    it('the turn and triage close-outs teach --no-reply and the blocked-turn holding reply', () => {
-      const read = (p: string) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8');
-      const turn = read('skills/turn/SKILL.md');
-      const triage = read('skills/inbox-triage/SKILL.md');
-      for (const [name, text] of [['turn', turn], ['inbox-triage', triage]] as const) {
-        expect(text, name).toContain('--no-reply "<why>"');
-        expect(text, name).toMatch(/holding reply naming the blocker/);
-        expect(text, name).toContain('ace#3447');
-      }
-      // the noise dismissal path must use the flag, or every noise mark-read is refused
-      expect(triage).toMatch(/Auto-dismiss it: mark read \(`bin\/ace-mark-read --no-reply/);
-    });
-
-    it('fails closed when the thread cannot be read', () => {
-      const { dir, log } = withFakeCanopyThreads({});
-      const r = runShim('ace-mark-read', ['tmissing'], dir);
-      expect(r.status).toBe(3);
-      expect(r.stderr).toContain('tmissing');
-      expect(marked(log)).toBe(false);
-    });
+  it('the turn and triage close-outs teach --no-reply and the blocked-turn holding reply', () => {
+    const read = (p: string) => fs.readFileSync(path.join(REPO_ROOT, p), 'utf8');
+    const turn = read('skills/turn/SKILL.md');
+    const triage = read('skills/inbox-triage/SKILL.md');
+    for (const [name, text] of [['turn', turn], ['inbox-triage', triage]] as const) {
+      expect(text, name).toContain('--no-reply "<why>"');
+      expect(text, name).toMatch(/holding reply naming the blocker/);
+      expect(text, name).toContain('ace#3447');
+    }
+    // the noise dismissal path must use the flag, or every noise mark-read is refused
+    expect(triage).toMatch(/Auto-dismiss it: mark read \(`bin\/ace-mark-read --no-reply/);
   });
 
   /**
