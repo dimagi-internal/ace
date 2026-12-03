@@ -617,13 +617,14 @@ describe('MaestroBackend.repairDriver', () => {
     const libDir = path.join(home, '.maestro', 'lib');
     fs.mkdirSync(libDir, { recursive: true });
     // Build a real zip containing maestro-app.apk + maestro-server.apk so
-    // the production `unzip -o -q` extraction in `resolveDriverApks` works.
+    // the production `unzip -o -q` extraction in `resolveDriverApks` works. Built with
+    // python3 because cloud runners have `unzip` but not `zip`.
     const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-jar-staging-'));
     fs.writeFileSync(path.join(stagingDir, 'maestro-app.apk'), 'PK\x03\x04fake-app');
     fs.writeFileSync(path.join(stagingDir, 'maestro-server.apk'), 'PK\x03\x04fake-test');
     const jarPath = path.join(libDir, 'maestro-client.jar');
     execSyncForTest(
-      `cd ${JSON.stringify(stagingDir)} && zip -q ${JSON.stringify(jarPath)} maestro-app.apk maestro-server.apk`,
+      `cd ${JSON.stringify(stagingDir)} && python3 -m zipfile -c ${JSON.stringify(jarPath)} maestro-app.apk maestro-server.apk`,
     );
     fs.rmSync(stagingDir, { recursive: true, force: true });
     return {
