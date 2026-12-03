@@ -51,8 +51,10 @@ export class MediaUploader {
     const key = `${opportunityId}/${appKind}`;
     const have = this.csrf.get(key);
     if (have) return have;
+    // Asked for as a frame: with present mode on for this labs session (a presenter showing the
+    // demo), the page itself is served, not present mode's phone shell (connect_web/present.py).
     const res = await fetch(`${LABS.baseUrl}/connect-web/opportunities/${opportunityId}/form/${appKind}/`, {
-      headers: { Cookie: `sessionid=${this.sid()}` },
+      headers: { Cookie: `sessionid=${this.sid()}`, 'Sec-Fetch-Dest': 'iframe' },
       redirect: 'manual',
     });
     const html = await res.text();
