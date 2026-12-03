@@ -22,8 +22,10 @@ approves.
 - **The call**: a labs marketplace round slug (`marketplace_rounds_list`), or the call's title,
   deadline and link.
 - **Program focus**: one program (e.g. KC) or the call's whole scope.
-- **The shared tracker** the team keeps for this campaign (ask for it; never assume a link). Rows
-  already in it are excluded as Applicants and their Status is respected.
+- **No one else's tracker.** The recipe builds its own list, in parallel to any list a person or
+  agent already made. It never writes to another tracker. A **recreate** run (scoring the recipe
+  against an existing list) never reads that list either: the list is the reference `recipe-eval`
+  scores against afterwards, and a run that saw it would only be copying.
 
 ## Choosing countries (when asked "where are we short?")
 
@@ -39,7 +41,6 @@ scoping grants). Report the counts with the read time.
 - Organisations that already answered the round (names, website domains, contact email domains from
   `marketplace_round_responses`), and directory organisations with a Connect history
   (`marketplace_orgs_get`). Fuzzy matches are flagged for a person, not dropped silently.
-- Rows already in the shared tracker.
 
 ## How to run it — one country per turn
 
@@ -127,9 +128,9 @@ sourced-email count, searches used per stage, the three most productive sources,
 
 ## Products
 
-- A Sheet with one tab per country, in the shared tracker's columns plus `Email source`, `Found in`
-  (which runs found the row) and `Source check` (`verify_rows` verdict). Put it in the campaign's
-  Drive folder and give the team the link to append it to the tracker. Don't fork the tracker.
+- A Sheet of the recipe's own, in the campaign's Drive folder: one tab per contact type, rows for
+  every country, with columns `Email source`, `Found in` (which runs found the row) and `Source check`
+  (the `verify_rows` verdict). It is a parallel artifact: never merged into another team's tracker.
 - The run log entry in `.canopy/recipes/rfi-outreach-list.yaml`: version, countries, scores.
 
 ## Known limits
