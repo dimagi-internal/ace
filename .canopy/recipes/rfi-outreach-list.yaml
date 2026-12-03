@@ -1,0 +1,48 @@
+# Recipe log for skills/rfi-outreach-list (canopy recipe-capture / recipe-iterate / recipe-eval).
+slug: rfi-outreach-list
+skill: ace:rfi-outreach-list
+made_from:
+  artifact: "Connect KC RFI Outreach Tracker (Google Sheet owned by Lilianna Bagnoli; ask the team for the link)"
+  sessions: "private: lex turns are content_hidden to ACE; Claude Code sessions not on canopy. Reconstructed from the Sheet's 4 Drive revisions."
+  timeline:
+    - "2026-12-03 08:49 import by Lilianna: 875 rows, tabs Portals/Connectors/KMC Champions/Applicants, 12 countries, 34% with email"
+    - "09:01 lex: email lookup on Applicants, provenance column 'Email lookup (lex, 2026-12-03)'"
+    - "11:46 Lilianna: 25 rows moved to a Removed tab (no web presence found)"
+    - "12:36 lex: email lookup on all tabs; emails 299 -> 563 (66%)"
+  rules_from_corrections:
+    - "every row needs a source page that names it (the Removed tab)"
+    - "an email needs the page it was seen on; inferred addresses stay out of the email column (lex's INFERRED notes)"
+reference:
+  path: "the KC tracker, Countries Benin + Liberia"
+  note: "AI-made; recipe-eval found about half its checkable emails absent from their cited page. Not ground truth."
+unit: country
+metrics: [recall_vs_reference, grounded_rate, email_provenance_rate, rows_per_tab, universe_estimate]
+versions:
+  - v: 1
+    date: 2026-12-03
+    change: "first capture: one agent per country, all four tabs, provenance rules from the corrections"
+    scores:
+      benin:   {recall: 0.40, applicants_recall: 0.31, grounded: 0.89, email_rate: 0.29}
+      liberia: {recall: 0.30, applicants_recall: 0.14, grounded: 0.96, email_rate: 0.10}
+      south_sudan:  {rows: 84, grounded: 0.99, email_rate: 0.40}
+      burkina_faso: {rows: 64, grounded: 0.89, email_rate: 0.17}
+    diagnosis: "searched org by org and hit the 200-search cap; the reference harvested member lists for Applicants"
+  - v: 2
+    date: 2026-12-03
+    change: "stages A (portals/connectors/champions) / B (applicants by list harvest) with budgets; email provenance column"
+    harness_note: "8 agents in ONE turn after v1 had spent the turn's WebSearch cap: every v2 agent ran with zero searches"
+    scores:
+      benin:   {recall: 0.35, applicants_recall: 0.38, grounded: 0.78, email_rate: 0.54}
+      liberia: {recall: 0.26, applicants_recall: 0.16, grounded: 0.96, email_rate: 0.42}
+      south_sudan:  {rows: 92, grounded: 0.78, email_rate: 0.58}
+      burkina_faso: {rows: 95, grounded: 0.86, email_rate: 0.69}
+    diagnosis: "without search, open data (IATI/d-portal, OCHA pooled-fund API, HDX 3W, NGO umbrella member APIs/xlsx, Liberia aid-management export) beat search on applicants and emails; champions need search or Europe PMC"
+  - v: 3
+    date: 2026-12-03
+    change: "stage 0 open data first; stage C contacts; one country per turn; Europe PMC for champions"
+    scores: "not yet run (needs a fresh turn per country for search budget)"
+union_v1_v2:
+  benin:   {rows: 79, recall: 0.47}
+  liberia: {rows: 109, recall: 0.41, applicants_universe_estimate: 174}
+  south_sudan: {rows: 127, emails: 66}
+  burkina_faso: {rows: 119, emails: 61}
