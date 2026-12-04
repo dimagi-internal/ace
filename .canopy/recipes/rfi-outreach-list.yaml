@@ -1,4 +1,7 @@
-# Recipe log for skills/rfi-outreach-list (canopy recipe-capture / recipe-iterate / recipe-eval).
+# History mirror of the first three versions of skills/rfi-outreach-list.
+# The recipe's home is canopy: Recipe `rfi-outreach-list` in workspace `connect`, which holds every
+# version, run, verdict and diagnosis (canopy recipe-capture / recipe-iterate / recipe-eval).
+# Record new versions and runs there, not here.
 slug: rfi-outreach-list
 skill: ace:rfi-outreach-list
 made_from:
