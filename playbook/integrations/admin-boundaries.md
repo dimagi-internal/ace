@@ -79,8 +79,11 @@ So treat Overture as a level 1–2 source.
 ## How to check what is loaded (production)
 
 Production is reached through `run-labs-command.yml` (GitHub Actions; output sealed to a
-key the dispatcher holds, see that workflow's header). Count rows by country, level and
-source:
+key the dispatcher holds, see that workflow's header). Dispatch and read it with
+connect-labs' own `tools/run_labs_command.py "<command> <args>"` from a fresh clone: it makes
+the one-off key, waits for the run and opens the sealed output locally. Prefer a reviewed
+management command (e.g. `pulse_full_regrid --status` / `--coverage`) over `shell -c`.
+Count rows by country, level and source:
 
 ```python
 from django.db.models import Count
