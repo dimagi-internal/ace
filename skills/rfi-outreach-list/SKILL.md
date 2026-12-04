@@ -10,8 +10,11 @@ disable-model-invocation: false
 
 This is a **recipe** (canopy `recipe-capture` / `recipe-iterate` / `recipe-eval`). It was captured from
 the Kangaroo Care RFI outreach tracker that a 12-agent swarm built on 2026-12-03 and was improved over
-v1 → v2 → v3. Its version log and scores are in `.canopy/recipes/rfi-outreach-list.yaml`. Change the
-prompt below only through `recipe-iterate`, so every change carries the numbers behind it.
+v1 → v2 → v3. Its home is the canopy Recipe `rfi-outreach-list` in the `connect` workspace: its
+versions, every run, and the scores and diagnosis of each are on the recipe's page on canopy
+(`/w/connect/recipes/rfi-outreach-list`). `.canopy/recipes/rfi-outreach-list.yaml` is a history mirror
+of the first three versions, not the log. Change the prompt below only through `recipe-iterate`, so every
+change is a new version on canopy carrying the numbers behind it.
 
 It produces a list. **It sends nothing**: outreach goes through `outreach-campaign`, which a person
 approves.
@@ -48,9 +51,23 @@ The per-turn WebSearch cap (about 200) is shared by every agent in a turn. **Run
 own turn**, and inside it run the stages **in sequence** with the budgets below. Running countries in
 parallel in one turn leaves the later ones with no search (v2, 2026-12-03).
 
-Render the prompt below with the inputs and give each stage to a fresh agent. Merge the stage outputs,
-dedupe across tabs, then score with canopy `recipe-eval` (`verify_rows` on every list; `score_list`
-when a reference exists).
+Record every run on the canopy Recipe, through canopy's recipe skills:
+
+1. **Start** with `recipes_run_create` (slug `rfi-outreach-list`, workspace `connect`; `inputs` = the
+   placeholders below, one run per batch of countries) before any country starts. Its `prompt` is the
+   version's prompt rendered with the inputs; render it per country. A recreate run starts `fresh` and
+   its inputs never include another team's list.
+2. **Run** each country as its own turn (above), stages in sequence, from that prompt.
+3. **Record** each country with `recipes_run_update` as it finishes: a unit with its session id, skill
+   chips from its transcript (successful `WebSearch` calls with their count, and any `Skill` calls) and
+   a one-line note; the country's Sheet as an artifact.
+4. **Score** with canopy `recipe-eval` (`verify_rows` on every list; `score_list` when a reference
+   exists); it writes each metric as a verdict on the run.
+5. **Close** the run with its headline numbers, diagnosis and next change (`recipe-iterate`); a new
+   prompt is a new version (`recipes_version_add`), and the section below is updated to match.
+
+Re-running a country or a batch is `recipes_run_copy`: `fresh` to test the recipe cleanly,
+`builds_on` to extend earlier runs into a better list.
 
 ---
 
@@ -131,7 +148,7 @@ sourced-email count, searches used per stage, the three most productive sources,
 - A Sheet of the recipe's own, in the campaign's Drive folder: one tab per contact type, rows for
   every country, with columns `Email source`, `Found in` (which runs found the row) and `Source check`
   (the `verify_rows` verdict). It is a parallel artifact: never merged into another team's tracker.
-- The run log entry in `.canopy/recipes/rfi-outreach-list.yaml`: version, countries, scores.
+- The run on the canopy Recipe `rfi-outreach-list`: request, countries with their sessions, Sheets, verdicts, diagnosis.
 
 ## Known limits
 
