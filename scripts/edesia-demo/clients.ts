@@ -7,6 +7,12 @@
  *   carry (name prefix, existing-name refusal, budget checks) applies.
  * - **connect-labs** (connect_web_* worker actions, messaging_*): the labs MCP
  *   over HTTP JSON-RPC, using `scripts/labs-call.ts`'s request/response helpers.
+ *   Every connect_web_* call acting as a worker goes through ONE
+ *   `ConnectWebCheckout` (lib/connect-web-checkout.ts): a canopy test-worker
+ *   lease on the worker's slot plus a handled connect-web checkout whose handle
+ *   rides on every call, so a concurrent ACE session can never switch this
+ *   reset's worker under it (ace#3631). A lost checkout throws
+ *   `ConnectWebCheckoutLost`; the reset stops rather than write as anyone else.
  */
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +20,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { loadPluginEnv } from '../../lib/load-plugin-env.js';
 import { buildRequest, parseRpcBody } from '../labs-call.js';
+import { ConnectWebCheckout } from '../../lib/connect-web-checkout.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -46,8 +53,12 @@ export function unwrapToolResult(tool: string, result: any): any {
   }
 }
 
+/** The connect-web use this driver is, and the test-worker reservation it acts for (config/test-worker-reservations.json). */
+export const EDESIA_USE = 'edesia-demo';
+
 export class LabsClient {
   private token: string;
+  private checkout?: ConnectWebCheckout;
   constructor(private url = process.env.LABS_MCP_URL ?? 'https://labs.connect.dimagi.com/mcp/') {
     loadPluginEnv(import.meta.url);
     const t = process.env.LABS_MCP_TOKEN;
@@ -55,7 +66,33 @@ export class LabsClient {
     this.token = t;
   }
 
+  /** This process's one connect-web checkout (created on first use). */
+  get worker(): ConnectWebCheckout {
+    this.checkout ??= new ConnectWebCheckout((tool, args) => this.raw(tool, args), {
+      use: EDESIA_USE,
+      log: (m) => console.log(m),
+    });
+    return this.checkout;
+  }
+
+  /**
+   * Call a labs tool. A connect_web_* call acting as a worker carries this
+   * process's checkout handle; `connect_web_release` releases it (and its
+   * canopy slot lease); `connect_web_checkout` must go through `worker.checkout`.
+   */
   async call<T = any>(tool: string, args: Record<string, unknown> = {}, attempts = 3): Promise<T> {
+    if (tool === 'connect_web_checkout') {
+      throw new Error('check workers out through LabsClient.worker.checkout (a handled checkout, ace#3631), not a raw connect_web_checkout');
+    }
+    if (tool === 'connect_web_release' && !('checkout' in args)) {
+      await this.checkout?.release();
+      return { released: true } as T;
+    }
+    if (tool.startsWith('connect_web_') && tool !== 'connect_web_workers') return this.worker.run<T>(tool, args);
+    return this.raw<T>(tool, args, attempts);
+  }
+
+  async raw<T = any>(tool: string, args: Record<string, unknown> = {}, attempts = 3): Promise<T> {
     let lastErr: unknown;
     for (let i = 0; i < attempts; i++) {
       try {

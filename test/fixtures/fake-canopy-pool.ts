@@ -138,8 +138,9 @@ export class FakeCanopyPool {
 
   private promote(): void {
     for (const l of [...this.leases.values()].filter((x) => x.status === 'queued')) {
-      const slot = this.freeSlot();
-      if (!slot) break;
+      const want = l.params?.slot;
+      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot();
+      if (!slot) continue;
       l.status = 'ready';
       l.position = null;
       l.ready_info = { slot };
@@ -205,10 +206,13 @@ export class FakeCanopyPool {
         return json(422, { title: said, detail: said });
       }
       const lease_id = `L${++this.seq}`;
-      const slot = this.freeSlot();
+      // A requested slot (canopy-web services._assign_slots): that slot when
+      // free, else the lease queues for exactly it; otherwise the first free.
+      const want = (sent.params as { slot?: string } | undefined)?.slot;
+      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot();
       const lease: FakeLease = slot
         ? { lease_id, status: 'ready', ready_info: { slot }, params: { slot } }
-        : { lease_id, status: 'queued', position: null, ready_info: {}, params: {} };
+        : { lease_id, status: 'queued', position: null, ready_info: {}, params: want ? { slot: want } : {} };
       this.leases.set(lease_id, lease);
       this.promote();
       return json(201, this.view(lease, { withSlotData: this.slotDataOnAcquire }));
@@ -230,6 +234,10 @@ export class FakeCanopyPool {
     }
     return json(405, {});
   };
+
+  private isFree(slot: string): boolean {
+    return this.slots.includes(slot) && !this.heldSlots().includes(slot);
+  }
 
   /** Slots this fake currently counts as held (ready leases). */
   heldSlots(): string[] {

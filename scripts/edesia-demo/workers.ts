@@ -23,17 +23,22 @@ export class WorkerDriver {
     private stamp: string,
   ) {}
 
-  /** Act as the persona's pool worker. Takes over an idle checkout; refuses an active one. */
+  /**
+   * Act as the persona's pool worker: the canopy lease on its slot, then a
+   * HANDLED connect-web checkout (lib/connect-web-checkout.ts, ace#3631).
+   * Takes over an idle checkout; refuses an active one, naming its holder.
+   */
   async checkout(p: Persona): Promise<void> {
     const pool = await this.labs.call('connect_web_workers', {});
     const w = (pool.workers as any[]).find((x) => x.worker_id === p.workerId);
     if (!w) throw new Error(`pool worker ${p.workerId} (${p.workerName}) is not in connect-web's pool`);
-    const takeOver = w.state === 'in_use';
+    const takeOver = w.state === 'in_use' && !this.labs.worker.isMine(w);
     if (takeOver && !w.can_take_over) {
-      throw new Error(`${p.workerName} is in use by ${w.held_by} and not idle — wait or ask them to release it`);
+      const who = w.holder ? `${w.held_by} (${w.holder})` : w.held_by;
+      throw new Error(`${p.workerName} is in use by ${who} and not idle — wait or ask them to release it`);
     }
-    if (takeOver) this.log(`  taking over ${p.workerName} from ${w.held_by} (idle since ${w.last_used_at})`);
-    await this.labs.call('connect_web_checkout', { worker: p.workerId, take_over: takeOver });
+    if (takeOver) this.log(`  taking over ${p.workerName} from ${w.held_by}${w.holder ? ` (${w.holder})` : ''} (idle since ${w.last_used_at})`);
+    await this.labs.worker.checkout(w, { takeOver });
   }
 
   async opportunity(oppId: string): Promise<any> {

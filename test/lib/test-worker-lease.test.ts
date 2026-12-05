@@ -23,6 +23,7 @@ function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
     warn,
     syncReleaseImpl: sync,
     backgroundHeartbeat: false,
+    reservations: [], // the lock itself; reservations: test/lib/test-worker-reservations.test.ts
     retry: { retries: 0, sleepImpl: async () => {} },
     ...opts,
   });
@@ -299,6 +300,7 @@ describe('TestWorkerCheckout — rollout fallback (capability not live)', () => 
       fetchImpl,
       env: legacyEnv(),
       backgroundHeartbeat: false,
+      reservations: [],
       retry: { retries: 0, sleepImpl: async () => {} },
     });
     expect((await rejection(co.ensure(1))).code).toBe('LEASE_HTTP_500');

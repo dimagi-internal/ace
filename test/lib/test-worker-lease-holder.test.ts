@@ -40,6 +40,7 @@ function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
     warn: vi.fn(),
     syncReleaseImpl: sync,
     backgroundHeartbeat: false,
+    reservations: [], // the lock itself; reservations: test/lib/test-worker-reservations.test.ts
     releaseOnExit: false,
     retry: { retries: 0, sleepImpl: async () => {} },
     ledgerPath: ledger,
@@ -212,7 +213,13 @@ describe('one checkout per MCP process, never one per call', () => {
   const hits = (re: RegExp) => files.filter((f) => re.test(code(f)));
 
   it('only MobileClient constructs a TestWorkerCheckout, once, in its constructor', () => {
-    expect(hits(/new TestWorkerCheckout\(/)).toEqual(['mcp/mobile/client.ts']);
+    // …and the connect-web driver's one-per-process pool (ace#3631), below.
+    expect(hits(/new TestWorkerCheckout\(/)).toEqual(['lib/connect-web-checkout.ts', 'mcp/mobile/client.ts']);
+    const driver = code('lib/connect-web-checkout.ts');
+    expect(driver.match(/new TestWorkerCheckout\(/g)).toHaveLength(1);
+    // Built once per process, behind the module-level singleton.
+    expect(driver).toMatch(/^let pool: TestWorkerCheckout \| null = null;$/m);
+    expect(driver).toMatch(/if \(!pool\) \{\n\s+pool = new TestWorkerCheckout\(/);
     const src = code('mcp/mobile/client.ts');
     expect(src.match(/new TestWorkerCheckout\(/g)).toHaveLength(1);
     // `readonly` → tsc only lets the constructor assign it: one per client.

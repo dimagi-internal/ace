@@ -10,6 +10,7 @@ import * as crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { AvdBackend, defaultShell, pinAdbServerPort } from './backends/avd.js';
 import { LeaseBackend, type LeaseDiagnostics } from './backends/lease.js';
+import { connectWebBusyChecker } from '../../lib/connect-web-busy.js';
 import { TestWorkerCheckout, type HeldWorker, type TestWorkerStatus } from '../../lib/test-worker-lease.js';
 import { MASK, workerRecipeEnv } from '../../lib/test-worker-pool.js';
 import type { SlotDataReport } from '../../lib/test-worker-slots.js';
@@ -957,7 +958,13 @@ export class MobileClient {
     // Constructing the checkout does no I/O; it acquires only when a device
     // session first needs a worker.
     this.workers =
-      opts.workers !== undefined ? opts.workers : opts.bootstrapConfig === undefined ? new TestWorkerCheckout() : null;
+      opts.workers !== undefined
+        ? opts.workers
+        : opts.bootstrapConfig === undefined
+          ? // Skips reserved slots and workers in active connect-web use (the one-lock model,
+            // docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md).
+            new TestWorkerCheckout({ busyElsewhere: connectWebBusyChecker() })
+          : null;
     this.fetchImpl = opts.fetchImpl ?? fetch;
     this.recorder = opts.recorder ?? { start: startRecording, stop: stopRecording };
     this.spool = opts.spool ?? {

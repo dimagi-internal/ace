@@ -37,6 +37,7 @@ function makeClient(pool: FakeCanopyPool, opts: { lease?: boolean } = {}) {
     fetchImpl: pool.fetch,
     env: ENV,
     backgroundHeartbeat: false,
+    reservations: [], // the lock itself; reservations: test/lib/test-worker-reservations.test.ts
     releaseOnExit: false,
     warn: () => {},
     retry: { retries: 0, sleepImpl: async () => {} },
