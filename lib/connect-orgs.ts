@@ -177,7 +177,7 @@ export class ActingForAnotherOrgError extends Error {
   constructor(
     readonly org: string | null,
     readonly controlled: string[],
-    detail?: string,
+    readonly detail?: string,
   ) {
     super(
       org === null
@@ -368,6 +368,7 @@ export class PartnerHasNotAppliedError extends Error {
   constructor(
     readonly observed: ProgramApplicationRow[],
     readonly controlled: string[],
+    readonly detail: string[] = [],
   ) {
     const seen = observed.map((o) => `${o.organization}=${o.status}`).join(', ');
     super(
@@ -379,7 +380,8 @@ export class PartnerHasNotAppliedError extends Error {
         '(ACCEPTED). ProgramApplicationAcceptView also accepts straight from INVITED, which would skip ' +
         "the partner's step — what happened on tekzal/20261013-2314, with no undo. " +
         'Remedy: wait for the partner to accept the invitation in Connect, then retry; the PM accept ' +
-        'is legitimate once their row reads APPLIED. See dimagi-internal/ace#2954.',
+        'is legitimate once their row reads APPLIED. See dimagi-internal/ace#2954.' +
+        (detail.length ? ` Why the controlled-org checks did not pass: ${detail.join('; ')}` : ''),
     );
     this.name = 'PartnerHasNotAppliedError';
   }
@@ -422,14 +424,118 @@ export class ApplicationAcceptUnverifiableError extends Error {
 export function assertApplicationIsAcceptable(
   rows: ProgramApplicationRow[],
   controlled: string[] = [],
+  detail: string[] = [],
 ): void {
   if (!rows.some((r) => r.status === 'applied')) {
-    throw new PartnerHasNotAppliedError(rows, controlled);
+    throw new PartnerHasNotAppliedError(rows, controlled, detail);
   }
+}
+
+/**
+ * What the PROGRAMME org's own programme page (`GET /a/<org>/program/`, the
+ * PM home) says about who is on one programme, plus the directory needed to
+ * name them. Read by `PlaywrightBackend.getProgramApplicationDirectory`.
+ *
+ * Source of truth (dimagi/commcare-connect `program_manager_home` +
+ * `templates/program/pm_home.html`):
+ *  - `rows`: one per `ProgramApplication` on the programme, rendered as
+ *    `application.organization.name` (display name, NOT unique in Connect)
+ *    with a status badge. Names here are entity-decoded.
+ *  - `total_applications`: the card's "Invited" counter, which is
+ *    `Count("programapplication")` over every status — the integrity check
+ *    that the row parser dropped nothing.
+ *  - `other_orgs`: the card's invite `<select name="organization">`, rendered
+ *    from `Organization.objects.exclude(pk=org.pk)` as
+ *    `<option value="{{ org.slug }}">{{ org.name }}</option>` — EVERY Connect
+ *    org except the page org, slug and display name together.
+ *  - `page_org.name`: the page org's own display name, from the `name` input
+ *    of its Organization Home form (`/a/<org>/organization/`).
+ *
+ * `other_orgs` ∪ `page_org` is therefore the complete slug↔name directory,
+ * which is what lets a display name on a row be resolved to EVERY slug it
+ * could mean — not guessed to one.
+ */
+export interface ProgramApplicationDirectory {
+  rows: ProgramApplicationRow[];
+  total_applications: number | null;
+  page_org: { slug: string; name: string | null };
+  other_orgs: Array<{ slug: string; name: string }>;
+}
+
+/** Every org slug whose Connect display name is `name` (exact, trimmed). */
+export function slugsForDisplayName(name: string, dir: ProgramApplicationDirectory): string[] {
+  const want = name.trim();
+  const out = new Set<string>();
+  if (dir.page_org.name !== null && dir.page_org.name.trim() === want) out.add(dir.page_org.slug);
+  for (const o of dir.other_orgs) if (o.name.trim() === want) out.add(o.slug);
+  return [...out].sort();
+}
+
+/**
+ * The self-managed case of the accept gate (ace#3638): resolve the
+ * programme's INVITED applications on the PM page, and allow only when every
+ * one of them belongs to an org ACE controls.
+ *
+ * Why this is needed: `resolveControlledApplicationOrg` reads a controlled
+ * org's own `/program/` page, which Connect renders as `network_manager_home`
+ * only for an org that is NOT a programme manager. When the PM org invites
+ * ITSELF (self-managed Phase 4, `nm_org` unset), its `/program/` page is the PM
+ * home, which carries no Apply link, so the PM org's own invitation could never
+ * be found there and the gate refused every self-managed accept.
+ *
+ * Why it keeps ace#2954's property (never accept on a partner's behalf):
+ *  - Connect's accept is scoped to the programme
+ *    (`get_object_or_404(ProgramApplication, program=program, program_application_id=…)`)
+ *    and accepts only from INVITED or APPLIED, so whatever application id is
+ *    passed, the row it accepts is one of this programme's INVITED/APPLIED
+ *    rows. An APPLIED partner row is already acceptable (the partner acted).
+ *  - So the only harmful target is a non-controlled org's INVITED row. This
+ *    refuses if ANY invited row could be one: each row's display name is
+ *    resolved against the complete directory to EVERY slug carrying that name,
+ *    and a single non-controlled slug among them (a partner sharing a
+ *    controlled org's name) refuses. Display names are not unique in Connect;
+ *    ambiguity fails closed.
+ *  - The row read must be complete: parsed rows must equal Connect's own
+ *    application count on the card, or this refuses.
+ *
+ * Throws `ActingForAnotherOrgError(null, …)` with the reason; returns the
+ * controlled slugs the INVITED rows resolve to.
+ */
+export function resolveControlledInvitesOnProgramPage(
+  dir: ProgramApplicationDirectory,
+  env: Record<string, string | undefined>,
+): string[] {
+  const controlled = aceControlledOrgs(env);
+  const refuse = (why: string): never => {
+    throw new ActingForAnotherOrgError(null, controlled, `PM programme page: ${why}.`);
+  };
+  if (dir.page_org.name === null) refuse(`could not read ${dir.page_org.slug}'s own display name`);
+  if (dir.other_orgs.length === 0) refuse('no org directory (invite selector) rendered on the programme card');
+  if (dir.total_applications === null) refuse('no application count rendered on the programme card');
+  if (dir.rows.length !== dir.total_applications) {
+    refuse(`parsed ${dir.rows.length} application row(s) but Connect counts ${dir.total_applications}`);
+  }
+  const invited = dir.rows.filter((r) => r.status === 'invited');
+  if (invited.length === 0) refuse('no application on the programme is INVITED');
+  const owners = new Set<string>();
+  for (const row of invited) {
+    const slugs = slugsForDisplayName(row.organization, dir);
+    if (slugs.length === 0) refuse(`INVITED row ${JSON.stringify(row.organization)} matches no Connect org name`);
+    const foreign = slugs.filter((s) => !controlled.includes(s));
+    if (foreign.length) {
+      refuse(
+        `INVITED row ${JSON.stringify(row.organization)} is, or shares its name with, an org ACE does not ` +
+          `control (${foreign.join(', ')})`,
+      );
+    }
+    for (const s of slugs) owners.add(s);
+  }
+  return [...owners].sort();
 }
 
 export type AcceptBasis =
   | { basis: 'ace-controlled-org'; organization: string }
+  | { basis: 'only-controlled-orgs-invited'; organizations: string[] }
   | { basis: 'partner-applied'; organization: string };
 
 /**
@@ -442,6 +548,11 @@ export type AcceptBasis =
  *          at INVITED and the PM accepts from INVITED. Established by
  *          `resolveControlledApplicationOrg` — found on a controlled org's own
  *          programme page.
+ *   ALLOW  every INVITED application on the programme belongs to an
+ *          ACE-controlled org, resolved on the PM page against the complete
+ *          slug↔name directory (`resolveControlledInvitesOnProgramPage`). This
+ *          is the self-managed case (ace#3638): the PM org invited ITSELF, and
+ *          a PM org's own /program/ page has no Apply link to be found by.
  *   ALLOW  the partner has already acted: a row on the PM page is APPLIED. The
  *          PM accept is then the programme manager's legitimate final step.
  *   REFUSE a non-controlled org whose application is still INVITED — the
@@ -462,6 +573,8 @@ export async function assertProgramApplicationAcceptable(
   reads: {
     listReceived: (org: string) => Promise<ReceivedInvitation[]>;
     listProgramApplications: () => Promise<ProgramApplicationRow[]>;
+    /** The PM page's application rows + org directory (ace#3638, self-managed). */
+    readProgramApplicationDirectory?: () => Promise<ProgramApplicationDirectory>;
   },
 ): Promise<AcceptBasis> {
   const controlled = aceControlledOrgs(env);
@@ -473,6 +586,19 @@ export async function assertProgramApplicationAcceptable(
     if (!(e instanceof ActingForAnotherOrgError)) throw e;
     detail.push('not found on any controlled org\'s programme page');
   }
+  if (reads.readProgramApplicationDirectory) {
+    try {
+      const organizations = resolveControlledInvitesOnProgramPage(
+        await reads.readProgramApplicationDirectory(),
+        env,
+      );
+      return { basis: 'only-controlled-orgs-invited', organizations };
+    } catch (e) {
+      // Any failure here (refusal or read error) falls through to the
+      // partner-applied check, which refuses an INVITED partner itself.
+      detail.push(e instanceof ActingForAnotherOrgError && e.detail ? e.detail : `PM programme page read failed: ${(e as Error).message}`);
+    }
+  }
   let rows: ProgramApplicationRow[] = [];
   try {
     rows = await reads.listProgramApplications();
@@ -480,7 +606,7 @@ export async function assertProgramApplicationAcceptable(
     detail.push(`PM programme page read failed: ${(e as Error).message}`);
   }
   if (rows.length === 0) throw new ApplicationAcceptUnverifiableError(controlled, detail);
-  assertApplicationIsAcceptable(rows, controlled);
+  assertApplicationIsAcceptable(rows, controlled, detail);
   const applied = rows.find((r) => r.status === 'applied')!;
   return { basis: 'partner-applied', organization: applied.organization };
 }

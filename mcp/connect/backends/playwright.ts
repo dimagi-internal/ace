@@ -48,6 +48,9 @@ import {
   parseOpportunitiesList,
   parseTablePagination,
   parseInvitesList,
+  parseProgramApplicationCounters,
+  parseProgramInviteOrgOptions,
+  parseOrganizationHomeName,
   parseFormErrors,
   parseFormErrorsByField,
   parseDeliverUnitTable,
@@ -216,6 +219,7 @@ export const SESSION_RETRY_READS = [
   'listPaymentUnits',
   'listInvites',
   'listReceivedInvitations',
+  'getProgramApplicationDirectory',
   'listFlwInvites',
   'listOrgMembers',
   'listInvoices',
@@ -1704,6 +1708,34 @@ export class PlaywrightBackend implements ConnectClient {
     const res = await this.request.get(path);
     if (res.status() !== 200) throw await httpErrorFor(res, path);
     return { invitations: parseReceivedInvitations(await res.text(), organization_slug) };
+  };
+
+  /**
+   * The programme's rows + org directory from the PROGRAMME org's own PM home
+   * and Organization Home (ace#3638). Read-only; any non-200 throws, which the
+   * accept gate counts as unverified (fails closed).
+   */
+  getProgramApplicationDirectory: ConnectClient['getProgramApplicationDirectory'] = async ({
+    organization_slug,
+    program_id,
+  }) => {
+    const path = `/a/${organization_slug}/program/`;
+    const res = await this.request.get(path);
+    if (res.status() !== 200) throw await httpErrorFor(res, path);
+    const html = await res.text();
+    const homePath = `/a/${organization_slug}/organization/`;
+    const home = await this.request.get(homePath);
+    if (home.status() !== 200) throw await httpErrorFor(home, homePath);
+    return {
+      rows: parseInvitesList(html, program_id).map((r) => ({
+        organization: decodeHtmlEntities(r.organization),
+        status: r.status,
+        ...(r.id ? { id: r.id } : {}),
+      })),
+      total_applications: parseProgramApplicationCounters(html, program_id).invited ?? null,
+      page_org: { slug: organization_slug, name: parseOrganizationHomeName(await home.text()) },
+      other_orgs: parseProgramInviteOrgOptions(html, program_id),
+    };
   };
 
   // ── Organization membership ───────────────────────────────────────

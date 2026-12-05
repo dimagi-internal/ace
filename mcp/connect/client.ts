@@ -1,5 +1,5 @@
 import type { FlwInviteRow } from '../../lib/connect-flw-invites.js';
-import type { ReceivedInvitation } from '../../lib/connect-orgs.js';
+import type { ProgramApplicationDirectory, ReceivedInvitation } from '../../lib/connect-orgs.js';
 import type {
   Program,
   ProgramListRow,
@@ -378,6 +378,14 @@ export interface ConnectClient {
    * gate resolves ownership from (ace#3009) — unlike `listInvites`.
    */
   listReceivedInvitations(args: { organization_slug: string }): Promise<{ invitations: ReceivedInvitation[] }>;
+  /**
+   * The programme's application rows as the PROGRAMME org's own PM home lists
+   * them, with Connect's application count and the complete slug↔display-name
+   * org directory (the card's invite selector + the page org's own name).
+   * What the accept gate resolves a self-invitation from (ace#3638) — see
+   * `ProgramApplicationDirectory` in lib/connect-orgs.ts.
+   */
+  getProgramApplicationDirectory(args: { organization_slug: string; program_id: string }): Promise<ProgramApplicationDirectory>;
 
   /**
    * Invite one or more FLWs (by phone) to an opportunity. Server validates

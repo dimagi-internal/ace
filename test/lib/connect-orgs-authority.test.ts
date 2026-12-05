@@ -105,11 +105,20 @@ describe('the gate is wired, and the impersonation path is gone (ace#2954, ace#3
     const src = read('mcp/connect-server.ts');
     const i = src.indexOf("server.tool('connect_accept_program_application'");
     expect(i).toBeGreaterThan(-1);
-    const handler = src.slice(i, src.indexOf("server.tool('connect_list_invites'", i));
+    const atom = src.slice(i, src.indexOf("server.tool('connect_list_invites'", i));
+    // The atom delegates its whole body to one module (ace#3638) so a one-off
+    // process can run the identical gated path.
+    expect(atom).toContain('acceptProgramApplicationGated(');
+    expect(atom).not.toContain('acceptProgramApplication(args)');
+    const mod = read('mcp/connect/accept-program-application.ts');
+    const j = mod.indexOf('export async function acceptProgramApplicationGated');
+    expect(j).toBeGreaterThan(-1);
+    const handler = mod.slice(j);
     expect(handler).toContain('assertProgramApplicationAcceptable');
-    // Both halves are fed: the controlled orgs' own pages (ace#3009) and the
-    // PM page's corrected status read.
+    // Every check is fed: the controlled orgs' own pages (ace#3009), the PM
+    // page's org directory (ace#3638) and the PM page's status read.
     expect(handler).toContain('listReceivedInvitations');
+    expect(handler).toContain('getProgramApplicationDirectory');
     expect(handler).toContain('listInvites(');
     expect(handler.indexOf('assertProgramApplicationAcceptable'))
       .toBeLessThan(handler.indexOf('acceptProgramApplication(args)'));

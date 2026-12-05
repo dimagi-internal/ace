@@ -11,7 +11,7 @@
  * See docs/superpowers/specs/2026-04-28-ace-connect-mcp-design.md
  */
 import { assertAceOwnedHqDomain } from '../lib/destructive-guards.js';
-import { assertProgramApplicationAcceptable } from '../lib/connect-orgs.js';
+import { acceptProgramApplicationGated } from './connect/accept-program-application.js';
 import * as path from 'node:path';
 import { bootstrapServerEnv } from '../lib/load-plugin-env.js';
 import { installToolErrorGuard, ok, serializeToolError } from './lib/tool-error.js';
@@ -714,24 +714,11 @@ server.tool('connect_accept_program_application',
   // on tekzal/20261013-2314 it enrolled a real partner two minutes after
   // inviting them, with no undo (no transition out of ACCEPTED).
   //
-  // The gate allows exactly two cases and refuses the rest, failing closed:
-  //   - the application is an ACE-controlled org's (internal testing — ACE's
-  //     own NM org never "applies", so it is accepted from INVITED), found on
-  //     that org's OWN programme page (ace#3009); or
-  //   - the partner has already acted: a row on the PM page reads APPLIED.
-  // A non-controlled org still at INVITED is refused. Residual: the status
-  // half asks whether SOME application is APPLIED, not this specific one (the
-  // PM page offers no UUID join) — sound for one partner per programme.
-  async (args) => runAtom(async () => {
-    const c = await client();
-    await assertProgramApplicationAcceptable(args, process.env, {
-      listReceived: async (org) =>
-        (await c.listReceivedInvitations({ organization_slug: org })).invitations,
-      listProgramApplications: async () =>
-        (await c.listInvites({ organization_slug: args.organization_slug, program_id: args.program_id })).invites,
-    });
-    return c.acceptProgramApplication(args);
-  })
+  // The gate (assertProgramApplicationAcceptable, fed by listReceivedInvitations,
+  // getProgramApplicationDirectory and listInvites) allows three cases and
+  // refuses the rest, failing closed — see mcp/connect/accept-program-application.ts,
+  // which holds the whole body so a one-off process can run the identical path.
+  async (args) => runAtom(async () => acceptProgramApplicationGated(await client(), args, process.env))
 );
 
 server.tool('connect_list_invites',
