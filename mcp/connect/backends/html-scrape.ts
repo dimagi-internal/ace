@@ -354,6 +354,44 @@ export function parseProgramApplicationCounters(
   return out;
 }
 
+/**
+ * The programme card's invite `<select name="organization">` on the PM home:
+ * `{% for org in organizations %}<option value="{{ org.slug }}">{{ org.name }}</option>{% endfor %}`
+ * over `Organization.objects.exclude(pk=org.pk)` — every Connect org except
+ * the page org (dimagi/commcare-connect `program_manager_home`). Names are
+ * entity-decoded. `[]` when the card or the selector is absent (the selector
+ * renders only for a programme admin). Observed 2026-12-05 on
+ * a live PM org's `/a/<org>/program/`: 337 options, the page org absent, display
+ * names NOT unique (e.g. `test` x2) — ace#3638.
+ */
+export function parseProgramInviteOrgOptions(html: string, programId: string): Array<{ slug: string; name: string }> {
+  const card = sliceProgramCard(html, programId);
+  if (!card) return [];
+  const sel = card.match(/<select[^>]*name="organization"[^>]*>([\s\S]*?)<\/select>/);
+  if (!sel) return [];
+  const out: Array<{ slug: string; name: string }> = [];
+  for (const m of sel[1].matchAll(/<option\s+value="([^"]+)"[^>]*>([^<]*)<\/option>/g)) {
+    const slug = decodeHtmlEntities(m[1]).trim();
+    if (slug) out.push({ slug, name: decodeHtmlEntities(m[2]).trim() });
+  }
+  return out;
+}
+
+/**
+ * An org's own display name from its Organization Home form
+ * (`/a/<org>/organization/`, `OrganizationChangeForm`, `<input name="name" value="…">`).
+ * Entity-decoded; null when absent. Observed live 2026-12-05:
+ * `<input type="text" name="name" value="AI Demo Space" …>` (ace#3638).
+ */
+export function parseOrganizationHomeName(html: string): string | null {
+  for (const m of html.matchAll(/<input\b[^>]*>/g)) {
+    if (!/\bname="name"/.test(m[0])) continue;
+    const v = m[0].match(/\bvalue="([^"]*)"/);
+    if (v) return decodeHtmlEntities(v[1]).trim() || null;
+  }
+  return null;
+}
+
 export function parseInvitesList(html: string, programId: string): Invite[] {
   // ── Live markup (2026-10-15) ──────────────────────────────────────
   // The rows carry NO `data-invite-id` and NO org slug. Each is an org

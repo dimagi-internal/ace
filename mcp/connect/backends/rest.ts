@@ -466,6 +466,7 @@ export class RestBackend implements ConnectClient {
   listPaymentUnits = stub('listPaymentUnits') as ConnectClient['listPaymentUnits'];
   listInvites = stub('listInvites') as ConnectClient['listInvites'];
   listReceivedInvitations = stub('listReceivedInvitations') as ConnectClient['listReceivedInvitations'];
+  getProgramApplicationDirectory = stub('getProgramApplicationDirectory') as ConnectClient['getProgramApplicationDirectory'];
   listInvoices = stub('listInvoices') as ConnectClient['listInvoices'];
   getInvoice = stub('getInvoice') as ConnectClient['getInvoice'];
   getLearnProgress = stub('getLearnProgress') as ConnectClient['getLearnProgress'];

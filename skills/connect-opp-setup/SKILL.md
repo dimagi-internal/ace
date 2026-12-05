@@ -223,20 +223,25 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
       `accepted`, then the NM-held create succeeded.
 
       **The accept is gated (ace#2954, ace#3009, operator rule 2026-10-16)
-      and takes no extra argument.** It allows exactly two cases:
+      and takes no extra argument.** It allows exactly three cases:
       (a) the application is listed on the OWN programme page
       (`/a/<org>/program/`) of an org ACE controls (`ACE_CONNECT_PM_ORG` /
       `ACE_CONNECT_NM_ORG` / `ACE_CONNECT_CONTROLLED_ORGS`, environment
       only) — internal testing: ACE's own NM org never "applies", so the PM
-      accepts it from `INVITED`; or (b) the partner has already accepted
-      their invitation, i.e. a row on the PM programme page reads `APPLIED`
-      — the PM's accept is then the legitimate final step. It refuses a
-      non-controlled org still at `INVITED` (`PartnerHasNotAppliedError` —
-      the tekzal/20261013-2314 incident) and fails closed when neither can
-      be read (`ApplicationAcceptUnverifiableError`). In Phase 4 only (a)
-      applies. A refusal here is unexpected — it usually means the PM org's
-      own application (`self-managed`; the PM view lists no application
-      ids). Do not work around it; record it and halt.
+      accepts it from `INVITED`; (a′) every `INVITED` row on the PM
+      programme page resolves, against Connect's complete slug↔name
+      directory, only to controlled orgs — the `self-managed` case, where
+      the PM org invited itself and its own page (the PM view) has no Apply
+      link for (a) to find (ace#3638); or (b) the partner has already
+      accepted their invitation, i.e. a row on the PM programme page reads
+      `APPLIED` — the PM's accept is then the legitimate final step. It
+      refuses a non-controlled org still at `INVITED`
+      (`PartnerHasNotAppliedError` — the tekzal/20261013-2314 incident;
+      also when a partner shares a controlled org's display name) and fails
+      closed when nothing can be read (`ApplicationAcceptUnverifiableError`).
+      The result carries `accept_basis`. In Phase 4 only (a) / (a′) apply,
+      so a refusal here is unexpected: do not work around it; record it
+      (the error names why each controlled-org check failed) and halt.
 
       **Do not paraphrase these signatures — the parameter names above are
       the atoms' real ones, per `docs/atom-schemas.md`.** Every name in this
