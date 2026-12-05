@@ -22,6 +22,7 @@ import {
 } from '../errors.js';
 import { assertFundsAtLeastOneUser } from '../opportunity-capacity.js';
 import { parseReceivedInvitations } from '../../../lib/connect-orgs.js';
+import { parseProgramAllocatedBudget } from '../../../lib/connect-program-allocated-budget.js';
 import type { PlaywrightSession } from '../auth/playwright-session.js';
 import { parseOrgMemberTable, parsePendingInviteTable, type OrgMemberRow } from '../../../lib/connect-member-table.js';
 import { parseWorkersTable, findInviteByPhone } from '../../../lib/connect-flw-invites.js';
@@ -653,7 +654,7 @@ export class PlaywrightBackend implements ConnectClient {
     return { programs };
   };
 
-  getProgram: ConnectClient['getProgram'] = async ({ organization_slug, program_id }) => {
+  getProgram: ConnectClient['getProgram'] = async ({ organization_slug, program_id, include_allocated_budget }) => {
     const editPath = `/a/${organization_slug}/program/${program_id}/edit`;
     const editRes = await this.request.get(editPath);
     if (editRes.status() === 404) throw new HttpError(404, editPath, 'program not found');
@@ -678,7 +679,15 @@ export class PlaywrightBackend implements ConnectClient {
     }
     if (editRes.status() !== 200) throw await httpErrorFor(editRes, editPath);
     const v = extractFormFieldValues(await editRes.text());
+    let allocated: number | undefined;
+    if (include_allocated_budget) {
+      const homePath = `/a/${organization_slug}/program/`;
+      const homeRes = await this.request.get(homePath);
+      if (homeRes.status() !== 200) throw await httpErrorFor(homeRes, homePath);
+      allocated = parseProgramAllocatedBudget(await homeRes.text(), program_id).allocated_budget;
+    }
     return {
+      ...(allocated !== undefined ? { allocated_budget: allocated } : {}),
       id: program_id,
       name: v['name'] ?? '',
       description: v['description'] ?? '',

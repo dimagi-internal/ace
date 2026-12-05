@@ -24,6 +24,8 @@ export interface Program {
   start_date: string;                  // YYYY-MM-DD
   end_date: string;                    // YYYY-MM-DD
   organization_slug?: string;
+  /** Connect's Σ(total_budget) over the program's opportunities (PM home "Allocated Budget"); only with include_allocated_budget. Undefined = unknown. */
+  allocated_budget?: number;
 }
 
 /**

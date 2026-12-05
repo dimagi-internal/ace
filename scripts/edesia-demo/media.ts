@@ -27,13 +27,27 @@ export function photoPath(name: string): string {
 
 export class MediaUploader {
   private sessionId?: string;
-  private csrf = new Map<string, string>();
+  private csrf?: string;
+
+  /**
+   * `checkoutHandle` names the reset's handled connect-web checkout: the page API
+   * acts as it when the request carries `X-Connect-Web-Checkout`
+   * (connect-labs#3478), as the MCP tools do with `checkout` (ace#3631).
+   * Without it the page API would act as the labs user's default checkout, which
+   * an agent never holds.
+   */
+  constructor(private checkoutHandle: () => string | null = () => null) {}
+
+  private headers(extra: Record<string, string>): Record<string, string> {
+    const h = this.checkoutHandle();
+    return { Cookie: `sessionid=${this.sid()}`, ...(h ? { 'X-Connect-Web-Checkout': h } : {}), ...extra };
+  }
 
   /** Restore the labs browser session unconditionally (a precondition, not a probe). */
   restore(): void {
     restoreLabsSession();
     this.sessionId = undefined;
-    this.csrf.clear();
+    this.csrf = undefined;
   }
 
   private sid(): string {
@@ -47,20 +61,19 @@ export class MediaUploader {
     return c.value;
   }
 
-  private async token(opportunityId: string, appKind: string): Promise<string> {
-    const key = `${opportunityId}/${appKind}`;
-    const have = this.csrf.get(key);
-    if (have) return have;
-    // Asked for as a frame: with present mode on for this labs session (a presenter showing the
-    // demo), the page itself is served, not present mode's phone shell (connect_web/present.py).
-    const res = await fetch(`${LABS.baseUrl}/connect-web/opportunities/${opportunityId}/form/${appKind}/`, {
-      headers: { Cookie: `sessionid=${this.sid()}`, 'Sec-Fetch-Dest': 'iframe' },
-      redirect: 'manual',
-    });
+  /**
+   * The labs session's CSRF token (CSRF_USE_SESSIONS: one per session). Read
+   * from connect-web's worker picker, which needs no checkout (a form page
+   * redirects when the labs user's default checkout is empty, as it is for an
+   * agent holding a handled one).
+   */
+  private async token(): Promise<string> {
+    if (this.csrf) return this.csrf;
+    const res = await fetch(`${LABS.connectWebUrl}workers/`, { headers: { Cookie: `sessionid=${this.sid()}`, 'Sec-Fetch-Dest': 'iframe' }, redirect: 'manual' });
     const html = await res.text();
-    const m = /"csrfToken":\s*"([^"]+)"/.exec(html);
-    if (!m) throw new Error(`connect-web form page (${res.status}) carried no csrfToken — is the labs session signed in?`);
-    this.csrf.set(key, m[1]);
+    const m = /"csrfToken":\s*"([^"]+)"/.exec(html) ?? /name="csrfmiddlewaretoken"\s+value="([^"]+)"/.exec(html);
+    if (!m) throw new Error(`connect-web (${res.status}) carried no CSRF token — is the labs session signed in?`);
+    this.csrf = m[1];
     return m[1];
   }
 
@@ -71,17 +84,17 @@ export class MediaUploader {
    * stays listed until then.
    */
   async sync(opportunityId: string, appKind: 'learn' | 'deliver'): Promise<void> {
-    const csrf = await this.token(opportunityId, appKind);
+    const csrf = await this.token();
     const res = await fetch(`${LABS.baseUrl}/connect-web/api/opportunities/${opportunityId}/${appKind}/sync/`, {
       method: 'POST',
       body: '{}',
-      headers: { Cookie: `sessionid=${this.sid()}`, 'X-CSRFToken': csrf, Referer: LABS.connectWebUrl, 'Content-Type': 'application/json' },
+      headers: this.headers({ 'X-CSRFToken': csrf, Referer: LABS.connectWebUrl, 'Content-Type': 'application/json' }),
     });
     if (res.status !== 200) throw new Error(`connect-web sync refused: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);
   }
 
   async answerPhoto(args: { opportunityId: string; appKind: 'learn' | 'deliver'; sessionId: string; ix: string; photo: string }): Promise<void> {
-    const csrf = await this.token(args.opportunityId, args.appKind);
+    const csrf = await this.token();
     const fd = new FormData();
     fd.set('session_id', args.sessionId);
     fd.set('ix', args.ix);
@@ -89,7 +102,7 @@ export class MediaUploader {
     const res = await fetch(`${LABS.baseUrl}/connect-web/api/opportunities/${args.opportunityId}/${args.appKind}/answer-media/`, {
       method: 'POST',
       body: fd,
-      headers: { Cookie: `sessionid=${this.sid()}`, 'X-CSRFToken': csrf, Referer: LABS.connectWebUrl },
+      headers: this.headers({ 'X-CSRFToken': csrf, Referer: LABS.connectWebUrl }),
     });
     if (res.status !== 200) {
       throw new Error(`photo ${args.photo} on ${args.ix} refused: HTTP ${res.status} ${(await res.text()).slice(0, 300)}`);

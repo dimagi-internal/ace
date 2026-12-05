@@ -46,7 +46,7 @@ so re-running it after a failure starts that worker over.
 | | |
 |---|---|
 | HQ | EU, project space `connect-demo`; the streamlined apps "Learn Kangaroo Care" (`00a9aad4…`) and "Deliver Kangaroo Care" (`39ad1984…`), never the "(original backup)" ones |
-| Connect | program 380 "Community Kangaroo Care – Nigeria" (NGN) in `ace-pm-org`; the demo opportunity "Kangaroo Care Home Visits – Kano · Demo" is held by `ace-nm-org` (Halima's view). The live opportunity 2383 is never touched |
+| Connect | program 380 "Community Kangaroo Care – Nigeria" (NGN) in `ace-pm-org`; the demo opportunity "Kangaroo Care Home Visits – Kano · Demo" is held by **Kano Health Initiative** (`kano-health-initiative`, Halima's org and the employer workers see). The live opportunity 2383 (held by `ace-nm-org`) is never touched |
 | connect-web | <https://labs.connect.dimagi.com/connect-web/>, signed in as connect-web's pool workers |
 | Messaging | labs Messaging on program 380, channel "Community Kangaroo Care", answered by canopy agent `connect-helper` (skill `general-help`) |
 
@@ -59,8 +59,12 @@ Personas (`config.ts`):
 | Team member A | ACE Test 7 | Certified, claimed, Rabi Lawal + Khadija, 2 visits. |
 | Team member B | ACE Test 8 | Certified, claimed, Ladi Garba + Yusuf, 1 visit. |
 
-Every Learn module, assessment, registration and visit is a real form submitted
-through connect-web (Formplayer → HQ → Connect), with photos from `photos/`.
+Every Learn module, assessment, registration and visit is a real form filled in
+through connect-web (Formplayer runs every calculation and constraint), with
+photos from `photos/`, and dated on the story's calendar (`config.ts`: Learn a
+few weeks back, Aminu registered 25 days ago and visited 21, 14 and 7 days ago,
+the team's visits likewise), so "days since last visit" and visit history read
+naturally and today's live visit is the only one dated today. See § Dates.
 
 Pre-seeded messages, in order on each phone:
 
@@ -81,7 +85,7 @@ protocol and the demo's case facts (`messaging.ts`).
 1. Open connect-web and check out **ACE Test 5** (Maryam). If someone holds her,
    connect-web offers a take-over once their session is idle.
 2. Halima's view: the holding-org opportunity page the checklist prints
-   (`https://connect.dimagi.com/a/ace-nm-org/opportunity/<uuid>/`) shows the team,
+   (`https://connect.dimagi.com/a/kano-health-initiative/opportunity/<uuid>/`) shows the team,
    their deliveries and earnings.
 3. Maryam's opportunity: the NGN 9,000 payment waits for her to **confirm** it.
 4. Home Visits → Aminu → record visit 4: weight **2,285 g** (`photos/scale-2285.jpg`
@@ -130,13 +134,50 @@ confirm it with labs `messaging_start` for that worker.
   registered (closed ones included), so each reset ends the mothers' phone numbers
   with its own day and time.
 
+### The holding org
+
+The demo opportunities are held by **Kano Health Initiative**
+(`kano-health-initiative`), an ACE-owned Connect org (ace@ is its admin)
+standing in for the partner, so the worker's job card and Halima's view show a
+real-sounding employer instead of `ace-nm-org`. It was set up once, on
+2026-12-05: `connect_create_organization` → `connect_send_llo_invite` (program
+380) → `connect_accept_program_application` (application `554fdb50…`), the
+accept run with `ACE_CONNECT_CONTROLLED_ORGS` including the org (the accept
+gate only accepts for orgs ACE controls). The holding org is create-time only,
+so opportunities created before then stay with `ace-nm-org`.
+
+### The program budget
+
+Connect refuses an opportunity that does not fit in the program's budget less
+every opportunity already in it. The reset reads that sum from Connect's own
+program card ("Allocated Budget", `connect_get_program`
+`include_allocated_budget`), which counts every opportunity of program 380. An
+unfinished opportunity in ANOTHER program of `ace-pm-org` can no longer block
+it: the org-wide per-opportunity sum cannot tell which program such an
+opportunity is in (its dashboard redirects to the setup wizard), and is used
+only when the card states no figure.
+
 ## Known limits
 
-- **Dates.** Forms are submitted at reset time, so every registration and visit
-  is dated today in HQ and Connect. The story's ages come from the dates of birth.
-- **Message history.** PersonalID keeps every message, so each reset adds its
-  seeds below the previous reset's on the same channel. The newest are at the
-  bottom.
+- **Dates.** Connect dates a visit by the form's `meta/timeStart` (a Learn
+  module by `timeEnd`), and Formplayer stamps both with its own clock, so a form
+  submitted through connect-web is always dated today. So for a past event the
+  reset fills the form through connect-web, reads the finished instance
+  (`connect_web_form_instance`), moves its dates back (`backdate.ts`: meta
+  times, case `date_modified`, and every date on or after today; earlier dates
+  are left alone), submits it to HQ's secure receiver as ACE's API user with the
+  photos attached, and discards the connect-web session
+  (`connect_web_form_discard`). HQ forwards it to Connect as usual; Connect then
+  shows e.g. Aminu's visits on 14, 21 and 28 Nov for a 5 Dec reset (verified
+  2026-12-05). Residual: values the form computed as day counts from today
+  (`days_since_reg`, `visit_timeliness`) keep today's arithmetic; the claim is
+  dated today (Connect sets it).
+- **Message history.** PersonalID keeps every message, so a reset sends a
+  worker only the seeds their channel does not already show as one run
+  (`seedsAlreadyShown` in `plan.ts`): an unanswered job offer that is already
+  the latest is not sent again, and Maryam's three cards are sent again only
+  from the first one missing. Messages after the run (a presenter's live
+  question) stay. A recruit who answered the offer gets a fresh one.
 - **New opportunities reach labs hourly.** labs reads a new opportunity's workers
   only after its hourly `refresh_opportunities`, so right after a reset labs still
   holds each worker's stage from the previous demo opportunity. The demo playbooks

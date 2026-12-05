@@ -15,6 +15,7 @@ import {
 import { FormSession, choiceByLabel, findItem, matchAnswer, parseScore, plainLabel, type Question } from '../../scripts/edesia-demo/forms.js';
 import { demoPlaybooks, SEEDS, PROGRAM_CONTEXT, DEMO_CASE_FACTS } from '../../scripts/edesia-demo/messaging.js';
 import { parseArgs } from '../../scripts/edesia-demo/reset.js';
+import { isOpening, seedsAlreadyShown, type SeedOnPhone } from '../../scripts/edesia-demo/plan.js';
 
 const NOW = new Date('2026-12-03T13:40:00Z');
 
@@ -267,5 +268,47 @@ describe('submit retries', () => {
     expect(isTransientSubmitError({ message: 'I/O error on POST request for "https://eu.commcarehq.org/a/connect-demo/receiver/secure/x/": timeout' })).toBe(true);
     expect(isTransientSubmitError({ message: 'HTTP 502 Bad Gateway' })).toBe(true);
     expect(isTransientSubmitError({ message: 'Required question "Weight" has no answer' })).toBe(false);
+  });
+});
+
+describe('messages already on the phone (no pile-up)', () => {
+  const offer: SeedOnPhone = { playbook: 'job-offer', opening: 'Hello! {program} has a job for you.' };
+  const m = (direction: 'in' | 'out', text: string) => ({ direction, text });
+  const maryam: SeedOnPhone[] = [
+    { playbook: 'visit-verified', opening: '✅ Visit verified.', reply: true },
+    { playbook: 'payment-notice', opening: '💰 NGN 9,000 sent for {program}.', reply: true },
+    { playbook: 'stock-low', opening: '📦 Stock low.', reply: true },
+  ];
+
+  it('matches an opening whatever the program is called', () => {
+    expect(isOpening('Hello! Community Kangaroo Care – Nigeria has a job for you.', offer.opening)).toBe(true);
+    expect(isOpening('Hello! X has a different job.', offer.opening)).toBe(false);
+  });
+
+  it('an unanswered job offer that is already the latest is not sent again', () => {
+    expect(seedsAlreadyShown([offer], [m('in', 'Hello! KC has a job for you.')])).toBe(1);
+    expect(seedsAlreadyShown([offer], [])).toBe(0);
+  });
+
+  it('a job offer the worker answered gets a fresh one', () => {
+    expect(seedsAlreadyShown([offer], [m('in', 'Hello! KC has a job for you.'), m('out', 'ok')])).toBe(0);
+  });
+
+  it('a complete earlier run is kept, even with the live question after it', () => {
+    const run = [
+      m('in', '✅ Visit verified.'), m('out', 'how is Aminu?'), m('in', 'card'),
+      m('in', '💰 NGN 9,000 sent for KC.'), m('out', 'earned?'), m('in', 'card'),
+      m('in', '📦 Stock low.'), m('out', 'left?'), m('in', 'card'),
+      m('out', 'feeding less?'), m('in', 'checklist'),
+    ];
+    expect(seedsAlreadyShown(maryam, run)).toBe(3);
+  });
+
+  it('a run cut short sends only what is missing; the latest run is the one read', () => {
+    const cut = [
+      m('in', '✅ Visit verified.'), m('out', 'a'), m('in', 'card'), m('in', '💰 NGN 9,000 sent for KC.'), m('out', 'b'), m('in', 'card'), m('in', '📦 Stock low.'), m('out', 'c'), m('in', 'card'),
+      m('in', '✅ Visit verified.'), m('out', 'a'), m('in', 'card'), m('in', '💰 NGN 9,000 sent for KC.'),
+    ];
+    expect(seedsAlreadyShown(maryam, cut)).toBe(1);
   });
 });

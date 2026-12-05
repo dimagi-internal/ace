@@ -21,7 +21,7 @@ export const HQ = {
 export const CONNECT = {
   baseUrl: 'https://connect.dimagi.com',
   pmOrg: 'ace-pm-org',
-  holdingOrg: 'ace-nm-org',
+  holdingOrg: 'kano-health-initiative',
   programId: '80524134-4899-4daa-b5db-8ce470357307',
   programIntId: 380,
   programName: 'Community Kangaroo Care – Nigeria',
@@ -59,6 +59,8 @@ export interface Visit {
   given: number;
   /** Sachets the mother ate since the last visit (asked from visit 2 on). */
   eaten?: number;
+  /** Days before the reset the visit is dated (backdate.ts). */
+  daysAgo: number;
 }
 
 export interface Baby {
@@ -79,6 +81,8 @@ export interface Family {
   village: string;
   /** Where the house is, for the form's GPS: lat, lon. */
   gps: [number, number];
+  /** Days before the reset the family and baby are registered (the day after the baby left hospital). */
+  registeredDaysAgo: number;
   baby: Baby;
 }
 
@@ -96,6 +100,8 @@ export interface Persona {
   phone: string;
   stage: Stage;
   families: Family[];
+  /** Days before the reset the worker did Learn and Get Certified (delivering workers). */
+  learnedDaysAgo?: number;
   /** A payment the holding org records for the worker, left unconfirmed for the live demo. */
   payment?: Payment;
 }
@@ -108,28 +114,29 @@ export const MARYAM: Persona = {
   workerName: 'ACE Test 5',
   phone: '+74260000105',
   stage: 'delivering',
+  learnedDaysAgo: 30,
   payment: { amount: 9000, method: 'mobile money', operator: 'MTN MoMo' },
   families: [
     {
-      mother: 'Zainab Musa', phone: '8031234567', age: 24, lga: 'Gwale', village: 'Gwale', gps: [11.9921, 8.4938],
+      mother: 'Zainab Musa', phone: '8031234567', age: 24, lga: 'Gwale', village: 'Gwale', gps: [11.9921, 8.4938], registeredDaysAgo: 25,
       baby: {
         name: 'Aminu', gender: 'Male', daysOld: 28, gestationWeeks: 33, birthWeight: 1350, regWeight: 1480,
         visits: [
-          { weight: 1650, length: 41.5, given: 7 },
-          { weight: 1870, length: 42.5, given: 7, eaten: 7 },
-          { weight: 2100, length: 43.5, given: 7, eaten: 6 },
+          { weight: 1650, length: 41.5, given: 7, daysAgo: 21 },
+          { weight: 1870, length: 42.5, given: 7, eaten: 7, daysAgo: 14 },
+          { weight: 2100, length: 43.5, given: 7, eaten: 6, daysAgo: 7 },
         ],
       },
     },
     {
-      mother: 'Hauwa Ibrahim', phone: '8069876543', age: 19, lga: 'Dala', village: 'Dala', gps: [12.0076, 8.5031],
+      mother: 'Hauwa Ibrahim', phone: '8069876543', age: 19, lga: 'Dala', village: 'Dala', gps: [12.0076, 8.5031], registeredDaysAgo: 13,
       baby: {
         name: 'Fatima', gender: 'Female', daysOld: 16, gestationWeeks: 35, birthWeight: 1900, regWeight: 1960,
-        visits: [{ weight: 2080, length: 44.0, given: 7 }],
+        visits: [{ weight: 2080, length: 44.0, given: 7, daysAgo: 6 }],
       },
     },
     {
-      mother: 'Amina Sani', phone: '8125557788', age: 31, lga: 'Fagge', village: 'Fagge', gps: [12.0021, 8.5285],
+      mother: 'Amina Sani', phone: '8125557788', age: 31, lga: 'Fagge', village: 'Fagge', gps: [12.0021, 8.5285], registeredDaysAgo: 3,
       baby: { name: 'Usman', gender: 'Male', daysOld: 9, gestationWeeks: 34, birthWeight: 2150, regWeight: 2180, visits: [] },
     },
   ],
@@ -149,25 +156,25 @@ export const RECRUIT: Persona = {
 /** The rest of Halima's team: certified, a few visits each. */
 export const TEAM: Persona[] = [
   {
-    key: 'team-a', label: 'Team member A', workerId: 7, workerName: 'ACE Test 7', phone: '+74260000107', stage: 'delivering',
+    key: 'team-a', label: 'Team member A', workerId: 7, workerName: 'ACE Test 7', phone: '+74260000107', stage: 'delivering', learnedDaysAgo: 24,
     families: [
       {
-        mother: 'Rabi Lawal', phone: '8034445566', age: 27, lga: 'Nassarawa', village: 'Nassarawa', gps: [11.9846, 8.5402],
+        mother: 'Rabi Lawal', phone: '8034445566', age: 27, lga: 'Nassarawa', village: 'Nassarawa', gps: [11.9846, 8.5402], registeredDaysAgo: 18,
         baby: {
           name: 'Khadija', gender: 'Female', daysOld: 21, gestationWeeks: 34, birthWeight: 1600, regWeight: 1690,
-          visits: [{ weight: 1780, length: 42.0, given: 7 }, { weight: 1930, length: 43.0, given: 7, eaten: 7 }],
+          visits: [{ weight: 1780, length: 42.0, given: 7, daysAgo: 14 }, { weight: 1930, length: 43.0, given: 7, eaten: 7, daysAgo: 7 }],
         },
       },
     ],
   },
   {
-    key: 'team-b', label: 'Team member B', workerId: 8, workerName: 'ACE Test 8', phone: '+74260000108', stage: 'delivering',
+    key: 'team-b', label: 'Team member B', workerId: 8, workerName: 'ACE Test 8', phone: '+74260000108', stage: 'delivering', learnedDaysAgo: 15,
     families: [
       {
-        mother: 'Ladi Garba', phone: '8091112233', age: 22, lga: 'Tarauni', village: 'Tarauni', gps: [11.9705, 8.5389],
+        mother: 'Ladi Garba', phone: '8091112233', age: 22, lga: 'Tarauni', village: 'Tarauni', gps: [11.9705, 8.5389], registeredDaysAgo: 9,
         baby: {
           name: 'Yusuf', gender: 'Male', daysOld: 12, gestationWeeks: 35, birthWeight: 2000, regWeight: 2040,
-          visits: [{ weight: 2160, length: 45.0, given: 7 }],
+          visits: [{ weight: 2160, length: 45.0, given: 7, daysAgo: 4 }],
         },
       },
     ],

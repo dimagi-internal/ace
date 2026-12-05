@@ -19,8 +19,8 @@ import { AceConnectClient, LabsClient } from './clients.js';
 import { CONNECT, LABS, MARYAM, PERSONAS, type Persona } from './config.js';
 import { ConnectSetup } from './connect-setup.js';
 import { MediaUploader } from './media.js';
-import { LIVE_QUESTION, Messaging, SEEDS, CHANNEL_NAME } from './messaging.js';
-import { checklistOk, formatChecklist, runStamp, type Checklist } from './plan.js';
+import { LIVE_QUESTION, Messaging, SEEDS, CHANNEL_NAME, demoPlaybooks, type Seed } from './messaging.js';
+import { checklistOk, formatChecklist, runStamp, seedsAlreadyShown, type Checklist } from './plan.js';
 import { WorkerDriver } from './workers.js';
 
 export const STEPS = ['create', 'workers', 'messaging', 'verify'] as const;
@@ -83,7 +83,7 @@ async function main() {
 
   const labs = new LabsClient();
   const connect = new AceConnectClient();
-  const media = new MediaUploader();
+  const media = new MediaUploader(() => labs.worker.checkoutHandle);
   const setup = new ConnectSetup(connect, log, args.dryRun);
   const driver = new WorkerDriver(labs, connect, media, log, now, stamp);
   const messaging = new Messaging(labs, log, args.dryRun);
@@ -149,7 +149,7 @@ async function restoreWorker(driver: WorkerDriver, p: Persona, oppId: string): P
     log('    invited only (the demo opens on the job offer)');
     return;
   }
-  await driver.completeLearn(oppId);
+  await driver.completeLearn(oppId, p.learnedDaysAgo ?? 0);
   await driver.claim(oppId);
   const closed = await driver.closeStaleCases(oppId);
   if (closed) log(`    closed ${closed} case(s) left from earlier resets`);
@@ -199,9 +199,10 @@ async function seedMessaging(labs: LabsClient, messaging: Messaging, driver: Wor
   const closed = await messaging.closeOpenThreads(personas.map((p) => names.get(p.workerName)!));
   if (closed) log(`  closed ${closed} open conversation(s) from earlier`);
 
+  const send = await seedsToSend(labs, driver, personas);
   for (const seed of SEEDS) {
     const p = personas.find((x) => x.key === seed.workerKey);
-    if (!p) continue;
+    if (!p || !send.has(seed)) continue;
     const username = names.get(p.workerName)!;
     // labs' stage must have caught up with the worker (e.g. delivering) before it lets a playbook start.
     let threadId: number | null = null;
@@ -225,6 +226,28 @@ async function seedMessaging(labs: LabsClient, messaging: Messaging, driver: Wor
     }
     if (threadId) await labs.call('messaging_thread_close', { thread_id: threadId, reason: 'Edesia demo reset: seeded' });
   }
+}
+
+/**
+ * The seeds each phone does not already show as one coherent run
+ * (`seedsAlreadyShown`): a reset re-sends nothing a worker already has, so a
+ * channel reads as one history rather than a copy per reset.
+ */
+async function seedsToSend(labs: LabsClient, driver: WorkerDriver, personas: Persona[]): Promise<Set<Seed>> {
+  const openings = new Map(demoPlaybooks().map((b) => [b.key, String(b.playbook.opening ?? '')]));
+  const out = new Set<Seed>();
+  for (const p of personas) {
+    const mine = SEEDS.filter((s) => s.workerKey === p.key);
+    if (!mine.length) continue;
+    await driver.checkout(p);
+    const r = await labs.call('connect_web_messages_channels', {});
+    const ch = (r.channels as any[]).find((c) => c.name === CHANNEL_NAME);
+    const msgs = ch && ch.consent !== false ? ((await labs.call('connect_web_messages_read', { channel: ch.channel_id })).messages ?? []) : [];
+    const shown = seedsAlreadyShown(mine.map((s) => ({ playbook: s.playbook, opening: openings.get(s.playbook) ?? '', reply: !!s.reply })), msgs);
+    mine.slice(shown).forEach((s) => out.add(s));
+    log(`  ${p.workerName}: ${shown ? `already shows ${mine.slice(0, shown).map((s) => s.playbook).join(', ')}` : 'no earlier seeds'}${shown < mine.length ? `; sending ${mine.slice(shown).map((s) => s.playbook).join(', ')}` : '; nothing to send'}`);
+  }
+  return out;
 }
 
 async function awaitChannel(labs: LabsClient): Promise<string> {

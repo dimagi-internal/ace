@@ -3,11 +3,13 @@
  * `connect_web_*`), so every Learn module, assessment, registration and visit
  * is a real form that lands in HQ and on Connect.
  */
+import { writeFileSync } from 'node:fs';
 import type { AceConnectClient, LabsClient } from './clients.js';
 import { FormSession, findItem, plainLabel, type Screen } from './forms.js';
 import type { MediaUploader } from './media.js';
-import { HQ, type Family, type Persona, type Visit } from './config.js';
+import { CONNECT, HQ, type Family, type Persona, type Visit } from './config.js';
 import { babyRules, familyRules, gpsFor, photoFor, visitRules } from './plan.js';
+import { backdateInstance, eventTime, submitToHq } from './backdate.js';
 
 export type Log = (msg: string) => void;
 
@@ -62,7 +64,7 @@ export class WorkerDriver {
 
   // ---------------------------------------------------------------- Learn
 
-  async completeLearn(oppId: string): Promise<void> {
+  async completeLearn(oppId: string, daysAgo = 0): Promise<void> {
     try {
       await this.labs.call('connect_web_start_learning', { opportunity_id: oppId });
     } catch (e) {
@@ -72,12 +74,14 @@ export class WorkerDriver {
     const done = new Set<string>(((opp.learn?.modules ?? []) as any[]).filter((m) => m.done).map((m) => m.name));
     const root = await this.labs.call<Screen>('connect_web_form_open', { opportunity_id: oppId, app_kind: 'learn' });
     const menu = await this.select(oppId, 'learn', root, findItem(root, 'Learn about').select);
+    let minute = 0;
     for (const item of menu.items ?? []) {
       if (done.has(item.label)) continue;
       const form = await this.select(oppId, 'learn', menu, item.select);
       const s = new FormSession(this.labs, form.session_id!, form);
       await s.fill([]);
-      await s.submit();
+      await this.submitAt(oppId, 'learn', s, daysAgo, minute, undefined, []);
+      minute += 15;
       this.log(`    Learn: ${item.label}`);
     }
     if (!opp.learn?.passed) {
@@ -85,7 +89,7 @@ export class WorkerDriver {
       const cert = await this.select(oppId, 'learn', root2, findItem(root2, 'Get Certified').select);
       const s = new FormSession(this.labs, cert.session_id!, cert);
       const score = await s.fillMaximizingScore();
-      await s.submit();
+      await this.submitAt(oppId, 'learn', s, daysAgo, 120, undefined, []);
       this.log(`    Get Certified: ${score.score}/${score.total}`);
     }
     // Connect hears about the forms from HQ within a minute or two.
@@ -158,14 +162,14 @@ export class WorkerDriver {
     throw new Error(`closed ${ids.length} stale case(s) in HQ but the worker's case lists still show some`);
   }
 
-  private async uploadPhotos(oppId: string, s: FormSession, weight?: number): Promise<number> {
-    let n = 0;
+  private async uploadPhotos(oppId: string, s: FormSession, weight?: number): Promise<string[]> {
+    const n: string[] = [];
     for (const q of s.questions.values()) {
       if (q.type !== 'image') continue;
       const photo = photoFor(plainLabel(q.label), weight);
       if (!photo) continue;
       await this.media.answerPhoto({ opportunityId: oppId, appKind: 'deliver', sessionId: s.sessionId, ix: q.ix, photo });
-      n++;
+      n.push(photo);
     }
     return n;
   }
@@ -176,31 +180,78 @@ export class WorkerDriver {
       const form = await this.select(oppId, 'deliver', fam.screen, findItem(fam.screen, 'Register a New Family').select);
       const s = new FormSession(this.labs, form.session_id!, form);
       await s.fill(familyRules(f, this.stamp));
-      await this.uploadPhotos(oppId, s);
-      await s.submit(gpsFor(f, 0));
+      const photos = await this.uploadPhotos(oppId, s);
+      await this.submitAt(oppId, 'deliver', s, f.registeredDaysAgo, 0, gpsFor(f, 0), photos);
     }
+    const row = await this.awaitRow(oppId, 'Register a Family', (r) => r.values?.["Mother's Name"] === f.mother, `family ${f.mother}`);
     const fam2 = await this.caseList(oppId, 'Register a Family');
-    const row = fam2.rows.find((r) => r.values?.["Mother's Name"] === f.mother);
-    if (!row) throw new Error(`family ${f.mother} is not in the case list after registering`);
     const menu = await this.select(oppId, 'deliver', fam2.screen, row.select);
     const form = await this.select(oppId, 'deliver', menu, findItem(menu, 'Register a Baby').select);
     const s = new FormSession(this.labs, form.session_id!, form);
-    await s.fill(babyRules(f.baby, this.now));
+    await s.fill(babyRules(f.baby, this.now, f.registeredDaysAgo));
     const photos = await this.uploadPhotos(oppId, s, f.baby.regWeight);
-    await s.submit(gpsFor(f, 0));
-    this.log(`    registered ${f.mother} + baby ${f.baby.name} (${f.baby.regWeight} g, ${photos} photo(s))`);
+    await this.submitAt(oppId, 'deliver', s, f.registeredDaysAgo, 12, gpsFor(f, 0), photos);
+    await this.awaitRow(oppId, 'Home Visits', (r) => r.values?.["Baby's Name"] === f.baby.name && r.values?.['Caregiver Name'] === f.mother, `baby ${f.baby.name}`);
+    this.log(`    registered ${f.mother} + baby ${f.baby.name} (${f.baby.regWeight} g, ${photos.length} photo(s), dated ${f.registeredDaysAgo} day(s) ago)`);
   }
 
   async homeVisit(oppId: string, f: Family, v: Visit, n: number): Promise<void> {
     const list = await this.caseList(oppId, 'Home Visits');
     const row = list.rows.find((r) => r.values?.["Baby's Name"] === f.baby.name && r.values?.['Caregiver Name'] === f.mother);
     if (!row) throw new Error(`baby ${f.baby.name} (${f.mother}) is not in the Home Visits list`);
+    const before = Number(row.values?.['Visit Number'] ?? 0);
     const form = await this.select(oppId, 'deliver', list.screen, row.select);
     const s = new FormSession(this.labs, form.session_id!, form);
     await s.fill(visitRules(v));
     const photos = await this.uploadPhotos(oppId, s, v.weight);
-    await s.submit(gpsFor(f, n));
-    this.log(`    visit ${n} to ${f.baby.name}: ${v.weight} g, ${v.given} Plumpy'Mum given (${photos} photo(s))`);
+    await this.submitAt(oppId, 'deliver', s, v.daysAgo, 0, gpsFor(f, n), photos);
+    // The next visit's form reads this one's case updates, so wait until the worker's case list has them.
+    await this.awaitRow(oppId, 'Home Visits', (r) => r.values?.["Baby's Name"] === f.baby.name && r.values?.['Caregiver Name'] === f.mother && Number(r.values?.['Visit Number'] ?? 0) > before, `visit ${n} on ${f.baby.name}`);
+    this.log(`    visit ${n} to ${f.baby.name}: ${v.weight} g, ${v.given} Plumpy'Mum given (${photos.length} photo(s), dated ${v.daysAgo} day(s) ago)`);
+  }
+
+  /**
+   * Submit a filled form dated `daysAgo` days back (backdate.ts): read the
+   * instance, move its dates, send it to HQ as ACE's API user with the photos,
+   * and discard the connect-web session. `daysAgo` 0 submits through connect-web.
+   */
+  private async submitAt(oppId: string, appKind: 'learn' | 'deliver', s: FormSession, daysAgo: number, minute: number, location: string | undefined, photos: string[]): Promise<void> {
+    if (daysAgo <= 0) {
+      await s.submit(location);
+      return;
+    }
+    const b = backdateInstance(await s.instance(), { now: new Date(), at: eventTime(this.now, daysAgo, minute), location });
+    if (b.attachments.length !== photos.length) {
+      if (process.env.EDESIA_DEBUG_DIR) writeFileSync(`${process.env.EDESIA_DEBUG_DIR}/instance-${Date.now()}.xml`, b.xml);
+      throw new Error(`the form holds ${b.attachments.length} photo answer(s) (${b.attachments.join(', ')}) but ${photos.length} were uploaded (${photos.join(', ')})`);
+    }
+    await submitToHq({ appId: await this.appId(oppId, appKind), xml: b.xml, attachments: b.attachments.map((name, i) => ({ name, photo: photos[i] })) });
+    await s.discard();
+  }
+
+  private appIds = new Map<string, { learn: string; deliver: string }>();
+
+  private async appId(oppId: string, appKind: 'learn' | 'deliver'): Promise<string> {
+    let ids = this.appIds.get(oppId);
+    if (!ids) {
+      const o = await this.connect.call('connect_get_opportunity', { organization_slug: CONNECT.pmOrg, opportunity_id: oppId });
+      ids = { learn: o.learn_app?.cc_app_id, deliver: o.deliver_app?.cc_app_id };
+      if (!ids.learn || !ids.deliver) throw new Error(`opportunity ${oppId} names no Learn/Deliver app ids: ${JSON.stringify(ids)}`);
+      this.appIds.set(oppId, ids);
+    }
+    return ids[appKind];
+  }
+
+  /** Re-sync Formplayer until a case-list row appears (a form sent straight to HQ reaches the phone on its next sync). */
+  private async awaitRow(oppId: string, menu: string, match: (r: { select: string; values?: Record<string, string> }) => boolean, what: string) {
+    const until = Date.now() + 240_000;
+    for (;;) {
+      const row = (await this.caseList(oppId, menu)).rows.find(match);
+      if (row) return row;
+      if (Date.now() > until) throw new Error(`${what} is not in the ${menu} list after submitting`);
+      await this.media.sync(oppId, 'deliver');
+      await sleep(10_000);
+    }
   }
 
   /** The Home Visits row for a baby: its case id and the visit count the app shows. */
