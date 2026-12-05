@@ -39,8 +39,12 @@ export class ConnectWebCheckoutError extends Error {
 /** The checkout this driver held has ended under it (labs CHECKOUT_LOST / CHECKOUT_UNKNOWN). */
 export class ConnectWebCheckoutLost extends ConnectWebCheckoutError {}
 
-/** Tools that do not act as a checked-out worker (no handle added). */
-const NO_HANDLE = new Set(['connect_web_workers', 'connect_web_checkout']);
+/**
+ * Tools that do not act as a checked-out worker (no handle added): the pool, the checkout itself,
+ * and `connect_web_surface_set` (a staff setting on an opportunity or person; labs refuses a
+ * `checkout` argument there).
+ */
+const NO_HANDLE = new Set(['connect_web_workers', 'connect_web_checkout', 'connect_web_surface_set']);
 
 /** A holder label for connect-web: who, which use, which machine and process. */
 export function defaultHolder(use: string): string {
