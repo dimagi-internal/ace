@@ -50,6 +50,19 @@ describe('ConnectWebCheckout', () => {
     expect(labs.open.size).toBe(0);
   });
 
+  it('sends connect_web_surface_set without a handle, checked out or not (labs refuses one)', async () => {
+    const labs = new FakeLabs();
+    const call = labs.call;
+    labs.call = async (tool, args) => (tool === 'connect_web_surface_set' ? (labs.calls.push({ tool, args }), { surface: 'aiki' }) : call(tool, args));
+    const co = new ConnectWebCheckout(labs.call, { use: 'edesia-demo', holder: 'B' });
+    await co.run('connect_web_surface_set', { surface: 'aiki', opportunity_id: 2556 });
+    await co.checkout({ worker_id: 5, name: 'ACE Test 5' } as any);
+    await co.run('connect_web_surface_set', { surface: 'aiki', opportunity_id: 2556 });
+    const sets = labs.calls.filter((c) => c.tool === 'connect_web_surface_set');
+    expect(sets).toHaveLength(2);
+    for (const c of sets) expect(c.args).toEqual({ surface: 'aiki', opportunity_id: 2556 });
+  });
+
   it('acts for a canopy-web reservation only when told to', async () => {
     const labs = new FakeLabs();
     const co = new ConnectWebCheckout(labs.call, { use: 'edesia-demo', holder: 'A', reservation: 'edesia-demo' });
