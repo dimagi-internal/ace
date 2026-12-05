@@ -426,6 +426,16 @@ org: `member_table` (pins `page_size=100`, no page loop), `payment_unit_table`,
 `deliver_unit_table`, `workers/learn`, `workers/deliver`. Reuse
 `parseTablePagination` when one of them starts mattering.
 
+### Work areas (microplanning): pinning a visit to a place
+
+Observed end to end on 2026-12-05 (run `rutf-followup-survey/20261205-1347`, opps 2554/2555 in the PM org; CON-597). Source: commcare-connect `microplanning/{views,helpers,serializers,const}.py`, `form_receiver/processor.py`.
+
+- **No ace-connect atom yet.** Upload is the session-auth web view `POST /a/<org>/microplanning/<opp_uuid>/upload_work_areas/` (multipart `csv_file`), org/opp-admin only, behind the `microplanning` waffle flag (on for the PM org). Connect sets no `csrftoken` cookie for ACE's session: send the token from the page's `hx-headers` (`X-CSRFToken`) as the `X-CSRFToken` header plus `Origin`/`Referer`; a form-field token alone was refused 403 "CSRF token missing". The import is async: poll `import_status/?task_id=` (it reported "created 207 work area(s)"). CSV columns: connect-labs `microplans/CONNECT_IMPORT_CONTRACT.md`; labs' follow-up study emits them (`microplans_followup_batch`). Boundaries may not overlap one another by more than `WORK_AREA_MAX_OVERLAP_RATIO`, so one household = one small square.
+- **Assignment pushes cases.** Assigning a work area to a worker who has claimed the opp (`assignment/save/`, `helpers.assign_work_areas_and_sync_to_hq`) upserts an HQ case of type `work-area` (case_name = the area slug; properties `centroid` "lat lon", `bounding_box`, `ward`, `lga`, `state`, `wa_status`, …) owned by that worker. The Deliver app lists those cases; it must never register them.
+- **The visit links by case id.** The delivery block's `work_area_id` must be the selected work-area case id (Nova: `connect_activity` delivery `workAreaId: "#work-area/case_id"`). The processor then sets `user_visit.work_area` and moves the area to `EXPECTED_VISIT_REACHED`.
+- **A re-visit by another team needs its own opportunity.** A work area has one assignee and areas may not overlap, so back checks ran as a second opp with its own work areas and its own Learn + Deliver apps (an app can serve only one active opp).
+- **The coverage counters are CHC-only.** The microplanning header metrics count only deliver units `services_delivery_unit` / `no-children-wa` (`const.REQUIRED_DELIVER_UNIT_SLUGS`); any other app shows "--" and a "missing deliver unit IDs" banner while the per-area statuses are correct.
+
 ## Changing a live opportunity
 
 This section covers what can be changed on an opportunity that already exists, whether or
