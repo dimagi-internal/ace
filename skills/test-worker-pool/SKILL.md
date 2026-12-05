@@ -70,34 +70,41 @@ and takes them only from environment variables it is told to read, or from stdin
   multi-worker checkout never falls back: it fails with
   `TEST_WORKER_POOL_UNAVAILABLE`.
 
-## One lock, two consumers, and reservations
+## One lock for every user of a worker, and reservations
 
-The canopy-web lease is the one lock on a test worker
-(`docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md`). The same
-accounts are also used through **connect-web** (connect-labs, the worker app on
-the web), which has its own checkout:
+canopy-web's `test-worker` lease is the one lock on a test worker, whoever uses it
+(`docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md`). Think of a
+library book: a device session, an agent script, or a person in the connect-web
+browser each checks the worker out from canopy-web, it has one holder at a time,
+and canopy-web shows who.
 
-- **Reservations.** `config/test-worker-reservations.json` reserves slots for a
-  standing use (`edesia-demo`: worker-5…8, `sprouts`: worker-3…4). A checkout
-  acting for a reservation (`ACE_TEST_WORKER_RESERVATION=<name>`) may take them;
-  every other checkout skips them, and asking for one by name fails
-  `TEST_WORKER_SLOT_RESERVED`. An ordinary device session therefore draws from
-  the unreserved slots; if `TEST_WORKER_POOL_EXHAUSTED` names reservations, add
-  a worker rather than shrink a reservation. canopy-web reservations proper:
-  dimagi-internal/canopy-web#3137.
-- **The device auto-pick avoids connect-web.** Before acquiring, the mobile MCP
-  reads labs' connect-web worker list (ACE's labs token) and skips a worker someone
-  is actively using there (an idle checkout may be taken, by connect-web's own
-  rule). It asks canopy-web for the chosen slot by name.
-- **connect-web drivers take the lease too.** A script acting as pool workers
-  through the labs connect-web tools uses `lib/connect-web-checkout.ts`: the canopy lease on
-  the worker's slot (`claimSlot`, matched by name: `worker-5` ↔ "ACE Test 5"),
-  then a handled connect-web checkout whose `checkout` handle rides on every call
-  (connect-labs#3469). Never check a worker out on connect-web without a `holder` from an
-  ACE session: every ACE session is one labs user, and the default slot is shared
-  (ace#3631).
-- **Not yet covered:** a person checking a worker out in the connect-web browser
-  takes no canopy lease (canopy-web#3137 part 3).
+- **Device sessions** (`mcp/mobile`, `lib/test-worker-lease.ts`) acquire with a
+  `holder` label (host, pid, Claude session, turn, caller). canopy-web picks the slot:
+  never one a live lease holds and never one a reservation sets aside.
+- **connect-web** (connect-labs, the worker app on the web) takes the SAME lease for
+  every checkout: a person in the browser (`"<name> in connect-web"`) and an agent
+  through the labs `connect_web_*` tools (`"<holder> (<labs user>) in connect-web"`).
+  A worker held elsewhere (say, on a device) is refused with the holder named. A
+  checkout idle for 15 minutes loses its lease, so the worker returns to the pool.
+- **connect-web drivers** (`lib/connect-web-checkout.ts`) take no lease themselves.
+  They hold a handled connect-web checkout (`holder`, then the `checkout` handle on
+  every call; connect-labs#3469), and labs takes the lease. Never check a worker out
+  on connect-web without a `holder` from an ACE session: every ACE session is one labs
+  user, and the default slot is shared (ace#3631).
+- **Reservations live on canopy-web** (`list_capability_reservations ace test-worker`):
+  `edesia-demo` holds worker-5…8 and `sprouts` holds worker-3…4. Nobody is handed a
+  reserved worker unless they act for its reservation: `ACE_TEST_WORKER_RESERVATION=<name>`
+  for a device session, `reservation` on `connect_web_checkout` / `ConnectWebCheckout`,
+  or the picker's "Use for <reservation>" button. Asking for a reserved slot
+  otherwise fails `TEST_WORKER_SLOT_RESERVED`, naming the reservation. A reservation
+  lasts up to 90 days. Renew or change one with `set_capability_reservation` (agent
+  `ace`, capability `test-worker`, `{slots, reason, days}`); end it with
+  `delete_capability_reservation`. If `TEST_WORKER_POOL_EXHAUSTED` keeps happening
+  because the unreserved slots are busy, add a worker rather than shrink a
+  reservation mid-demo.
+- **Who holds what:** canopy-web's agent Capabilities page, `list_capability_leases`
+  (`held_by`), `list_capability_slot_data` (`holder`, `reservation` per slot), and labs
+  `connect_web_workers` (`canopy.held_by`, `canopy.reservation`).
 
 ## When to add a worker
 
@@ -163,7 +170,15 @@ TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
    opportunity (not a partner's, and never Smallholder Seasonal), then confirm
    the row exists with `connect_list_flw_invites`. Observed 2026-10-15
    (ace#2955): worker-2 was refused with no invite and signed up once invited.
-3. **Register it once on a device, using the fresh-signup path.** With a device up,
+3. **Sign it up.** Over PersonalID's API, no device needed:
+   `$TSX "$ACE_ROOT/scripts/test-worker-signup.ts" --phone <phone> --name "<name>"`. It
+   signs up with this machine's legacy backup code (the value step 4 stores), then
+   proves the code recovers the account. `ACTIVE_USER_EXISTS` means someone else owns
+   the number: re-plan with `--avoid <number>` (+74260000111 is one; that is why the
+   pool has no worker-11). The device walk below is the fallback, and the way to
+   calibrate the sign-up recipe.
+
+   **Or register it once on a device, using the fresh-signup path.** With a device up,
    call `mobile_register_test_user` with the new identity: `phone`, `phoneLocal`,
    `countryCode: "+7"`, and `name`. Leave `pin` and `backupCode` unset: the MCP
    uses this machine's legacy `ACE_E2E_*` values, so no secret enters the
@@ -181,7 +196,8 @@ TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
      account, so you see "enter your backup code" rather than "create"), stop.
      Someone else owns that number. Re-plan with `--avoid <that number>`.
    - Confirm the device reaches the Connect home with `mobile_capture_ui_dump`.
-4. **Store it on canopy-web.** No owner approval needed; nothing is written to
+4. **Store it on canopy-web.** Declare the slot first (step 5's manifest edit and
+   publish): canopy-web refuses data for a slot the manifest does not declare. No owner approval needed; nothing is written to
    the Canopy vault. As ACE:
 
    ```bash
@@ -200,9 +216,14 @@ TSX="node $ACE_ROOT/node_modules/tsx/dist/cli.mjs"
    `infra/capabilities/test-worker/capability.yaml`, ship the PR with
    `skills/shipping`, then publish:
    `canopy-runtime publish-capabilities --dir infra/capabilities --agent ace` (ACE's own
-   PAT can publish). The first publish also needs a workspace admin to grant
+   PAT can publish).
+6. **Give connect-web its copy.** connect-web signs in with its own copy of the backup
+   code, because canopy-web's slot secrets are sealed to ACE's devices. Append
+   `{phone, name, backup_code, pin}` to the Secrets Manager secret
+   `labs-jj-app-connect-web-pool` (an AWS write: `canopy aws request --role labs-config`,
+   approved by a workspace owner), then deploy connect-labs; the picker imports it. The first publish also needs a workspace admin to grant
    `test-worker` to agent `ace` in ACE's canopy-web workspace.
-6. **Verify it.** `$TSX "$ACE_ROOT/scripts/test-worker-set.ts" --list` shows the slot
+7. **Verify it.** `$TSX "$ACE_ROOT/scripts/test-worker-set.ts" --list` shows the slot
    with no `!!` gaps, and `/ace:doctor` shows `PASS test_worker_pool`. Then run
    `mobile_checkout_test_workers({count: <pool size>})`, then
    `mobile_register_test_user({slot: "<new slot>"})`. Confirm it reaches the

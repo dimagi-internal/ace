@@ -9,17 +9,18 @@ npx tsx scripts/edesia-demo/reset.ts --dry-run      # what it would do (reads on
 npx tsx scripts/edesia-demo/reset.ts                # reset + verify (about 20 minutes)
 ```
 
-> **2026-12-05: connect-web checkouts are per caller now (ace#3631, connect-labs#3469).**
+> **Workers are checked out like library books (canopy-web `test-worker` lease).**
 > Every `connect_web_*` call acting as a worker goes through `LabsClient.worker`
-> (`lib/connect-web-checkout.ts`): it takes the canopy `test-worker` lease on the
-> persona's slot, then a **handled** connect-web checkout (`holder` = `ace
-> edesia-demo <host> pid <pid>`), and adds the `checkout` handle to every call.
-> A raw `labs.call('connect_web_checkout', …)` now throws — use
-> `labs.worker.checkout(row, {takeOver})`. If another session takes the worker
-> over, the next call throws `ConnectWebCheckoutLost` instead of writing as the
-> wrong worker. ACE Test 5–8 are reserved for `edesia-demo`
-> (`config/test-worker-reservations.json`): device sessions skip them, and this
-> driver acts for that reservation. Design:
+> (`lib/connect-web-checkout.ts`): a **handled** connect-web checkout (`holder` =
+> `ace edesia-demo <host> pid <pid>`, acting for the canopy-web reservation
+> `edesia-demo`), and the `checkout` handle on every call. connect-web takes the
+> canopy-web lease on the persona's slot for that checkout, so no device session or
+> other driver can use the persona at the same time. A raw `labs.call('connect_web_checkout', …)`
+> throws: use `labs.worker.checkout(row, {takeOver})`. If the checkout is lost, the
+> next call throws `ConnectWebCheckoutLost` instead of writing as the wrong worker.
+> ACE Test 5–8 are held for the canopy-web reservation `edesia-demo`
+> (`list_capability_reservations ace test-worker`; renew it with
+> `set_capability_reservation` before it expires). Nobody else is handed them. Design:
 > `docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md`.
 
 It ends with a checklist and `RESULT: GREEN` (exit 0), or names the row that is

@@ -23,7 +23,6 @@ function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
     warn,
     syncReleaseImpl: sync,
     backgroundHeartbeat: false,
-    reservations: [], // the lock itself; reservations: test/lib/test-worker-reservations.test.ts
     retry: { retries: 0, sleepImpl: async () => {} },
     ...opts,
   });
@@ -300,7 +299,6 @@ describe('TestWorkerCheckout — rollout fallback (capability not live)', () => 
       fetchImpl,
       env: legacyEnv(),
       backgroundHeartbeat: false,
-      reservations: [],
       retry: { retries: 0, sleepImpl: async () => {} },
     });
     expect((await rejection(co.ensure(1))).code).toBe('LEASE_HTTP_500');
@@ -362,5 +360,46 @@ describe('TestWorkerCheckout — sealed slot secrets (canopy-web cannot read the
     const all = out.join('\n');
     expect(all).toContain('worker-1');
     for (const sec of secrets) expect(all).not.toContain(sec);
+  });
+});
+
+// canopy-web#3137: reservations live on canopy-web; ACE only names the one it acts for.
+describe('TestWorkerCheckout — canopy-web reservations', () => {
+  const reservedPool = () => {
+    const pool = new FakeCanopyPool();
+    pool.reserved.set('worker-1', 'edesia-demo');
+    pool.reserved.set('worker-2', 'edesia-demo');
+    return pool;
+  };
+
+  it('an ordinary checkout is handed an unreserved slot by canopy-web', async () => {
+    const pool = reservedPool();
+    const { co } = make(pool, { reservation: null });
+    const held = await co.ensure(1);
+    expect(held[0].slot).toBe('worker-3');
+    expect(pool.acquires[0]).not.toHaveProperty('reservation');
+  });
+
+  it('a checkout acting for the reservation names it and takes its slots', async () => {
+    const pool = reservedPool();
+    const { co } = make(pool, { env: { ...legacyEnv(), ACE_TEST_WORKER_RESERVATION: 'edesia-demo' } });
+    const held = await co.ensure(2);
+    expect(held.map((h) => h.slot)).toEqual(['worker-1', 'worker-2']);
+    expect(pool.acquires[0]).toMatchObject({ reservation: 'edesia-demo' });
+  });
+
+  it('claiming a reserved slot without its reservation is TEST_WORKER_SLOT_RESERVED, never a fallback', async () => {
+    const pool = reservedPool();
+    const { co } = make(pool, { reservation: null });
+    const err = await rejection(co.claimSlot('worker-1'));
+    expect(err.code).toBe('TEST_WORKER_SLOT_RESERVED');
+    expect(err.message).toContain("reservation 'edesia-demo'");
+    expect(co.mode).toBeNull();
+  });
+
+  it('a reservation canopy-web does not hold is TEST_WORKER_RESERVATION_UNKNOWN', async () => {
+    const pool = reservedPool();
+    const { co } = make(pool, { reservation: 'nope' });
+    expect((await rejection(co.ensure(1))).code).toBe('TEST_WORKER_RESERVATION_UNKNOWN');
   });
 });

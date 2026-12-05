@@ -40,7 +40,6 @@ function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
     warn: vi.fn(),
     syncReleaseImpl: sync,
     backgroundHeartbeat: false,
-    reservations: [], // the lock itself; reservations: test/lib/test-worker-reservations.test.ts
     releaseOnExit: false,
     retry: { retries: 0, sleepImpl: async () => {} },
     ledgerPath: ledger,
@@ -54,17 +53,20 @@ function make(pool: FakeCanopyPool, opts: TestWorkerCheckoutOpts = {}) {
 }
 
 describe('the acquire body canopy-web accepts', () => {
-  it('is exactly {agent, capability} (+ turn_id) — no params a pool would refuse', async () => {
+  it('is {agent, capability, holder} (+ turn_id, + reservation) — the holder is a field, never a param', async () => {
     const pool = new FakeCanopyPool();
     await make(pool).co.ensure(1);
-    expect(pool.acquires).toEqual([{ agent: 'ace', capability: 'test-worker' }]);
+    expect(pool.acquires).toEqual([{ agent: 'ace', capability: 'test-worker', holder: expect.stringMatching(/^host=\S+ pid=/) }]);
+    expect(String(pool.acquires[0].holder).length).toBeLessThanOrEqual(120);
 
     const pool2 = new FakeCanopyPool();
     await make(pool2, { env: { ...legacyEnv(), CANOPY_TURN_ID: 't-1' } }).co.ensure(1);
-    expect(pool2.acquires).toEqual([{ agent: 'ace', capability: 'test-worker', turn_id: 't-1' }]);
+    expect(pool2.acquires).toEqual([
+      { agent: 'ace', capability: 'test-worker', holder: expect.any(String), turn_id: 't-1' },
+    ]);
   });
 
-  it('control: a params.holder acquire is refused 422 (why the holder is NOT a param)', async () => {
+  it('control: a params.holder acquire is refused 422 (the holder is a top-level field)', async () => {
     const pool = new FakeCanopyPool();
     const cfg = {
       baseUrl: 'https://canopy.test',
@@ -213,13 +215,8 @@ describe('one checkout per MCP process, never one per call', () => {
   const hits = (re: RegExp) => files.filter((f) => re.test(code(f)));
 
   it('only MobileClient constructs a TestWorkerCheckout, once, in its constructor', () => {
-    // …and the connect-web driver's one-per-process pool (ace#3631), below.
-    expect(hits(/new TestWorkerCheckout\(/)).toEqual(['lib/connect-web-checkout.ts', 'mcp/mobile/client.ts']);
-    const driver = code('lib/connect-web-checkout.ts');
-    expect(driver.match(/new TestWorkerCheckout\(/g)).toHaveLength(1);
-    // Built once per process, behind the module-level singleton.
-    expect(driver).toMatch(/^let pool: TestWorkerCheckout \| null = null;$/m);
-    expect(driver).toMatch(/if \(!pool\) \{\n\s+pool = new TestWorkerCheckout\(/);
+    // A connect-web driver takes no canopy lease of its own: labs takes it for every checkout.
+    expect(hits(/new TestWorkerCheckout\(/)).toEqual(['mcp/mobile/client.ts']);
     const src = code('mcp/mobile/client.ts');
     expect(src.match(/new TestWorkerCheckout\(/g)).toHaveLength(1);
     // `readonly` → tsc only lets the constructor assign it: one per client.

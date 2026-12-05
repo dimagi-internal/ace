@@ -1,7 +1,7 @@
 # Test-worker lease unification: one lock per PersonalID test account
 
-**Status:** partly shipped 2026-12-05 (see § What shipped vs what's filed). **Owner:** Jon Jackson.
-**Issues:** ace#3631 (closed by this work), dimagi-internal/canopy-web#3137 (the rest), connect-labs#3469.
+**Status:** shipped (see § What shipped). **Owner:** Jon Jackson.
+**Issues:** ace#3631, dimagi-internal/canopy-web#3137 (canopy-web#3139), connect-labs#3469, connect-labs#3484.
 
 ## Problem
 
@@ -38,18 +38,21 @@ and `service.check_out` ending "the user's other open session"; ace#3631 records
 ## The one-lock model
 
 **canopy-web's `test-worker` lease is the single source of truth for who holds an account.**
-Everything else is a view of it or a stopgap until canopy-web can carry it alone.
+In plain words: every test worker is checked out from canopy-web like a library book. A phone or
+emulator session, an agent's script, or a person in the connect-web browser all ask canopy-web;
+each worker has one holder at a time, labelled with who and why; demos keep their personas with a
+named reservation that lasts days and that nobody else is handed; an idle hold returns on its own
+after 15 minutes; anyone can see who holds what.
 
-| Who | Takes | Then |
+| Who | Takes | Label |
 |---|---|---|
-| Device session (auto-pick) | canopy lease on a slot it **chose**: not reserved for another use, not held by a lease, not in active connect-web use | signs the device in |
-| connect-web driver (ACE script) | canopy lease on the worker's slot (`claimSlot`, by name) | a **handled** connect-web checkout; the handle rides on every call |
-| Person in the browser | connect-web default checkout only (gap: § Filed) | — |
-| Demo reservation | named reservation of slots; only checkouts acting for it may take them | — |
+| Device session (auto-pick) | canopy lease; canopy-web picks a slot no lease holds and no reservation sets aside | `host=… pid=… session=… turn=… caller=…` |
+| Person in the connect-web browser | connect-web checkout → labs takes the canopy lease on that worker's slot (signed as the `connect-labs` host site) | `<name> in connect-web (site connect-labs)` |
+| Agent through labs `connect_web_*` (ACE drivers) | handled connect-web checkout → labs takes the lease | `<holder> (<labs user>) in connect-web` |
+| Demo | a canopy-web **reservation** of slots; only checkouts acting for it are handed them | — |
 
-The slot ↔ connect-web worker mapping is by **name**: canopy slot data `public.name` equals the
-connect-web `PoolWorker.display_name` (`worker-5` ↔ "ACE Test 5"). connect-web deliberately does
-not expose phones (`test_workers_show_who_holds_each` asserts it), so the phone is not the key.
+The slot ↔ connect-web worker mapping is labs-internal: canopy slot data `public.phone` equals
+`PoolWorker.phone_number` (fallback: `public.name` = `display_name`).
 
 ### connect-web checkouts are per caller, not per labs user (connect-labs#3469)
 
@@ -63,47 +66,37 @@ older callers).
 
 ### Reservations
 
-`config/test-worker-reservations.json` names reserved slots (today `edesia-demo`: worker-5…8,
-`sprouts`: worker-3…4). A checkout acting for a reservation (`ACE_TEST_WORKER_RESERVATION`, or a
-driver's `use`) may take its slots; every other ACE checkout skips them, and asking for one by
-name is `TEST_WORKER_SLOT_RESERVED`. This binds ACE processes only, which is why reservations are
-filed on canopy-web.
+On canopy-web (`CapabilityReservation`; `list_capability_reservations` / `set_capability_reservation`
+/ `delete_capability_reservation`, agent `ace`, capability `test-worker`): `edesia-demo` = worker-5…8,
+`sprouts` = worker-3…4. Auto-assignment never hands a reserved slot to an acquire that does not
+name the reservation; naming the slot without it is 409 (`TEST_WORKER_SLOT_RESERVED` in ACE). A
+reservation runs at most 90 days and is renewed by setting it again. ACE acts for one with
+`ACE_TEST_WORKER_RESERVATION` (device) or `reservation` (connect-web checkout); a person in the
+connect-web picker clicks "Use for <reservation>".
 
-**Consequence to watch:** ordinary device checkouts now draw from worker-1, 2, 9, 10. A 4-worker
-test (case sharing) needs all four free. If `TEST_WORKER_POOL_EXHAUSTED` starts naming
-reservations, grow the pool (`skills/test-worker-pool` § Add a worker) rather than shrinking a
-reservation mid-demo.
+**Consequence to watch:** ordinary device checkouts draw from the unreserved slots. A 4-worker test
+(case sharing) needs four of them free. If `TEST_WORKER_POOL_EXHAUSTED` keeps naming busy slots,
+grow the pool (`skills/test-worker-pool` § Add a worker) rather than shrinking a reservation mid-demo.
 
-## Migration
+## Migration (done)
 
-1. connect-labs#3469 deployed (migration `connect_web.0006_checkout_handles`: two columns, the
-   per-user constraint narrowed to default checkouts). Existing open sessions are default ones,
-   unchanged.
-2. ACE drivers move to handles: `lib/connect-web-checkout.ts` (`ConnectWebCheckout`);
-   `scripts/edesia-demo` uses it through `LabsClient.worker` and refuses a raw
-   `connect_web_checkout`. A labs that answers without a handle is refused
-   (`NO_CHECKOUT_HANDLE`): no driver runs on the shared slot again. Ad-hoc calls
-   (`scripts/labs-call.ts`) pass `holder` and then `checkout` by hand.
-3. The mobile MCP's checkout skips reserved slots and workers in active connect-web use
-   (`lib/connect-web-busy.ts`, read through ACE's labs token; skipped with a log line when absent
-   or failing). Takes effect on the next full Claude Code restart (MCP code).
-4. When canopy-web#3137 lands: move reservations to canopy-web, send `holder` on acquire, have
-   labs acquire the canopy lease for a **person's** connect-web checkout, then delete the ACE-side
-   reservation file and `connect-web-busy` (the lease alone answers both).
+1. connect-labs#3469: handled connect-web checkouts (`connect_web.0006`).
+2. canopy-web#3139 (closes canopy-web#3137): reservations, a `holder` on every lease, and
+   `POST /api/sites/capability-leases`, a host site taking the same lease, signed with its own key
+   and allowed per capability (`PUT …/capabilities/test-worker/sites` = `["connect-labs"]`).
+3. connect-labs#3484: every connect-web checkout takes/heartbeats/releases the canopy lease
+   (`connect_web.0007`); the picker and `connect_web_workers` show canopy's holder and reservation.
+4. ACE: reservations moved to canopy-web; `config/test-worker-reservations.json`,
+   `lib/test-worker-reservations.ts` and `lib/connect-web-busy.ts` deleted; device checkouts send
+   `holder` and `reservation` in the acquire body and let canopy-web pick the slot; connect-web
+   drivers no longer take a lease of their own (labs does).
 
-## What shipped vs what's filed
+## What shipped
 
-Shipped (2026-12-05):
-- connect-labs#3469 (merged, deployed): handled connect-web checkouts, `CHECKOUT_LOST`, holder
-  shown in `connect_web_workers` and the worker picker.
-- ACE (this PR): `ConnectWebCheckout` (canopy lease + handle, typed loss), reservations file and
-  rules, slot-choosing auto-pick in `TestWorkerCheckout` (`claimSlot`, `slotForWorkerName`,
-  `busyElsewhere`), edesia-demo driver on handles.
-
-Filed: dimagi-internal/canopy-web#3137 — (1) named reservations with long expiry that
-auto-assignment skips, (2) a holder label on a lease, (3) a scoped service credential so labs can
-acquire/check the same lease when a person checks a worker out in connect-web.
-
-Not done: a person's browser checkout does not take a canopy lease (needs #3137 part 3); until
-then the device path avoids it by reading connect-web, but a person can still check out a worker
-a device session holds.
+- A device session and a connect-web checkout can no longer hold one account at once, whichever
+  starts first: the second is refused with the first's label.
+- Reservations bind every caller, not only ACE processes.
+- Still separate: connect-web holds its own copy of each worker's backup code
+  (`CONNECT_WEB_POOL_JSON`, Secrets Manager `labs-jj-app-connect-web-pool`), because canopy-web's
+  slot secrets are sealed to ACE's devices and labs is not one. Adding a worker therefore still
+  updates that secret.

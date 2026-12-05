@@ -3,32 +3,25 @@
  * that acts as pool workers through the labs MCP `connect_web_*` tools) —
  * the one-lock model of docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md.
  *
- * Two locks guard the same PersonalID test accounts: canopy-web's
- * `test-worker` pool lease (the device path, lib/test-worker-lease.ts) and
- * connect-web's own checkout (connect-labs `connect_web/`). This class takes
- * BOTH, in that order, for one worker at a time:
- *
- *  1. the canopy-web lease on the slot whose public name is the worker's
- *     (`claimSlot`), so a device session never signs in as a worker a driver
- *     is using — and a slot reserved for another use is refused up front;
- *  2. a HANDLED connect-web checkout (`connect_web_checkout({holder})` →
- *     `checkout` handle; connect-labs#3469), so two ACE sessions — which all
- *     act as ACE's one labs user — never share, and silently switch, one
- *     connect-web slot (ace#3631).
+ * canopy-web's `test-worker` pool lease is the one lock on a PersonalID test
+ * account. connect-web (connect-labs) takes that lease itself for every
+ * checkout — a person's in the browser and an agent's through the MCP — so a
+ * driver does not take it separately. This class holds a HANDLED connect-web
+ * checkout (`connect_web_checkout({holder, reservation})` → `checkout`
+ * handle; connect-labs#3469), so two ACE sessions — which all act as ACE's one
+ * labs user — never share, and silently switch, one connect-web slot
+ * (ace#3631). A worker held on canopy-web by anyone else (a device session,
+ * another driver, a person), or reserved for another use, is refused by labs
+ * with canopy's own words naming the holder or the reservation.
  *
  * Every later `connect_web_*` call goes through `args()`, which adds the
- * handle. A call on a checkout that has ended (taken over, released) fails
- * CHECKOUT_LOST on the labs side and is rethrown here as a typed
- * `ConnectWebCheckoutLost` — a driver stops instead of writing as whoever
- * else is checked out. A labs that answers a checkout without a handle (it
- * predates connect-labs#3469) is refused: a driver never runs on the shared
- * slot again.
- *
- * One `TestWorkerCheckout` per process (`driverWorkerPool`), as the mobile MCP
- * has one (test/lib/test-worker-lease-holder.test.ts).
+ * handle. A call on a checkout that has ended (taken over, released, or its
+ * canopy lease lost) fails CHECKOUT_LOST on the labs side and is rethrown here
+ * as a typed `ConnectWebCheckoutLost` — a driver stops instead of writing as
+ * whoever else is checked out. A labs that answers a checkout without a handle
+ * (it predates connect-labs#3469) is refused.
  */
 import os from 'node:os';
-import { TestWorkerCheckout, type ClaimedSlot } from './test-worker-lease.js';
 
 /** Anything that calls a labs MCP tool and returns its unwrapped result. */
 export type LabsCall = <T = any>(tool: string, args: Record<string, unknown>) => Promise<T>;
@@ -49,24 +42,6 @@ export class ConnectWebCheckoutLost extends ConnectWebCheckoutError {}
 /** Tools that do not act as a checked-out worker (no handle added). */
 const NO_HANDLE = new Set(['connect_web_workers', 'connect_web_checkout']);
 
-let pool: TestWorkerCheckout | null = null;
-let poolReservation: string | null | undefined;
-
-/** The process's one canopy test-worker checkout for drivers (created on first use). */
-export function driverWorkerPool(reservation: string | null): TestWorkerCheckout {
-  if (pool && poolReservation !== reservation) {
-    throw new ConnectWebCheckoutError(
-      'DRIVER_POOL_RESERVATION',
-      `this process already acts for reservation ${JSON.stringify(poolReservation)}; one reservation per process`,
-    );
-  }
-  if (!pool) {
-    pool = new TestWorkerCheckout({ reservation });
-    poolReservation = reservation;
-  }
-  return pool;
-}
-
 /** A holder label for connect-web: who, which use, which machine and process. */
 export function defaultHolder(use: string): string {
   return `ace ${use} ${os.hostname().split('.')[0]} pid ${process.pid}`.slice(0, 120);
@@ -83,14 +58,15 @@ export interface WorkerRow {
 }
 
 export interface ConnectWebCheckoutOpts {
-  /** The use this driver is (a reservation name when it has one, e.g. "edesia-demo"). */
+  /** The use this driver is, for the holder label (e.g. "edesia-demo"). */
   use: string;
-  /** Act for this reservation (config/test-worker-reservations.json); default: `use` if it is one, else none. */
+  /**
+   * Act for this canopy-web reservation (its slots are refused to everyone
+   * else; `list_capability_reservations ace test-worker`). Default: none.
+   */
   reservation?: string | null;
-  /** Shown to everyone in connect_web_workers; default `defaultHolder(use)`. */
+  /** Shown to everyone in connect_web_workers and on the canopy lease; default `defaultHolder(use)`. */
   holder?: string;
-  /** The canopy pool checkout; default the process's `driverWorkerPool`. null → no canopy lease. */
-  workers?: TestWorkerCheckout | null;
   log?: (msg: string) => void;
 }
 
@@ -98,8 +74,7 @@ export class ConnectWebCheckout {
   readonly holder: string;
   private handle: string | null = null;
   private worker: string | null = null;
-  private claim: ClaimedSlot | null = null;
-  private readonly workers: TestWorkerCheckout | null;
+  private readonly reservation: string | null;
   private readonly log: (msg: string) => void;
 
   constructor(
@@ -108,8 +83,7 @@ export class ConnectWebCheckout {
   ) {
     this.holder = (opts.holder ?? defaultHolder(opts.use)).slice(0, 120);
     this.log = opts.log ?? (() => {});
-    this.workers =
-      opts.workers !== undefined ? opts.workers : driverWorkerPool(opts.reservation === undefined ? opts.use : opts.reservation);
+    this.reservation = opts.reservation ?? null;
   }
 
   /** The connect-web checkout handle now held, if any. */
@@ -128,30 +102,23 @@ export class ConnectWebCheckout {
   }
 
   /**
-   * Act as `worker` (a connect_web_workers row): canopy lease on its slot,
-   * then the handled connect-web checkout (moving this driver's handle if it
-   * already holds another worker; that worker's slot lease is released).
+   * Act as `worker` (a connect_web_workers row): a handled connect-web
+   * checkout, for which labs takes the canopy lease on the worker's slot
+   * (moving this driver's handle if it already holds another worker; labs
+   * releases that worker's lease).
    */
   async checkout(worker: WorkerRow, opts: { takeOver?: boolean } = {}): Promise<void> {
     if (this.worker === worker.name && this.handle) return;
-    const slot = this.workers ? await this.workers.slotForWorkerName(worker.name) : null;
-    let claim: ClaimedSlot | null = null;
-    if (this.workers && slot) {
-      claim = await this.workers.claimSlot(slot);
-      if (claim.warning) this.log(`  WARNING ${claim.warning}`);
-    } else if (this.workers) {
-      this.log(`  WARNING no canopy test-worker slot is named "${worker.name}": connect-web checkout only, no device lock`);
-    }
     let res: Record<string, any>;
     try {
       res = await this.call('connect_web_checkout', {
         worker: worker.worker_id,
         holder: this.holder,
         take_over: Boolean(opts.takeOver),
+        ...(this.reservation ? { reservation: this.reservation } : {}),
         ...(this.handle ? { checkout: this.handle } : {}),
       });
     } catch (e) {
-      if (claim?.leaseId && claim.slot !== this.claim?.slot) await this.workers!.release([claim.slot]).catch(() => {});
       if (this.handle && isLost(e)) {
         // Our previous checkout was taken over meanwhile: start a fresh one.
         this.handle = null;
@@ -161,15 +128,15 @@ export class ConnectWebCheckout {
       throw e;
     }
     if (typeof res?.checkout !== 'string' || !res.checkout) {
-      if (claim?.leaseId) await this.workers!.release([claim.slot]).catch(() => {});
       throw new ConnectWebCheckoutError(
         'NO_CHECKOUT_HANDLE',
         `labs answered connect_web_checkout without a checkout handle, so this driver would share one slot with every ` +
           `other ACE session (ace#3631). Deploy connect-labs with checkout handles (connect-labs#3469) first.`,
       );
     }
-    if (this.claim?.leaseId && this.claim.slot !== claim?.slot) await this.workers!.release([this.claim.slot]).catch(() => {});
-    this.claim = claim;
+    if (res.canopy === null || res.canopy === undefined) {
+      this.log(`  WARNING labs holds no canopy-web lease for ${worker.name} (canopy unreachable, or the worker has no slot): device sessions are not kept off it`);
+    }
     this.handle = res.checkout;
     this.worker = worker.name;
   }
@@ -202,13 +169,11 @@ export class ConnectWebCheckout {
     }
   }
 
-  /** Release the connect-web checkout and the canopy slot lease. Never throws. */
+  /** Release the connect-web checkout (labs releases its canopy lease). Never throws. */
   async release(): Promise<void> {
     if (this.handle) await this.call('connect_web_release', { checkout: this.handle }).catch(() => {});
-    if (this.claim?.leaseId) await this.workers?.release([this.claim.slot]).catch(() => {});
     this.handle = null;
     this.worker = null;
-    this.claim = null;
   }
 }
 
