@@ -50,11 +50,11 @@
  * user and `turn_id`, and every ACE process shares one PAT — so an abandoned
  * lease with no turn could not be traced to the process that took it (~18
  * one-shot leases pinned the pool for 15 min each on 2026-10-16). The holder
- * cannot ride in the acquire body: canopy-web's pool `resolve_params` takes
- * ONLY `slot` and answers anything else 422 (canopy_runtime/schema.py), so a
- * `params.holder` would fail EVERY checkout. Instead each process (a) sends
- * its identity as the `x-ace-lease-holder` header on every broker call, for
- * canopy-web to record once it does, and (b) appends every acquire / hold /
+ * rides in the acquire body as `holder` (canopy-web#3137), so every listing of
+ * the lease — canopy-web's capabilities page, `list_capability_leases`, a 409
+ * for a held slot, labs' connect-web worker picker — names this process. Each
+ * process also (a) still sends it as the `x-ace-lease-holder` header, and (b)
+ * appends every acquire / hold /
  * release / loss to a local ledger, `~/.ace/test-worker-leases.jsonl`
  * (`ACE_TEST_WORKER_LEDGER` overrides, `off` disables), with host, pid, ppid,
  * Claude session, turn and caller. `grep <lease-id>` that file on each
@@ -67,22 +67,12 @@ import path from 'node:path';
 import { canopyApiBase, canopyToken, canopyTokenProblem } from './ace-canopy-pat.js';
 import {
   LEGACY_SLOT,
-  compareSlots,
   legacyTestWorker,
   maskSecretsDeep,
   workerFromSlotData,
   type TestWorker,
 } from './test-worker-pool.js';
-import { fetchSlotDataReport, listSlots, type SlotDataReport, type SlotRow } from './test-worker-slots.js';
-import {
-  RESERVATION_ENV,
-  describeReservations,
-  loadReservations,
-  mayTake,
-  reservationOf,
-  slotsReservedAgainst,
-  type Reservations,
-} from './test-worker-reservations.js';
+import { fetchSlotDataReport, listSlots, type SlotDataReport } from './test-worker-slots.js';
 import { canopyOpener, openSlotData, type SlotDataOpener } from './slot-data-open.js';
 import { MobileError } from '../mcp/mobile/errors.js';
 import { logInfo } from '../mcp/mobile/logging.js';
@@ -98,6 +88,12 @@ import {
 import { resolveRetry, type RetryOpts } from '../mcp/mobile/backends/remote-io.js';
 
 export const ISSUE = 'ace#2955';
+/**
+ * The canopy-web reservation a checkout acts for (canopy-web#3137): a reserved
+ * slot is handed only to an acquire naming its reservation. Reservations live
+ * on canopy-web (`list_capability_reservations`), not in this repo.
+ */
+export const RESERVATION_ENV = 'ACE_TEST_WORKER_RESERVATION';
 export const PUBLISH_CMD = `canopy-runtime publish-capabilities --dir infra/capabilities --agent ${LEASE_AGENT}`;
 
 export type WorkerLockMode = 'locked' | 'unlocked-fallback';
@@ -146,20 +142,37 @@ export interface TestWorkerCheckoutOpts {
   /** Opens sealed slot secrets (default: `canopy vault open-slot-data`). */
   openSlotDataImpl?: SlotDataOpener;
   /**
-   * The reservation this checkout acts for (`config/test-worker-reservations.json`);
-   * omitted → `ACE_TEST_WORKER_RESERVATION`, else none. A checkout skips every
-   * slot reserved for another name (docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md).
+   * The canopy-web reservation this checkout acts for; omitted →
+   * `ACE_TEST_WORKER_RESERVATION`, else none. canopy-web hands a reserved slot
+   * only to an acquire naming its reservation, and refuses (409) a request for
+   * one by name otherwise (docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md).
    */
   reservation?: string | null;
-  /** The reservations in force; omitted → `loadReservations()`. */
-  reservations?: Reservations;
-  /**
-   * Who holds pool workers OUTSIDE canopy-web right now (today: connect-web
-   * checkouts by people), keyed by the slot's public worker name, valued by a
-   * description of the holder. A slot whose worker is listed is skipped by an
-   * auto-pick. Null/omitted → no outside check.
-   */
-  busyElsewhere?: (() => Promise<Map<string, string>>) | null;
+}
+
+/**
+ * canopy-web's reservation refusals, typed: a reserved slot asked for without
+ * its reservation (409), a reservation this caller may not act for (403), or
+ * one not in force (422). Anything else passes through unchanged — in
+ * particular a 403 that is NOT about a reservation stays LEASE_NO_GRANT (the
+ * rollout fallback's signal).
+ */
+export function reservationRefusal(e: unknown, slot: string | null, reservation: string | null): unknown {
+  if (!(e instanceof MobileError)) return e;
+  const msg = e.message;
+  const fix =
+    'Reservations live on canopy-web (list_capability_reservations ace test-worker). Use another slot, ' +
+    `or act for the reservation (${RESERVATION_ENV}=<name>, or the \`reservation\` option) if this IS that work.`;
+  if (e.code === 'LEASE_LOST' && /held for reservation/.test(msg)) {
+    return new MobileError('TEST_WORKER_SLOT_RESERVED', msg, fix, { slot, reservation });
+  }
+  if (e.code === 'LEASE_NO_GRANT' && /may act for reservation/.test(msg)) {
+    return new MobileError('TEST_WORKER_RESERVATION_REFUSED', msg, fix, { slot, reservation });
+  }
+  if (e.code === 'LEASE_INVALID_REQUEST' && /has no reservation/.test(msg)) {
+    return new MobileError('TEST_WORKER_RESERVATION_UNKNOWN', msg, fix, { slot, reservation });
+  }
+  return e;
 }
 
 /** A slot this process claimed by name (`claimSlot`), with no credentials opened. */
@@ -233,8 +246,6 @@ export class TestWorkerCheckout {
   private readonly ledgerPath: string | null;
   private readonly opener: SlotDataOpener;
   private readonly reservation: string | null;
-  private readonly reservations: Reservations;
-  private readonly busyElsewhere: (() => Promise<Map<string, string>>) | null;
 
   private held: HeldWorker[] = [];
   private modeValue: WorkerLockMode | null = null;
@@ -270,8 +281,6 @@ export class TestWorkerCheckout {
     this.backgroundHeartbeat = opts.backgroundHeartbeat ?? true;
     this.opener = opts.openSlotDataImpl ?? canopyOpener();
     this.reservation = (opts.reservation === undefined ? this.env[RESERVATION_ENV] : opts.reservation) || null;
-    this.reservations = opts.reservations ?? loadReservations();
-    this.busyElsewhere = opts.busyElsewhere ?? null;
   }
 
   get mode(): WorkerLockMode | null {
@@ -408,75 +417,12 @@ export class TestWorkerCheckout {
   }
 
   /**
-   * Whether this checkout must choose its slot itself: some slot is reserved
-   * against it, or an outside holder check is wired. Otherwise canopy-web's
-   * own first-free pick (and queue) is used, exactly as before.
+   * One lease, slot chosen by canopy-web: never a slot another reservation
+   * holds, nor one a live lease holds (a device session, an agent, or a person
+   * checked out in connect-web — labs takes the same lease), else it queues.
    */
-  private picksSlots(): boolean {
-    return slotsReservedAgainst(this.reservation, this.reservations).length > 0 || this.busyElsewhere !== null;
-  }
-
   private async acquireOne(): Promise<LeaseOut> {
-    return this.picksSlots() ? this.acquireChosen() : this.acquireLease(null);
-  }
-
-  /**
-   * Acquire one slot this checkout may take: not reserved for another name,
-   * not held by a live lease, not held outside canopy-web (`busyElsewhere`).
-   * Each candidate is asked for by name; one that comes back `queued` (another
-   * process took it between the list and the acquire) is released at once and
-   * the next is tried. Polls until `waitMs`, then TEST_WORKER_POOL_EXHAUSTED
-   * naming the holders and the reservations.
-   */
-  private async acquireChosen(): Promise<LeaseOut> {
-    const startedAt = this.now();
-    for (;;) {
-      const { candidates, skipped } = await this.slotCandidates();
-      for (const slot of candidates) {
-        const lease = await this.acquireLease(slot);
-        if (String(lease.status) === 'ready') return lease;
-        await this.deleteLease(lease.lease_id).catch(() => {});
-        this.record('release', lease.lease_id, { slot, why: 'asked-for slot was taken meanwhile' });
-      }
-      if (this.now() - startedAt > this.waitMs) {
-        const err = await this.exhausted([]);
-        const outside = skipped.length ? ` Skipped: ${skipped.join('; ')}.` : '';
-        throw new MobileError(err.code, `${err.message}${outside}`, err.remediation, { ...err.diagnostics, skipped });
-      }
-      await this.sleep(this.pollIntervalMs);
-    }
-  }
-
-  /** The slots an auto-pick may ask for now, in declared order, and why the others were skipped. */
-  private async slotCandidates(): Promise<{ candidates: string[]; skipped: string[] }> {
-    const rows: SlotRow[] = await listSlots(this.http);
-    const mine = new Set(this.held.map((h) => h.slot));
-    let outside = new Map<string, string>();
-    if (this.busyElsewhere) {
-      try {
-        outside = await this.busyElsewhere();
-      } catch (e) {
-        logInfo(`test-worker: outside-holder check failed, continuing without it: ${(e as Error).message}`);
-      }
-    }
-    const lower = new Map([...outside].map(([k, v]) => [k.trim().toLowerCase(), v]));
-    const candidates: string[] = [];
-    const skipped: string[] = [];
-    for (const row of [...rows].sort((a, b) => compareSlots(a.slot, b.slot))) {
-      if (mine.has(row.slot) || row.held === true) continue;
-      if (!mayTake(row.slot, this.reservation, this.reservations)) {
-        skipped.push(`${row.slot} reserved for "${reservationOf(row.slot, this.reservations)!.name}"`);
-        continue;
-      }
-      const name = typeof row.public?.name === 'string' ? row.public.name : '';
-      const there = name ? lower.get(name.trim().toLowerCase()) : undefined;
-      if (there) {
-        skipped.push(`${row.slot} (${name}) checked out in connect-web by ${there}`);
-        continue;
-      }
-      candidates.push(row.slot);
-    }
-    return { candidates, skipped };
+    return this.acquireLease(null);
   }
 
   /**
@@ -494,9 +440,9 @@ export class TestWorkerCheckout {
 
   /**
    * Hold one NAMED slot with no credentials opened — for a non-device holder
-   * of a pool worker (a connect-web driver, ace#3631) so device sessions and
-   * other drivers skip it while it works. Refuses a slot reserved for another
-   * name (TEST_WORKER_SLOT_RESERVED) and fails fast when the slot is held
+   * of a pool worker so device sessions and other drivers skip it while it
+   * works. canopy-web refuses a slot reserved for another use
+   * (TEST_WORKER_SLOT_RESERVED, naming it) and this fails fast when the slot is held
    * (TEST_WORKER_SLOT_HELD, naming the holder) instead of queueing. With no
    * live pool lock (no PAT, capability not live) it returns an unlocked claim
    * with a warning, as the device path's rollout fallback does.
@@ -504,15 +450,6 @@ export class TestWorkerCheckout {
   async claimSlot(slot: string): Promise<ClaimedSlot> {
     const existing = this.held.find((h) => h.slot === slot);
     if (existing) return { slot, leaseId: existing.leaseId, mode: existing.mode, warning: null };
-    if (!mayTake(slot, this.reservation, this.reservations)) {
-      const r = reservationOf(slot, this.reservations)!;
-      throw new MobileError(
-        'TEST_WORKER_SLOT_RESERVED',
-        `${slot} is reserved for "${r.name}"${r.why ? ` (${r.why})` : ''}; this checkout acts for ${this.reservation ? `"${this.reservation}"` : 'no reservation'}.`,
-        `Use a slot outside the reservations (${describeReservations(this.reservations)}), or act for "${r.name}" (${RESERVATION_ENV}=${r.name}) if this IS that work.`,
-        { slot, reservation: r.name },
-      );
-    }
     if (!this.http) {
       const warning = `no canopy-web token for ace here (${canopyTokenProblem() ?? 'unknown'}): ${slot} is NOT locked`;
       this.warnImpl(`[ace] WARNING test-worker ${warning}`);
@@ -555,13 +492,23 @@ export class TestWorkerCheckout {
   }
 
   private async acquireLease(slot: string | null): Promise<LeaseOut> {
-    // Exactly these keys: canopy-web's pool acquire refuses any param but
-    // `slot` (422), so the holder rides in a header + the ledger instead.
-    const body: Record<string, unknown> = { agent: LEASE_AGENT, capability: TEST_WORKER_CAPABILITY };
+    // `params` takes only `slot`; who holds it and the reservation it acts for
+    // are top-level fields (canopy-web#3137).
+    const body: Record<string, unknown> = {
+      agent: LEASE_AGENT,
+      capability: TEST_WORKER_CAPABILITY,
+      holder: holderHeader(this.holder).slice(0, 120),
+    };
     if (slot) body.params = { slot };
+    if (this.reservation) body.reservation = this.reservation;
     const turnId = this.env.CANOPY_TURN_ID;
     if (turnId) body.turn_id = turnId;
-    const created = await this.call<LeaseOut>('POST', routePath('acquire'), body, { retry: false });
+    let created: LeaseOut;
+    try {
+      created = await this.call<LeaseOut>('POST', routePath('acquire'), body, { retry: false });
+    } catch (e) {
+      throw reservationRefusal(e, slot, this.reservation);
+    }
     if (!created?.lease_id) {
       throw new MobileError('TEST_WORKER_BAD_RESPONSE', `acquire returned no lease_id: ${JSON.stringify(maskSecretsDeep(created))}`);
     }

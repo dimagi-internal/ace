@@ -53,7 +53,7 @@ export function unwrapToolResult(tool: string, result: any): any {
   }
 }
 
-/** The connect-web use this driver is, and the test-worker reservation it acts for (config/test-worker-reservations.json). */
+/** The connect-web use this driver is, and the canopy-web test-worker reservation it acts for (ACE Test 5-8). */
 export const EDESIA_USE = 'edesia-demo';
 
 export class LabsClient {
@@ -70,6 +70,7 @@ export class LabsClient {
   get worker(): ConnectWebCheckout {
     this.checkout ??= new ConnectWebCheckout((tool, args) => this.raw(tool, args), {
       use: EDESIA_USE,
+      reservation: EDESIA_USE,
       log: (m) => console.log(m),
     });
     return this.checkout;
@@ -77,8 +78,8 @@ export class LabsClient {
 
   /**
    * Call a labs tool. A connect_web_* call acting as a worker carries this
-   * process's checkout handle; `connect_web_release` releases it (and its
-   * canopy slot lease); `connect_web_checkout` must go through `worker.checkout`.
+   * process's checkout handle; `connect_web_release` releases it (labs
+   * releases its canopy slot lease); `connect_web_checkout` must go through `worker.checkout`.
    */
   async call<T = any>(tool: string, args: Record<string, unknown> = {}, attempts = 3): Promise<T> {
     if (tool === 'connect_web_checkout') {

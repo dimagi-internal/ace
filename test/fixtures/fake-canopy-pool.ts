@@ -24,6 +24,7 @@ export interface FakeLease {
   ready_info?: { slot?: string } | null;
   params?: { slot?: string } | null;
   holder?: string;
+  reservation?: string | null;
   created_at?: string;
 }
 
@@ -78,6 +79,8 @@ export class FakeCanopyPool {
   readonly holderHeaders: string[] = [];
   /** Slot → lease id, for slots held outside this client (other sessions). */
   readonly calls: string[] = [];
+  /** canopy-web reservations (canopy-web#3137): slot → reservation name. */
+  readonly reserved = new Map<string, string>();
   private seq = 0;
 
   constructor(slots: string[] = ['worker-1', 'worker-2', 'worker-3', 'worker-4']) {
@@ -123,9 +126,12 @@ export class FakeCanopyPool {
     return id;
   }
 
-  freeSlot(): string | null {
+  freeSlot(reservation: string | null = null): string | null {
     const held = new Set([...this.leases.values()].filter((l) => l.status === 'ready').map((l) => l.ready_info?.slot));
-    return this.slots.find((s) => !held.has(s)) ?? null;
+    const free = this.slots.filter((s) => !held.has(s));
+    // canopy-web's reservations.candidate_slots: its own reservation's first, never another's.
+    const own = reservation ? free.filter((s) => this.reserved.get(s) === reservation) : [];
+    return [...own, ...free.filter((s) => !this.reserved.has(s))][0] ?? null;
   }
 
   /** Release an external holder and promote the head of the queue. */
@@ -139,7 +145,7 @@ export class FakeCanopyPool {
   private promote(): void {
     for (const l of [...this.leases.values()].filter((x) => x.status === 'queued')) {
       const want = l.params?.slot;
-      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot();
+      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot(l.reservation ?? null);
       if (!slot) continue;
       l.status = 'ready';
       l.position = null;
@@ -198,7 +204,9 @@ export class FakeCanopyPool {
       // canopy-web's pool acquire (canopy_runtime/schema.py resolve_params)
       // takes ONLY an optional `slot` param, and the body is a StrictModel.
       const unknownParams = Object.keys((sent.params as Record<string, unknown>) ?? {}).filter((k) => k !== 'slot');
-      const unknownKeys = Object.keys(sent).filter((k) => !['agent', 'capability', 'params', 'turn_id'].includes(k));
+      const unknownKeys = Object.keys(sent).filter(
+        (k) => !['agent', 'capability', 'params', 'turn_id', 'holder', 'reservation'].includes(k),
+      );
       if (unknownParams.length || unknownKeys.length) {
         const said = unknownParams.length
           ? `test-worker: a pool acquire takes only 'slot'; unknown param(s) ${unknownParams.map((k) => `'${k}'`).join(', ')}`
@@ -206,13 +214,24 @@ export class FakeCanopyPool {
         return json(422, { title: said, detail: said });
       }
       const lease_id = `L${++this.seq}`;
+      const reservation = typeof sent.reservation === 'string' ? sent.reservation : null;
+      if (reservation && ![...this.reserved.values()].includes(reservation)) {
+        const said = `ace/test-worker has no reservation '${reservation}' in force`;
+        return json(422, { title: said, detail: said });
+      }
       // A requested slot (canopy-web services._assign_slots): that slot when
-      // free, else the lease queues for exactly it; otherwise the first free.
+      // free, else the lease queues for exactly it; otherwise the first free
+      // one no other reservation holds.
       const want = (sent.params as { slot?: string } | undefined)?.slot;
-      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot();
+      if (want && this.reserved.has(want) && this.reserved.get(want) !== reservation) {
+        const said = `slot ${want} is held for reservation '${this.reserved.get(want)}' (demo), until 2027-01-01`;
+        return json(409, { title: said, detail: said });
+      }
+      const slot = want ? (this.isFree(want) ? want : null) : this.freeSlot(reservation);
+      const holder = typeof sent.holder === 'string' ? sent.holder : undefined;
       const lease: FakeLease = slot
-        ? { lease_id, status: 'ready', ready_info: { slot }, params: { slot } }
-        : { lease_id, status: 'queued', position: null, ready_info: {}, params: want ? { slot: want } : {} };
+        ? { lease_id, status: 'ready', ready_info: { slot }, params: { slot }, holder, reservation }
+        : { lease_id, status: 'queued', position: null, ready_info: {}, params: want ? { slot: want } : {}, holder, reservation };
       this.leases.set(lease_id, lease);
       this.promote();
       return json(201, this.view(lease, { withSlotData: this.slotDataOnAcquire }));
