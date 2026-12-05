@@ -43,6 +43,18 @@
  *
  *   node "$ACE_ROOT/node_modules/tsx/dist/cli.mjs" "$ACE_ROOT/scripts/labs-call.ts" --list
  *
+ * connect_web_* (acting as a pool worker) — every ACE session is ONE labs
+ * user, so ALWAYS check out with a `holder` and pass the returned `checkout`
+ * handle to every later connect_web_* call; without it you share one default
+ * slot with every other ACE session and may act as their worker (ace#3631,
+ * connect-labs#3469). A lost handle fails CHECKOUT_LOST — stop, don't retry
+ * without it. Scripts use lib/connect-web-checkout.ts, which also takes the
+ * canopy test-worker lease on the worker's slot:
+ *
+ *   labs-call.ts connect_web_checkout '{"worker":"ACE Test 10","holder":"ace <what> <who>"}'   → {"checkout":"<h>",…}
+ *   labs-call.ts connect_web_opportunities '{"checkout":"<h>"}'
+ *   labs-call.ts connect_web_release '{"checkout":"<h>"}'
+ *
  * Output (stdout): the tool's own JSON-RPC result, pretty-printed; `--list`
  * prints one tool name per line.
  * Exit codes: 0 ok, 1 usage / auth / transport error, 2 labs returned an error.

@@ -70,6 +70,35 @@ and takes them only from environment variables it is told to read, or from stdin
   multi-worker checkout never falls back: it fails with
   `TEST_WORKER_POOL_UNAVAILABLE`.
 
+## One lock, two consumers, and reservations
+
+The canopy-web lease is the one lock on a test worker
+(`docs/superpowers/specs/2026-12-05-test-worker-lease-unification.md`). The same
+accounts are also used through **connect-web** (connect-labs, the worker app on
+the web), which has its own checkout:
+
+- **Reservations.** `config/test-worker-reservations.json` reserves slots for a
+  standing use (`edesia-demo`: worker-5…8, `sprouts`: worker-3…4). A checkout
+  acting for a reservation (`ACE_TEST_WORKER_RESERVATION=<name>`) may take them;
+  every other checkout skips them, and asking for one by name fails
+  `TEST_WORKER_SLOT_RESERVED`. An ordinary device session therefore draws from
+  the unreserved slots; if `TEST_WORKER_POOL_EXHAUSTED` names reservations, add
+  a worker rather than shrink a reservation. canopy-web reservations proper:
+  dimagi-internal/canopy-web#3137.
+- **The device auto-pick avoids connect-web.** Before acquiring, the mobile MCP
+  reads labs' connect-web worker list (ACE's labs token) and skips a worker someone
+  is actively using there (an idle checkout may be taken, by connect-web's own
+  rule). It asks canopy-web for the chosen slot by name.
+- **connect-web drivers take the lease too.** A script acting as pool workers
+  through the labs connect-web tools uses `lib/connect-web-checkout.ts`: the canopy lease on
+  the worker's slot (`claimSlot`, matched by name: `worker-5` ↔ "ACE Test 5"),
+  then a handled connect-web checkout whose `checkout` handle rides on every call
+  (connect-labs#3469). Never check a worker out on connect-web without a `holder` from an
+  ACE session: every ACE session is one labs user, and the default slot is shared
+  (ace#3631).
+- **Not yet covered:** a person checking a worker out in the connect-web browser
+  takes no canopy lease (canopy-web#3137 part 3).
+
 ## When to add a worker
 
 - **The pool is too small for a test.** A test needs k workers at once and the pool
