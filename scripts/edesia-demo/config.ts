@@ -48,6 +48,12 @@ export const CONNECT = {
 export const LABS = {
   baseUrl: 'https://labs.connect.dimagi.com',
   connectWebUrl: 'https://labs.connect.dimagi.com/connect-web/',
+  /**
+   * The connect-web surface the demo opportunity is drawn with: set on each new
+   * opportunity (labs Settings `connect_web`, `connect_web_surface_set`), so the
+   * demo opens on Aiki with no `?surface=` (connect-labs#3500).
+   */
+  surface: 'aiki',
 } as const;
 
 export type Stage = 'invited' | 'delivering';

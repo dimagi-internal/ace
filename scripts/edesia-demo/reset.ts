@@ -116,6 +116,12 @@ async function main() {
       log(`  continue in parts with: --opportunity ${opp.id}`);
     }
     const oppIntId = await connectIntId(driver, personas, oppId!);
+    if (args.steps.includes('create')) {
+      // A fresh opportunity has no surface of its own: give it the demo's (Aiki).
+      const set = await labs.call('connect_web_surface_set', { surface: LABS.surface, opportunity_id: oppIntId });
+      if (set.surface !== LABS.surface) throw new Error(`opportunity ${oppIntId} draws ${set.surface}, not ${LABS.surface}`);
+      log(`  connect-web surface: ${set.surface} (opportunity ${oppIntId})`);
+    }
 
     if (args.steps.includes('workers')) {
       log('\n4. Workers');

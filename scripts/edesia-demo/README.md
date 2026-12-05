@@ -110,7 +110,10 @@ confirm it with labs `messaging_start` for that worker.
 3. **Create**: copies both streamlined apps (`Learn Kangaroo Care · Demo`,
    `Deliver Kangaroo Care · Demo`), builds and releases them, raises the program
    budget if the new opportunity would not fit, then creates, funds (8 seats),
-   activates and renames the opportunity and invites workers 5–8.
+   activates and renames the opportunity and invites workers 5–8, and sets
+   its connect-web surface to **Aiki** (`connect_web_surface_set`; `LABS.surface`
+   in `config.ts`), so the demo opens on Aiki with no `?surface=` in the URL
+   (`?surface=connect-default` still shows the Android replica for one session).
 4. **Workers**: as each worker in connect-web: accept the invite, every Learn
    module, Get Certified, claim; close the worker's cases left from earlier resets;
    register families and babies; home visits; photos. Then the payment.

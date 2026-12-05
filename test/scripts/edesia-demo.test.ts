@@ -3,10 +3,10 @@
  * which opportunities it may retire, the budget it asks for, the answers each
  * form gets, the photos, the playbooks and the checklist.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, it, expect, vi } from 'vitest';
-import { CONNECT, HQ, MARYAM, PERSONAS, LIVE_VISIT_WEIGHT } from '../../scripts/edesia-demo/config.js';
+import { CONNECT, HQ, LABS, MARYAM, PERSONAS, LIVE_VISIT_WEIGHT } from '../../scripts/edesia-demo/config.js';
 import {
   babyRules, checklistOk, createName, familyRules, formatChecklist, gpsFor, isDemoOpportunity, isoDaysAgo,
   opportunityBudget, oppStartDate, photoFor, programBudgetNeeded, resetPhone, runStamp, visitRules, weightsNeedingPhotos,
@@ -75,6 +75,11 @@ describe('the story the data tells', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.every((id) => id >= 5 && id <= 8)).toBe(true);
     expect(PERSONAS.find((p) => p.stage === 'invited')?.workerId).toBe(6);
+  });
+  it('draws the demo on connect-web\'s Aiki surface, set on each new opportunity by the reset', () => {
+    expect(LABS.surface).toBe('aiki');
+    const reset = readFileSync(path.join(__dirname, '../../scripts/edesia-demo/reset.ts'), 'utf8');
+    expect(reset).toMatch(/connect_web_surface_set', \{ surface: LABS\.surface, opportunity_id: oppIntId \}/);
   });
   it('copies the streamlined apps, never the "(original backup)" ones', () => {
     expect(HQ.learnAppId).toBe('00a9aad49f1b4dbfb8d3cb56299ef2b7');
