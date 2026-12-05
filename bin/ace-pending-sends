@@ -12,7 +12,7 @@ within one command of sending it twice.
 
     bin/ace-pending-sends            # list unacknowledged sends
     bin/ace-pending-sends --check    # exit 1 if any are unacknowledged (for a turn close-out)
-    bin/ace-pending-sends --ack <id|fingerprint|thread-id|all>
+    bin/ace-pending-sends --ack <id|fingerprint|thread-id|reply-to-message-id|all>
 
 Every entry has an `id` (its send time in whole seconds, printed in the listing). It is the only
 handle on an attempt that captured no thread and no body fingerprint (a body from stdin or an
@@ -85,7 +85,7 @@ def main() -> int:
         for r in records:
             if r.get("acknowledged"):
                 continue
-            if args.ack == "all" or args.ack in (_id(r), r.get("body_fingerprint"), r.get("thread_id")):
+            if args.ack == "all" or args.ack in (_id(r), r.get("body_fingerprint"), r.get("thread_id"), r.get("reply_to_message_id")):
                 r["acknowledged"] = True
                 r["acknowledged_at"] = time.time()
                 n += 1
@@ -105,7 +105,13 @@ def main() -> int:
             who = ", ".join(r.get("recipients") or []) or (
                 "(reply-all)" if r.get("thread_id") else "(recipients not captured)"
             )
-            print(f"  {_age(r.get('at', 0)):>8}  id {_id(r)}  thread {r.get('thread_id') or '(new)'}  -> {who}")
+            if r.get("thread_id"):
+                where = f"thread {r['thread_id']}"
+            elif r.get("reply_to_message_id"):
+                where = f"reply to {r['reply_to_message_id']}"
+            else:
+                where = "thread (new)"
+            print(f"  {_age(r.get('at', 0)):>8}  id {_id(r)}  {where}  -> {who}")
             print(f"            body {r.get('body_fingerprint') or '(not captured)'}")
         print(
             "\nRecord each in the run's comms-log (email-communicator step 7), or on the\n"
