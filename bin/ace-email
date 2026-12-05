@@ -457,15 +457,24 @@ def _record_send_attempt(argv, verb):
         except OSError:
             pass
     thread = ""
+    reply_to = ""
     for i, arg in enumerate(argv):
         if arg == "--thread-id" and i + 1 < len(argv):
             thread = argv[i + 1]
         elif arg.startswith("--thread-id="):
             thread = arg.split("=", 1)[1]
+        elif arg == "--reply-to-message-id" and i + 1 < len(argv):
+            reply_to = argv[i + 1]
+        elif arg.startswith("--reply-to-message-id="):
+            reply_to = arg.split("=", 1)[1]
+    # canopy accepts --thread-id only with --reply-all, so a narrowed reply carries just
+    # --reply-to-message-id. Without capturing it, the ledger listed a threaded reply as
+    # "thread (new)" and `--ack <thread-id>` cleared nothing.
     record = {
         "at": time.time(),
         "verb": verb,
         "thread_id": thread,
+        "reply_to_message_id": reply_to,
         "recipients": _recipients_from_argv(argv),
         "body_fingerprint": fingerprint,
         "acknowledged": False,
