@@ -101,8 +101,11 @@ export function familyRules(f: Family, stamp: string): AnswerRule[] {
   ];
 }
 
-/** "Register a Baby", for a baby born `daysOld` days before `now`, discharged two days ago. */
-export function babyRules(b: Baby, now: Date): AnswerRule[] {
+/**
+ * "Register a Baby", for a baby born `daysOld` days before `now`, registered
+ * `registeredDaysAgo` days before `now` and discharged the day before that.
+ */
+export function babyRules(b: Baby, now: Date, registeredDaysAgo = 1): AnswerRule[] {
   return [
     { match: 'with the family right now', answer: pick('Yes') },
     { match: 'Is the baby alive', answer: pick('Yes') },
@@ -110,7 +113,7 @@ export function babyRules(b: Baby, now: Date): AnswerRule[] {
     { match: 'Where is the registration taking place', answer: pick('Home') },
     { match: 'Where did the birth of baby took place', answer: pick('Hospital') },
     { match: 'Hospital from where the baby was discharged', answer: pick(HOSPITAL) },
-    { match: 'Hospital discharge date', answer: isoDaysAgo(2, now) },
+    { match: 'Hospital discharge date', answer: isoDaysAgo(registeredDaysAgo + 1, now) },
     { match: "Baby's Name", answer: b.name },
     { match: "Baby's Date of Birth", answer: isoDaysAgo(b.daysOld, now) },
     { match: 'last menstrual period (LMP) date known', answer: pick('No') },
@@ -208,4 +211,63 @@ export function formatChecklist(c: Checklist): string {
   for (const n of c.notes) lines.push(`    note: ${n}`);
   lines.push(checklistOk(c) ? 'RESULT: GREEN' : 'RESULT: NOT GREEN');
   return lines.join('\n');
+}
+
+// ---------------------------------------------------------------- messages already on the phone
+
+export interface ChannelMessage {
+  /** `in` = to the worker (program, flow or agent), `out` = the worker wrote it. */
+  direction: string;
+  text?: string;
+}
+
+export interface SeedOnPhone {
+  playbook: string;
+  /** The playbook's opening; `{program}` stands for the program's name. */
+  opening: string;
+  /** The worker answers the opening (and the agent answers back). */
+  reply?: boolean;
+}
+
+/** Does `text` read as this opening (any program name in place of `{program}`)? */
+export function isOpening(text: string | undefined, opening: string): boolean {
+  if (!text) return false;
+  const re = new RegExp(`^${opening.split('{program}').map(escapeRe).join('[\\s\\S]*?')}$`, 'u');
+  return re.test(text.trim());
+}
+
+/**
+ * How many of a worker's seeds (in order) the phone already shows as ONE
+ * coherent run, so a reset sends only the rest instead of piling a second copy
+ * under the first (PersonalID keeps every message).
+ *
+ * Reading the channel oldest → newest, each run starts at the latest copy of
+ * the first seed. A seed counts once its opening is there in order, and:
+ * - with `reply`: the worker answered it and something came back after that;
+ * - without: nobody wrote after it (an unanswered offer or notice). A worker
+ *   who answered the job offer gets a fresh one rather than a dangling thread.
+ * Messages after the run (e.g. the presenter's live question) do not undo it.
+ */
+export function seedsAlreadyShown(seeds: SeedOnPhone[], messages: ChannelMessage[]): number {
+  const opens = (i: number, k: number) => messages[i].direction === 'in' && isOpening(messages[i].text, seeds[k].opening);
+  let start = -1;
+  for (let i = 0; i < messages.length; i++) if (seeds.length && opens(i, 0)) start = i;
+  if (start < 0) return 0;
+  let pos = start;
+  for (let k = 0; k < seeds.length; k++) {
+    let at = -1;
+    for (let i = pos; i < messages.length; i++) if (opens(i, k)) { at = i; break; }
+    if (at < 0) return k;
+    let end = messages.length;
+    if (k + 1 < seeds.length) for (let i = at + 1; i < messages.length; i++) if (opens(i, k + 1)) { end = i; break; }
+    const after = messages.slice(at + 1, end);
+    if (seeds[k].reply) {
+      const answered = after.findIndex((m) => m.direction === 'out');
+      if (answered < 0 || !after.slice(answered + 1).some((m) => m.direction === 'in')) return k;
+    } else if (after.some((m) => m.direction === 'out')) {
+      return k;
+    }
+    pos = at + 1;
+  }
+  return seeds.length;
 }

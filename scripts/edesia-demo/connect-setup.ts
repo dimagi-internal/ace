@@ -76,10 +76,13 @@ export class ConnectSetup {
 
   async createOpportunity(stamp: string, now: Date): Promise<DemoOpportunity> {
     const budget = opportunityBudget();
-    const program = await this.c.call('connect_get_program', { organization_slug: CONNECT.pmOrg, program_id: CONNECT.programId });
-    const sum = await this.c.call('connect_list_opportunities', { organization_slug: CONNECT.pmOrg, summarize_by_program: CONNECT.programName });
-    if (!sum.summary?.sigma_known) throw new Error(`cannot sum program ${CONNECT.programIntId}'s opportunity budgets: ${JSON.stringify(sum.summary?.sigma_unknown_reasons)}`);
-    const need = programBudgetNeeded({ programBudget: program.budget, sigmaOtherOpps: sum.summary.sigma_total_budget, newOppBudget: budget });
+    // Connect's own Σ for THIS program (the PM home's "Allocated Budget"). The
+    // org-wide per-opportunity sum cannot place a setup-incomplete opportunity,
+    // so one abandoned opportunity in ANY program of the org made it unknown
+    // and blocked the reset; the program card counts exactly this program's.
+    const program = await this.c.call('connect_get_program', { organization_slug: CONNECT.pmOrg, program_id: CONNECT.programId, include_allocated_budget: true });
+    const sigma = await this.programSigma(program.allocated_budget);
+    const need = programBudgetNeeded({ programBudget: program.budget, sigmaOtherOpps: sigma, newOppBudget: budget });
     const start = oppStartDate(program.start_date, now);
     this.log(`  opportunity budget NGN ${budget.toLocaleString()} (${CONNECT.seats} seats), start ${start}${need ? `; program budget → NGN ${need.toLocaleString()}` : ''}`);
     if (this.dryRun) return { id: '(dry-run)', learnAppId: '(dry-run)', deliverAppId: '(dry-run)', budget };
@@ -126,6 +129,19 @@ export class ConnectSetup {
     await this.c.call('connect_send_flw_invite', { organization_slug: CONNECT.pmOrg, opportunity_id: opp.id, phone_numbers: PERSONAS.map((p) => p.phone) });
     this.log(`  activated, renamed "${CONNECT.oppName}", invited ${PERSONAS.map((p) => p.workerName).join(', ')}`);
     return { id: opp.id, int_id: opp.int_id, learnAppId, deliverAppId, budget };
+  }
+
+  /**
+   * Σ(total_budget) of program 380's opportunities: Connect's allocated
+   * budget when the program card states it; otherwise the org-wide
+   * per-opportunity sum, which must then be fully known.
+   */
+  private async programSigma(allocated: number | undefined): Promise<number> {
+    if (typeof allocated === 'number') return allocated;
+    const sum = await this.c.call('connect_list_opportunities', { organization_slug: CONNECT.pmOrg, summarize_by_program: CONNECT.programName });
+    const s = sum.summary;
+    if (!s?.sigma_known) throw new Error(`cannot sum program ${CONNECT.programIntId}'s opportunity budgets: Connect's program card states no allocated budget, and ${JSON.stringify(s?.sigma_unknown_reasons)}`);
+    return s.sigma_total_budget;
   }
 
   /** Record the persona's payment through the holding org (the worker then confirms it live). */

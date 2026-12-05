@@ -199,6 +199,18 @@ export class FormSession {
     return final;
   }
 
+  /** The form's instance XML as Formplayer holds it now (never submits). */
+  async instance(): Promise<string> {
+    const r = await this.labs.call('connect_web_form_instance', { session_id: this.sessionId });
+    if (typeof r.instance_xml !== 'string' || !r.instance_xml.includes('<')) throw new FormError(`no instance XML for session ${this.sessionId}`);
+    return r.instance_xml;
+  }
+
+  /** Drop the connect-web form session without submitting it. */
+  async discard(): Promise<void> {
+    await this.labs.call('connect_web_form_discard', { session_id: this.sessionId });
+  }
+
   /**
    * Submit, retrying when HQ's receiver timed out. A retry re-sends the same
    * form instance, which HQ files as a duplicate of one that did land, so it

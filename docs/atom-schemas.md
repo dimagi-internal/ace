@@ -568,6 +568,7 @@ List the programs on an organization. `connect-program-setup` Step 2 calls this 
 |-------|------|----------|-------------|
 | `organization_slug` | `z.string` | **required** | _—_ |
 | `program_id` | `z.string` | **required** | _—_ |
+| `include_allocated_budget` | `z.boolean` | optional | Also read the program-manager home page (`/a/<org>/program/`) and return `allocated_budget`: the program card's "Allocated Budget", Connect's OWN Σ(total_budget) over the program's opportunities. Unlike `connect_list_opportunities` `summarize_by_program`, it counts setup-incomplete opportunities, so one abandoned half-built opportunity elsewhere in the org cannot make the program's headroom unknown (lib/connect-program-allocated-budget.ts). Absent = the card was not found (unknown, never zero). One extra page fetch. |
 
 ### `connect_create_program`
 

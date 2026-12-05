@@ -33,7 +33,13 @@ export interface ConnectClient {
    * rows carry `null` for the fields the list page does not render.
    */
   listPrograms(args: { organization_slug: string; name?: string }): Promise<{ programs: ProgramListRow[] }>;
-  getProgram(args: { organization_slug: string; program_id: string }): Promise<Program>;
+  /**
+   * `include_allocated_budget` also reads the program-manager home page for
+   * Connect's own Σ of the program's opportunity budgets
+   * (`allocated_budget`; lib/connect-program-allocated-budget.ts) — the one
+   * read that counts setup-incomplete opportunities.
+   */
+  getProgram(args: { organization_slug: string; program_id: string; include_allocated_budget?: boolean }): Promise<Program>;
   createProgram(args: {
     organization_slug: string;
     name: string;
