@@ -150,3 +150,42 @@ describe('a floor()-wrapped 7-item percentage (ace#3565)', () => {
     expect(r.ok).toBe(true);
   });
 });
+
+describe('a fractional user_score (Kaduna Mentor Learn, 2026-12-07)', () => {
+  // Connect does int(user_score) on the submitted string, so "81.25" raises
+  // "User score must be an integer" and the assessment is never recorded: the
+  // worker passes on the phone and Connect still shows "Up next: assessment".
+  const BARE_16 = wrap(`${items(16)}
+    <bind nodeset="/data/user_assesment_id/assessment/user_score" calculate="(${sum(16)}) * 100 div 16"/>`);
+  const FLOORED_16 = wrap(`${items(16)}
+    <bind nodeset="/data/user_assesment_id/assessment/user_score" calculate="int((${sum(16)}) * 100 div 16)"/>`);
+  const RATIO_7 = wrap(`${items(7)}
+    <bind nodeset="/data/pct" calculate="((${sum(7)}) div 7) * 100"/>
+    <bind nodeset="/data/user_assesment_id/assessment/user_score" calculate="/data/pct"/>`);
+
+  it('blocks a bare `* 100 div 16` even though 100 is reachable', () => {
+    const r = checkUserScoreScale(BARE_16, 80);
+    assertChecked(r);
+    expect(r.ok).toBe(false);
+    expect(r.findings.map((f) => f.kind)).toEqual(['fractional-user-score']);
+    expect(r.findings[0].detail).toMatch(/User score must be an integer/);
+  });
+
+  it('passes the same form once user_score is int()-wrapped', () => {
+    const r = checkUserScoreScale(FLOORED_16, 80);
+    assertChecked(r);
+    expect(r.ok).toBe(true);
+  });
+
+  it('follows a ref to a `(sum div N) * 100` ratio', () => {
+    const r = checkUserScoreScale(RATIO_7, 80);
+    assertChecked(r);
+    expect(r.findings.map((f) => f.kind)).toContain('fractional-user-score');
+  });
+
+  it('does not flag N that divides 100 (ACE’s 5-item shape)', () => {
+    const r = checkUserScoreScale(ACE_PERCENT, 80);
+    assertChecked(r);
+    expect(r.ok).toBe(true);
+  });
+});
