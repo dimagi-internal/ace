@@ -50,7 +50,7 @@ export interface UserScoreMax {
 }
 
 export interface UserScoreScaleFinding {
-  kind: 'unreachable-passing-score';
+  kind: 'unreachable-passing-score' | 'fractional-user-score';
   detail: string;
 }
 
@@ -216,6 +216,11 @@ class Evaluator {
     return this.ev(ast);
   }
 
+  /** The range of an already-parsed node (used by the whole-number check). */
+  range(n: Node): Range | null {
+    return this.ev(n);
+  }
+
   private ev(n: Node): Range | null {
     switch (n.t) {
       case 'num': return R(n.v, n.v);
@@ -287,6 +292,78 @@ class Evaluator {
 }
 
 // ---------------------------------------------------------------------------
+// Whole-number check (Connect int()s user_score and rejects a decimal)
+// ---------------------------------------------------------------------------
+
+const INTEGER_FNS = new Set(['int', 'floor', 'round', 'ceiling']);
+
+/**
+ * A reason `user_score` sends a DECIMAL on some attempt, or `null` when none is
+ * provable. Connect's `process_assessments` does `int(assessment_data["user_score"])`
+ * on the submitted STRING, so "81.25" raises `ProcessingError("User score must be
+ * an integer")` and the assessment is never recorded: the worker passes on the
+ * phone and Connect still shows "Up next: assessment" (Kaduna Mentor Learn,
+ * `kaduna-graduation/20261112-2119`, 2026-12-07: 16 items, `* 100 div 16`, every
+ * pass but 16/16 fractional).
+ *
+ * Proves only the common shape: the expression (after following plain refs) is
+ * NOT wrapped in int/floor/round/ceiling and is `… * 100 div N` or
+ * `(… div N) * 100` with a literal N that does not divide 100, and whose
+ * numerator can take a value k with k*100/N fractional. Anything else is `null`
+ * (not proven fractional), never a claim that it is whole.
+ */
+export function fractionalUserScoreReason(
+  calcs: Map<string, string>,
+  calculate: string,
+): string | null {
+  let ast: Node;
+  try {
+    ast = parseExpr(calculate);
+  } catch {
+    return null;
+  }
+  const seen = new Set<string>();
+  // Follow a bare ref chain (user_score = /data/score_pct = ...).
+  while (ast.t === 'path' && !ast.opaque && calcs.has(ast.p) && !seen.has(ast.p)) {
+    seen.add(ast.p);
+    try {
+      ast = parseExpr(calcs.get(ast.p)!);
+    } catch {
+      return null;
+    }
+  }
+  if (ast.t === 'fn' && INTEGER_FNS.has(ast.name)) return null;
+  if (ast.t !== 'bin') return null;
+  const ev = new Evaluator(calcs);
+  const fractionalFor = (numer: Node, n: number): string | null => {
+    if (!Number.isInteger(n) || n <= 0 || 100 % n === 0) return null;
+    // Numerator is `sum * 100` / `100 * sum`; find a reachable sum value k with k*100/n fractional.
+    const sumNode =
+      numer.t === 'bin' && numer.op === '*'
+        ? isLit(numer.r, 100) ? numer.l : isLit(numer.l, 100) ? numer.r : null
+        : null;
+    if (!sumNode) return null;
+    const r = ev.range(sumNode);
+    if (!r) {
+      // Unknown numerator: 1..n-1 out of n is the normal case for a quiz; still a finding.
+      return `${(100 / n).toFixed(2)} per item over ${n} items`;
+    }
+    for (let k = Math.ceil(r.lo); k <= Math.floor(r.hi); k++) {
+      if ((k * 100) % n !== 0) return `e.g. ${k} of ${n} gives ${((k * 100) / n).toFixed(2)}`;
+    }
+    return null;
+  };
+  if (ast.op === 'div' && ast.r.t === 'num') return fractionalFor(ast.l, ast.r.v);
+  if (ast.op === '*') {
+    const other = isLit(ast.r, 100) ? ast.l : isLit(ast.l, 100) ? ast.r : null;
+    if (other && other.t === 'bin' && other.op === 'div' && other.r.t === 'num') {
+      return fractionalFor({ t: 'bin', op: '*', l: other.l, r: { t: 'num', v: 100 } }, other.r.v);
+    }
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 
@@ -351,6 +428,18 @@ export function checkUserScoreScale(formXml: string, passingScore: number): User
         `so NO worker can ever pass Learn (ace#3339). Fix one side: make user_score a 0–100 ` +
         `percentage and re-release, or set passing_score on the ${userScore.max}-point scale ` +
         `with connect_set_learn_passing_score (shared by every opp on this Learn app).`,
+    });
+  }
+  const fractional = fractionalUserScoreReason(calcs, us.calculate);
+  if (fractional) {
+    findings.push({
+      kind: 'fractional-user-score',
+      detail:
+        `${us.nodeset} = "${us.calculate}" sends a decimal on some attempts (${fractional}). ` +
+        `Connect int()s the submitted user_score and rejects a decimal with "User score must be ` +
+        `an integer", so that attempt's assessment is never recorded and the worker stays on ` +
+        `"Up next: assessment" (ace#3565 fixed the generator; this catches apps built before it). ` +
+        `Wrap it: floor((sum) * 100 div N), and re-release.`,
     });
   }
   return { ...checked(findings.length === 0, findings), userScore, passingScore };

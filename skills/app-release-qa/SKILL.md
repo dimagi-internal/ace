@@ -1035,7 +1035,12 @@ app, ace#1350). `report.status === 'unable'` means the maximum could not be
 derived (e.g. `count()`, an input value): that is NOT a pass — read the
 expression by hand, record what you found in `checks[]`, and block if it cannot
 reach the gate. A `basis: 'percentage'` result means a ratio × 100 was assumed
-to top out at 100.
+to top out at 100. The same report also blocks a **`fractional-user-score`**
+(`learn-user-score-fractional`): a bare `(sum) * 100 div N` with N not
+dividing 100 sends e.g. `81.25`, which Connect's `int(user_score)` rejects
+("User score must be an integer"), so a PASSING attempt is never recorded and
+the worker stays on "Up next: assessment" (Kaduna Mentor Learn, 2026-12-07).
+Fix: wrap it in `floor(...)`/`int(...)` and re-release.
 
 **Assessment retry leak — always, every Learn form carrying a score gate
 (dimagi-internal/ace#1041).** A fail/retry result label must not restate the
