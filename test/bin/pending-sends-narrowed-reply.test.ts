@@ -38,7 +38,7 @@ describe('send ledger: narrowed replies', () => {
     expect(entry.reply_to_message_id).toBe('1a2438fd092d0e4c');
 
     const listing = spawnSync('python3', [TOOL], { encoding: 'utf8', env });
-    expect(listing.stdout).toContain('reply to 1a2438fd092d0e4c');
+    expect(listing.stdout).toContain('reply to message 1a2438fd092d0e4c (not a thread id)');
     expect(listing.stdout).not.toContain('thread (new)');
 
     const ack = spawnSync('python3', [TOOL, '--ack', '1a2438fd092d0e4c'], { encoding: 'utf8', env });

@@ -108,7 +108,10 @@ def main() -> int:
             if r.get("thread_id"):
                 where = f"thread {r['thread_id']}"
             elif r.get("reply_to_message_id"):
-                where = f"reply to {r['reply_to_message_id']}"
+                # A MESSAGE id, not a thread id: `canopy email read` 404s on it. Find the
+                # thread with `gog gmail thread get <thread>` over the recipient's recent
+                # mail, or ack by this id directly (2026-12-07 turn read it as a thread).
+                where = f"reply to message {r['reply_to_message_id']} (not a thread id)"
             else:
                 where = "thread (new)"
             print(f"  {_age(r.get('at', 0)):>8}  id {_id(r)}  {where}  -> {who}")
@@ -116,7 +119,7 @@ def main() -> int:
         print(
             "\nRecord each in the run's comms-log (email-communicator step 7), or on the\n"
             "thread's board card when Drive is down, then:\n"
-            "  bin/ace-pending-sends --ack <id|fingerprint|thread-id>"
+            "  bin/ace-pending-sends --ack <id|fingerprint|thread-id|message-id>"
         )
 
     return 1 if (args.check and pending) else 0
