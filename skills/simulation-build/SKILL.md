@@ -72,7 +72,12 @@ the JSON beside the plan (`data:` for the monitor and back-check panels).
 
 ### 3. Write the plan file and capture
 
-`sim-plan.yaml` lists frames and panels (schema in `scripts/simulation-capture.ts`'s header).
+`sim-plan.yaml` lists frames and panels (schema in `scripts/simulation-capture.ts`'s header and
+its `PanelPlan` type). Per panel: `selector` captures one element (e.g.
+`section[aria-label="Back checks"]`), `full_page: false` + `height` keeps a long page to its top,
+`width` widens the desktop capture, `click` dismisses an overlay first (Labs pages open their menu
+flyout: `button[aria-label="Hide menu"]`), and `storage_state` swaps the session (Connect pages:
+`~/.ace/connect-session.json`).
 Labs pages take `{date}`: `…/plan/<id>/followup/monitor/?as_of={date}`,
 `…/plan/<id>/review/?as_of={date}`. Device screens or Connect pages captured earlier go in
 as `image:`/`phone_image:` with a `capture_note` saying when and what state.

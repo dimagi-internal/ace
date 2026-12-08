@@ -21,6 +21,9 @@ import { Readable } from 'node:stream';
 import { drive as driveApi, type drive_v3 } from '@googleapis/drive';
 
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
+import { loadPluginEnv } from '../lib/load-plugin-env.js';
+
+loadPluginEnv(import.meta.url);
 
 const FOLDER = 'application/vnd.google-apps.folder';
 const MIME: Record<string, string> = {

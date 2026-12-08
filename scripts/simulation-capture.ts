@@ -41,8 +41,18 @@ interface PanelPlan {
   phone_image?: string;
   data?: string;
   wait_for?: string;
+  /** A different Playwright storage state for this panel (e.g. ~/.ace/connect-session.json). */
+  storage_state?: string;
+  /** Capture only this element (e.g. `section[aria-label="Back checks"]`); its absence fails. */
+  selector?: string;
   wait_ms?: number;
   full_page?: boolean;
+  /** Click this element first, if present (e.g. a menu's "Hide menu" button). */
+  click?: string;
+  /** Desktop viewport width (default 1280). */
+  width?: number;
+  /** Viewport height (with full_page: false, the capture is exactly this tall). */
+  height?: number;
   caption?: string;
   capture_note?: string;
   highlights?: string[];
@@ -92,7 +102,7 @@ async function capture(
 ): Promise<string> {
   const context = await browser.newContext({
     storageState: storage,
-    viewport: { width, height: width < 500 ? 844 : 800 },
+    viewport: { width, height: panel.height ? (width < 500 ? Math.round(panel.height * 1.6) : panel.height) : width < 500 ? 844 : 800 },
     deviceScaleFactor: width < 500 ? 2 : 1,
     isMobile: width < 500,
     hasTouch: width < 500,
@@ -106,8 +116,20 @@ async function capture(
     }
     if (resp && resp.status() >= 400) throw new Error(`${url} returned ${resp.status()}`);
     if (panel.wait_for) await page.waitForSelector(panel.wait_for, { timeout: 60_000 });
+    if (panel.click) {
+      const target = await page.$(panel.click);
+      if (target && (await target.isVisible())) await target.click();
+    }
+    // Park the pointer away from side rails: at (0,0) it hovers a nav rail and opens its flyout.
+    await page.mouse.move(width - 10, (width < 500 ? 844 : 800) - 10);
     await page.waitForTimeout(panel.wait_ms ?? 1500);
-    await page.screenshot({ path: file, fullPage: panel.full_page ?? true });
+    if (panel.selector) {
+      const el = await page.$(panel.selector);
+      if (!el) throw new Error(`${url}: no element matches ${panel.selector}`);
+      await el.screenshot({ path: file });
+    } else {
+      await page.screenshot({ path: file, fullPage: panel.full_page ?? true });
+    }
     return landed;
   } finally {
     await context.close();
@@ -157,9 +179,10 @@ async function main() {
         };
         if (p.url) {
           const url = fillTemplate(p.url, vars);
-          await capture(browser, storage, url, path.join(dir, `${p.surface}.png`), 1280, p);
+          const state = p.storage_state ? expand(p.storage_state) : storage;
+          await capture(browser, state, url, path.join(dir, `${p.surface}.png`), p.width ?? 1280, p);
           report[frame.dir].push(`${p.surface}: ${url}`);
-          if (p.phone) await capture(browser, storage, url, path.join(dir, `${p.surface}.phone.png`), 390, p);
+          if (p.phone) await capture(browser, state, url, path.join(dir, `${p.surface}.phone.png`), 390, p);
           if (!p.links) entry.links = [{ label: 'Open the live page', url: url }];
         }
         if (p.image) fs.copyFileSync(local(p.image), path.join(dir, `${p.surface}.png`));
