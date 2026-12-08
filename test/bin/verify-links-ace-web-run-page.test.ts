@@ -42,3 +42,31 @@ describe('content_url', () => {
     expect(contentUrl(workbench)).toBe(workbench);
   });
 });
+
+describe('content_url: members-only simulation pages', () => {
+  it('maps a simulation page to its member API, keeping ?opp=', () => {
+    expect(contentUrl('https://labs.connect.dimagi.com/ace/w/dimagi-team/simulations/rutf-followup-4wk?opp=x&frame=2')).toBe(
+      'https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations/rutf-followup-4wk?opp=x',
+    );
+    expect(contentUrl('https://labs.connect.dimagi.com/ace/w/dimagi-team/simulations')).toBe(
+      'https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations',
+    );
+  });
+
+  it('sends ACE’s ace-web token only to member-gated ace-web API urls', () => {
+    const auth = (url: string) =>
+      execFileSync(
+        'python3',
+        [
+          '-c',
+          'import sys, json; from link_verification import ace_web_api_auth; print(json.dumps(ace_web_api_auth(sys.argv[1], {"ACE_WEB_PAT_TOKEN": "t0k"})))',
+          url,
+        ],
+        { encoding: 'utf-8', cwd: BIN },
+      ).trim();
+    expect(auth('https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations/x')).toBe(
+      '{"Authorization": "Bearer t0k"}',
+    );
+    expect(auth('https://labs.connect.dimagi.com/labs/workflow/12/')).toBe('{}');
+  });
+});
