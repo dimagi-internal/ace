@@ -61,12 +61,18 @@ queue id — exactly the divergence it was retired for.
 git checkout -b <branch>
 BRANCH="$(git branch --show-current)"          # RECORD it — see the note below
 ... make the edits ...
-bash scripts/version-bump.sh --expect-branch "$BRANCH"   # refuses if HEAD moved
+bash scripts/version-bump.sh --expect-branch "$BRANCH"   # refuses if HEAD moved; does not bump
 git add -A && git commit -m "<type>(<scope>): <what>"
 git push -u origin "$BRANCH"
 gh pr create --fill                   # origin is the ACE repo; no -R needed
 gh pr merge <N> --auto --merge        # arm it, then wait per the core's Step 1
 ```
+
+**A PR does not bump the version.** `.github/workflows/auto-version-bump.yml` bumps `main` after
+every merge and pushes `chore: bump to <v> [skip bump]` with the repository's deploy key (the
+`main-merge-queue` ruleset's one bypass actor). A bare `version-bump.sh` is the shared-worktree
+guard only; `--force` bumps by hand, and a hand bump must still advance past `main` and every open
+PR's claim (`check-version-unique` in `clean-install`).
 
 Arm auto-merge in the same breath as creating the PR — once armed there is no review gate, so
 everything between arming and merging is waiting.
@@ -128,15 +134,17 @@ It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatc
   `/ace:update` + `/reload-plugins` do NOT respawn MCP subprocesses — they bind their tool list,
   schemas, and env at spawn. See `CLAUDE.md § MCP changes need a full Claude restart`. Otherwise
   `/reload-plugins` is enough.
-- **Version collision** (from a parallel worktree bump) — **disarm
-  auto-merge FIRST, or the recovery races the merge and silently loses** (ace#1593):
+- **Version collision** (only a PR that bumped by hand with `--force`; an ordinary PR does not
+  touch VERSION) — **disarm auto-merge FIRST, or the recovery races the merge and silently
+  loses** (ace#1593):
   ```bash
   gh pr merge <N> --disable-auto              # STOP the race before touching the branch
-  bash scripts/version-bump.sh --rebase-first # auto-resolves the 4 version files
+  bash scripts/version-bump.sh --rebase-first # auto-resolves the version files to main's
   git push --force-with-lease
   gh pr merge <N> --auto --merge              # re-arm only after the corrected VERSION is pushed
   ```
-  Then re-enter the wait. `--rebase-first` aborts cleanly if a non-version file conflicts — those
+  Without `--force`, the rebase takes `main`'s version files and drops the hand bump, which is
+  usually what you want. Then re-enter the wait. `--rebase-first` aborts cleanly if a non-version file conflicts — those
   need human review.
 
   **Do NOT wait for `mergeStateStatus: DIRTY` — the common collision never shows it** (ace#2175).
@@ -189,13 +197,14 @@ It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatc
   Measured 2026-08-24: 4 of ~20 PRs in one sweep collided; the 3 that left auto-merge armed all
   needed a follow-up bump PR (#1597, #1598, #1588); the 1 that disarmed first (#1601) did not.
   `check-version` does NOT save you here — it is advisory, not required.
-- **After ANY merge, verify the version actually advanced** — `state: MERGED` is not sufficient:
+- **After ANY merge, verify the bump landed** — `state: MERGED` is not sufficient. The
+  `Auto version bump` workflow pushes a `[skip bump]` commit within a minute or two of the merge:
   ```bash
-  git fetch origin main -q && git show origin/main:VERSION
+  git fetch origin main -q && git log -1 --format=%s origin/main && git show origin/main:VERSION
   ```
-  If it did not advance past your base, ship an immediate follow-up bump PR and say so in your
-  report. An agent that trusts `state=MERGED` alone will report success and leave an unreachable
-  fix on `main` (ace#1593).
+  If no bump followed your merge, check the workflow run (`gh run list -w "Auto version bump"`)
+  and say so in your report. An agent that trusts `state=MERGED` alone can report success while
+  the fix sits under an old version on `main` (ace#1593).
 - **From a worktree, drop `--delete-branch`** — `main` is checked out elsewhere.
 - **Shipped into CANOPY? Reinstall the canopy CLI before your next email send.** Merging a
   canopy PR bumps the marketplace clone's VERSION, and the send path is the **`uv`-installed

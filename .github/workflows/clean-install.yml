@@ -33,8 +33,8 @@ on:
 # runs in ~19s on a laptop. Sharding the suite four ways and running the
 # static checks beside it takes each run to roughly the slowest shard.
 #
-# `clean-install` is still the ONLY required check on main (classic branch
-# protection, context name `clean-install`), so the job of that name is now the
+# `clean-install` is still the ONLY required check on main (the `main-merge-queue`
+# ruleset, context name `clean-install`), so the job of that name is now the
 # join. It runs with `if: always()` and fails unless every upstream job
 # SUCCEEDED: a required check that reports `skipped` would otherwise read as
 # passing, which is the silent-green shape this file exists to prevent.
@@ -118,62 +118,19 @@ jobs:
       - name: Selector map Live-verified guard
         run: npx tsx scripts/check-selector-map-diff.ts
 
-      # VERSION must advance past origin/main's CURRENT tip (ace#1593).
-      #
-      # This lives in clean-install, not version-check.yml, for one reason:
-      # clean-install is the ONLY REQUIRED check on main, so it is the only
-      # place an assertion actually blocks a merge. version-check.yml is
-      # advisory and never stopped anything.
-      #
-      # It also asserts a different property. version-check compares against
-      # the PR's captured BASE sha - "did I bump relative to where I branched"
-      # - which two PRs off one base both satisfy while bumping to the SAME
-      # value. This reads origin/main LIVE, which is the only reference that
-      # can see a concurrent merge.
-      #
-      # Why it matters: the plugin cache is keyed by version, so two trees
-      # behind one version means the second is on main and unreachable by
-      # /ace:update at the same time, with every version file reading correct.
-      # Measured 2026-08-24: 4 of ~20 PRs in one sweep collided; 3 needed a
-      # follow-up bump purely to become reachable.
-      # PR_NUMBER + GH_TOKEN are what the SECOND assertion in that script needs
-      # (ace#1776): unique against origin/main is not unique against the other
-      # PRs that are also about to merge, and `main` has strict=false so this
-      # check is never re-run at merge time. Without these two env vars the
-      # claim half no-ops SILENTLY — which is why test/lib/version-uniqueness
-      # asserts this wiring rather than trusting it.
-      #
-      # ALSO on `merge_group`, and that arm is the load-bearing one under a
-      # queue (ace#1776). The default mode reads `origin/main`'s VERSION LIVE
-      # and compares it to the working tree, so on a merge-group ref it asks
-      # exactly the right question: does this group's VERSION advance past main
-      # as main stands *now*, after everything the queue already merged? That is
-      # the merge-time re-check `strict = false` never gave us.
-      #
-      # It only closes the class if each merge group holds ONE pull request.
-      # Two PRs that both bump 1099 -> 1100 make byte-identical VERSION changes,
-      # so grouped together they merge cleanly and the group's VERSION is 1100,
-      # which does advance past 1099 and PASSES — then both land and main shows
-      # 1100 twice. Set the queue's "maximum pull requests to merge" to 1 and
-      # each group is main + one PR, where the second PR's group reads 1100 vs
-      # an origin/main already at 1100 and is correctly rejected.
-      #
-      # PR_NUMBER is empty on merge_group, so the open-PR claim half skips
-      # itself with a log line (it already handles an unset PR_NUMBER). The
-      # origin/main assertion — the one that matters here — still runs.
+      # A PR does not bump VERSION: .github/workflows/auto-version-bump.yml bumps main
+      # after every merge. A PR that leaves VERSION alone passes this step. One that bumps
+      # by hand (`version-bump.sh --force`) must advance past origin/main's CURRENT tip
+      # (read live, so a concurrent merge is visible) and past every version another open
+      # PR claims (PR_NUMBER + GH_TOKEN, ace#1776; PR_NUMBER is empty on merge_group, where
+      # that half skips itself). The plugin cache is keyed by version, so two trees behind
+      # one version on main would leave the second unreachable by /ace:update (ace#1593).
       - name: VERSION advances past origin/main
         if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npx tsx scripts/check-version-unique.ts
-
-      # Post-merge backstop. Cannot block anything - it runs after the merge -
-      # but turns an escaped race into an immediately RED main instead of a
-      # silent unreachable release nobody notices for days.
-      - name: main actually advanced VERSION
-        if: github.event_name == 'push'
-        run: npx tsx scripts/check-version-unique.ts --post-merge
 
   # The unit suite. Added 2026-07-25 after this gap bit twice in one week:
   # #917 (app-hq-settings registry rows) and the journey-learn.yaml

@@ -1,23 +1,14 @@
 #!/usr/bin/env bash
 # version-bump.sh — bump VERSION across the four files that carry it.
 #
-# ## A bare run BUMPS. It is the first line of the ship loop.
+# ## A bare run does NOT bump
 #
-# 0.13.1042 made a bare invocation a no-op, on the assumption that the post-merge
-# auto-bump was about to take over. It could not: `github-actions[bot]` cannot
-# push to a protected `main` (run 33072248319, GH006 — required status check
-# "clean-install" is expected). Meanwhile `check-version-unique.ts` still
-# REQUIRES every PR to advance VERSION, and it runs inside `clean-install`, the
-# one required check. A no-op bump plus a gate that demands a bump is a repo
-# where nothing can merge.
-#
-# So the no-op is reverted and the status quo restored: every PR bumps, this
-# script does it, and the gate enforces it. `--ci` and `--force` stay — they are
-# harmless and `--ci` is what the (still inert) workflow would call if the
-# settings question is ever answered.
-#
-# The lesson worth keeping: a script that a cached older copy of the ship loop
-# still invokes cannot change behaviour ahead of the thing that replaces it.
+# A PR does not carry a version bump: `.github/workflows/auto-version-bump.yml`
+# runs `version-bump.sh --ci` on main after every merge and pushes the bump with
+# the repository's write deploy key. A bare run (and `--expect-branch` alone)
+# runs the shared-worktree guard, prints the current VERSION and exits 0.
+# `--force` bumps by hand; `--rebase-first` rebases onto origin/main (taking
+# main's version files) and bumps only with `--force`.
 #
 # Atomically bump VERSION across worktrees.
 #
@@ -36,12 +27,15 @@
 # fetch before bumping.
 #
 # Usage:
-#   scripts/version-bump.sh                 # fetch origin, compute next, write
+#   scripts/version-bump.sh                 # guard only; no bump (main is bumped after merge)
+#   scripts/version-bump.sh --force         # fetch origin, compute next, write
+#   scripts/version-bump.sh --ci            # the post-merge workflow's bump, on main
 #   scripts/version-bump.sh --dry-run       # print the next version without writing
 #   scripts/version-bump.sh --rebase-first  # rebase onto origin/main (auto-resolving
 #                                           # version-file conflicts; package.json is
 #                                           # 3-way merged and the lockfile regenerated,
-#                                           # so a PR's new dependency survives), then bump
+#                                           # so a PR's new dependency survives); with
+#                                           # --force, then bump
 #   scripts/version-bump.sh --expect-branch <name>
 #                                           # refuse (exit 4) unless HEAD is still on
 #                                           # <name>. See § Shared-worktree guard below.
@@ -272,6 +266,13 @@ if [ "$REBASE_FIRST" = "1" ]; then
       fi
     done
   fi
+fi
+
+# No bump unless asked for: main is bumped after each merge (auto-version-bump.yml).
+if [ "$FORCE" = "0" ] && [ "$CI_MODE" = "0" ] && [ "$DRY_RUN" = "0" ]; then
+  echo "version-bump: no bump — main is bumped after each merge (auto-version-bump.yml). Pass --force to bump by hand."
+  tr -d '[:space:]' < "$VERSION_FILE"; echo
+  exit 0
 fi
 
 if [ ! -f "$VERSION_FILE" ]; then
