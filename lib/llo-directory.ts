@@ -405,10 +405,10 @@ export function websiteKey(url: string): string {
   const id = rest.match(/[?&]id=(\d+)/);
   if (id) return `${host}/id=${id[1]}`;
   const parts = rest.split(/[?#]/)[0].split('/').filter(Boolean);
-  // linkedin.com/company/<x>, facebook.com/groups/<x>: the second segment is the page.
+  // linkedin.com/company/<x>, facebook.com/groups/<x>, facebook.com/p/<name-id>: the second segment is the page (ace#3650).
   // facebook.com/share/g/<id>: a share link names its page in the third.
   const depth =
-    parts[0] === 'share' ? 3 : ['company', 'in', 'groups', 'pages', 'people', 'school', 'channel', 'c', 'view'].includes(parts[0] ?? '') ? 2 : 1;
+    parts[0] === 'share' ? 3 : ['company', 'in', 'groups', 'pages', 'p', 'people', 'school', 'channel', 'c', 'view'].includes(parts[0] ?? '') ? 2 : 1;
   const page = parts.length >= depth ? parts.slice(0, depth).join('/') : '';
   return page ? `${host}/${page}` : '';
 }

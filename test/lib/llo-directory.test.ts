@@ -286,6 +286,14 @@ describe('duplicates', () => {
     expect(websiteKey('https://facebook.com/')).toBe('');
     expect(websiteKey('https://www.facebook.com/share/g/1CZBVnP1Mt/')).toBe('facebook.com/share/g/1czbvnp1mt');
     expect(websiteKey('https://www.facebook.com/share/1ABC/')).toBe('');
+    // facebook.com/p/<name-id>/: the page is the second segment, not `p` (ace#3650).
+    expect(websiteKey('https://www.facebook.com/p/Thusang-Ca-Trust-61593568197013/')).toBe('facebook.com/p/thusang-ca-trust-61593568197013');
+    expect(
+      findDuplicates(
+        { name: 'Family Visions Child Trust', website: 'https://www.facebook.com/p/Family-Visions-Child-Trust-100064469961508/' },
+        [{ row: 7, name: 'Thusang Ca Trust', website: 'https://www.facebook.com/p/Thusang-Ca-Trust-61593568197013/' }],
+      ),
+    ).toEqual([]);
   });
 
   it('a new org is clean', () => {
