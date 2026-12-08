@@ -42,6 +42,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from link_verification import (  # noqa: E402
+    ace_web_api_auth,
     content_url,
     extract_urls,
     gated_urls,
@@ -105,7 +106,7 @@ def _fetch(url: str, jar: CookieJar) -> tuple[int | None, str, str | None, str]:
     opener = urllib.request.build_opener(
         _NoRedirect, urllib.request.HTTPCookieProcessor(jar)
     )
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    req = urllib.request.Request(url, headers={"User-Agent": UA, **ace_web_api_auth(url)})
     try:
         with opener.open(req, timeout=TIMEOUT) as resp:
             raw = resp.read()

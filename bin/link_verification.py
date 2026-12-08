@@ -136,6 +136,11 @@ _ACE_RUN_PAGE = re.compile(
 )
 
 
+_ACE_SIMULATION_PAGE = re.compile(
+    r"^(?P<origin>https?://[^/]+/ace)/w/(?P<ws>[^/]+)/simulations(?:/(?P<sim>[^/?#]+))?/?(?P<query>\?[^#]*)?(?:#.*)?$"
+)
+
+
 def content_url(url: str) -> str:
     """The URL whose body actually carries what `url` shows a person.
 
@@ -146,9 +151,42 @@ def content_url(url: str) -> str:
     returned unchanged.
     """
     m = _ACE_RUN_PAGE.match(url)
-    if not m:
-        return url
-    return f"{m['origin']}/api/opps/public/{m['ws']}/{m['opp']}/runs/{m['run']}/summary"
+    if m:
+        return f"{m['origin']}/api/opps/public/{m['ws']}/{m['opp']}/runs/{m['run']}/summary"
+    # A members-only simulation page (ace-web docs/specs/2026-12-08-time-based-simulation-design.md)
+    # is the same client-rendered shell; its data is /ace/api/w/<ws>/simulations[/<id>], which
+    # 404s on a wrong id. It is member-gated, so the verifier reads it with ACE's ace-web token
+    # (`ace_web_api_auth`) and the caller states each recipient's membership with --access.
+    m = _ACE_SIMULATION_PAGE.match(url)
+    if m:
+        api = f"{m['origin']}/api/w/{m['ws']}/simulations"
+        if m["sim"]:
+            api += f"/{m['sim']}"
+            opp = re.search(r"[?&]opp=([^&#]+)", m["query"] or "")
+            if opp:
+                api += f"?opp={opp.group(1)}"
+        return api
+    return url
+
+
+def ace_web_api_auth(url: str, env=None) -> dict:
+    """An Authorization header for a member-gated ace-web API url (`/ace/api/w/...`), from ACE's
+    own ace-web token (ACE_WEB_PAT_TOKEN: the environment, else the plugin data dir's .env).
+    Empty for any other url, or when no token is set (the fetch then fails as a login bounce)."""
+    if not re.match(r"^https?://[^/]+/ace/api/w/", url):
+        return {}
+    source = os.environ if env is None else env
+    token = source.get("ACE_WEB_PAT_TOKEN", "")
+    if not token:
+        data_dir = source.get("CLAUDE_PLUGIN_DATA") or os.path.expanduser("~/.claude/plugins/data/ace-ace")
+        try:
+            with open(os.path.join(data_dir, ".env"), encoding="utf-8") as f:
+                for line in f:
+                    if line.startswith("ACE_WEB_PAT_TOKEN="):
+                        token = line.split("=", 1)[1].strip().strip("'\"")
+        except OSError:
+            pass
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def classify(status: int | None, body: str, expect: str | None) -> tuple[bool, str]:
