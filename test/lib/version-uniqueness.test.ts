@@ -120,10 +120,8 @@ describe('the gate is wired into the REQUIRED check', () => {
     ).toMatch(/scripts\/check-version-unique\.ts/);
   });
 
-  it('gates pull requests AND backstops pushes to main', () => {
-    expect(wf).toMatch(/if: github\.event_name == 'pull_request'/);
-    expect(wf).toMatch(/--post-merge/);
-    expect(wf).toMatch(/if: github\.event_name == 'push'/);
+  it('gates pull requests and merge groups', () => {
+    expect(wf).toMatch(/if: github\.event_name == 'pull_request' \|\| github\.event_name == 'merge_group'/);
   });
 
   //

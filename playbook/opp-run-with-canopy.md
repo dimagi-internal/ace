@@ -40,7 +40,7 @@ Fire canopy's `perf` lens **in-session at a gate pause** (it reads `~/.claude/ca
    ```
    These read Drive verdicts and don't need the session log. Run in a fresh session to keep context clean.
 
-7. **Implement.** In yet another session, approve the captured proposals from steps 3 and 6. Each becomes its own PR via canopy's Phase 5 Agent dispatch. Auto-merge handles VERSION collision via `scripts/version-bump.sh`.
+7. **Implement.** In yet another session, approve the captured proposals from steps 3 and 6. Each becomes its own PR via canopy's Phase 5 Agent dispatch. A PR does not bump VERSION; `main` is bumped after each merge.
 
 ## Per-opp checklist
 
@@ -59,7 +59,7 @@ Copy this block into a `.claude/pm/runs/<date>-<opp>-loop.md` log when you start
 
 ## Gotchas
 
-- **VERSION collision is the main risk.** Many active worktrees + canopy auto-bumping = rebase storms. Use `scripts/version-bump.sh --rebase-first` (worktree-safe). Capture lens proposals and ship them later; the self-heal sweep's own PRs are the exception and already run through `skills/shipping`.
+- **Many active worktrees mean rebases.** PRs no longer bump VERSION, so they do not collide on it; a real conflict still needs `git rebase origin/main`. Capture lens proposals and ship them later; the self-heal sweep's own PRs are the exception and already run through `skills/shipping`.
 - **`/canopy:improve` (no `-lens`) is too broad.** It sweeps all recent sessions across all projects. For this playbook always use `/canopy:improve-lens` with explicit `--project`.
 - **Don't fire perf lens before Phase 1 finishes.** The session log is too thin to surface meaningful patterns. Wait for the first gate.
 - **`judge` lens has `auto_merge.enabled: true` for anchor-tightening.** Review the lens descriptor before approving — auto-merge means it ships without your eyes on the diff. Set the flag false in `.canopy/lenses/judge.yaml` for this run if you want manual review.

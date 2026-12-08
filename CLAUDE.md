@@ -100,7 +100,7 @@ MCP servers run standalone with `npm run mcp:gdrive` / `mcp:ocs` / `mcp:connect`
 
 This repo uses emdash. In a worktree (`git rev-parse --git-dir` contains `/worktrees/`), `main` is checked out in a sibling worktree (`git worktree list`); you cannot `git checkout main` from here.
 
-**`main` is branch-protected** (`clean-install` required). Ship via PR with `skills/shipping`: `bash scripts/version-bump.sh` → commit → `git push -u origin <branch>` → `gh pr create` → `gh pr merge <pr> --auto --merge` → wait for the merge → `/ace:update` + `/reload-plugins`. Version collision (parallel worktrees, common): `bash scripts/version-bump.sh --rebase-first` then `git push --force-with-lease`. Hooks: `git config core.hooksPath scripts/hooks` (`pre-commit` syncs VERSION → JSON; `pre-push` refuses direct pushes to `main`).
+**`main` is protected** (the `main-merge-queue` ruleset: merge queue, `clean-install` required). Ship via PR with `skills/shipping`: commit → `git push -u origin <branch>` → `gh pr create` → `gh pr merge <pr> --auto --merge` → wait for the merge → `/ace:update` + `/reload-plugins`. **A PR does not bump the version**: `.github/workflows/auto-version-bump.yml` bumps `main` after every merge (pushed with a deploy key, the ruleset's one bypass actor); `scripts/version-bump.sh --force` still bumps by hand. Hooks: `git config core.hooksPath scripts/hooks` (`pre-commit` syncs VERSION → JSON; `pre-push` refuses direct pushes to `main`).
 
 ## Plugin updates — NEVER locally patch
 
@@ -108,7 +108,7 @@ This repo uses emdash. In a worktree (`git rev-parse --git-dir` contains `/workt
 
 ### Update workflow (the ONLY way)
 
-1. Change the repo. 2. Bump with `scripts/version-bump.sh` (worktree-safe; `VERSION` is the single source, the pre-commit hook syncs the other three files). 3. PR + auto-merge via `skills/shipping` — it owns bump → PR → wait → merge → verify and the ship checkpoint; `docs/orchestrator-reference.md § Fix-and-ship subagent template` wraps it for subagents. Never hand-roll the wait with a foreground `sleep`. 4. **Immediately after the merge**, run `/ace:update` in the current session.
+1. Change the repo. 2. No bump: `main` is bumped after the merge (`VERSION` is the single source; the pre-commit hook syncs the other files on a hand bump). 3. PR + auto-merge via `skills/shipping` — it owns PR → wait → merge → verify and the ship checkpoint; `docs/orchestrator-reference.md § Fix-and-ship subagent template` wraps it for subagents. Never hand-roll the wait with a foreground `sleep`. 4. **Immediately after the merge**, run `/ace:update` in the current session.
 
 **Inside a live `/ace:run`, "immediately" means "at the next phase boundary"** (Jon, 2026-08-18: *"`/ace:run` should always try to be the most up to date"*; ace#1500). Never update mid-phase, and never kill a phase in flight to take an update (Learn completion is one-way, so an interrupted Phase 6 walk costs a fresh Phase 4). `agents/ace-orchestrator.md § Plugin currency at the boundary`.
 
@@ -124,7 +124,7 @@ MCP subprocesses bind their tool list, schemas and module code at startup. A ful
 ps -eo ppid,command | awk -v c="$PPID" '$1==c' | grep -o "cache/[^/]*/ace/[0-9.]*" | sort -u   # live MCP children
 ```
 
-That prints a directory name, which can lie; the authoritative read is the `VERSION` file inside that directory. Recipes under `mcp/mobile/recipes/` are re-read per call from the directory the subprocess was LAUNCHED from, so hot-patch that one, not the newest. Story and cases: `docs/learnings/2026-07-27-plugin-version-dir-label-drift.md`; duplicate versions are gated by `scripts/check-version-unique.ts` in `clean-install` (ace#1593).
+That prints a directory name, which can lie; the authoritative read is the `VERSION` file inside that directory. Recipes under `mcp/mobile/recipes/` are re-read per call from the directory the subprocess was LAUNCHED from, so hot-patch that one, not the newest. Story and cases: `docs/learnings/2026-07-27-plugin-version-dir-label-drift.md`; each merge is followed by one bump on `main` (`auto-version-bump.yml`), and a PR that bumps by hand is gated by `scripts/check-version-unique.ts` in `clean-install` (ace#1593).
 
 ## Conventions
 
@@ -152,7 +152,7 @@ That prints a directory name, which can lie; the authoritative read is the `VERS
   4. **Stamp human-review feedback** with a `Feedback-Ref: <record-slug>/<item-id>` trailer (`skills/feedback-ledger`); unstamped responses render UNROUTED.
   5. **Land the failing test in the same breath** when the class is testable.
 - **Close with the right reason.** `--reason completed` only when code changed to resolve it; `--reason "not planned"` for duplicates, obsolete, superseded or wrong-repo. Cite the `file:line` or `#n`.
-- **Self-heal a filed issue when you can, then close it — don't just file and route around** (Jon, 2026-07-22). If the root cause is understood and the fix is bounded, low-risk and lands in this repo: edit → `scripts/version-bump.sh` → PR → auto-merge → close the issue citing the PR → `/ace:update` → re-run the blocked step. A self-heal that refutes the issue closes it `not planned` and is a success. *Enforced inside a run:* the Turn N+3 **self-heal sweep** in `agents/ace-orchestrator.md § Phase boundary fence` background-dispatches self-healable issues via `skills/shipping`. Two gates:
+- **Self-heal a filed issue when you can, then close it — don't just file and route around** (Jon, 2026-07-22). If the root cause is understood and the fix is bounded, low-risk and lands in this repo: edit → PR → auto-merge → close the issue citing the PR → `/ace:update` → re-run the blocked step. A self-heal that refutes the issue closes it `not planned` and is a success. *Enforced inside a run:* the Turn N+3 **self-heal sweep** in `agents/ace-orchestrator.md § Phase boundary fence` background-dispatches self-healable issues via `skills/shipping`. Two gates:
   1. **Device truth: prefer a live run, but merge with a named residual if you don't get one** (Jon, 2026-08-17). Recorded device evidence (an issue transcript, run log, prior PR) IS device evidence; a stale block is not a block. **The trigger is the CLAIM, not the directory:** a change that alters what is sent to or matched against the device (selectors, coordinates, step order, UI-gated waits) is device truth; everything downstream of the device's response is unit-test territory, even inside `mcp/mobile/`. When unsure, call it device truth and say why in the PR. Validate a staged palette with `ACE_MOBILE_STATIC_RECIPES_DIR` (`playbook/integrations/mobile-integration.md`). Full reasoning and cases: `docs/learnings/2026-08-17-device-gate-is-a-preference.md`.
   2. **Scope discipline:** self-heal the surgical fix; leave the issue open (and say why) if it needs product/taste judgment, a risky cross-cutting refactor, or validation you can't do this session. Report it as *filed + fixed (PR #n, merged)*.
 

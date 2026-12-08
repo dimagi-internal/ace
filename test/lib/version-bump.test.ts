@@ -482,49 +482,30 @@ describe('scripts/version-bump.sh', () => {
     );
   });
 
-  it('a BARE run bumps, for as long as the PR gate requires a bump', () => {
-    // This pairing broke for real on 2026-08-27 (0.13.1042 -> 0.13.1046).
-    //
-    // A bare `scripts/version-bump.sh` is line 1 of the ship loop in
-    // skills/shipping. It was made a no-op on the assumption that the
-    // post-merge auto-bump was about to take over — and the auto-bump could
-    // NOT take over, because github-actions[bot] cannot push to a protected
-    // main (GH006). Meanwhile check-version-unique.ts, which runs inside
-    // clean-install (main's ONE required check), still fails a PR whose
-    // VERSION origin/main already has.
-    //
-    // No-op bump + gate demanding a bump = nothing in the repo can merge. The
-    // two are a pair, and neither may move without the other. That is what
-    // this test holds; it is not about the arithmetic.
+  it('a BARE run does not bump — main is bumped after the merge', () => {
+    // A PR does not carry a bump; auto-version-bump.yml bumps main after each
+    // merge. The bare run is line 1 of the ship loop (as the --expect-branch
+    // guard), so it must leave every version file alone.
     fixtureDir = makeFixtureRepo('0.10.14');
-    execFileSync('./scripts/version-bump.sh', { cwd: fixtureDir, encoding: 'utf8' });
-    expect(
-      fs.readFileSync(path.join(fixtureDir, 'VERSION'), 'utf8').trim(),
-      'A bare run must BUMP while check-version-unique.ts requires it. If you are\n' +
-        'making it a no-op again, the post-merge auto-bump must be LIVE and the gate\n' +
-        'relaxed in the SAME change — verify the bot can actually push to main first\n' +
-        '(see .github/workflows/auto-version-bump.yml, which records that it cannot).',
-    ).toBe('0.10.15');
+    const out = execFileSync('./scripts/version-bump.sh', { cwd: fixtureDir, encoding: 'utf8' });
+    expect(out).toMatch(/no bump/);
+    expect(fs.readFileSync(path.join(fixtureDir, 'VERSION'), 'utf8').trim()).toBe('0.10.14');
   });
 
-  it('check-version-unique.ts still requires the PR to advance VERSION', () => {
-    // The other half of the pair, asserted from the gate's side so that
-    // relaxing it without reviving the bump also fails here.
-    const gate = fs.readFileSync(
-      path.join(__dirname, '..', '..', 'scripts', 'check-version-unique.ts'),
+  it('the pair: the gate passes a PR that leaves VERSION alone, and main bumps on push', () => {
+    // A no-op bare run is only safe while both halves hold: the PR gate lets an
+    // un-bumped PR through, and the post-merge workflow actually runs on push.
+    const root = path.join(__dirname, '..', '..');
+    const gate = fs.readFileSync(path.join(root, 'scripts', 'check-version-unique.ts'), 'utf8');
+    expect(gate).toMatch(/touchesVersion/);
+    expect(gate, 'a hand bump must still advance past origin/main').toMatch(/checkVersionAdvances/);
+    const wf = fs.readFileSync(
+      path.join(root, '.github', 'workflows', 'auto-version-bump.yml'),
       'utf8',
     );
-    expect(
-      gate,
-      'the PR arm must still compare against origin/main and fail on equal/behind',
-    ).toMatch(/checkVersionAdvances/);
-    expect(
-      /touchesVersion/.test(gate),
-      'check-version-unique.ts has been relaxed to skip PRs that do not touch\n' +
-        'VERSION. That is only safe once the post-merge auto-bump is LIVE — and as\n' +
-        'of 0.13.1046 it is not (it cannot push to a protected main). If you have\n' +
-        'fixed that, delete this assertion and the bare-run one above together.',
-    ).toBe(false);
+    expect(wf).toMatch(/push:\s*\n\s*branches: \[main\]/);
+    expect(wf).toMatch(/version-bump\.sh --ci/);
+    expect(wf).toMatch(/\[skip bump\]/);
   });
 
   it('--rebase-first folds the bump into the rebased tip (HEAD, not just the worktree)', () => {
@@ -551,7 +532,7 @@ describe('scripts/version-bump.sh', () => {
     fs.writeFileSync(path.join(fixtureDir, 'feature.txt'), 'work\n');
     execSync('git add -A && git commit -q -m feature', { cwd: fixtureDir });
 
-    const out = execFileSync('./scripts/version-bump.sh', ['--rebase-first'], {
+    const out = execFileSync('./scripts/version-bump.sh', ['--rebase-first', '--force'], {
       cwd: fixtureDir,
       encoding: 'utf8',
     });
@@ -659,7 +640,7 @@ describe('scripts/version-bump.sh', () => {
 
     let out = '';
     try {
-      out = execFileSync('./scripts/version-bump.sh', ['--rebase-first'], {
+      out = execFileSync('./scripts/version-bump.sh', ['--rebase-first', '--force'], {
         cwd: fixtureDir,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -756,7 +737,7 @@ describe('scripts/version-bump.sh', () => {
       encoding: 'utf8',
     }).trim();
 
-    execFileSync('./scripts/version-bump.sh', ['--rebase-first'], {
+    execFileSync('./scripts/version-bump.sh', ['--rebase-first', '--force'], {
       cwd: fixtureDir,
       encoding: 'utf8',
     });
@@ -908,7 +889,7 @@ fs.writeFileSync('package-lock.json', JSON.stringify({ name: pkg.name, version: 
 
     function runRebaseFirst(dir: string, extraEnv: Record<string, string> = {}) {
       const { binDir, log } = stubNpm();
-      const r = spawnSync('./scripts/version-bump.sh', ['--rebase-first'], {
+      const r = spawnSync('./scripts/version-bump.sh', ['--rebase-first', '--force'], {
         cwd: dir,
         encoding: 'utf8',
         env: {

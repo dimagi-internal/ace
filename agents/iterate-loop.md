@@ -476,7 +476,7 @@ The subagent:
 2. Makes the **minimal** fix in the failing skill / recipe / atom.
 3. Ships via `skills/shipping` (dispatch wrapper:
    `docs/orchestrator-reference.md § Fix-and-ship subagent template`):
-   `bash scripts/version-bump.sh` → commit → push → `gh pr create` →
+   commit (no version bump; `main` is bumped after the merge) → push → `gh pr create` →
    `gh pr merge <pr> --auto --merge` → **wait per `skills/shipping`
    § Step 2** (one backgrounded command that exits on the condition —
    never a foreground sleep loop) → confirm a terminal state
