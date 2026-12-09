@@ -42,6 +42,8 @@ interface PanelPlan {
   title: string;
   provenance: string;
   provenance_note?: string;
+  /** Provenance in words: "Real Labs page · simulated data (…)". */
+  source?: string;
   url?: string;
   phone?: boolean;
   image?: string;
@@ -83,6 +85,8 @@ interface SimPlan {
   id: string;
   title: string;
   summary?: string;
+  /** One line saying the whole thing is a simulation. */
+  banner?: string;
   opp: string;
   period: { start: string; weeks: number };
   calendar: { day1: string };
@@ -201,6 +205,8 @@ async function main() {
           title: p.title,
           provenance,
           ...(p.provenance_note ? { provenance_note: p.provenance_note } : {}),
+          // Provenance in words, shown on the panel instead of a badge (ace-web#951).
+          ...(p.source ? { source: p.source } : {}),
           caption: p.caption ? fillTemplate(p.caption, vars) : '',
           ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
           ...(p.highlights ? { highlights: p.highlights } : {}),
@@ -254,6 +260,8 @@ async function main() {
     toYaml({
       id: plan.id,
       title: plan.title,
+      // One line at the top of the viewer saying the whole thing is a simulation (ace-web#951).
+      ...(plan.banner ? { banner: plan.banner } : {}),
       summary: plan.summary ?? '',
       opp: plan.opp,
       period: plan.period,
