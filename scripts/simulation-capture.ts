@@ -9,14 +9,20 @@
  * (ace-web docs/specs/2026-12-08-time-based-simulation-design.md). Upload it with
  * scripts/simulation-upload.ts.
  *
+ * Run it ONE FRAME AT A TIME (`--only <dir>`), right after the simulation has been stepped to
+ * that frame: a capture shows the page as it is when the simulation reached it.
+ *
  * A panel is one of:
- *   - `url:` a page to capture at 1280x800 (full page) and, with `phone: true`, at 390px.
- *     `{date}` in the URL is the frame's anchor-calendar date (lib/simulation-time.ts), so an
- *     earlier frame is rendered AS OF that date (Labs ?as_of=), never today's page relabelled.
+ *   - `url:` a page to capture at 1280x800 (full page) and, with `phone: true`, at 390px. For the
+ *     monitor this is the frame's Labs workflow SAVED RUN (`…/labs/workflow/<def>/run/?run_id=<run>`),
+ *     frozen when the frame was reached; give it as `snapshot:` too. Any other page is live.
  *   - `image:` / `phone_image:` existing local captures to copy (e.g. a device screenshot taken
  *     when the simulation reached that state — say so in `capture_note`).
  * `data:` copies a local JSON file (the numbers the panel shows) as `<surface>.json`.
- * Every panel must carry `provenance: real | synthetic | simulated` (no default).
+ * Every panel must carry `provenance: real | synthetic | simulated` (no default), and every link
+ * one too (lib/simulation-links.ts). `snapshot:` is only ever a Labs workflow saved run.
+ * `{name}` in a URL, caption or data path is filled from `vars` (and `{date}`, the frame's
+ * anchor-calendar date).
  *
  * The browser uses a Playwright storage state (default ~/.ace/labs-session.json, signed in as
  * ace@). A page that lands on a login screen fails the capture loudly.
@@ -28,6 +34,7 @@ import path from 'node:path';
 import { chromium, type Browser } from 'playwright';
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
+import { parseLinks, parseSnapshot } from '../lib/simulation-links.js';
 import { assertProvenance, fillTemplate, simDate } from '../lib/simulation-time.js';
 
 interface PanelPlan {
@@ -56,7 +63,10 @@ interface PanelPlan {
   caption?: string;
   capture_note?: string;
   highlights?: string[];
-  links?: { label: string; url: string }[];
+  /** The live objects this panel shows, each with its provenance (lib/simulation-links.ts). */
+  links?: { label: string; url: string; provenance: string; access?: string }[];
+  /** The frozen copy: a Labs workflow saved run only. */
+  snapshot?: { url: string; label?: string };
 }
 
 interface FramePlan {
@@ -64,6 +74,8 @@ interface FramePlan {
   as_of: string;
   label: string;
   summary?: string;
+  numbers?: { label: string; value: string }[];
+  changes?: { surface: string; text: string; provenance: string }[];
   panels: PanelPlan[];
 }
 
@@ -77,6 +89,8 @@ interface SimPlan {
   vars?: Record<string, string | number>;
   storage_state?: string;
   surfaces: string[];
+  /** Every link worth clicking, grouped (Labs, Connect, CommCare HQ, …). */
+  links?: { group: string; label: string; url: string; provenance: string; access?: string; note?: string }[];
   frames: FramePlan[];
   events?: { at: string; surface: string; text: string; provenance: string; frame?: string }[];
 }
@@ -161,6 +175,7 @@ async function main() {
       const vars = { ...(plan.vars ?? {}), date };
       const dir = path.join(root, 'frames', frame.dir);
       fs.mkdirSync(dir, { recursive: true });
+      const takenAt = new Date().toISOString();
       const panels = [];
       report[frame.dir] = [];
       for (const p of frame.panels) {
@@ -174,16 +189,23 @@ async function main() {
           caption: p.caption ? fillTemplate(p.caption, vars) : '',
           ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
           ...(p.highlights ? { highlights: p.highlights } : {}),
-          links: (p.links ?? []).map((l) => ({ label: l.label, url: fillTemplate(l.url, vars) })),
+          links: parseLinks(
+            (p.links ?? []).map((l) => ({ ...l, url: fillTemplate(l.url, vars) })),
+            where,
+          ),
           captured_at: new Date().toISOString(),
         };
+        const snapshot = parseSnapshot(
+          p.snapshot ? { ...p.snapshot, url: fillTemplate(p.snapshot.url, vars), taken_at: takenAt } : undefined,
+          where,
+        );
+        if (snapshot) entry.snapshot = snapshot;
         if (p.url) {
           const url = fillTemplate(p.url, vars);
           const state = p.storage_state ? expand(p.storage_state) : storage;
           await capture(browser, state, url, path.join(dir, `${p.surface}.png`), p.width ?? 1280, p);
           report[frame.dir].push(`${p.surface}: ${url}`);
           if (p.phone) await capture(browser, state, url, path.join(dir, `${p.surface}.phone.png`), 390, p);
-          if (!p.links) entry.links = [{ label: 'Open the live page', url: url }];
         }
         if (p.image) fs.copyFileSync(local(p.image), path.join(dir, `${p.surface}.png`));
         if (p.phone_image) fs.copyFileSync(local(p.phone_image), path.join(dir, `${p.surface}.phone.png`));
@@ -193,7 +215,18 @@ async function main() {
       }
       fs.writeFileSync(
         path.join(dir, 'frame.yaml'),
-        toYaml({ as_of: frame.as_of, label: frame.label, summary: frame.summary ?? '', panels }),
+        toYaml({
+          as_of: frame.as_of,
+          label: frame.label,
+          summary: frame.summary ?? '',
+          taken_at: takenAt,
+          numbers: frame.numbers ?? [],
+          changes: (frame.changes ?? []).map((c) => ({
+            ...c,
+            provenance: assertProvenance(c.provenance, `${frame.dir} change "${c.text}"`),
+          })),
+          panels,
+        }),
       );
     }
   } finally {
@@ -210,6 +243,7 @@ async function main() {
       opp: plan.opp,
       period: plan.period,
       surfaces: plan.surfaces,
+      links: parseLinks(plan.links, 'simulation.yaml', { group: true }),
       frames: plan.frames.map((f) => ({ dir: f.dir, as_of: f.as_of, label: f.label })),
       events: plan.events ?? [],
     }),
