@@ -3,7 +3,14 @@
  * Mirror a locally built simulation folder into Drive, where ace-web's
  * simulation viewer reads it (`ACE/<opp>/simulations/<sim-id>/`).
  *
- *   ace-tsx scripts/simulation-upload.ts --opp <opp-slug> --dir <local sim folder> [--dry-run]
+ *   ace-tsx scripts/simulation-upload.ts --opp <opp-slug> --dir <local sim folder>
+ *     [--workspace <ws>] [--no-sync] [--dry-run]
+ *
+ * After the Drive mirror it asks ace-web to copy the simulation into its own
+ * storage (`POST /api/w/<ws>/simulations/<sim>/sync`; ace-web
+ * docs/specs/2026-12-09-simulation-first-class-storage.md). The viewer reads
+ * that copy, never Drive, so an upload that skips the sync shows the OLD
+ * simulation. `--workspace` defaults to ACE_WEB_WORKSPACE.
  *
  * The local folder's name is the simulation id. It holds `simulation.yaml`
  * and `frames/<NN>-<slug>/{frame.yaml, <surface>.png, <surface>.phone.png,
@@ -117,6 +124,24 @@ async function mirror(drive: drive_v3.Drive, local: string, parent: string, dry:
   }
 }
 
+/** The ace-web call that copies a simulation from Drive into ace-web's storage. */
+export function syncUrl(baseUrl: string, workspace: string, simId: string, opp: string): string {
+  return `${baseUrl.replace(/\/+$/, '')}/api/w/${encodeURIComponent(workspace)}/simulations/${encodeURIComponent(simId)}/sync?opp=${encodeURIComponent(opp)}`;
+}
+
+async function syncToAceWeb(workspace: string, simId: string, opp: string): Promise<unknown> {
+  const base = process.env.ACE_WEB_BASE_URL;
+  const token = process.env.ACE_WEB_PAT_TOKEN;
+  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required to sync to ace-web (or pass --no-sync)');
+  const res = await fetch(syncUrl(base, workspace, simId, opp), {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`ace-web sync failed: HTTP ${res.status} ${body.slice(0, 400)}`);
+  return JSON.parse(body);
+}
+
 async function main() {
   const opp = arg('opp');
   const dir = arg('dir');
@@ -142,7 +167,13 @@ async function main() {
   const target = sims.startsWith('dry:') ? `dry:${simId}` : await folder(drive, sims, simId, dry);
   const log: string[] = [];
   await mirror(drive, local, target, dry, log);
-  console.log(JSON.stringify({ opp, sim_id: simId, folder_id: target, files: log.length, log }, null, 2));
+  const workspace = arg('workspace') ?? process.env.ACE_WEB_WORKSPACE;
+  let synced: unknown = null;
+  if (!dry && !process.argv.includes('--no-sync')) {
+    if (!workspace) throw new Error('no --workspace and no ACE_WEB_WORKSPACE: cannot sync to ace-web (or pass --no-sync)');
+    synced = await syncToAceWeb(workspace, simId, opp);
+  }
+  console.log(JSON.stringify({ opp, sim_id: simId, folder_id: target, files: log.length, synced, log }, null, 2));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
