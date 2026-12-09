@@ -20,9 +20,31 @@ wards exist as both `geopode` and `grid3`. So any count or join must use **one s
 | Source (`AdminBoundary.source`) | What it is | Loader (`manage.py …`) |
 |---|---|---|
 | `geoboundaries` | geoBoundaries gbOpen (CC BY 4.0), any level the API has | `load_boundaries <ISO…> --levels N` (replaces that ISO+level's geoBoundaries rows only) |
-| `hdx` | OCHA COD-AB from HDX (CC BY-IGO), the national statistics office's set | `load_hdx_cod <ISO> cod-ab-<iso>` (levels 1–3) or `--only-level 3` |
+| `hdx` | OCHA COD-AB from HDX (CC BY-IGO), the national statistics office's set | `load_hdx_cod <ISO> cod-ab-<iso>` (levels 1–4) or `--only-level 3 [4]`; `--supersede-source <src>` retires another source's layer at those levels |
 | `geopode` | GeoPoDe (WHO), with populations; 11 countries | `load_geopode_from_drive` |
-| `grid3` | GRID3 Nigeria operational wards | `load_grid3_wards` (reads a v1.0 service that now needs a token, see Open items) |
+| `grid3` | GRID3's operational boundaries: Nigeria states, LGAs and wards (v4.0); DRC health zones and health areas (v9.0); Zambia districts | `load_grid3 --list` / `--all` / `<dataset…>` (`labs/admin_boundaries/grid3.py` lists every layer and why Burkina Faso's health districts are not loaded) |
+
+## History: boundaries are versioned, never deleted (2026-12-09)
+
+Each row records its `version` (GRID3's label, or the COD-AB release date, or a layer's last edit
+date) and `superseded_at`. A reload goes through `AdminBoundary.replace_layer` /
+`clear_layer_for`. A different release marks the old layer superseded and keeps it. A reload of
+the release already current replaces it in place.
+
+- **`AdminBoundary.objects` is the current layer only.** Maps, pickers, counts and spatial
+  searches read it.
+- **`AdminBoundary.all_versions` is everything.** Resolve a `boundary_id` stored by something
+  made earlier (a microplan's ward, a campaign's region, an opp enrichment) with
+  `AdminBoundary.lookup` / `lookup_one`: the current row wins, else the most recently
+  superseded one.
+- **Foreign keys** (`IndicatorValue.boundary`) resolve through `all_versions`.
+- **`AdminBoundary.as_of(when)`** is the set Labs held at a moment.
+
+Never `.delete()` boundary rows to reload them.
+
+**Staying current:** beat `boundary-releases` (1st of each month) flags any GRID3 layer with a
+newer versioned service and any COD-AB country whose HDX release is newer than the one loaded.
+`ops_warehouse_status` lists these under `problems`. Run `boundary_releases` by hand to check now.
 
 Consumers, and the level rule each applies:
 
@@ -124,12 +146,30 @@ Before 2026-12-03 only Nigeria (geopode + grid3 wards), Niger (hdx communes) and
 - **No public level 3** in either source: BWA COG CPV DJI ERI GAB GHA GNB GNQ LBY LSO
   MAR MUS NAM SDN SOM STP SWZ TCD. Morocco has Overture `localadmin` only.
 
+## State on 2026-12-09 (latest releases)
+
+- **GRID3 everywhere it publishes** (`load_grid3 --all`):
+  - **Nigeria:**
+    - wards v4.0: 9,307, replacing v1.0, which is kept as history; closes connect-labs#3401;
+    - states: 37, release 2024-04-30;
+    - LGAs: 774, release 2025-09-04.
+  - **DRC:**
+    - health zones v9.0: 519;
+    - health areas v9.0: 9,665. This is DRC's first level 3, linked under GeoPoDe's health zones.
+  - **Zambia:** districts, 116, release 2025-09-04.
+- **Uganda:**
+  - COD-AB 2026-12-08: 203 counties (ADM3) and 1,520 sub-counties (ADM4, linked to the counties);
+  - geoBoundaries' 137 counties (2020) are kept as history.
+- **COD-AB re-releases of 2026-12-08 loaded:** Niger (levels 1–3), Somalia (levels 1–2), and
+  level 3 for Mauritania, South Sudan, Togo and Zambia. Earlier releases are kept as history.
+
 ## Open items
 
 - **India showed no levels in the area picker**: Overture's area for India's outline is `NaN`, which hid every level. It is fixed by treating a non-finite area as unknown (connect-labs#3410).
-- **Nigeria wards are GRID3 v1.0**; GRID3's latest is v4.0 (9,335 wards, no ward codes).
-  Swapping it changes ward ids that Microplans uses (connect-labs#3401).
+- **Nigeria's v4.0 wards have no ward codes**, so their ids are `grid3-nga-ward-v4.0-<OBJECTID>`
+  and the per-ward populations (keyed by ward code) stay on the v1.0 rows and GeoPoDe's wards.
+  Microplans built on v1.0 ward ids still resolve them through `AdminBoundary.lookup`.
 - **Where COD-AB is newer than the geoBoundaries ADM3 we loaded** (e.g. Ethiopia's
   geoBoundaries woredas date from 2016), replacing it is a per-country decision, by rule 1.
-- **Sub-county in Uganda** (ADM4) is not loaded. Load it from COD-AB or geoBoundaries
-  ADM4 if a programme needs it.
+- **Burkina Faso's health districts** (GRID3 `BFA_Districts_Sanitaires_2022`) are not loaded:
+  they don't nest in the provinces or contain the communes.
