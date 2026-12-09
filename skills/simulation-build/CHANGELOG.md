@@ -8,3 +8,4 @@
 | 2026-12-08 | Capture options from building rutf-followup-4wk: selector, height, width, click, storage_state; pointer parked off nav rails; upload loads the plugin env | ACE (turn 41903d78) |
 | 2026-12-09 | Snapshots are Labs workflow saved runs only (`followup_monitor`); time steps forward frame by frame (`until`, `hold_first_batch`); `?as_of=` dropped; links on every panel with provenance, checked by `simulation-check-links.ts`; view moved into the opp workbench (CON-597) | ACE |
 | 2026-12-09 | One discrete step per frame (Day N, verb-first titles, one panel, one sentence); no tags, badges or banner; only `ran_for_real` on steps proven against a real system (CON-597) | ACE |
+| 2026-12-09 | Management links on every work step (`manage_links`); fieldwork driven by the study's actions (`microplans_followup_action`) and walked as planned; simulations run through close, the final dataset and the analysis (CON-597) | ACE (turn c7792efb) |

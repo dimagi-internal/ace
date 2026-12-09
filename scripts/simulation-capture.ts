@@ -79,6 +79,9 @@ interface FramePlan {
   numbers?: { label: string; value: string }[];
   /** What genuinely ran through a real system at this step, in one line ("Ran for real on 5 Dec: ..."). */
   ran_for_real?: string;
+  /** Where a person does or watches this step's work (Connect's work-area, assignment and visits
+   * pages; the Labs monitor run), shown prominently in the step. */
+  manage_links?: { label: string; url: string; access?: string }[];
   changes?: { surface: string; text: string; provenance: string }[];
   panels: PanelPlan[];
 }
@@ -244,6 +247,7 @@ async function main() {
           summary: frame.summary ?? '',
           taken_at: takenAt,
           ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
+          ...(frame.manage_links?.length ? { manage_links: frame.manage_links } : {}),
           numbers: frame.numbers ?? [],
           changes: (frame.changes ?? []).map((c) => ({
             ...c,
