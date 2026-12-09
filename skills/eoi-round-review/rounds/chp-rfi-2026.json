@@ -1,0 +1,64 @@
+{
+  "round": "chp-rfi-2026",
+  "note": "Community Health RFI 2026, English and French forms. Question ids are prefixes: a form's ids are cut at 60 characters and repeated grid rows get __2, __3 ...",
+  "scorer_questions": [
+    "organization_name", "nom_de_l_organisation",
+    "what_year_was_your_organization_founded", "en_quelle_ann_e_votre_organisation",
+    "which_describes_your_organization", "quelles_descriptions_correspondent",
+    "is_your_organization_legally_registered", "votre_organisation_est_elle_l_galement",
+    "annual_budget_last_year", "budget_annuel_de_l_ann_e",
+    "which_countries_do_you_work_in", "dans_quels_pays_travaillez",
+    "where_in_each_country", "o_travaillez_vous_actuellement",
+    "how_did_you_choose_the_areas", "comment_avez_vous_choisi_les_zones",
+    "what_is_the_largest_number_of_frontline", "quel_est_le_plus_grand_nombre",
+    "briefly_describe_that_program", "d_crivez_bri_vement_ce_programme",
+    "could_your_organization_manage_100", "votre_organisation_pourrait_elle_g_rer_100",
+    "which_community_services", "quels_services_communautaires",
+    "have_you_worked_with_connect", "avez_vous_d_j_travaill_avec_connect",
+    "if_yes_please_describe", "si_oui_veuillez_d_crire",
+    "which_of_these_programs", "lesquels_de_ces_programmes",
+    "why_did_you_choose_number", "pourquoi_avez_vous_choisi_le_programme",
+    "what_do_you_typically_pay", "quelle_r_mun_ration_mensuelle",
+    "how_do_you_currently_pay", "comment_payez_vous_actuellement",
+    "do_your_flws_have_problems_with_network", "vos_agents_de_terrain_rencontrent",
+    "in_your_experience_what_is_most_important", "selon_votre_exp_rience",
+    "about_what_share_of_your_workers_have", "quelle_proportion_de_vos_agents"
+  ],
+  "computed_criteria": {
+    "organisational_footing": {
+      "rule": "registration_budget_tools",
+      "fields": {
+        "registered": ["is_your_organization_legally_registered", "votre_organisation_est_elle_l_galement"],
+        "founded": ["what_year_was_your_organization_founded", "en_quelle_ann_e_votre_organisation"],
+        "budget": ["annual_budget_last_year", "budget_annuel_de_l_ann_e"],
+        "used_commcare": ["have_you_worked_with_connect", "avez_vous_d_j_travaill_avec_connect"],
+        "commcare_how": ["if_yes_please_describe", "si_oui_veuillez_d_crire"]
+      },
+      "budget_bands": [["under", "moins"], ["25k to", "25 000 à"], ["100k to", "100 000 à"], ["500k to", "500 000 à"], ["over", "plus de"]],
+      "band_labels": ["under 25k", "25k-100k", "100k-500k", "500k-1m", "over 1m"],
+      "young_from_year": 2025
+    }
+  },
+  "eligibility": {
+    "priority_countries": ["Niger", "Somalia", "Nigeria", "Liberia", "Sierra Leone", "Benin", "Burkina Faso", "Ethiopia", "South Sudan", "DRC", "India", "Pakistan"],
+    "country_aliases": {
+      "rdc": "DRC", "congo, democratic republic of the": "DRC", "democratic republic of the congo": "DRC",
+      "république démocratique du congo": "DRC", "congo-kinshasa": "DRC", "soudan du sud": "South Sudan",
+      "bénin": "Benin", "éthiopie": "Ethiopia", "somalie": "Somalia", "inde": "India", "libéria": "Liberia",
+      "nigéria": "Nigeria"
+    },
+    "programme_questions": ["which_of_these_programs", "lesquels_de_ces_programmes"],
+    "programme_labels": {"(chc)": "CHC", "(mbw)": "MBW", "(kc)": "KC"},
+    "fitting_programmes": ["CHC", "MBW", "KC"],
+    "top_n": 3
+  },
+  "outcome_rules": {
+    "pick_min": 60,
+    "waitlist_min": 45,
+    "pass_if_all_one": ["flw_programme_evidence", "community_health_delivery"],
+    "pick_requires_no_criterion_at_1": true,
+    "pick_requires_priority_country": true,
+    "pick_requires_fitting_programme": true,
+    "backups": false
+  }
+}
