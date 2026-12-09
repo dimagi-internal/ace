@@ -126,6 +126,29 @@ missing route, and `get_solicitation` is the check for both. Whether an org with
 account can *respond* was not observed, so a run with no PDD-named candidates should
 still plan distribution rather than assume an audience.
 
+### Reviewing a call: one Review tab for every call
+
+Owned calls (everything that is not a directory round) and marketplace rounds share one
+review experience (Jon, 2026-12-09; connect-labs#3581, #3582). An owned call's managers
+(owning-org members and platform support) review it at `/solicitations/<id>/review/`, in
+four steps: `criteria/`, `ai-review/`, `ai-analysis/`, `human-review/`, plus a per-response
+page at `review/response/<rid>/`. Anyone else gets a 404, so responses stay confidential to
+the owner; an owned call never appears in `marketplace_rounds_list` or under
+`/marketplace/rounds/`. `get_solicitation` returns the call's `slug` and `review_url`, and the
+round tools (`marketplace_round_responses`, `marketplace_round_scores`,
+`marketplace_reviews_write`) take an owned call's slug for its managers.
+
+The basic owner pages are retired. A manager opening `/solicitations/<id>/`, `.../responses/`
+or `/solicitations/response/<rid>/[review/]` is 302'd into the Review tab;
+`/solicitations/<id>/?view=public` still shows the public call page. Applicants keep the public
+page, respond, and their own response. Link reviewers to the Review tab, never to the
+responses list.
+
+The AI review is Labs' own: `solicitation_ai_review_run(solicitation_id, demonstration?)`
+(a background job; poll `job_status`) scores each submitted response and saves it as
+`kind: ai`. The human review is a separate review (`kind: human`, `based_on` the AI review,
+`stance` agrees/disagrees, a reason required to disagree). `skills/solicitation-review` § 2-3.
+
 ### Marketplace (EOI rounds)
 
 | Atom | Typical callers |

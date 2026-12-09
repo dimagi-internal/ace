@@ -64,28 +64,56 @@ Default resolution inside a run — read from the current run's `run_state.yaml.
    For each response, call `get_response` even if the local cache exists
    (responses may have been edited).
 
-2. **Score each response.** Read the rubric from `published.md` (the
-   `evaluation_criteria` block). For each response, score every criterion
-   on its declared scale (typically 1-10) and compute a weighted total.
-   Use the same archetype-aware judgment that
-   `solicitation-create-eval` uses on the rubric itself.
+2. **Run Labs' AI review — the first review step.** One review experience
+   for every call (Jon, 2026-12-09: owned calls get the marketplace round
+   view; the basic owner pages are retired, connect-labs#3581/#3582). Labs
+   scores each submitted response itself, against the call's
+   `evaluation_criteria` (1-10 per criterion with a reason, an outcome
+   pick/backup/waitlist/pass, strengths, concerns, flags, ask_next), and
+   saves each as an AI review (`kind: ai`, provenance
+   `{model, skill: labs-ai-review}`):
 
-3. **Optionally write to labs.** For each response, call:
+   ```
+   mcp__connect-labs__solicitation_ai_review_run(
+     solicitation_id: <id>,
+     demonstration: <same rule as Step 3 below>   # simulated calls only
+   )
+   ```
+
+   It runs as a background job: poll `job_status` with the returned
+   `job_id`. It skips a response that already has an AI review unless
+   `replace: true`. The scores you report come from these reviews
+   (`list_reviews`, `kind: ai`); ACE does not score responses in its own
+   head. This is the same run as the Review tab's "Run the AI review"
+   button, at `get_solicitation(...).review_url` (`/solicitations/<id>/review/ai-review/`).
+   A retryable `UPSTREAM_ERROR` (`cause: connect_org_list`) means labs could
+   not read your Connect organisations in time: call it again
+   (connect-labs#3583).
+
+3. **The human review step — a person's, not ACE's.** On a real call the
+   human review belongs to the programme's reviewer: point them at the
+   Review tab's Human Review step (`/solicitations/<id>/review/human-review/`),
+   where each AI review has Agree / Override; an override requires a reason.
+   ACE writes a human review ONLY on a simulated call (seeded responses), and
+   then it is labelled as simulated and built on the AI review:
 
    ```
    mcp__connect-labs__create_review(
      public_record_acknowledged: true,
      response_id: <id>,
-     llo_entity_id: <the response's llo_entity_id, or "individual">,
-     criteria_scores: { <criterion_id>: <score>, ... },
-     notes: "<reasoning>",
-     demonstration: true   # ONLY for the ACE winner on an ace_winner run -- see below
+     llo_entity_id: "",
+     kind: "human",
+     based_on: <the AI review's id>,
+     stance: "agrees" | "disagrees",
+     outcome: "pick" | "backup" | "waitlist" | "pass",
+     notes: "Simulated human review (ACE playing the programme's reviewer; demonstration). <reason>",
+     demonstration: true   # ONLY under the ace_winner / simulated-call rule below
    )
    ```
 
-   This puts ACE's scores in the labs audit trail. Idempotent — call
-   `list_reviews` first and skip if a review by `ace@dimagi-ai.com`
-   already exists for this response.
+   A `disagrees` review needs a reason in `notes`. Idempotent: call
+   `list_reviews` first and skip a response that already has a human review
+   by ACE based on its current AI review.
 
    **`demonstration: true` — the ACE winner only.** Labs refuses a review or
    award of a response from the caller's own side, and the rule keys on the
@@ -97,11 +125,12 @@ Default resolution inside a run — read from the current run's `run_state.yaml.
    `optional_steps.ace_winner` is on (`isOptionalStepEnabled(runState,
    'ace_winner')`), **and** this response is the seeded ACE winner (the
    roster's winner row: `llo_entity_id` = `llo_org`, `synthetic: true` on
-   `get_response`). Never on any other response, never on a real call, never
-   outside an `ace_winner` run. If the winner's `get_response` reads
-   `synthetic: false` it was filed before labs had the marker and can never be
-   demonstration-awarded: re-run `solicitation-seed-responses` (it files a
-   fresh, marked winner) before reviewing it.
+   `get_response`), or the call is a simulation whose every response ACE
+   seeded. Never on a real response, never on a real call. If the winner's
+   `get_response` reads `synthetic: false` it was filed before labs had the
+   marker and can never be demonstration-awarded: re-run
+   `solicitation-seed-responses` (it files a fresh, marked winner) before
+   reviewing it.
 
 4. **Write `scoring-rubric.md`.** Save the per-response, per-criterion
    scores to:

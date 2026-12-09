@@ -69,6 +69,7 @@ phases:
         url: <same as public_url — ace-web reads `url` and falls back to `public_url`>
         public_url: https://labs.connect.dimagi.com/solicitations/<id>/
         manage_url: https://labs.connect.dimagi.com/solicitations/<id>/edit/
+        review_url: https://labs.connect.dimagi.com/solicitations/<id>/review/   # managers only; the old responses list is retired
         deadline: <ISO date>
         status: open | closed | awarded
         # ACE-side bookkeeping — the Connect program / opp this solicitation
