@@ -23,6 +23,8 @@ export interface SimLink {
   note?: string;
   status?: LinkStatus;
   checked_at?: string;
+  /** A short tag shown only when the reader can NOT open it ("needs an HQ login"). */
+  blocked?: string;
 }
 
 export type LinkStatus = 'ok' | 'login_required' | 'not_found' | 'forbidden' | `http_${number}` | 'error';
@@ -43,7 +45,7 @@ export function parseLinks(raw: unknown, where: string, opts: { group?: boolean 
   return raw.map((l, i) => {
     const at = `${where} link ${i + 1}`;
     if (!l || typeof l !== 'object') throw new Error(`${at}: not an object`);
-    const { label, url, provenance, group, access, note, status, checked_at } = l as Record<string, unknown>;
+    const { label, url, provenance, group, access, note, status, checked_at, blocked } = l as Record<string, unknown>;
     if (typeof label !== 'string' || !label.trim()) throw new Error(`${at}: needs a label`);
     if (typeof url !== 'string' || !/^https:\/\//.test(url)) throw new Error(`${at} (${label}): needs an https url`);
     if (opts.group && (typeof group !== 'string' || !group.trim())) throw new Error(`${at} (${label}): needs a group`);
@@ -53,6 +55,7 @@ export function parseLinks(raw: unknown, where: string, opts: { group?: boolean 
     if (typeof note === 'string') out.note = note;
     if (typeof status === 'string') out.status = status as LinkStatus;
     if (typeof checked_at === 'string') out.checked_at = checked_at;
+    if (typeof blocked === 'string' && blocked.trim()) out.blocked = blocked;
     return out;
   });
 }
