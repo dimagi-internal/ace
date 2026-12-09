@@ -84,10 +84,16 @@ So treat Overture as a level 1–2 source.
 
 1. **One level-3 layer per country.** Never load a second source's level 3 for a country
    that has one; the merged picker would list every ward twice.
-2. Prefer **geoBoundaries gbOpen ADM3** when it exists. It is the same family as the
-   levels 1–2 most countries already have.
-3. Otherwise use **OCHA COD-AB** level 3, with `--only-level 3` unless the country already
-   takes all its levels from `hdx`.
+2. Prefer **OCHA COD-AB** level 3 where it has one at the same administrative level
+   (`--only-level 3 --supersede-source geoboundaries`). It is the national statistics
+   office's set and the most recently released (2026-12-08 for most of Africa).
+3. Otherwise use **geoBoundaries gbOpen ADM3**, but check its names first:
+   - match each polygon to the COD-AB unit at the same place;
+   - or check a few known towns land in their own named unit.
+
+   On 2026-12-09 geoBoundaries' Burkina Faso and Malawi ADM3 had names attached to the wrong
+   polygons; the polygon containing Ouagadougou was labelled "Bereba". Côte d'Ivoire and
+   Cameroon had garbled names (`ComoÃ©`), and Sierra Leone's were truncated at 15 characters.
 4. Then `link_level3_parents --iso <ISO>` (and `pulse_where_build` if you want "Where we
    work" refreshed before tonight).
 5. "Third level" means **ADM3 in the source's own numbering**, which is not always what a
@@ -163,6 +169,29 @@ Before 2026-12-03 only Nigeria (geopode + grid3 wards), Niger (hdx communes) and
 - **COD-AB re-releases of 2026-12-08 loaded:** Niger (levels 1–3), Somalia (levels 1–2), and
   level 3 for Mauritania, South Sudan, Togo and Zambia. Earlier releases are kept as history.
 
+## Fixes on 2026-12-09 (geoBoundaries level 3 audited against COD-AB)
+
+Level 3 was replaced with COD-AB's 2026-12-08 release in six countries. The geoBoundaries sets
+are kept as history.
+
+| Country | What was wrong | Units before → after |
+|---|---|---|
+| Burkina Faso | names attached to the wrong polygons | 351 → 351 |
+| Malawi | names attached to the wrong polygons | 245 → 432 |
+| Côte d'Ivoire | 166 garbled names | 510 → 510 |
+| Cameroon | 69 garbled names | 360 → 360 |
+| Sierra Leone | names truncated at 15 characters | 165 → 209 |
+| Ethiopia | 2016 woredas | 690 → 1,148 |
+
+**Burkina Faso's level 2** is GRID3's 70 health districts (2022). 349 of the 351 communes lie in
+one district; Ouagadougou and Bobo-Dioulasso span several.
+
+**Matched or differing only in spelling:** Comoros, Guinea, Rwanda, Seychelles, South Africa,
+Tanzania, Madagascar, Gambia, Senegal, Mozambique and Zimbabwe.
+
+**Not comparable** (COD-AB's level 3 is a different administrative level): India, Pakistan,
+Burundi and Tunisia. Tunisia's geoBoundaries level 3 is in Arabic script only.
+
 ## Open items
 
 - **India showed no levels in the area picker**: Overture's area for India's outline is `NaN`, which hid every level. It is fixed by treating a non-finite area as unknown (connect-labs#3410).
@@ -171,5 +200,4 @@ Before 2026-12-03 only Nigeria (geopode + grid3 wards), Niger (hdx communes) and
   Microplans built on v1.0 ward ids still resolve them through `AdminBoundary.lookup`.
 - **Where COD-AB is newer than the geoBoundaries ADM3 we loaded** (e.g. Ethiopia's
   geoBoundaries woredas date from 2016), replacing it is a per-country decision, by rule 1.
-- **Burkina Faso's health districts** (GRID3 `BFA_Districts_Sanitaires_2022`) are not loaded:
-  they don't nest in the provinces or contain the communes.
+- **geoBoundaries level 3 is unaudited** for the countries above that COD-AB can't check.
