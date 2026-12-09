@@ -193,6 +193,44 @@ below goes through `site_call` as the person who sent, never the native `connect
    - An unmatched submission has no history here. Say "no labs record", not "new".
 
 6. **Review each response on the round's criteria.**
+   - **Lean mode, when the round has a settings file** (`rounds/<slug>.json`; today
+     `chp-rfi-2026`). Code then does what the form's fixed fields decide, and the scorers
+     read about half as much (on chp-rfi-2026, 2026-12-09: 54% of the answers):
+     - `scoring_prep.py` trims each response to the questions the judged criteria use
+       (`scorer_questions`), computes the criteria declared in `computed_criteria` (on
+       chp-rfi-2026, organisational footing from registration, founding year, budget band
+       and named data tools: within one point of the AI's score for 93% of 523 applicants),
+       reads eligibility (priority country, programmes ranked in the top three), and skips
+       an organisation's earlier submissions, which labs does not count as applicants.
+       Feed it what `labs-call.ts` returns:
+
+       ```bash
+       ACE="${CLAUDE_PLUGIN_ROOT}"; LC="node $ACE/node_modules/tsx/dist/cli.mjs $ACE/scripts/labs-call.ts"
+       $LC marketplace_round_responses '{"slug":"<slug>"}' > RUN/responses-0.json   # then offset=200 ... until next_offset is null
+       $LC marketplace_round_scores '{"slug":"<slug>","reviews":"ai"}' > RUN/scores.json
+       python3 "$ACE/skills/eoi-round-review/scoring_prep.py" --config "$ACE/skills/eoi-round-review/rounds/<slug>.json"          --responses RUN/responses.json --scores RUN/scores.json --out RUN     # responses.json: the pages as a JSON list
+       ```
+
+     - Scorers get `batch-<n>.json` and `criteria.json` (the judged criteria only) and
+       write the same `out-<n>.json` as below **minus** the computed criteria's scores and
+       claims, the `outcome` and its `outcome` claim: code settles the outcome by the
+       round's `outcome_rules` (the settings file's numbers, which reproduce 522 of the 523
+       outcomes in labs on chp-rfi-2026; the other is the judgement case below). When the rules would get it wrong on the evidence (a
+       priority country ticked but every place named elsewhere), the scorer or the
+       calibrator sets `outcome_override: {outcome, reason}`; the reason becomes the
+       outcome claim. Each scorer checks its file with
+       `python3 scoring_finish.py --config … --run RUN --only out-<n>.json` instead of
+       calling `check_claims.py` directly.
+     - Calibration (step 8) is unchanged; it writes corrected files to `RUN/calibrated/`.
+     - `scoring_finish.py --config … --run RUN --provenance prov.json` merges the computed
+       criteria, settles every outcome, runs `check_claims.py` over the result, writes
+       `RUN/write-<k>.json` for step 12, and lists what to check by hand: anyone within 2
+       points of a line, every override, and any Recommended applicant that also lists a
+       non-priority country.
+     - A new round gets lean mode by adding its settings file: question-id prefixes, the
+       computed criteria (a rule in `lean_scoring.py` and the fields it reads), the
+       eligibility reading and the outcome rules in numbers. Check the rules against the
+       round's existing AI outcomes before relying on them.
    - Split the responses into batches of about 8 and give each batch to a subagent, in
      parallel. Write the files to a working directory (the session scratch dir) and pass
      each subagent the paths:
@@ -565,6 +603,10 @@ below goes through `site_call` as the person who sent, never the native `connect
       argument can carry, so pass it from a file:
       `ace-tsx scripts/labs-call.ts
       marketplace_reviews_write @write-<n>.json`. 408 reviews went in as 24 calls of 17.
+      In lean mode the write files are `scoring_finish.py`'s `RUN/write-<k>.json`, written in
+      sequence from the main session (no subagents); then read `marketplace_round_scores(…,
+      reviews="ai")` into a file and run `scoring_finish.py … --verify <file>`, which
+      reports any review not in labs exactly as written.
     - **Pace the writes.** The connect-labs MCP allows 30 writes per minute per user,
       counted across every session writing as that user. In the dry run, 14 of 44
       back-to-back `create_review` calls came back with "Write rate limit exceeded
