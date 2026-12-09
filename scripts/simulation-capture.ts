@@ -95,7 +95,8 @@ interface SimPlan {
   events?: { at: string; surface: string; text: string; provenance: string; frame?: string }[];
 }
 
-const LOGIN_MARKERS = [/\/accounts\/login/, /\/auth\/login/, /\/oauth\/authorize/];
+// Labs signs in at /labs/login/ (seen 9 Dec: an expired labs session captured the sign-in page as a step).
+const LOGIN_MARKERS = [/\/accounts\/login/, /\/auth\/login/, /\/oauth\/authorize/, /\/labs\/login\//];
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
