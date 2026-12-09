@@ -77,6 +77,8 @@ interface FramePlan {
   label: string;
   summary?: string;
   numbers?: { label: string; value: string }[];
+  /** What genuinely ran through a real system at this step, in one line ("Ran for real on 5 Dec: ..."). */
+  ran_for_real?: string;
   changes?: { surface: string; text: string; provenance: string }[];
   panels: PanelPlan[];
 }
@@ -241,6 +243,7 @@ async function main() {
           label: frame.label,
           summary: frame.summary ?? '',
           taken_at: takenAt,
+          ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
           numbers: frame.numbers ?? [],
           changes: (frame.changes ?? []).map((c) => ({
             ...c,
