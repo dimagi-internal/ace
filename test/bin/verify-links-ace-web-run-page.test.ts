@@ -48,6 +48,10 @@ describe('content_url: members-only simulation pages', () => {
     expect(contentUrl('https://labs.connect.dimagi.com/ace/w/dimagi-team/simulations/rutf-followup-4wk?opp=x&frame=2')).toBe(
       'https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations/rutf-followup-4wk?opp=x',
     );
+    // The simulation inside the opp workbench (ace-web#945): the opp is in the path.
+    expect(
+      contentUrl('https://labs.connect.dimagi.com/ace/w/dimagi-team/opps/rutf-followup-survey/simulations/rutf-followup-4wk?frame=3&panel=monitor'),
+    ).toBe('https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations/rutf-followup-4wk?opp=rutf-followup-survey');
     expect(contentUrl('https://labs.connect.dimagi.com/ace/w/dimagi-team/simulations')).toBe(
       'https://labs.connect.dimagi.com/ace/api/w/dimagi-team/simulations',
     );

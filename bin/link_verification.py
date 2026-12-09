@@ -137,7 +137,7 @@ _ACE_RUN_PAGE = re.compile(
 
 
 _ACE_SIMULATION_PAGE = re.compile(
-    r"^(?P<origin>https?://[^/]+/ace)/w/(?P<ws>[^/]+)/simulations(?:/(?P<sim>[^/?#]+))?/?(?P<query>\?[^#]*)?(?:#.*)?$"
+    r"^(?P<origin>https?://[^/]+/ace)/w/(?P<ws>[^/]+)/(?:opps/(?P<opp>[^/]+)/)?simulations(?:/(?P<sim>[^/?#]+))?/?(?P<query>\?[^#]*)?(?:#.*)?$"
 )
 
 
@@ -162,9 +162,10 @@ def content_url(url: str) -> str:
         api = f"{m['origin']}/api/w/{m['ws']}/simulations"
         if m["sim"]:
             api += f"/{m['sim']}"
-            opp = re.search(r"[?&]opp=([^&#]+)", m["query"] or "")
+            # The workbench route names the opp in its path (/w/<ws>/opps/<opp>/simulations/<id>).
+            opp = m["opp"] or (re.search(r"[?&]opp=([^&#]+)", m["query"] or "") or [None, None])[1]
             if opp:
-                api += f"?opp={opp.group(1)}"
+                api += f"?opp={opp}"
         return api
     return url
 
