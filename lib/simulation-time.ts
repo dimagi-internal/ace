@@ -3,8 +3,8 @@
  *
  * A simulation runs on its own calendar: "W0 D1" is day 1, "W2 D5" day 19
  * (week*7 + day). The calendar is anchored to a real date (`day1`) only so the
- * systems it drives (Labs' ?as_of=, dated simulated visits) have dates to
- * filter on. A viewer always shows the simulated label, never the anchor date.
+ * dated simulation steps it drives (simulated visits `until`, batch issues and
+ * back-check draws `at`) have real dates. A viewer always shows the simulated label, never the anchor date.
  * Same parse rule as ace-web's apps/opps/simulations.py `sim_day`.
  */
 

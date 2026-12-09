@@ -1,0 +1,115 @@
+#!/usr/bin/env -S ace-tsx
+/**
+ * Open every link in a built simulation as ACE and record what it showed
+ * (skills/simulation-build, step 4).
+ *
+ *   ace-tsx scripts/simulation-check-links.ts --dir <local sim folder> [--write]
+ *
+ * Reads simulation.yaml's `links` registry and every frame's panel `links` and `snapshot`. Each
+ * unique URL is opened once in a real browser with the session for its host (labs:
+ * ~/.ace/labs-session.json; Connect and CommCare HQ: ~/.ace/connect-session.json; anything else,
+ * e.g. GitHub or Drive, with none: an anonymous visitor). `--write` stamps `status` and
+ * `checked_at` back onto each link. Prints the URLs by status.
+ *
+ * ACE opening a link is NOT the reader opening it: a page ACE reaches through its own org
+ * membership may be closed to the reader. Name who can open each link in its `access` note.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import { chromium } from 'playwright';
+import { parse as parseYaml, stringify as toYaml } from 'yaml';
+
+import { classifyLanding, storageFor, type LinkStatus } from '../lib/simulation-links.js';
+
+function arg(name: string): string | undefined {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 ? process.argv[i + 1] : undefined;
+}
+
+const SESSIONS = {
+  labs: path.join(os.homedir(), '.ace/labs-session.json'),
+  connect: path.join(os.homedir(), '.ace/connect-session.json'),
+};
+
+type Doc = Record<string, unknown>;
+interface Holder {
+  url: string;
+}
+
+function collect(doc: Doc, out: Holder[]) {
+  for (const l of (doc.links as Holder[] | undefined) ?? []) out.push(l);
+  for (const p of (doc.panels as Doc[] | undefined) ?? []) {
+    for (const l of (p.links as Holder[] | undefined) ?? []) out.push(l);
+    if (p.snapshot) out.push(p.snapshot as Holder);
+  }
+}
+
+async function main() {
+  const dir = arg('dir');
+  if (!dir) {
+    console.error('usage: simulation-check-links.ts --dir <local sim folder> [--write]');
+    process.exit(2);
+  }
+  const write = process.argv.includes('--write');
+  const files = [path.join(dir, 'simulation.yaml')];
+  const framesDir = path.join(dir, 'frames');
+  for (const f of fs.existsSync(framesDir) ? fs.readdirSync(framesDir).sort() : []) {
+    const y = path.join(framesDir, f, 'frame.yaml');
+    if (fs.existsSync(y)) files.push(y);
+  }
+  const docs = files.map((f) => ({ file: f, doc: parseYaml(fs.readFileSync(f, 'utf8')) as Doc }));
+  const holders: Holder[] = [];
+  for (const { doc } of docs) collect(doc, holders);
+  const urls = [...new Set(holders.map((h) => h.url))];
+
+  const browser = await chromium.launch();
+  const results = new Map<string, { status: LinkStatus; landed: string }>();
+  try {
+    for (const url of urls) {
+      const kind = storageFor(url);
+      const storageState = kind === 'none' ? undefined : SESSIONS[kind];
+      if (storageState && !fs.existsSync(storageState)) throw new Error(`no ${kind} session at ${storageState}`);
+      const context = await browser.newContext({ storageState, viewport: { width: 1280, height: 800 } });
+      const page = await context.newPage();
+      let status: LinkStatus = 'error';
+      let landed = url;
+      try {
+        const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+        landed = page.url();
+        status = classifyLanding(resp ? resp.status() : null, landed);
+      } catch (e) {
+        landed = e instanceof Error ? e.message.split('\n')[0] : String(e);
+      } finally {
+        await context.close();
+      }
+      results.set(url, { status, landed });
+    }
+  } finally {
+    await browser.close();
+  }
+
+  const checkedAt = new Date().toISOString();
+  if (write) {
+    for (const { file, doc } of docs) {
+      const hs: Holder[] = [];
+      collect(doc, hs);
+      for (const h of hs) {
+        const r = results.get(h.url);
+        if (r) Object.assign(h, { status: r.status, checked_at: checkedAt });
+      }
+      fs.writeFileSync(file, toYaml(doc));
+    }
+  }
+  const byStatus: Record<string, { url: string; landed: string }[]> = {};
+  for (const [url, r] of results) (byStatus[r.status] ??= []).push({ url, landed: r.landed });
+  console.log(JSON.stringify({ checked: urls.length, by_status: byStatus }, null, 2));
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => {
+    console.error(e instanceof Error ? e.message : e);
+    process.exit(1);
+  });
+}
