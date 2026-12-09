@@ -129,7 +129,21 @@ async function capture(
       throw new Error(`${url} landed on a login page (${landed}); refresh the storage state`);
     }
     if (resp && resp.status() >= 400) throw new Error(`${url} returned ${resp.status()}`);
-    if (panel.wait_for) await page.waitForSelector(panel.wait_for, { timeout: 60_000 });
+    // A Labs workflow page (a saved run) draws in a sandboxed iframe: look in every frame.
+    const inAnyFrame = async (sel: string) => {
+      for (const f of page.frames()) {
+        const el = await f.$(sel).catch(() => null);
+        if (el) return el;
+      }
+      return null;
+    };
+    if (panel.wait_for) {
+      const deadline = Date.now() + 60_000;
+      while (!(await inAnyFrame(panel.wait_for))) {
+        if (Date.now() > deadline) throw new Error(`${url}: ${panel.wait_for} never appeared`);
+        await page.waitForTimeout(500);
+      }
+    }
     if (panel.click) {
       const target = await page.$(panel.click);
       if (target && (await target.isVisible())) await target.click();
@@ -138,7 +152,7 @@ async function capture(
     await page.mouse.move(width - 10, (width < 500 ? 844 : 800) - 10);
     await page.waitForTimeout(panel.wait_ms ?? 1500);
     if (panel.selector) {
-      const el = await page.$(panel.selector);
+      const el = await inAnyFrame(panel.selector);
       if (!el) throw new Error(`${url}: no element matches ${panel.selector}`);
       await el.screenshot({ path: file });
     } else {
