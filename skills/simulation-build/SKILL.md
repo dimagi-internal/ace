@@ -145,7 +145,7 @@ shows, each with its provenance and an `access` note (who can open it).
 ```bash
 ace-tsx scripts/simulation-capture.ts --plan sim-plan.yaml --out <local dir> --only <frame dir>
 ace-tsx scripts/simulation-check-links.ts --dir <local dir>/<sim-id> --write
-ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id>
+ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws>
 ```
 
 The capture uses `~/.ace/labs-session.json` (ace@ on Labs) and fails loudly on a login page.
@@ -154,7 +154,9 @@ Connect session for Connect and CommCare HQ, and stamps `status` + `checked_at`.
 a page is not the reader reaching it: say in `access` who can (e.g. "members of ACE's Connect
 PM org"), and list anything the reader cannot open in the report. The upload mirrors the folder
 into `ACE/<opp>/simulations/<sim-id>/` (YAML as text, never a Google Doc; a re-upload replaces
-files in place).
+files in place), then asks ace-web to copy it into its own storage (Postgres rows, captures in
+object storage; ace-web `docs/specs/2026-12-09-simulation-first-class-storage.md`). The
+workbench reads that copy, never Drive, so an upload with `--no-sync` shows the old simulation.
 
 ### 4. Check it in the workbench, as the reader will
 
