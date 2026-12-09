@@ -13,8 +13,12 @@ export type Provenance = (typeof PROVENANCES)[number];
 
 const SIM_TIME = /^\s*W(?:eek)?\s*(\d+)\s*(?:,?\s*D(?:ay)?\s*(\d+))?\s*$/i;
 
-/** Day index of a simulated-time label, or null for anything else. */
+const SIM_DAY = /^\s*Day\s*(\d+)\s*$/i;
+
+/** Day index of a simulated-time label ("Day 8", or "W1 D1"), or null for anything else. */
 export function simDay(at: string): number | null {
+  const d = SIM_DAY.exec(at);
+  if (d) return Number(d[1]);
   const m = SIM_TIME.exec(at);
   if (!m) return null;
   return Number(m[1]) * 7 + (m[2] === undefined ? 0 : Number(m[2]));
@@ -23,7 +27,7 @@ export function simDay(at: string): number | null {
 /** The anchor-calendar date (YYYY-MM-DD) of a simulated time, given day 1's date. */
 export function simDate(at: string, day1: string): string {
   const day = simDay(at);
-  if (day === null) throw new Error(`not a simulated time (want "W<n> D<n>"): ${JSON.stringify(at)}`);
+  if (day === null) throw new Error(`not a simulated time (want "Day <n>" or "W<n> D<n>"): ${JSON.stringify(at)}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day1)) throw new Error(`day1 must be YYYY-MM-DD, got ${JSON.stringify(day1)}`);
   const d = new Date(`${day1}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + (day - 1));
