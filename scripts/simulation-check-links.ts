@@ -81,6 +81,8 @@ async function main() {
         status = classifyLanding(resp ? resp.status() : null, landed);
       } catch (e) {
         landed = e instanceof Error ? e.message.split('\n')[0] : String(e);
+        // A file link (a CSV) answers with a download, not a page: that is the link working.
+        if (/Download is starting/.test(landed)) status = 'ok';
       } finally {
         await context.close();
       }
