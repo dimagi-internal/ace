@@ -24,6 +24,12 @@
  * `{name}` in a URL, caption or data path is filled from `vars` (and `{date}`, the frame's
  * anchor-calendar date).
  *
+ * A frame's `gallery:` lists every OTHER page a reviewer might click into from the step (the key,
+ * the firm's list, Connect's work-area and visits pages, the call's responses, the dataset), each
+ * captured at the same moment as the step: a page as a screenshot (`g-NN.png`), a download as a
+ * preview of the rows it held at this step (`csv_file:`, written by whoever stepped the
+ * simulation). Never capture a page whose state has moved on since the step; leave it out.
+ *
  * The browser uses a Playwright storage state (default ~/.ace/labs-session.json, signed in as
  * ace@). A page that lands on a login screen fails the capture loudly.
  */
@@ -34,6 +40,7 @@ import path from 'node:path';
 import { chromium, type Browser } from 'playwright';
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
+import { assertGalleryPlan, csvPreview, galleryImageName, type GalleryPlan } from '../lib/simulation-gallery.js';
 import { parseLinks, parseSnapshot } from '../lib/simulation-links.js';
 import { assertProvenance, fillTemplate, simDate } from '../lib/simulation-time.js';
 
@@ -81,7 +88,10 @@ interface FramePlan {
   ran_for_real?: string;
   /** Where a person does or watches this step's work (Connect's work-area, assignment and visits
    * pages; the Labs monitor run), shown prominently in the step. */
-  manage_links?: { label: string; url: string; access?: string }[];
+  manage_links?: { label: string; url: string; access?: string; blocked?: string }[];
+  /** Every page a reviewer might click into from this step, captured now (lib/simulation-gallery.ts):
+   * pages as screenshots (g-NN.png), downloads as a preview of the rows they held at this step. */
+  gallery?: GalleryPlan[];
   changes?: { surface: string; text: string; provenance: string }[];
   panels: PanelPlan[];
 }
@@ -239,6 +249,37 @@ async function main() {
         if (!p.url && !p.image && !p.phone_image) throw new Error(`${where}: a panel needs url or image`);
         panels.push(entry);
       }
+      const gallery = [];
+      for (const [i, g] of (frame.gallery ?? []).entries()) {
+        const where = `${frame.dir} gallery ${i + 1}`;
+        assertGalleryPlan(g, where);
+        const url = g.url ? fillTemplate(g.url, vars) : undefined;
+        const item: Record<string, unknown> = {
+          title: g.title,
+          kind: g.kind ?? 'page',
+          ...(url ? { url } : {}),
+          ...(g.note ? { note: fillTemplate(g.note, vars) } : {}),
+          ...(g.blocked ? { blocked: g.blocked } : {}),
+        };
+        if ((g.kind ?? 'page') === 'csv') {
+          item.preview = csvPreview(fs.readFileSync(local(fillTemplate(g.csv_file!, vars)), 'utf8'));
+        } else {
+          const name = galleryImageName(i);
+          if (g.image) {
+            fs.copyFileSync(local(g.image), path.join(dir, name));
+          } else {
+            const state = g.storage_state ? expand(g.storage_state) : storage;
+            await capture(browser, state, url!, path.join(dir, name), g.width ?? 1280, {
+              surface: name, title: g.title, provenance: 'simulated',
+              full_page: g.full_page ?? false, height: g.height ?? 1400,
+              click: g.click, wait_ms: g.wait_ms, wait_for: g.wait_for, selector: g.selector,
+            });
+            report[frame.dir].push(`gallery ${name}: ${url}`);
+          }
+          item.image = name;
+        }
+        gallery.push(item);
+      }
       fs.writeFileSync(
         path.join(dir, 'frame.yaml'),
         toYaml({
@@ -248,6 +289,7 @@ async function main() {
           taken_at: takenAt,
           ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
           ...(frame.manage_links?.length ? { manage_links: frame.manage_links } : {}),
+          ...(gallery.length ? { gallery } : {}),
           numbers: frame.numbers ?? [],
           changes: (frame.changes ?? []).map((c) => ({
             ...c,
