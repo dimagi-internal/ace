@@ -37,3 +37,13 @@ describe('simulation time', () => {
     expect(mimeFor('notes.txt')).toBeNull();
   });
 });
+
+describe('simulated time as a plain day', () => {
+  it('reads "Day N" as day N', async () => {
+    const { simDay, simDate } = await import('../../lib/simulation-time.js');
+    expect(simDay('Day 8')).toBe(8);
+    expect(simDay('day 33')).toBe(33);
+    expect(simDate('Day 1', '2026-11-06')).toBe('2026-11-06');
+    expect(simDate('Day 33', '2026-11-06')).toBe('2026-12-08');
+  });
+});
