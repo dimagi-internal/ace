@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 const SRC = fs.readFileSync(path.join(__dirname, '../../scripts/simulation-capture.ts'), 'utf8');
 
 describe('simulation-capture passes the reader-facing fields through', () => {
-  it.each(['source: p.source', 'banner: plan.banner', 'provenance_note: p.provenance_note', 'snapshot', 'ran_for_real: frame.ran_for_real'])('%s', (field) => {
+  it.each(['source: p.source', 'banner: plan.banner', 'provenance_note: p.provenance_note', 'snapshot', 'ran_for_real: frame.ran_for_real', 'manage_links: frame.manage_links'])('%s', (field) => {
     expect(SRC).toContain(field);
   });
 });

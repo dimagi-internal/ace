@@ -33,6 +33,28 @@ through Connect."`, shown in that step's details. Steps with nothing real get no
 relabel today's page as an earlier step: capture each page when the simulation reaches its step.
 (`provenance` stays in the YAML for the link checker; the reader never sees it.)
 
+**Every step that issues, assigns or watches work links where a person does it** (Jon,
+2026-12-09: "there needs to be clear links to the MGMT pages of the works areas and progress in
+labs or prod"). Issue a batch, assign work areas, fieldwork days and weeks, draw or assign back
+checks, and close fieldwork each carry `manage_links` (shown prominently in the step, never only in
+the all-links list): Connect's microplanning page (work-area upload and assignment, `/a/<org>/
+microplanning/<opp>/`), each worker's work areas (`/a/<org>/opportunity/<opp>/workers/work-areas/`),
+the visits (`/a/<org>/opportunity/<opp>/user_visits/`) for the survey and back-check opportunities,
+and the Labs monitor run. Where the step IS one of those pages, its main panel shows it. Open every
+link as ACE before listing it, and say in `access` who else can.
+
+**Fieldwork is driven by the study's own actions**, the same ones the monitor's buttons run
+(`microplans_followup_action`: `issue_batch`, `assign`, `draw_backchecks`, `assign_backchecks`,
+`close_fieldwork`), each dated with `at`. Assignment makes a work plan (proximity territories,
+routed days capped at six interviews, distance flags), and `microplans_followup_simulate_visits`
+then walks that plan day by day, so the monitor's daily trendlines, map and distance panel have
+something real to show. Connect has no upload or assign API (connect-labs#3561), so in a live study
+those two steps are a hand-off: the action prepares the files and links to Connect's page.
+
+**A simulation runs to the end of the study**: after the last fieldwork step, close fieldwork, show
+the final dataset (codebook and CSV, weights applied: `microplans_followup_dataset`) and the
+analysis, each as its own step and its own saved run.
+
 **Snapshots are Labs workflow saved runs, and nothing else** (Jon, 2026-12-08: "We don't
 need to introduce new snapshots outside of workflows"). The study's monitor is the
 `followup_monitor` workflow; at each frame the simulation saves a run of it, which Labs
@@ -58,7 +80,8 @@ linked to the live object, and labelled. Never date-filter a page to fake an ear
   events, and `links` (every link worth clicking, grouped: `{group, label, url, provenance,
   access, status, checked_at}`).
 - `…/frames/<NN>-<slug>/frame.yaml`: `as_of` ("Day N"), label (the step title), summary (one
-  sentence), `ran_for_real` (only where a real system ran), `taken_at`, `numbers`, panels
+  sentence), `ran_for_real` (only where a real system ran), `manage_links` (the management pages
+  for this step: `{label, url, access}`), `taken_at`, `numbers`, panels
   (`surface, title, provenance, capture_note, snapshot, links`; no phone-width copies of desktop
   pages, only real phone screens).
   `snapshot` is `{url, kind: workflow_run, label, taken_at}`, a Labs saved run only.
@@ -92,7 +115,9 @@ Never write simulated records into a live study's state. On Labs:
 For each frame, in order:
 
 1. **Advance** with the dated tools (labs-only synthetic programmes only):
-   - `microplans_followup_issue_batch` with `at` when a batch is issued in this step;
+   - `microplans_followup_action` with `run: true` and `at` for the step's action (issue a batch,
+     assign it, draw or assign back checks, close fieldwork); preview first and keep the preview's
+     work plan (days, routes, flags) beside the plan;
    - `microplans_followup_simulate_visits` with the SAME `seed`, `start_date` and `days` every
      time and `until` = this frame's date: the visits made by then, and stepping on only adds;
    - `microplans_followup_draw_backchecks` with `at` = the draw's date (it sees only the visits
@@ -144,7 +169,8 @@ Open each saved run link yourself. Only then send the link (`skills/_verify-befo
 
 ## MCP Tools Used
 
-- connect-labs: `microplans_followup_create`, `microplans_followup_simulate_visits`,
+- connect-labs: `microplans_followup_create`, `microplans_followup_action`,
+  `microplans_followup_dataset`, `microplans_followup_simulate_visits`,
   `microplans_followup_draw_backchecks`, `microplans_followup_issue_batch`,
   `microplans_followup_monitor`, `workflow_create_from_template`, `workflow_update_definition`,
   `workflow_create_run`, `workflow_save_snapshot`, `get_solicitation`
