@@ -18,10 +18,20 @@ ace-web `docs/specs/2026-12-08-time-based-simulation-design.md`). A run or repla
 how a thing was *built*; a DDD video narrates a *demo*; a simulation shows how the thing
 *behaves over time once it runs*.
 
-**The honesty rule is the whole job.** Every panel and every link says where it came from:
-`real` (a live system at that state), `synthetic` (real systems, generated data, e.g. a
-synthetic clone) or `simulated` (produced by a simulator: dated simulated visits, seeded
-firm responses). Never relabel today's page as an earlier frame.
+**A simulation is a sequence of discrete steps, one per frame** (Jon, 2026-12-09): build the
+call, publish it, receive responses, score them, award, issue a batch, train, fieldwork week by
+week, draw back checks, review. Each step has a day ("Day 8"), a short verb-first title (no ";",
+no "and"), ONE main panel and one sentence on what happened. No bookkeeping in the step list
+("saved run N frozen" is a link in the details, not an event).
+
+**No tags.** Everything in a simulation is simulated, so no panel or link carries a
+real / synthetic / simulated badge or provenance wording, and there is no banner saying it is a
+simulation (Jon: "the tag doesn't make sense to me, lets remove it"). The one thing worth saying is
+what has been PROVEN against a real system: a step that genuinely ran through Connect, CommCare HQ
+or a phone gets one plain line, `ran_for_real: "Ran for real on 5 Dec: a test phone passed Learn
+through Connect."`, shown in that step's details. Steps with nothing real get nothing. Never
+relabel today's page as an earlier step: capture each page when the simulation reaches its step.
+(`provenance` stays in the YAML for the link checker; the reader never sees it.)
 
 **Snapshots are Labs workflow saved runs, and nothing else** (Jon, 2026-12-08: "We don't
 need to introduce new snapshots outside of workflows"). The study's monitor is the
@@ -47,8 +57,10 @@ linked to the live object, and labelled. Never date-filter a page to fake an ear
 - `ACE/<opp>/simulations/<sim-id>/simulation.yaml`: identity, period, surfaces, frame index,
   events, and `links` (every link worth clicking, grouped: `{group, label, url, provenance,
   access, status, checked_at}`).
-- `…/frames/<NN>-<slug>/frame.yaml`: `as_of` (simulated), label, summary, `taken_at`, `numbers`,
-  `changes`, panels (`surface, title, provenance, caption, capture_note, snapshot, links`).
+- `…/frames/<NN>-<slug>/frame.yaml`: `as_of` ("Day N"), label (the step title), summary (one
+  sentence), `ran_for_real` (only where a real system ran), `taken_at`, `numbers`, panels
+  (`surface, title, provenance, capture_note, snapshot, links`; no phone-width copies of desktop
+  pages, only real phone screens).
   `snapshot` is `{url, kind: workflow_run, label, taken_at}`, a Labs saved run only.
 - `…/frames/<NN>-<slug>/<surface>.png`, `<surface>.phone.png` (390px), `<surface>.json`.
 - A local plan file (`sim-plan.yaml`) that reproduces the captures; keep it beside the output.
