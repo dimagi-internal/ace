@@ -59,7 +59,8 @@ export const EDESIA_USE = 'edesia-demo';
 export class LabsClient {
   private token: string;
   private checkout?: ConnectWebCheckout;
-  constructor(private url = process.env.LABS_MCP_URL ?? 'https://labs.connect.dimagi.com/mcp/') {
+  /** `use`: the connect-web use and canopy-web reservation this process acts for (default the Edesia demo's). */
+  constructor(private url = process.env.LABS_MCP_URL ?? 'https://labs.connect.dimagi.com/mcp/', private use: string = EDESIA_USE) {
     loadPluginEnv(import.meta.url);
     const t = process.env.LABS_MCP_TOKEN;
     if (!t) throw new Error('no LABS_MCP_TOKEN in the plugin-data .env — mint one with /ace:labs-token-mint');
@@ -69,8 +70,8 @@ export class LabsClient {
   /** This process's one connect-web checkout (created on first use). */
   get worker(): ConnectWebCheckout {
     this.checkout ??= new ConnectWebCheckout((tool, args) => this.raw(tool, args), {
-      use: EDESIA_USE,
-      reservation: EDESIA_USE,
+      use: this.use,
+      reservation: this.use,
       log: (m) => console.log(m),
     });
     return this.checkout;
