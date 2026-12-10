@@ -25,7 +25,9 @@ async function main(): Promise<void> {
   if (!program) throw new Error('--program <connect int id> is required (labs_context search "SMC Campaign Coach")');
   const steps = new Set((arg('steps') ?? 'settings,playbooks,seeds').split(','));
   const only = arg('only');
-  const labs = new LabsClient(undefined, RESERVATION);
+  // --as <pool worker name>: replay --only's seeds on another worker (a rehearsal that keeps the persona clean).
+  const as = arg('as');
+  const labs = new LabsClient(undefined, arg('reservation') ?? RESERVATION);
 
   if (steps.has('settings')) {
     const cur = await labs.call('labs_config_get', { namespace: 'messaging.settings', scope_type: 'program', scope_key: String(program) });
@@ -43,11 +45,12 @@ async function main(): Promise<void> {
 
   if (!steps.has('seeds')) return;
   await labs.call('worker_sync', { opportunity_id: CONNECT.opportunityIntId });
-  const names = await usernames(labs, program);
+  const names = await usernames(labs, program, as ? [as] : PERSONAS.filter((p) => !only || p.key === only).map((p) => p.workerName));
   const pool = (await labs.call('connect_web_workers', {})).workers as any[];
 
-  for (const p of PERSONAS) {
-    if (only && p.key !== only) continue;
+  for (const persona of PERSONAS) {
+    if (only && persona.key !== only) continue;
+    const p = as ? { ...persona, workerName: as } : persona;
     const username = names.get(p.workerName);
     if (!username) throw new Error(`labs has no record of ${p.workerName} in program ${program} yet`);
     const open = await labs.call('messaging_thread_list', { worker: username, state: 'open', limit: 200 });
@@ -55,14 +58,14 @@ async function main(): Promise<void> {
       if (t.program_id === program) await labs.call('messaging_thread_close', { thread_id: t.id, reason: 'SMC demo setup' });
     }
     await labs.worker.checkout(pool.find((w) => w.name === p.workerName), { takeOver: true });
-    for (const seed of SEEDS.filter((s) => s.workerKey === p.key)) {
+    for (const seed of SEEDS.filter((s) => s.workerKey === persona.key)) {
       const threadId = await start(labs, program, seed.playbook, username);
       log(`${seed.playbook} → ${p.workerName} (thread ${threadId})`);
       const channel = await awaitChannel(labs);
       const before = ((await labs.call('messaging_thread_get', { thread_id: threadId })).messages ?? []).length;
       await labs.call('connect_web_messages_send', { channel, text: seed.reply });
       const answer = await awaitAgentReply(labs, threadId, before + 1);
-      log(`  answered${answer.card_html || answer.format === 'card-html' || answer.attachments?.length ? ' with a card' : ''}: ${String(answer.text ?? '').slice(0, 120).replace(/\n/g, ' ')}`);
+      log(`  answered: ${String(answer.text ?? '').slice(0, 120).replace(/\n/g, ' ')}`);
       await sleep(5_000);
       await labs.call('messaging_thread_close', { thread_id: threadId, reason: 'SMC demo setup: seeded' });
     }
@@ -70,13 +73,13 @@ async function main(): Promise<void> {
   await labs.call('connect_web_release', {});
 }
 
-async function usernames(labs: LabsClient, program: number): Promise<Map<string, string>> {
+async function usernames(labs: LabsClient, program: number, want: string[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const until = Date.now() + 300_000;
   while (Date.now() < until) {
     const r = await labs.call('messaging_playbook_dry_run', { program_id: program, key: 'coach-welcome' });
     for (const w of [...(r.eligible ?? []), ...(r.not_eligible ?? [])]) if (w.name && w.username) out.set(w.name, w.username);
-    if (PERSONAS.every((p) => out.has(p.workerName))) return out;
+    if (want.every((n) => out.has(n))) return out;
     await sleep(15_000);
   }
   return out;

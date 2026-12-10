@@ -22,6 +22,8 @@ Gates demo, 2026-12-11 (Jon, thread `1a262170085c09b0`). Everything is synthetic
 ```bash
 npx tsx scripts/senegal-smc-demo/setup.ts --program 537                     # settings, playbooks, seeds
 npx tsx scripts/senegal-smc-demo/setup.ts --program 537 --steps seeds --only awa
+# rehearse on another pool worker so the persona's phone stays clean:
+npx tsx scripts/senegal-smc-demo/setup.ts --program 537 --steps seeds --only awa --as "ACE Test" --reservation senegal-smc-rehearsal
 ```
 
 Seeds close each persona's open conversation on the program, then send each seeded
@@ -31,12 +33,15 @@ seeds below the first: run it only when the earlier ones should be repeated.
 
 ## The live demo
 
-On connect-web (`/connect-web/workers/`), pick ACE Test 10 (Awa), open Messages →
-"SMC Campaign Coach", scroll up through her earlier conversations, then type the
-questions in `content.ts` `LIVE_QUESTIONS`: the family that refused (memory), a vomited
-dose in French (language + checklist card), her progress (chart card). ACE Test 2
-(Moussa) shows a hand-off to the supervisor; it lands in the labs Inbox
-(`/labs/messaging/`).
+The launcher is ACE's labs page "Connect demo" (`/labs/p/user/ace/demo/`), group
+"Senegal SMC: a coach by message". On connect-web's worker picker the names truncate on
+a phone: the FIRST "Use for senegal-smc-demo" button is ACE Test 10 (Awa), the SECOND is
+ACE Test 2 (Moussa). Open "SMC Campaign Coach", scroll up through Awa's earlier
+conversations, then type the questions in `content.ts` `LIVE_QUESTIONS`: the family that
+refused (memory: the coach recalls the father's worry from the earlier conversation's
+summary), a vomited dose in French (checklist card), her progress (chart card). Moussa
+shows a safety hand-off to a person (it lands in the labs Inbox, `/labs/messaging/`, for
+members of the program's org). All four were rehearsed on ACE Test 1 on 2026-12-10.
 
 ## Known limits
 
@@ -46,6 +51,9 @@ dose in French (language + checklist card), her progress (chart card). ACE Test 
   `refresh_opportunities` (minute 17).
 - **`context.program` is at most 4,096 characters** (`playbooks.py`);
   `test/scripts/senegal-smc-demo.test.ts` holds the content under it.
+- **Summaries lag up to 10 minutes.** A seeded conversation reaches the coach's brief
+  only once labs' `summarize_closed_threads` (every 10 minutes) has summarised it, so
+  wait that long after seeding before asking the memory question.
 - **Cards are the agent's choice.** The program context says which answers read best
   as cards.
 - **A real phone** needs the person's PersonalID number invited to opportunity 2580

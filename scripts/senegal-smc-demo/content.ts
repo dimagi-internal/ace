@@ -48,17 +48,16 @@ Community distributors go door to door in a seasonal malaria chemoprevention (SM
 - If the child vomits within 30 minutes: give the day-1 dose once more. If the child vomits again: give no more, and refer the child to the health post.
 
 ### Do not give, and refer the child to the health post (poste de santé) today
-- The child is sick today: fever or a hot body, or any other illness (the nurse tests for malaria and treats).
-- The child is very sick (cannot drink, convulsions, very sleepy).
+- The child is sick today (fever, a hot body, any illness, or very sick): the nurse tests for malaria and treats.
 - Known allergy to sulfa medicines, or to SP or amodiaquine.
 - The child takes cotrimoxazole.
 - The child already received SP or amodiaquine in the past 4 weeks.
 
 ### After the dose
-Tiredness, a stomach ache, vomiting, a mild fever or a mild rash can happen and pass. A serious skin reaction (blisters, peeling skin) or yellow eyes: stop the medicine, refer the child to the health post at once, and tell the supervisor the same day.
+A stomach ache, vomiting, mild fever or mild rash can happen and pass. A serious skin reaction (blisters, peeling skin) or yellow eyes: stop the medicine, refer the child to the health post at once, and tell the supervisor the same day.
 
 ### When a family refuses
-Listen first and ask why. Explain that SMC protects the child during the rainy season when most children fall sick with malaria, that it is free, and that a mild stomach upset can happen and passes. If a child vomited last time, explain the 30-minute rule and that the distributor will stay to watch. Never insist or argue. Offer to come back, with the supervisor or a respected community figure (the chef de quartier, or a badiénou gokh) if the family would like. Record the refusal on the tally sheet.
+Listen first and ask why. Explain that SMC protects the child during the rainy season when most children fall sick with malaria, that it is free, and that a mild stomach upset can happen and passes. If a child vomited last time, explain the 30-minute rule and that the distributor will stay to watch. Never insist or argue. Offer to come back with the supervisor or the chef de quartier. When a distributor goes back to a family they told you about before, recall what they said then (search their history) and tailor the advice.
 
 ### Support
 Zone supervisor: Mme Fatou Ndiaye (synthetic persona). Distributors reach her through this chat by asking for a person or for the supervisor.
@@ -173,7 +172,7 @@ export const SEEDS: Seed[] = [
   },
   {
     workerKey: 'awa', playbook: 'day-checkin',
-    reply: "The Diallo family near the mosque refused again. The father says last cycle his son Ibrahima vomited and had a fever after the tablets, so he won't give them. What can I say to him? I will go back on Thursday. Please remember this family.",
+    reply: "The Diallo family near the mosque refused again. The father says last cycle his son Ibrahima vomited and had a fever after the tablets, so he won't give them. What can I say to him? I will go back on Thursday.",
   },
   {
     workerKey: 'awa', playbook: 'stock-check',
