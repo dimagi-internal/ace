@@ -1,60 +1,38 @@
-// Library: browse the PovGrad option library — modules and their options (each option's sections
-// and settings, with every program's values), the Standards, the shared sections, the Learn
-// lessons and the import's open flags. Editors change text in place.
+// Library: browse the PovGrad component catalogue — phases and their components; each component's
+// variants (when to choose it, what it adds, its typed choices with every program's value, its
+// PDD sections); the building blocks (forms, lessons, scripts, coaching sessions, instruments,
+// Standards, shared sections), editable in place; the open questions; and the import's flags.
 
-function OptionDetail({ app, lib, option, programs, progRecords, onSaved }) {
-  var segs = pgJson(option.segments, [])
-  var [editing, setEditing] = useState(false)
-  var [draft, setDraft] = useState(segs)
-  var [busy, setBusy] = useState(false)
-  var [err, setErr] = useState(null)
-  var defsFor = function (form) {
-    return pgArr(lib.setting_defs).filter(function (d) { return d.option === option.option_id && Number(d.form || 0) === form }).sort(pgByOrder)
+function VariantDetail({ lib, variant, programs, pcs }) {
+  var adds = pgJson(variant.adds, {})
+  var users = programs.filter(function (p) { return pcs.some(function (c) { return c.program === p.key && c.enabled && c.variant === variant.key }) })
+  var choices = pgArr(lib.choices).filter(function (c) { return c.variant === variant.key }).sort(function (a, b) { return (a.table - b.table) || pgByOrder(a, b) })
+  var valueOf = function (p, key) {
+    var pc = pcs.find(function (c) { return c.program === p.key && c.variant === variant.key })
+    var v = pc ? pgJson(pc.values, {})[key] : null
+    return v ? pgValueText(pgArr(lib.choices).find(function (c) { return c.key === key }), v) : ''
   }
-  var valueOf = function (prog, key) {
-    var s = pgArr(progRecords.program_settings).find(function (r) { return r.program === prog && r.setting === key })
-    return s ? s.value : ''
-  }
-  var users = programs.filter(function (p) {
-    return pgArr(progRecords.program_choices).some(function (c) { return c.program === p.key && c.option === option.option_id })
-  })
-  function settingsTable(form) {
-    var rows = [['Setting', 'Allowed values'].concat(users.map(function (p) { return (p.short_name || p.name) + ' value' }))]
-    defsFor(form).forEach(function (d) { rows.push([d.name, d.allowed_values].concat(users.map(function (p) { return valueOf(p.key, d.key) }))) })
+  function choicesTable(n) {
+    var rows = [['Choice', 'Kind', 'Allowed values'].concat(users.map(function (p) { return p.name + ' ' + (p.version || '') }))]
+    choices.filter(function (c) { return Number(c.table || 0) === n }).forEach(function (c) {
+      rows.push([c.label, c.kind.replace('_', ' ') + (c.unit ? ' (' + c.unit + ')' : ''), c.allowed_values].concat(users.map(function (p) { return valueOf(p, c.key) })))
+    })
     return pgTable(rows)
   }
-  function render(text) {
-    return String(text || '').replace(/\{\{settings:(\d+)\}\}/g, function (m, n) { return settingsTable(Number(n)) })
-  }
-  async function save() {
-    setBusy(true); setErr(null)
-    try {
-      await app.act('update_options', { record: option.id, input: { segments: draft } })
-      setEditing(false); onSaved()
-    } catch (e) { setErr(pgErr(e)) } finally { setBusy(false) }
-  }
+  var sections = pgArr(pgJson(variant.sections, []))
   return (
-    <Card title={option.name + ' (' + option.option_id + ')'}
-      actions={pgCanEdit(app) && !editing ? <Button size="sm" onClick={function () { setDraft(segs); setEditing(true) }}>Edit sections</Button> : null}>
+    <Card title={variant.name + ' (' + variant.key + ')'}>
       <Stack gap={3}>
+        <div className="text-sm">{variant.when_to_choose}</div>
         <div className="text-xs text-muted-foreground">
-          Used by: {users.length ? users.map(function (p) { return p.name }).join(', ') : 'no program yet'}.
-          {' '}Text in double braces ({'{{short}}'}, {'{{program}}'}) is filled with each program's own words when its PDD is generated.
+          Forms: {pgArr(adds.forms).join(', ') || 'none'}. Who: {pgArr(adds.roles).join(', ') || '—'}. Lessons: {pgArr(adds.lessons).join(', ') || 'none'}.
+          {' '}Used by: {users.length ? users.map(function (p) { return p.name + ' ' + (p.version || '') }).join(', ') : 'no program yet'}.
         </div>
-        {!segs.length ? <Empty>No program document specifies this option yet.</Empty> : null}
-        {!editing ? segs.map(function (s, i) { return <Markdown key={i} text={render(s.text)} /> }) : (
-          <Stack gap={2}>
-            {draft.map(function (s, i) {
-              return <TextArea key={i} label={s.label || s.key} value={s.text} rows={Math.min(14, 3 + Math.round(String(s.text).length / 120))}
-                onChange={function (v) { setDraft(draft.map(function (x, j) { return j === i ? Object.assign({}, x, { text: v }) : x })) }} />
-            })}
-            {err ? <div className="text-sm text-destructive">{err}</div> : null}
-            <div className="flex gap-2">
-              <Button tone="primary" size="sm" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save sections'}</Button>
-              <Button size="sm" onClick={function () { setEditing(false) }}>Cancel</Button>
-            </div>
-          </Stack>
-        )}
+        {!sections.length ? <Empty>No program document specifies this variant yet.</Empty> : null}
+        {sections.map(function (s, i) {
+          var text = pgSectionText(lib, s).replace(/\{\{settings:(\d+)\}\}/g, function (m, n) { return choicesTable(Number(n)) })
+          return <div key={i}>{s.block ? <div className="text-xs text-muted-foreground">Building block {s.block}</div> : null}<Markdown text={text} /></div>
+        })}
       </Stack>
     </Card>
   )
@@ -62,97 +40,94 @@ function OptionDetail({ app, lib, option, programs, progRecords, onSaved }) {
 
 function View({ app, data }) {
   var lib = pgLibFromData(data)
-  var [tab, setTab] = useState(app.params.tab || 'modules')
-  var [optionId, setOptionId] = useState(app.params.option || '')
-  var [progRecords, setProgRecords] = useState({ program_choices: [], program_settings: [] })
+  var [tab, setTab] = useState(app.params.tab || 'components')
+  var [variantKey, setVariantKey] = useState(app.params.variant || '')
+  var [blockType, setBlockType] = useState('form')
+  var [pcs, setPcs] = useState([])
   var [flags, setFlags] = useState(null)
-  useEffect(function () {
-    pgLoadProgramRecords(app, null).then(setProgRecords).catch(function () {})
-  }, [])
+  useEffect(function () { app.query('program_components', { limit: 2000 }).then(setPcs).catch(function () {}) }, [])
   useEffect(function () {
     if (tab === 'flags' && flags === null) app.query('import_flags', { limit: 2000 }).then(setFlags).catch(function () { setFlags([]) })
   }, [tab])
   var programs = pgArr(lib.programs)
-  var modules = pgArr(lib.modules).slice().sort(pgByOrder)
-  var option = pgArr(lib.options).find(function (o) { return o.option_id === optionId })
+  var comps = pgArr(lib.components)
+  var variant = pgArr(lib.variants).find(function (v) { return v.key === variantKey })
   var refresh = function () { app.refresh() }
+  var blocks = pgArr(lib.blocks)
 
   return (
     <Stack gap={3}>
       <div>
-        <div className="text-lg font-semibold">PovGrad option library</div>
+        <div className="text-lg font-semibold">PovGrad component library</div>
         <div className="text-sm text-muted-foreground">
-          {modules.length} modules, {pgArr(lib.options).length} options, {pgArr(lib.standards).length} standards,
-          {' '}{pgArr(lib.shared_sections).length} shared sections, {pgArr(lib.lessons).length} lessons. Program documents are generated from these records;
-          {' '}open a program under Programs to choose its options.
+          {pgArr(lib.phases).length} phases, {comps.length} components, {pgArr(lib.variants).length} variants, {pgArr(lib.choices).length} choices,
+          {' '}{blocks.length} building blocks. Programs are saved configurations of these; open one under Programs.
         </div>
       </div>
       <PgTabs value={tab} onChange={setTab} tabs={[
-        { key: 'modules', label: 'Modules and options' }, { key: 'standards', label: 'Standards' },
-        { key: 'shared', label: 'Shared sections' }, { key: 'lessons', label: 'Learn lessons' },
-        { key: 'common', label: 'Platform facts' }, { key: 'flags', label: 'Import flags' }]} />
+        { key: 'components', label: 'Components' }, { key: 'blocks', label: 'Building blocks' },
+        { key: 'questions', label: 'Open questions' }, { key: 'flags', label: 'Import flags' }]} />
 
-      {tab === 'modules' ? (
+      {tab === 'components' ? (
         <Grid cols={3}>
-          <Card title="Modules">
-            <Stack gap={2}>
-              {modules.map(function (m) {
-                var opts = pgArr(lib.options).filter(function (o) { return o.module === m.code }).sort(pgByOrder)
+          <Card title="Phases and components">
+            <Stack gap={3}>
+              {pgArr(lib.phases).slice().sort(pgByOrder).map(function (ph) {
                 return (
-                  <div key={m.code}>
-                    <div className="text-sm font-medium">{m.code}. {m.name}</div>
-                    <div className="ml-3 flex flex-col items-start">
-                      {opts.map(function (o) {
-                        return <button key={o.option_id} type="button" onClick={function () { setOptionId(o.option_id) }}
-                          className={`text-left text-sm hover:underline ${o.option_id === optionId ? 'font-semibold text-primary' : ''}`}>
-                          {o.name} <span className="text-xs text-muted-foreground">{o.option_id}</span></button>
-                      })}
-                    </div>
+                  <div key={ph.key}>
+                    <div className="text-sm font-semibold">{ph.name}</div>
+                    {comps.filter(function (c) { return c.phase === ph.key }).sort(pgByOrder).map(function (c) {
+                      var vs = pgArr(lib.variants).filter(function (v) { return v.component === c.key }).sort(pgByOrder)
+                      return (
+                        <div key={c.key} className="ml-2 mt-1">
+                          <div className="text-sm font-medium">{c.name} {!c.required_confirmed ? <Badge tone="warning">on/off to confirm</Badge> : null}</div>
+                          <div className="text-xs text-muted-foreground">{c.purpose}</div>
+                          <div className="ml-3 flex flex-col items-start">
+                            {vs.map(function (v) {
+                              return <button key={v.key} type="button" onClick={function () { setVariantKey(v.key) }}
+                                className={`text-left text-sm hover:underline ${v.key === variantKey ? 'font-semibold text-primary' : ''}`}>{v.name}</button>
+                            })}
+                          </div>
+                        </div>
+                      )
+                    })}
                   </div>
                 )
               })}
             </Stack>
           </Card>
           <div className="col-span-2">
-            {option ? <OptionDetail app={app} lib={lib} option={option} programs={programs} progRecords={progRecords} onSaved={refresh} />
-              : <Empty>Pick an option to read it.</Empty>}
+            {variant ? <VariantDetail lib={lib} variant={variant} programs={programs} pcs={pcs} /> : <Empty>Pick a variant to read it.</Empty>}
           </div>
         </Grid>
       ) : null}
 
-      {tab === 'standards' ? (
-        <Stack gap={2}>{pgArr(lib.standards).slice().sort(pgByOrder).map(function (s) {
-          return <Card key={s.code} title={s.code + '. ' + s.title}
-            actions={<>{s.locked ? <Badge>has fixed text</Badge> : null}{!s.decided ? <Badge tone="warning">to confirm</Badge> : null}</>}>
-            <PgEditableText app={app} action="update_standards" record={s.id} field="text" value={s.text} onSaved={refresh} />
+      {tab === 'blocks' ? (
+        <Stack gap={2}>
+          <div className="max-w-xs">
+            <Select label="Type" value={blockType} onChange={setBlockType}
+              options={Object.keys(PG_BLOCK_TYPES).map(function (k) { return { value: k, label: PG_BLOCK_TYPES[k] + ' (' + blocks.filter(function (b) { return b.type === k }).length + ')' } })} />
+          </div>
+          {blocks.filter(function (b) { return b.type === blockType }).sort(pgByOrder).map(function (b) {
+            return <details key={b.key} className="rounded-lg border border-border bg-card p-3">
+              <summary className="cursor-pointer text-sm font-medium">{b.title} <span className="text-xs text-muted-foreground">{b.key}{b.program ? ' · ' + b.program : ''}</span>
+                {' '}{/^reconstructed/.test(String(b.status)) ? <Badge tone="warning">{b.status}</Badge> : b.status && b.status !== 'baseline' ? <Badge>{b.status}</Badge> : null}</summary>
+              <div className="mt-1 text-xs text-muted-foreground">{b.summary}{b.revision_of ? ' Revision of ' + b.revision_of + '.' : ''} Used by: {pgArr(pgJson(b.used_by, [])).join(', ') || 'every program'}.</div>
+              <div className="mt-2"><PgEditableText app={app} action="update_blocks" record={b.id} field="body" value={b.body} rows={16} onSaved={refresh} /></div>
+            </details>
+          })}
+        </Stack>
+      ) : null}
+
+      {tab === 'questions' ? (
+        <Stack gap={2}>{pgArr(lib.open_questions).slice().sort(pgByOrder).map(function (q) {
+          return <Card key={q.key} title={q.key + '. ' + q.title}
+            actions={pgCanEdit(app) && q.status !== 'settled' ? <Button size="sm" onClick={async function () { await app.act('update_open_questions', { record: q.id, input: { status: 'settled' } }); refresh() }}>Mark settled</Button>
+              : <Badge tone={q.status === 'settled' ? 'success' : 'warning'}>{q.status || 'open'}</Badge>}>
+            <div className="text-xs text-muted-foreground">{q.group}. Components: {pgArr(pgJson(q.components, [])).join(', ') || '—'}. Blocks: {pgArr(pgJson(q.blocks, [])).join(', ') || '—'}.</div>
+            <Markdown text={q.body} />
           </Card>
         })}</Stack>
-      ) : null}
-
-      {tab === 'shared' ? (
-        <Stack gap={2}>{pgArr(lib.shared_sections).slice().sort(pgByOrder).map(function (h) {
-          return <Card key={h.code} title={h.code + '. ' + h.title}>
-            <PgEditableText app={app} action="update_shared_sections" record={h.id} field="text" value={h.text} onSaved={refresh} />
-          </Card>
-        })}</Stack>
-      ) : null}
-
-      {tab === 'lessons' ? (
-        <Stack gap={2}>{pgArr(lib.lessons).slice().sort(pgByOrder).map(function (l) {
-          return <details key={l.lesson_id + (l.program || '')} className="rounded-lg border border-border bg-card p-3">
-            <summary className="cursor-pointer text-sm font-medium">{l.title} <span className="text-xs text-muted-foreground">{l.lesson_id} · {l.role_label || l.role} · {l.tags}</span></summary>
-            <div className="mt-2"><PgEditableText app={app} action="update_lessons" record={l.id} field="text" value={l.text} rows={16} onSaved={refresh} /></div>
-          </details>
-        })}</Stack>
-      ) : null}
-
-      {tab === 'common' ? (
-        <Card title="Platform facts (common build document, section 1)">
-          {(function () {
-            var t = pgArr(lib.library_texts).find(function (x) { return x.key === 'common.platform_facts' })
-            return t ? <PgEditableText app={app} action="update_library_texts" record={t.id} field="text" value={t.text} rows={20} onSaved={refresh} /> : <Empty>Not loaded.</Empty>
-          })()}
-        </Card>
       ) : null}
 
       {tab === 'flags' ? (

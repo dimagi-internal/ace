@@ -30,7 +30,7 @@ Turning the library into a first-class canopy app does two jobs:
 
 ### 1. Embedding an app page (canopy-web → host)
 
-- Host loads `https://canopy.dimagi.com/embed/app.js` and calls
+- Host loads the loader `/embed/app.js` from canopy (`baseUrl` below) and calls
 
   ```js
   const handle = canopy.mountApp({
@@ -71,35 +71,28 @@ Host event declared: `start-run` with payload
     {"kind": "common", "title": "PovGrad common build document", "markdown": "..."},
     {"kind": "summary", "title": "Smallholder Seasonal at a glance", "markdown": "..."},
     {"kind": "learn", "title": "PovGrad Learn lesson text", "markdown": "..."},
-    {"kind": "curriculum", "title": "...", "markdown": "..."}
+    {"kind": "curriculum", "title": "...", "markdown": "..."},
+    {"kind": "program-json", "title": "Smallholder Seasonal v0.7 program.json", "markdown": "<program.json as JSON text>"}
   ]
 }
 ```
 
+`program-json` (added 2026-12-10, app 2.0.0) is the machine-readable configuration: components on, variants, typed choice values, the building blocks the documents use, criteria, the changes since the baseline and the undecided items (`ProgramJson` in `apps/povgrad-library/src/types.ts`).
+
 The page generates the documents from records (deterministically, no model call), so the host never needs read access to the app.
 
-Data model (from the reconstruction of Sophie's two PDDs; open ambiguities listed at the end):
+Data model (revised 2026-12-10, app 2.0.0, after Jon's review of v1: "an intuitive UI where you selected the components you wanted to include in a build and the various choices … a clean, very powerful library of content that is good for feeding ACE"): a **component catalogue**. Every collection and field is in `apps/povgrad-library/DATA.md`; in short:
 
-- `standards` (S1–S12): code, title, text (markdown), locked, decided.
-- `shared_sections` (H1–H7): code, title, included_in, text, ace_items, settings_text.
-- `modules` (17, ordered): code (b01…b17), name, order.
-- `options`: module ref, option id (e.g. `household-id.registry`), name, what_it_does, who_and_when, records, gates, payment, form_content, off_platform, learn, indicators, open_questions (all markdown), shared_sections (json list).
-- `setting_defs`: option ref, name, allowed_values, order.
-- `programs`: name, short_name, version, replaces, status, coach_display_name, group_display_name, curriculum_title, published.
-- `program_choices`: program ref, module ref, option ref or empty (= not used).
-- `program_settings`: program ref, setting_def ref, value.
-- `scripts`: key, used_in, read_by, text (markdown with `{tokens}`), status, programs (json).
-- `script_tokens`: program ref, token, value.
-- `criteria`: program ref, number, criterion, question, evidence, required, alone_only.
-- `lessons`: role, lesson id, title, text (markdown), included_when.
-- `program_lessons`: program ref, lesson ref, order.
-- `sessions`: program ref, number, part, title, text (markdown).
-- `specifics`: program ref, item, value (section 5 rows).
+- `phases` (4 plain phases) → `components` (Sophie's 17 modules: purpose, description, icon, whether it can be switched off) → `variants` (her options: when to choose, what it adds, the PDD sections) → `choices` (her 96 settings, typed: single/multi select, number, yes/no, money, or text with a reason).
+- `blocks`: the reusable content library (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections), with revisions a program picks.
+- `programs` are saved configurations: `program_components` (on/off, variant, typed choice values with the words the PDD prints), `program_overrides` (program wording), `criteria`, `script_uses`, `program_lessons`, `specifics`; `program_changes` records what changed since a baseline.
+- `open_questions` (Sophie's Q1–Q24), `doc_texts` (the documents' own wording), `import_flags`.
+- Programs: Smallholder Seasonal v0.6 and Kaduna-adjacent v0.4 as imported (the generator reproduces her documents byte for byte), and v0.7 / v0.5 with her net changes to 10 Dec 2026 applied.
 
 Pages:
 
-- `library`: browse modules → options, standards, shared sections, lessons.
-- `program` (params.program): one row per module with an option picker (or "not used"), settings per chosen option, live preview of the generated PDD and summary, **Download** (markdown) and **Start a build run** (emits `start-run`; on canopy, says it runs from the opp's Program design tab in ace-web).
+- `library`: browse phases → components → variants (choices, sections), the building blocks, the open questions and the import flags.
+- `program` (params.program): components by phase, each on/off with a variant picker and its typed choices; live preview of the generated PDD, summary, program.json, changes since the baseline and what is still to decide; **Download** and **Start a build run** (emits `start-run`; on canopy, says it runs from the opp's Program design tab in ace-web).
 - `programs`: list, new program (copy from an existing one).
 
 ### 4. ace-web (Program design tab + start-run)

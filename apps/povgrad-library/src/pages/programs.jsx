@@ -1,8 +1,9 @@
-// Programs: every program built from the library, and a new one made by copying an existing
-// program's choices, settings, wording, criteria, lessons and specifics (its curriculum is its
-// own and is not copied).
+// Programs: every program saved from the library (a configuration of its components), and a new
+// one made by copying an existing program's configuration: components on/off, variants, choice
+// values, wording, criteria, lessons and specifics. Its curriculum and block revisions follow the
+// source program.
 
-var PG_COPY_ORDER = ['program_choices', 'program_settings', 'program_texts', 'criteria', 'script_uses', 'program_lessons', 'specifics']
+var PG_COPY_ORDER = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics']
 
 function NewProgram({ app, programs, onDone, onCancel }) {
   var [from, setFrom] = useState(programs[0] ? programs[0].key : '')
@@ -22,9 +23,12 @@ function NewProgram({ app, programs, onDone, onCancel }) {
       var src = source || {}
       var rec = await app.act('create_programs', { input: {
         key: key, name: f.name.trim(), display_name: f.name.trim(), short_name: (f.short_name || f.name).trim(),
-        version: f.version, generated: '', replaces: '', prior_version: '', prior_apps: '', status: 'draft', published: false,
+        version: f.version, generated: '', replaces: '', prior_version: src.prior_version || '', prior_apps: src.prior_apps || '',
+        status: 'draft', published: false,
         coach_display_name: src.coach_display_name || 'Coach', group_display_name: src.group_display_name || '',
-        curriculum_title: '', copied_from: from || '', notes: '' } })
+        curriculum_title: src.curriculum_title || '', curriculum: src.curriculum || src.key || '',
+        copied_from: from || '', based_on: src.based_on || src.key || '', block_revisions: pgJson(src.block_revisions, {}),
+        summary: source ? 'Copied from ' + src.name + ' ' + (src.version || '') + '.' : '', notes: '' } })
       if (source) {
         var recs = await pgLoadProgramRecords(app, source.key)
         var plan = planProgramCopy(recs, source.key, { key: key })
@@ -47,11 +51,11 @@ function NewProgram({ app, programs, onDone, onCancel }) {
       <Form onSubmit={create}>
         <Stack gap={2}>
           <Input label="Name" value={f.name} onChange={set('name')} placeholder="e.g. Trickle Up Uganda" required />
-          <Input label='Short name (used as "<short name> value" in settings tables)' value={f.short_name} onChange={set('short_name')} />
+          <Input label='Short name (used as "<short name> value" in choices tables)' value={f.short_name} onChange={set('short_name')} />
           <Input label="Key (never changes)" value={key} onChange={set('key')} />
           <Input label="Version" value={f.version} onChange={set('version')} />
-          <Select label="Copy choices, settings and wording from" value={from} onChange={setFrom}
-            options={[{ value: '', label: 'Nothing (start empty)' }].concat(programs.map(function (p) { return { value: p.key, label: p.name + ' ' + (p.version || '') } }))} />
+          <Select label="Start from" value={from} onChange={setFrom}
+            options={[{ value: '', label: 'Nothing (every component off)' }].concat(programs.map(function (p) { return { value: p.key, label: p.name + ' ' + (p.version || '') } }))} />
           {err ? <div className="text-sm text-destructive">{err}</div> : null}
           {busy ? <div className="text-sm text-muted-foreground">{busy}</div> : null}
           <div className="flex gap-2">
@@ -66,12 +70,12 @@ function NewProgram({ app, programs, onDone, onCancel }) {
 
 function View({ app, data }) {
   var lib = pgLibFromData(data)
-  var programs = pgArr(lib.programs).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)) })
+  var programs = pgArr(lib.programs).slice().sort(function (a, b) { return (String(a.name).localeCompare(String(b.name))) || String(a.version).localeCompare(String(b.version)) })
   var [adding, setAdding] = useState(false)
-  var [choices, setChoices] = useState(null)
-  useEffect(function () { app.query('program_choices', { limit: 2000 }).then(setChoices).catch(function () { setChoices([]) }) }, [])
+  var [pcs, setPcs] = useState(null)
+  useEffect(function () { app.query('program_components', { limit: 2000 }).then(setPcs).catch(function () { setPcs([]) }) }, [])
   var used = function (p) {
-    return choices === null ? '…' : pgArr(choices).filter(function (c) { return c.program === p.key && c.option }).length + ' of ' + pgArr(lib.modules).length
+    return pcs === null ? '…' : pgArr(pcs).filter(function (c) { return c.program === p.key && c.enabled && c.variant }).length + ' of ' + pgArr(lib.components).length
   }
   return (
     <Stack gap={3}>
@@ -82,8 +86,8 @@ function View({ app, data }) {
           } },
           { key: 'version', label: 'Version' },
           { key: 'status', label: 'Status', render: function (p) { return <Badge tone={p.status === 'published' ? 'success' : 'default'}>{p.status || 'draft'}</Badge> } },
-          { key: 'modules', label: 'Modules used', render: used },
-          { key: 'copied_from', label: 'Copied from' },
+          { key: 'components', label: 'Components on', render: used },
+          { key: 'based_on', label: 'Based on' },
         ]} />
       </Card>
       {adding ? <NewProgram app={app} programs={programs} onCancel={function () { setAdding(false) }}

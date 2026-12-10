@@ -201,5 +201,145 @@
   "issue": "Lesson tag does not match an option id in module Outcome measurement (outcomes.survey).",
   "text": "",
   "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component household-id",
+  "issue": "Can a program switch off \"Household identification\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component eligibility",
+  "issue": "Can a program switch off \"Eligibility assessment\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component validation",
+  "issue": "Can a program switch off \"Verification and validation\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component enrollment",
+  "issue": "Can a program switch off \"Enrollment\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component onboarding",
+  "issue": "Can a program switch off \"Account and ID onboarding\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component consumption",
+  "issue": "Can a program switch off \"Consumption support\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component savings",
+  "issue": "Can a program switch off \"Savings\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component livelihood",
+  "issue": "Can a program switch off \"Livelihood planning\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component sessions",
+  "issue": "Can a program switch off \"Training and coaching sessions\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component asset-transfer",
+  "issue": "Can a program switch off \"Asset transfer\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component monitoring",
+  "issue": "Can a program switch off \"Progress monitoring\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component outcomes",
+  "issue": "Can a program switch off \"Outcome measurement\"? Standard S3 makes the baseline survey part of joining the program (\"Baseline required to take part\"). To confirm with Sophie.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component graduation",
+  "issue": "Can a program switch off \"Graduation and exit\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "component supervision",
+  "issue": "Can a program switch off \"Supervision\"? Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "smallholder-seasonal-v07 section 1",
+  "status": "open",
+  "text": "",
+  "issue": "Instruction 1 of smallholder-seasonal-v07 still tells ACE to compare with the build its baseline replaced (and that build's app versions), word for word: the live smallholder-seasonal apps it really replaces are not versioned in any input. Confirm the comparison build before a run."
+ },
+ {
+  "source": "sophie-latest/deltas-smallholder.json",
+  "location": "SH-2.1.13-plainwords",
+  "issue": "Not applied to smallholder-seasonal-v07: Needs text that no readable source holds: the approved plain-words wording for criteria 4 and 5 and the two readiness questions exists only in the built Coach apps (open question Q21).",
+  "text": "ACE's plain-words wording for criteria 4 and 5 and the two readiness questions: approved. (Text exists only in the built Coach apps; not in any input doc.)",
+  "status": "open"
+ },
+ {
+  "source": "sophie-latest/deltas-smallholder.json",
+  "location": "SH-concern-blocker",
+  "issue": "Not applied to smallholder-seasonal-v07: Already in the baseline: H7 keeps concern records at the coach's place and lists the pre-launch blocker (open question Q8).",
+  "text": "Concern records at the coach's place: yes, and keep the pre-launch blocker on the list, as for Kaduna.",
+  "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "kaduna-adjacent-v05 section 1",
+  "status": "open",
+  "text": "",
+  "issue": "Instruction 1 of kaduna-adjacent-v05 still tells ACE to compare with the build its baseline replaced (and that build's app versions), word for word: the live kaduna-adjacent apps it really replaces are not versioned in any input. Confirm the comparison build before a run."
+ },
+ {
+  "source": "sophie-latest/deltas-kaduna.json",
+  "location": "KA-H7-concern-in-forms",
+  "issue": "Not applied to kaduna-adjacent-v05: A conformance fix to the Kaduna build: H7 already requires concerns to be recorded inside the visit forms; its new wording (the F44 urgency options and the \"Update a concern\" limit) lands through C-H7-urgency-status.",
+  "text": "Record the concern inside the visit form, as H7 says and as Smallholder does, so none is lost. The group session has no concern question at all; add it (H7). ... For violence and money control, the description field itself must read \"What help is needed, and by when? Do not write what happened or who did it.\" ... Add \"Were others present?\" to the mentor form.",
+  "status": "open"
+ },
+ {
+  "source": "sophie-latest/deltas-kaduna.json",
+  "location": "KA-learn-screens",
+  "issue": "Not applied to kaduna-adjacent-v05: Already in the baseline: the 22 Nov Learn lesson text names the two screens by their titles (listed in the deltas for traceability only).",
+  "text": "For Kaduna, use the app's own numbering ... The next copy of the lesson text will name the two screens by their titles instead of numbers, so the same line works in both programs.",
+  "status": "open"
  }
 ]

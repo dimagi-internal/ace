@@ -1,0 +1,2552 @@
+[
+ {
+  "key": "community-entry.walk#0/focus",
+  "variant": "community-entry.walk",
+  "table": 0,
+  "order": 1,
+  "label": "Focus",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "farming",
+    "label": "Farming"
+   },
+   {
+    "value": "trades-and-services",
+    "label": "Trades and services"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Farming; trades and services",
+  "allowed_values": "Farming; trades and services",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "community-entry.walk#0/compound-count",
+  "variant": "community-entry.walk",
+  "table": 0,
+  "order": 2,
+  "label": "Compound count",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "community-entry.walk#0/health-facilities",
+  "variant": "community-entry.walk",
+  "table": 0,
+  "order": 3,
+  "label": "Health facilities",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.enumeration#0/come-back-attempts",
+  "variant": "household-id.enumeration",
+  "table": 0,
+  "order": 1,
+  "label": "Come-back attempts",
+  "kind": "number",
+  "options": [],
+  "unit": "tries",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number (tries)",
+  "allowed_values": "A number",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
+  "variant": "household-id.enumeration",
+  "table": 0,
+  "order": 2,
+  "label": "Paid surveys per coach per day",
+  "kind": "number",
+  "options": [],
+  "unit": "surveys a day",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number (surveys a day)",
+  "allowed_values": "A number",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
+  "variant": "household-id.enumeration",
+  "table": 0,
+  "order": 3,
+  "label": "Failed-door rate (per dwelling) and cap",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Rate; number",
+  "allowed_values": "Rate; number",
+  "typing_note": "Two values in one (a pay rate and a cap), both still placeholders.",
+  "only_if_set": false
+ },
+ {
+  "key": "eligibility.scorecard#0/question-set",
+  "variant": "eligibility.scorecard",
+  "table": 0,
+  "order": 1,
+  "label": "Question set",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "national-ppi-as-published",
+    "label": "National PPI as published"
+   },
+   {
+    "value": "national-ppi-customized-to-the-region",
+    "label": "National PPI customized to the region"
+   },
+   {
+    "value": "the-program-s-or-government-s-own-eligibility-tool",
+    "label": "The program's or government's own eligibility tool"
+   },
+   {
+    "value": "an-adapted-scorecard-where-no-ppi-exists",
+    "label": "An adapted scorecard where no PPI exists"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
+  "allowed_values": "National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "eligibility.scorecard#0/regional-questions-slot",
+  "variant": "eligibility.scorecard",
+  "table": 0,
+  "order": 2,
+  "label": "Regional questions slot",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "eligibility.scorecard#0/categorical-flags",
+  "variant": "eligibility.scorecard",
+  "table": 0,
+  "order": 3,
+  "label": "Categorical flags",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, with a list"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Off; on, with a list",
+  "allowed_values": "Off; on, with a list",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "validation.meeting#0/list-source",
+  "variant": "validation.meeting",
+  "table": 0,
+  "order": 1,
+  "label": "List source",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "provisional-list-from-the-scorecard-ranking",
+    "label": "Provisional list from the scorecard ranking"
+   },
+   {
+    "value": "register-extract",
+    "label": "Register extract"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Provisional list from the scorecard ranking; register extract",
+  "allowed_values": "Provisional list from the scorecard ranking; register extract",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "validation.meeting#0/objection-reasons",
+  "variant": "validation.meeting",
+  "table": 0,
+  "order": 2,
+  "label": "Objection reasons",
+  "kind": "multi_select",
+  "options": [
+   {
+    "value": "not-poor-enough",
+    "label": "Not poor enough"
+   },
+   {
+    "value": "does-not-exist-or-has-moved",
+    "label": "Does not exist or has moved"
+   },
+   {
+    "value": "listed-twice",
+    "label": "Listed twice"
+   },
+   {
+    "value": "other",
+    "label": "Other, with a note"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A list",
+  "allowed_values": "A list",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "validation.meeting#0/final-selection",
+  "variant": "validation.meeting",
+  "table": 0,
+  "order": 3,
+  "label": "Final selection",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "program-staff-from-the-community-refined-ranking",
+    "label": "Program staff from the community-refined ranking, with a waiting list"
+   },
+   {
+    "value": "government",
+    "label": "Government"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Program staff from the community-refined ranking, with a waiting list; government",
+  "allowed_values": "Program staff from the community-refined ranking, with a waiting list; government",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "validation.meeting#0/separate-discussion-for-another-group",
+  "variant": "validation.meeting",
+  "table": 0,
+  "order": 4,
+  "label": "Separate discussion for another group",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria."
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Off; on, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria.",
+  "allowed_values": "Off; on, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria.",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "enrollment.visit#0/who-is-enrolled",
+  "variant": "enrollment.visit",
+  "table": 0,
+  "order": 1,
+  "label": "Who is enrolled",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "the-woman-the-household-names-as-responsible-for-its-food-an",
+    "label": "The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot"
+   },
+   {
+    "value": "every-adult-woman-who-eats-from-the-pot",
+    "label": "Every adult woman who eats from the pot"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot; every adult woman who eats from the pot",
+  "allowed_values": "The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot; every adult woman who eats from the pot",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "enrollment.visit#0/a-man-where-there-is-no-adult-woman",
+  "variant": "enrollment.visit",
+  "table": 0,
+  "order": 2,
+  "label": "A man where there is no adult woman",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "enrolled",
+    "label": "Enrolled"
+   },
+   {
+    "value": "household-not-enrolled",
+    "label": "Household not enrolled"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Enrolled; household not enrolled",
+  "allowed_values": "Enrolled; household not enrolled",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "enrollment.visit#0/phone-and-id-questions",
+  "variant": "enrollment.visit",
+  "table": 0,
+  "order": 3,
+  "label": "Phone and ID questions",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "asked-here",
+    "label": "Asked here"
+   },
+   {
+    "value": "already-asked-at-the-household-survey",
+    "label": "Already asked at the household survey"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Asked here; already asked at the household survey",
+  "allowed_values": "Asked here; already asked at the household survey",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "enrollment.visit#0/dwelling-photo",
+  "variant": "enrollment.visit",
+  "table": 0,
+  "order": 4,
+  "label": "Dwelling photo",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "taken-here",
+    "label": "Taken here"
+   },
+   {
+    "value": "shown-from-the-survey",
+    "label": "Shown from the survey"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Taken here; shown from the survey",
+  "allowed_values": "Taken here; shown from the survey",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "enrollment.visit#0/not-found-attempts",
+  "variant": "enrollment.visit",
+  "table": 0,
+  "order": 5,
+  "label": "Not-found attempts",
+  "kind": "number",
+  "options": [],
+  "unit": "tries",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number (tries)",
+  "allowed_values": "A number",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "onboarding.checklist#0/account",
+  "variant": "onboarding.checklist",
+  "table": 0,
+  "order": 1,
+  "label": "Account",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "mobile-money-wallet",
+    "label": "Mobile money wallet"
+   },
+   {
+    "value": "bank-account",
+    "label": "Bank account"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Mobile money wallet; bank account",
+  "allowed_values": "Mobile money wallet; bank account",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "onboarding.checklist#0/opened-by",
+  "variant": "onboarding.checklist",
+  "table": 0,
+  "order": 2,
+  "label": "Opened by",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "at-a-registration-day-the-implementing-organization-runs",
+    "label": "At a registration day the implementing organization runs"
+   },
+   {
+    "value": "by-the-coach-with-her",
+    "label": "By the coach with her"
+   },
+   {
+    "value": "centrally-by-the-provider",
+    "label": "Centrally by the provider"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: At a registration day the implementing organization runs; by the coach with her; centrally by the provider",
+  "allowed_values": "At a registration day the implementing organization runs; by the coach with her; centrally by the provider",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "onboarding.checklist#0/account-details-recorded-by",
+  "variant": "onboarding.checklist",
+  "table": 0,
+  "order": 3,
+  "label": "Account details recorded by",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "the-coach",
+    "label": "The coach, number entered twice"
+   },
+   {
+    "value": "import",
+    "label": "Import, with only a masked number on phones"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: The coach, number entered twice; import, with only a masked number on phones",
+  "allowed_values": "The coach, number entered twice; import, with only a masked number on phones",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "onboarding.checklist#0/paid-when",
+  "variant": "onboarding.checklist",
+  "table": 0,
+  "order": 4,
+  "label": "Paid when",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "the-visit-is-completed",
+    "label": "The visit is completed"
+   },
+   {
+    "value": "her-account-is-confirmed",
+    "label": "Her account is confirmed"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: The visit is completed; her account is confirmed",
+  "allowed_values": "The visit is completed; her account is confirmed",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "onboarding.checklist#0/program-phone",
+  "variant": "onboarding.checklist",
+  "table": 0,
+  "order": 5,
+  "label": "Program phone",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "given-where-she-has-none",
+    "label": "Given where she has none"
+   },
+   {
+    "value": "not-given",
+    "label": "Not given"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Given where she has none; not given",
+  "allowed_values": "Given where she has none; not given",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/amount",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 1,
+  "label": "Amount",
+  "kind": "money",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "NGN",
+  "default": null,
+  "help": "Allowed values: Set per program",
+  "allowed_values": "Set per program",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/schedule",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 2,
+  "label": "Schedule",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "every-month-for-a-set-number-of-months",
+    "label": "Every month for a set number of months"
+   },
+   {
+    "value": "set-months",
+    "label": "Set months, such as the lean months of each year"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Every month for a set number of months; set months, such as the lean months of each year",
+  "allowed_values": "Every month for a set number of months; set months, such as the lean months of each year",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/skip-months",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 3,
+  "label": "Skip months",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "none",
+    "label": "None"
+   },
+   {
+    "value": "months-a-grant-tranche-is-actually-sent",
+    "label": "Months a grant tranche is actually sent"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: None; months a grant tranche is actually sent",
+  "allowed_values": "None; months a grant tranche is actually sent",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/extra-cycle-on-extension",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 4,
+  "label": "Extra cycle on extension",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/co-wives",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 5,
+  "label": "Co-wives",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Each enrolled wife receives the full transfer"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Each enrolled wife receives the full transfer",
+  "allowed_values": "Each enrolled wife receives the full transfer",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/government-support",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 6,
+  "label": "Government support",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "top-up-rule",
+    "label": "Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full)"
+   },
+   {
+    "value": "none",
+    "label": "None"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full); none",
+  "allowed_values": "Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full); none",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "consumption.flat-transfer#0/rail",
+  "variant": "consumption.flat-transfer",
+  "table": 0,
+  "order": 7,
+  "label": "Rail",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "mobile-money",
+    "label": "Mobile money"
+   },
+   {
+    "value": "bank",
+    "label": "Bank"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Mobile money; bank",
+  "allowed_values": "Mobile money; bank",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "savings.vsla#0/group-name-in-the-app",
+  "variant": "savings.vsla",
+  "table": 0,
+  "order": 1,
+  "label": "Group name in the app",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Free text",
+  "allowed_values": "Free text",
+  "typing_note": "Free text by definition: the name the app uses for a group.",
+  "only_if_set": false
+ },
+ {
+  "key": "savings.vsla#0/formed",
+  "variant": "savings.vsla",
+  "table": 0,
+  "order": 2,
+  "label": "Formed",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "right-after-enrollment",
+    "label": "Right after enrollment"
+   },
+   {
+    "value": "at-a-set-point-in-the-calendar",
+    "label": "At a set point in the calendar"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Right after enrollment; at a set point in the calendar",
+  "allowed_values": "Right after enrollment; at a set point in the calendar",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "savings.vsla#0/group-size",
+  "variant": "savings.vsla",
+  "table": 0,
+  "order": 3,
+  "label": "Group size",
+  "kind": "number",
+  "options": [],
+  "unit": "members",
+  "min": 1,
+  "max": null,
+  "range": true,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A range (members)",
+  "allowed_values": "A range",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "savings.vsla#0/per-member-record",
+  "variant": "savings.vsla",
+  "table": 0,
+  "order": 4,
+  "label": "Per-member record",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "every-session",
+    "label": "Every session"
+   },
+   {
+    "value": "each-quarter",
+    "label": "Each quarter"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Every session; each quarter",
+  "allowed_values": "Every session; each quarter",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "savings.vsla#0/cycle-and-share-out",
+  "variant": "savings.vsla",
+  "table": 0,
+  "order": 5,
+  "label": "Cycle and share-out",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "end-of-a-set-cycle",
+    "label": "End of a set cycle"
+   },
+   {
+    "value": "timed-before-main-planting",
+    "label": "Timed before main planting"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: End of a set cycle; timed before main planting",
+  "allowed_values": "End of a set cycle; timed before main planting",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/diversification",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 1,
+  "label": "Diversification",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "none",
+    "label": "None"
+   },
+   {
+    "value": "at-least-two-income-activities",
+    "label": "At least two income activities"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: None; at least two income activities",
+  "allowed_values": "None; at least two income activities",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/grant-ceiling-per-participant",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 2,
+  "label": "Grant ceiling per participant",
+  "kind": "money",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Amount",
+  "allowed_values": "Amount",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/off-menu-activities",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 3,
+  "label": "Off-menu activities",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "allowed",
+    "label": "Allowed"
+   },
+   {
+    "value": "not-allowed",
+    "label": "Not allowed"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Allowed; not allowed",
+  "allowed_values": "Allowed; not allowed",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/off-menu-proposal-deadline",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 4,
+  "label": "Off-menu proposal deadline",
+  "kind": "number",
+  "options": [],
+  "unit": "weeks before the grant list is drawn up",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Weeks before the grant list is drawn up (weeks before the grant list is drawn up)",
+  "allowed_values": "Weeks before the grant list is drawn up",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/over-more-than-one-visit",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 5,
+  "label": "Over more than one visit",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "allowed",
+    "label": "Allowed"
+   },
+   {
+    "value": "not-allowed",
+    "label": "Not allowed"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Allowed; not allowed",
+  "allowed_values": "Allowed; not allowed",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/count-per-package",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 6,
+  "label": "Count per package",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "shown",
+    "label": "Shown"
+   },
+   {
+    "value": "not-shown",
+    "label": "Not shown"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Shown; not shown",
+  "allowed_values": "Shown; not shown",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.costed-menu#0/hard-cap-per-package-per-area",
+  "variant": "livelihood.costed-menu",
+  "table": 0,
+  "order": 7,
+  "label": "Hard cap per package per area",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "sessions.group#0/frequency",
+  "variant": "sessions.group",
+  "table": 0,
+  "order": 1,
+  "label": "Frequency",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "weekly",
+    "label": "Weekly"
+   },
+   {
+    "value": "weekly-with-more-around-planting-and-harvest",
+    "label": "Weekly with more around planting and harvest"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Weekly; weekly with more around planting and harvest",
+  "allowed_values": "Weekly; weekly with more around planting and harvest",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "sessions.group#0/what-can-happen-today",
+  "variant": "sessions.group",
+  "table": 0,
+  "order": 2,
+  "label": "What can happen today",
+  "kind": "multi_select",
+  "options": [
+   {
+    "value": "core-coaching-session",
+    "label": "Core coaching session"
+   },
+   {
+    "value": "topic-session",
+    "label": "Topic session"
+   },
+   {
+    "value": "savings-meeting",
+    "label": "Savings meeting"
+   },
+   {
+    "value": "training-led-by-the-coach",
+    "label": "Training led by the coach"
+   },
+   {
+    "value": "training-led-by-someone-else",
+    "label": "Training led by someone else"
+   },
+   {
+    "value": "share-out",
+    "label": "Share-out"
+   },
+   {
+    "value": "harvest-ticks",
+    "label": "Harvest ticks"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Any of: core coaching session; topic session; savings meeting; training led by the coach; training led by someone else; share-out; harvest ticks",
+  "allowed_values": "Any of: core coaching session; topic session; savings meeting; training led by the coach; training led by someone else; share-out; harvest ticks",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit",
+  "variant": "sessions.group",
+  "table": 0,
+  "order": 3,
+  "label": "Missed sessions in a row before a flagged visit",
+  "kind": "number",
+  "options": [],
+  "unit": "sessions in a row",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number (sessions in a row)",
+  "allowed_values": "A number",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "sessions.group#0/core-session-attendance-for-a-grant-tranche",
+  "variant": "sessions.group",
+  "table": 0,
+  "order": 4,
+  "label": "Core-session attendance for a grant tranche",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "a-share-of-core-sessions",
+    "label": "A share of core sessions"
+   },
+   {
+    "value": "none",
+    "label": "None"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A share of core sessions; none",
+  "allowed_values": "A share of core sessions; none",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "sessions.group#0/rates",
+  "variant": "sessions.group",
+  "table": 0,
+  "order": 5,
+  "label": "Rates",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "full-rate",
+    "label": "Full rate"
+   },
+   {
+    "value": "training-only-rate",
+    "label": "Training-only rate"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Full rate; training-only rate",
+  "allowed_values": "Full rate; training-only rate",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/recipient",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 1,
+  "label": "Recipient",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "participant",
+    "label": "Participant"
+   },
+   {
+    "value": "business-group-account",
+    "label": "Business group account"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Participant; business group account",
+  "allowed_values": "Participant; business group account",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/amount",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 2,
+  "label": "Amount",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "costed-per-plan",
+    "label": "Costed per plan"
+   },
+   {
+    "value": "flat-per-tranche",
+    "label": "Flat per tranche"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Costed per plan; flat per tranche",
+  "allowed_values": "Costed per plan; flat per tranche",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/tranches",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 3,
+  "label": "Tranches",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "one",
+    "label": "One"
+   },
+   {
+    "value": "two",
+    "label": "Two"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: One; two",
+  "allowed_values": "One; two",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/timing",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 4,
+  "label": "Timing",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "a-release-window-before-main-planting",
+    "label": "A release window before main planting"
+   },
+   {
+    "value": "when-each-tranche-s-conditions-are-met",
+    "label": "When each tranche's conditions are met"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A release window before main planting; when each tranche's conditions are met",
+  "allowed_values": "A release window before main planting; when each tranche's conditions are met",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/conditions",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 5,
+  "label": "Conditions",
+  "kind": "multi_select",
+  "options": [
+   {
+    "value": "plan-saved-or-approved",
+    "label": "Plan saved or approved"
+   },
+   {
+    "value": "attendance-at-core-sessions",
+    "label": "Attendance at core sessions"
+   },
+   {
+    "value": "account-details-present",
+    "label": "Account details present"
+   },
+   {
+    "value": "previous-tranche-confirmed",
+    "label": "Previous tranche confirmed"
+   },
+   {
+    "value": "business-verified-as-running",
+    "label": "Business verified as running"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Plan saved or approved; attendance at core sessions; account details present; previous tranche confirmed; business verified as running",
+  "allowed_values": "Plan saved or approved; attendance at core sessions; account details present; previous tranche confirmed; business verified as running",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/follow-up-due-within",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 6,
+  "label": "Follow-up due within",
+  "kind": "number",
+  "options": [],
+  "unit": "days",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Days (days)",
+  "allowed_values": "Days",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/form",
+  "variant": "asset-transfer.cash-grant",
+  "table": 0,
+  "order": 7,
+  "label": "Form",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "cash",
+    "label": "Cash"
+   },
+   {
+    "value": "in-kind",
+    "label": "In kind"
+   },
+   {
+    "value": "mixed",
+    "label": "Mixed"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Cash; in kind; mixed",
+  "allowed_values": "Cash; in kind; mixed",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/group-sessions-alongside",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 1,
+  "label": "Group sessions alongside",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/routine-schedule",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 2,
+  "label": "Routine schedule",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "every-two-weeks-for-a-set-number-of-months",
+    "label": "Every two weeks for a set number of months, then monthly"
+   },
+   {
+    "value": "monthly",
+    "label": "Monthly"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Every two weeks for a set number of months, then monthly; monthly",
+  "allowed_values": "Every two weeks for a set number of months, then monthly; monthly",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/home-visit-track",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 3,
+  "label": "Home-visit track",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, with its schedule"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On, with its schedule; off",
+  "allowed_values": "On, with its schedule; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/readiness-review",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 4,
+  "label": "Readiness review",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, at a set month"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On, at a set month; off",
+  "allowed_values": "On, at a set month; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/unscheduled-visits",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 5,
+  "label": "Unscheduled visits",
+  "kind": "number",
+  "options": [],
+  "unit": "paid visits per woman per month",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Maximum paid per woman per month (paid visits per woman per month)",
+  "allowed_values": "Maximum paid per woman per month",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/other-visits-count-as-the-month-s-visit",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 6,
+  "label": "Other visits count as the month's visit",
+  "kind": "multi_select",
+  "options": [
+   {
+    "value": "farm-plan",
+    "label": "Farm plan"
+   },
+   {
+    "value": "grant-follow-up",
+    "label": "Grant follow-up"
+   },
+   {
+    "value": "harvest-visit",
+    "label": "Harvest visit"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Farm plan, grant follow-up, harvest visit",
+  "allowed_values": "Farm plan, grant follow-up, harvest visit",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/phone-check-in-in-insecure-areas",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 7,
+  "label": "Phone check-in in insecure areas",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, only in areas the implementing organization marks insecure, flagged for review"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On, only in areas the implementing organization marks insecure, flagged for review; off",
+  "allowed_values": "On, only in areas the implementing organization marks insecure, flagged for review; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/food-check",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 8,
+  "label": "Food check",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "each-visit",
+    "label": "Each visit"
+   },
+   {
+    "value": "quarterly",
+    "label": "Quarterly"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Each visit; quarterly",
+  "allowed_values": "Each visit; quarterly",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "coaching.home-visit#0/transfer-arrived-check",
+  "variant": "coaching.home-visit",
+  "table": 0,
+  "order": 9,
+  "label": "Transfer-arrived check",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On a sample of visits"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On a sample of visits; off",
+  "allowed_values": "On a sample of visits; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "monitoring.harvest-visit#0/due-within",
+  "variant": "monitoring.harvest-visit",
+  "table": 0,
+  "order": 1,
+  "label": "Due within",
+  "kind": "number",
+  "options": [],
+  "unit": "days from her harvest",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Days from her harvest (days from her harvest)",
+  "allowed_values": "Days from her harvest",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "monitoring.harvest-visit#0/non-crop-check-in",
+  "variant": "monitoring.harvest-visit",
+  "table": 0,
+  "order": 2,
+  "label": "Non-crop check-in",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On; off",
+  "allowed_values": "On; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "outcomes.survey#0/rounds",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 1,
+  "label": "Rounds",
+  "kind": "multi_select",
+  "options": [
+   {
+    "value": "baseline",
+    "label": "Baseline"
+   },
+   {
+    "value": "midline",
+    "label": "Midline"
+   },
+   {
+    "value": "endline",
+    "label": "Endline"
+   },
+   {
+    "value": "reassessment-for-women-given-extended-support",
+    "label": "Reassessment for women given extended support"
+   },
+   {
+    "value": "follow-up",
+    "label": "Follow-up"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Baseline; midline; endline; reassessment for women given extended support; follow-up",
+  "allowed_values": "Baseline; midline; endline; reassessment for women given extended support; follow-up",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "outcomes.survey#0/follow-up-round",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 2,
+  "label": "Follow-up round",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, a set number of months after support ends"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On, a set number of months after support ends; off",
+  "allowed_values": "On, a set number of months after support ends; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "outcomes.survey#0/baseline-tries-before-she-leaves-the-program",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 3,
+  "label": "Baseline tries before she leaves the program",
+  "kind": "number",
+  "options": [],
+  "unit": "tries",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number (tries)",
+  "allowed_values": "A number",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "outcomes.survey#0/program-specific-questions",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 4,
+  "label": "Program-specific questions",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Extra questions for a program's own criteria or design",
+  "allowed_values": "Extra questions for a program's own criteria or design",
+  "typing_note": "Free description of a program's extra survey questions.",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/criteria",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 1,
+  "label": "Criteria",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
+  "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+  "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/rule",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 2,
+  "label": "Rule",
+  "kind": "number",
+  "options": [],
+  "unit": "of the other criteria, besides the required ones",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
+  "allowed_values": "Required criteria plus a number of the rest",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/thresholds",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 3,
+  "label": "Thresholds",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Set after baseline",
+  "allowed_values": "Set after baseline",
+  "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/timing",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 4,
+  "label": "Timing",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "a-set-month",
+    "label": "A set month"
+   },
+   {
+    "value": "a-set-season",
+    "label": "A set season"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A set month; a set season",
+  "allowed_values": "A set month; a set season",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/extension",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 5,
+  "label": "Extension",
+  "kind": "number",
+  "options": [],
+  "unit": "months of extended support",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
+  "allowed_values": "Length; extra consumption cycle on or off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/closure-visit-due-within",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 6,
+  "label": "Closure visit due within",
+  "kind": "number",
+  "options": [],
+  "unit": "days of the result",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Days of the result (days of the result)",
+  "allowed_values": "Days of the result",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.extension#0/coach-pay-per-graduate",
+  "variant": "graduation.extension",
+  "table": 0,
+  "order": 7,
+  "label": "Coach pay per graduate",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Off"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Off",
+  "allowed_values": "Off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.registry#0/source",
+  "variant": "household-id.registry",
+  "table": 0,
+  "order": 1,
+  "label": "Source",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Named register",
+  "allowed_values": "Named register",
+  "typing_note": "The name of a register: free text.",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.registry#0/loaded",
+  "variant": "household-id.registry",
+  "table": 0,
+  "order": 2,
+  "label": "Loaded",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "before-community-validation",
+    "label": "Before community validation"
+   },
+   {
+    "value": "after-community-validation",
+    "label": "After community validation"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Before community validation; after community validation",
+  "allowed_values": "Before community validation; after community validation",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "household-id.registry#0/fields-loaded",
+  "variant": "household-id.registry",
+  "table": 0,
+  "order": 3,
+  "label": "Fields loaded",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Mapped per program",
+  "allowed_values": "Mapped per program",
+  "typing_note": "A field mapping set per program, not a choice from a list.",
+  "only_if_set": false
+ },
+ {
+  "key": "business-groups.formation#0/size",
+  "variant": "business-groups.formation",
+  "table": 0,
+  "order": 1,
+  "label": "Size",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "two",
+    "label": "Two"
+   },
+   {
+    "value": "three",
+    "label": "Three"
+   },
+   {
+    "value": "two-or-three",
+    "label": "Two or three"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Two; three; two or three",
+  "allowed_values": "Two; three; two or three",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "business-groups.formation#0/selection",
+  "variant": "business-groups.formation",
+  "table": 0,
+  "order": 2,
+  "label": "Selection",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Self-selected, with the coach facilitating but not assigning"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Self-selected, with the coach facilitating but not assigning",
+  "allowed_values": "Self-selected, with the coach facilitating but not assigning",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "business-groups.formation#0/group-account",
+  "variant": "business-groups.formation",
+  "table": 0,
+  "order": 3,
+  "label": "Group account",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "opened-centrally-by-the-provider",
+    "label": "Opened centrally by the provider"
+   },
+   {
+    "value": "none",
+    "label": "None"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Opened centrally by the provider; none",
+  "allowed_values": "Opened centrally by the provider; none",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.business-plan#0/unit",
+  "variant": "livelihood.business-plan",
+  "table": 0,
+  "order": 1,
+  "label": "Unit",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "business-group",
+    "label": "Business group"
+   },
+   {
+    "value": "individual",
+    "label": "Individual"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Business group; individual",
+  "allowed_values": "Business group; individual",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.business-plan#0/choice",
+  "variant": "livelihood.business-plan",
+  "table": 0,
+  "order": 2,
+  "label": "Choice",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Guided: shortlist and compare options from the area's list"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Guided: shortlist and compare options from the area's list",
+  "allowed_values": "Guided: shortlist and compare options from the area's list",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.business-plan#0/approval",
+  "variant": "livelihood.business-plan",
+  "table": 0,
+  "order": 3,
+  "label": "Approval",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "coach-against-the-market-criteria",
+    "label": "Coach against the market criteria"
+   },
+   {
+    "value": "none",
+    "label": "None"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Coach against the market criteria; none",
+  "allowed_values": "Coach against the market criteria; none",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "livelihood.business-plan#0/options-shown-with-a-count",
+  "variant": "livelihood.business-plan",
+  "table": 0,
+  "order": 4,
+  "label": "Options shown with a count",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "How many groups in the area have already chosen each option, against the market analysis's estimate"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: How many groups in the area have already chosen each option, against the market analysis's estimate",
+  "allowed_values": "How many groups in the area have already chosen each option, against the market analysis's estimate",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "monitoring.business-visit#0/visits",
+  "variant": "monitoring.business-visit",
+  "table": 0,
+  "order": 1,
+  "label": "Visits",
+  "kind": "number",
+  "options": [],
+  "unit": "visits, with a schedule",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A number, with a schedule (visits, with a schedule)",
+  "allowed_values": "A number, with a schedule",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "monitoring.business-visit#0/decides-a-tranche",
+  "variant": "monitoring.business-visit",
+  "table": 0,
+  "order": 2,
+  "label": "Decides a tranche",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Yes, at a named visit"
+   },
+   {
+    "value": false,
+    "label": "No"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Yes, at a named visit; no",
+  "allowed_values": "Yes, at a named visit; no",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "monitoring.business-visit#0/repeat-deciding-visit",
+  "variant": "monitoring.business-visit",
+  "table": 0,
+  "order": 3,
+  "label": "Repeat deciding visit",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "On, about a set time later"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: On, about a set time later; off",
+  "allowed_values": "On, about a set time later; off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/criteria",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 1,
+  "label": "Criteria",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
+  "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+  "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/rule",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 2,
+  "label": "Rule",
+  "kind": "number",
+  "options": [],
+  "unit": "of the other criteria, besides the required ones",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
+  "allowed_values": "Required criteria plus a number of the rest",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/thresholds",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 3,
+  "label": "Thresholds",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Set after baseline",
+  "allowed_values": "Set after baseline",
+  "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/timing",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 4,
+  "label": "Timing",
+  "kind": "single_select",
+  "options": [
+   {
+    "value": "a-set-month",
+    "label": "A set month"
+   },
+   {
+    "value": "a-set-season",
+    "label": "A set season"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: A set month; a set season",
+  "allowed_values": "A set month; a set season",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/extension",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 5,
+  "label": "Extension",
+  "kind": "number",
+  "options": [],
+  "unit": "months of extended support",
+  "min": 0,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
+  "allowed_values": "Length; extra consumption cycle on or off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/closure-visit-due-within",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 6,
+  "label": "Closure visit due within",
+  "kind": "number",
+  "options": [],
+  "unit": "days of the result",
+  "min": 1,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Days of the result (days of the result)",
+  "allowed_values": "Days of the result",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "graduation.fixed-point#0/coach-pay-per-graduate",
+  "variant": "graduation.fixed-point",
+  "table": 0,
+  "order": 7,
+  "label": "Coach pay per graduate",
+  "kind": "yes_no",
+  "options": [
+   {
+    "value": true,
+    "label": "Off"
+   },
+   {
+    "value": false,
+    "label": "Off"
+   }
+  ],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Allowed values: Off",
+  "allowed_values": "Off",
+  "typing_note": "",
+  "only_if_set": false
+ },
+ {
+  "key": "outcomes.survey#0/hdds-local-foods",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 100,
+  "label": "HDDS group A: local staple foods",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Local staple names shown in the HDDS food group A. Added in the builds on 23 Nov; ACE's proposal, awaiting Sophie (Q4).",
+  "allowed_values": "Local food names",
+  "typing_note": "Free text by definition: local food names.",
+  "only_if_set": true
+ },
+ {
+  "key": "outcomes.survey#0/hdds-local-grain",
+  "variant": "outcomes.survey",
+  "table": 0,
+  "order": 101,
+  "label": "HDDS group A: local grain",
+  "kind": "text",
+  "options": [],
+  "unit": "",
+  "min": null,
+  "max": null,
+  "range": false,
+  "currency": "",
+  "default": null,
+  "help": "Local staple names shown in the HDDS food group A. Added in the builds on 23 Nov; ACE's proposal, awaiting Sophie (Q4).",
+  "allowed_values": "Local food names",
+  "typing_note": "Free text by definition: local food names.",
+  "only_if_set": true
+ }
+]

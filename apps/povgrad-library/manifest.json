@@ -1,9 +1,9 @@
 {
  "key": "povgrad-library",
  "name": "PovGrad content library",
- "version": "1.0.0",
- "description": "The PovGrad (poverty graduation) option library: modules, options, settings, Standards, shared sections, scripts and Learn lessons, and the programs built from them. A program page chooses an option per module, sets its values, previews the generated PDD and a one-page summary, and starts an ACE build run when framed in ace-web.",
- "changelog": "1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
+ "version": "2.0.0",
+ "description": "The PovGrad (poverty graduation) component library: the components a graduation program is built from, grouped in plain phases, each with its variants and typed choices; the reusable building blocks (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections); and the programs saved as configurations of them. A program page switches components on and off, picks variants and choices, previews the generated PDD, summary and program.json, and starts an ACE build run when framed in ace-web.",
+ "changelog": "2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie's latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
  "roles": {
   "editor": {
    "capability": "content.write",
@@ -18,8 +18,8 @@
   "library_version": {
    "type": "text",
    "label": "Library version",
-   "default": "v2",
-   "help": "Sent with every start-run as library_version."
+   "default": "v2+2026-12-10",
+   "help": "Sent with every start-run as library_version and written into program.json."
   },
   "run_from_hint": {
    "type": "longtext",
@@ -31,7 +31,7 @@
   {
    "name": "start-run",
    "label": "Start a build run",
-   "description": "Asks the host (ace-web's Program design tab) to start an ACE build run from this program. The payload carries every generated document, so the host needs no read access to the app; the host re-checks who may run.",
+   "description": "Asks the host (ace-web's Program design tab) to start an ACE build run from this program. The payload carries every generated document (PDD, common build document, summary, Learn text, curriculum, and program.json: the components, variants, typed choice values and blocks), so the host needs no read access to the app; the host re-checks who may run.",
    "payload_schema": {
     "type": "object",
     "required": [
@@ -71,7 +71,8 @@
           "common",
           "summary",
           "learn",
-          "curriculum"
+          "curriculum",
+          "program-json"
          ]
         },
         "title": {
@@ -88,128 +89,145 @@
   }
  ],
  "collections": {
-  "standards": {
-   "label": "Standards (S1–S12)",
-   "title_field": "title",
-   "read": "viewer",
-   "fields": {
-    "code": {
-     "type": "text",
-     "label": "Code",
-     "required": true
-    },
-    "title": {
-     "type": "text",
-     "label": "Title",
-     "required": true
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown)",
-     "max": 20000
-    },
-    "order": {
-     "type": "number",
-     "label": "Order"
-    },
-    "locked": {
-     "type": "bool",
-     "label": "Has fixed text ([FIXED])"
-    },
-    "decided": {
-     "type": "bool",
-     "label": "Decided (not \"to confirm\" / \"proposed\")"
-    }
-   }
-  },
-  "shared_sections": {
-   "label": "Shared sections (H1–H7)",
-   "title_field": "title",
-   "read": "viewer",
-   "fields": {
-    "code": {
-     "type": "text",
-     "label": "Code",
-     "required": true
-    },
-    "title": {
-     "type": "text",
-     "label": "Title",
-     "required": true
-    },
-    "included_in": {
-     "type": "longtext",
-     "label": "Included in",
-     "max": 2000
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown)",
-     "max": 20000
-    },
-    "settings_text": {
-     "type": "longtext",
-     "label": "Settings",
-     "max": 2000
-    },
-    "ace_items": {
-     "type": "longtext",
-     "label": "[ACE] items",
-     "max": 5000
-    },
-    "order": {
-     "type": "number",
-     "label": "Order"
-    }
-   }
-  },
-  "modules": {
-   "label": "Modules",
+  "phases": {
+   "label": "Phases",
    "title_field": "name",
    "read": "viewer",
    "fields": {
-    "code": {
+    "key": {
      "type": "text",
-     "label": "Code",
-     "required": true,
-     "help": "b01 … b17"
+     "label": "Key",
+     "required": true
     },
     "name": {
      "type": "text",
      "label": "Name",
      "required": true
     },
+    "description": {
+     "type": "longtext",
+     "label": "What happens in this phase",
+     "max": 2000
+    },
     "order": {
      "type": "number",
      "label": "Order"
+    },
+    "icon": {
+     "type": "text",
+     "label": "Icon key"
+    }
+   }
+  },
+  "components": {
+   "label": "Components",
+   "title_field": "name",
+   "read": "viewer",
+   "fields": {
+    "key": {
+     "type": "text",
+     "label": "Key",
+     "required": true,
+     "help": "e.g. household-id; never changes"
+    },
+    "code": {
+     "type": "text",
+     "label": "Library code (b01 … b17)"
+    },
+    "name": {
+     "type": "text",
+     "label": "Name",
+     "required": true
+    },
+    "phase": {
+     "type": "text",
+     "label": "Phase (key)",
+     "required": true
+    },
+    "order": {
+     "type": "number",
+     "label": "Order within its phase"
+    },
+    "library_order": {
+     "type": "number",
+     "label": "Order in the PDD (b01 … b17)"
+    },
+    "icon": {
+     "type": "text",
+     "label": "Icon key"
+    },
+    "purpose": {
+     "type": "text",
+     "label": "Purpose (one line)"
+    },
+    "description": {
+     "type": "longtext",
+     "label": "Description (2–3 plain sentences)",
+     "max": 2000
+    },
+    "required": {
+     "type": "bool",
+     "label": "Always on (cannot be switched off)"
+    },
+    "required_basis": {
+     "type": "longtext",
+     "label": "Why it is (or is not) always on",
+     "max": 2000
+    },
+    "required_confirmed": {
+     "type": "bool",
+     "label": "That answer is confirmed by a source"
     },
     "intro": {
      "type": "longtext",
-     "label": "Intro shown under the module heading",
+     "label": "Intro shown under the module heading in the PDD ({{tokens}})",
      "max": 5000
     }
    }
   },
-  "options": {
-   "label": "Options",
+  "variants": {
+   "label": "Variants",
    "title_field": "name",
    "read": "viewer",
    "fields": {
-    "option_id": {
+    "key": {
      "type": "text",
-     "label": "Option ID",
+     "label": "Key",
      "required": true,
-     "help": "e.g. household-id.registry"
+     "help": "The option ID, e.g. household-id.registry"
     },
-    "module": {
+    "component": {
      "type": "text",
-     "label": "Module (code)",
+     "label": "Component (key)",
      "required": true
     },
     "name": {
      "type": "text",
      "label": "Name",
      "required": true
+    },
+    "order": {
+     "type": "number",
+     "label": "Order"
+    },
+    "when_to_choose": {
+     "type": "text",
+     "label": "When to choose this (one line)"
+    },
+    "summary": {
+     "type": "text",
+     "label": "What it does (one line)"
+    },
+    "adds": {
+     "type": "json",
+     "label": "What it adds: {forms, roles, payments, lessons}",
+     "max_kb": 16
+    },
+    "sections": {
+     "type": "json",
+     "label": "PDD sections, in order: [{key, label, text} | {key, label, block}]",
+     "max_kb": 128,
+     "help": "What it does, Who and when, Records, Gates, Payment and verification, Settings ({{settings:N}} marks a choices table), Shared sections included, Form content (a form block), Off-platform, Learn, Indicators, Open questions."
     },
     "id_note": {
      "type": "text",
@@ -219,51 +237,197 @@
      "type": "text",
      "label": "Name in an \"Options not used\" list (if not its name)"
     },
-    "segments": {
-     "type": "json",
-     "label": "Sections, in order: [{key, label, text}]",
-     "max_kb": 128,
-     "help": "What it does, Who and when, Records, Gates, Payment and verification, Settings ({{settings:N}} marks a settings table), Shared sections included, Form content, Form: …, Off-platform, Learn, Indicators, Open questions."
-    },
-    "order": {
-     "type": "number",
-     "label": "Order"
+    "status": {
+     "type": "text",
+     "label": "Status"
     }
    }
   },
-  "setting_defs": {
-   "label": "Setting definitions",
-   "title_field": "name",
+  "choices": {
+   "label": "Choices",
+   "title_field": "label",
    "read": "viewer",
    "fields": {
     "key": {
      "type": "text",
      "label": "Key",
      "required": true,
-     "help": "<option id>#<form>/<slug>"
+     "help": "<variant>#<table>/<slug>"
     },
-    "option": {
+    "variant": {
      "type": "text",
-     "label": "Option ID",
+     "label": "Variant (key)",
      "required": true
     },
-    "form": {
+    "table": {
      "type": "number",
-     "label": "Settings table (0 = first)"
+     "label": "Choices table (0 = first)"
     },
-    "name": {
+    "order": {
+     "type": "number",
+     "label": "Order"
+    },
+    "label": {
      "type": "text",
-     "label": "Setting",
+     "label": "Label",
      "required": true
+    },
+    "kind": {
+     "type": "enum",
+     "label": "Kind",
+     "options": [
+      "single_select",
+      "multi_select",
+      "number",
+      "yes_no",
+      "text",
+      "money"
+     ],
+     "required": true
+    },
+    "options": {
+     "type": "json",
+     "label": "Options: [{value, label}] (select and yes/no kinds)",
+     "max_kb": 16
+    },
+    "unit": {
+     "type": "text",
+     "label": "Unit (number kind)"
+    },
+    "min": {
+     "type": "number",
+     "label": "Minimum"
+    },
+    "max": {
+     "type": "number",
+     "label": "Maximum"
+    },
+    "range": {
+     "type": "bool",
+     "label": "A range (min and max)"
+    },
+    "currency": {
+     "type": "text",
+     "label": "Currency (money kind)"
+    },
+    "default": {
+     "type": "json",
+     "label": "Default value (null = none)",
+     "max_kb": 4
+    },
+    "help": {
+     "type": "longtext",
+     "label": "Help",
+     "max": 2000
     },
     "allowed_values": {
      "type": "longtext",
-     "label": "Allowed values",
+     "label": "Allowed values, as the library words them",
+     "max": 2000
+    },
+    "typing_note": {
+     "type": "longtext",
+     "label": "Why it is free text (text kind)",
+     "max": 2000
+    },
+    "only_if_set": {
+     "type": "bool",
+     "label": "Shown only where a program sets it"
+    }
+   }
+  },
+  "blocks": {
+   "label": "Building blocks",
+   "title_field": "title",
+   "read": "viewer",
+   "fields": {
+    "key": {
+     "type": "text",
+     "label": "Key",
+     "required": true,
+     "help": "type.name[@program or @revision]"
+    },
+    "type": {
+     "type": "enum",
+     "label": "Type",
+     "options": [
+      "standard",
+      "shared_section",
+      "form",
+      "script",
+      "lesson",
+      "coaching_session",
+      "curriculum_intro",
+      "instrument"
+     ],
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "label": "Title",
+     "required": true
+    },
+    "summary": {
+     "type": "longtext",
+     "label": "Summary (one line)",
+     "max": 2000
+    },
+    "body": {
+     "type": "longtext",
+     "label": "Body (markdown, {{tokens}})",
+     "max": 50000
+    },
+    "used_by": {
+     "type": "json",
+     "label": "Used by: component and variant keys",
+     "max_kb": 8
+    },
+    "program": {
+     "type": "text",
+     "label": "Program (key; empty = the library's)"
+    },
+    "revision_of": {
+     "type": "text",
+     "label": "Revision of (block key; empty = a baseline block)"
+    },
+    "status": {
+     "type": "text",
+     "label": "Status"
+    },
+    "source": {
+     "type": "longtext",
+     "label": "Source",
      "max": 2000
     },
     "order": {
      "type": "number",
      "label": "Order"
+    },
+    "meta": {
+     "type": "json",
+     "label": "Type-specific fields",
+     "max_kb": 16
+    }
+   }
+  },
+  "doc_texts": {
+   "label": "Document texts",
+   "title_field": "title",
+   "read": "viewer",
+   "fields": {
+    "key": {
+     "type": "text",
+     "label": "Key",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "label": "Title"
+    },
+    "text": {
+     "type": "longtext",
+     "label": "Text (markdown, {{tokens}})",
+     "max": 50000
     }
    }
   },
@@ -337,9 +501,27 @@
      "type": "text",
      "label": "Curriculum title"
     },
+    "curriculum": {
+     "type": "text",
+     "label": "Curriculum (program key whose sessions it uses)"
+    },
     "copied_from": {
      "type": "text",
      "label": "Copied from (program key)"
+    },
+    "based_on": {
+     "type": "text",
+     "label": "Based on (the baseline program key)"
+    },
+    "block_revisions": {
+     "type": "json",
+     "label": "Block revisions picked: {block key: revision key}",
+     "max_kb": 16
+    },
+    "summary": {
+     "type": "longtext",
+     "label": "Summary",
+     "max": 2000
     },
     "notes": {
      "type": "longtext",
@@ -348,62 +530,53 @@
     }
    }
   },
-  "program_choices": {
-   "label": "Program choices",
-   "title_field": "module",
+  "program_components": {
+   "label": "Program components",
+   "title_field": "component",
    "read": "viewer",
    "fields": {
     "program": {
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
-    "module": {
+    "component": {
      "type": "text",
-     "label": "Module (code)",
+     "label": "Component (key)",
      "required": true
     },
-    "option": {
+    "enabled": {
+     "type": "bool",
+     "label": "Switched on"
+    },
+    "variant": {
      "type": "text",
-     "label": "Option ID (empty = not used)"
+     "label": "Variant (key)"
+    },
+    "values": {
+     "type": "json",
+     "label": "Choice values: {choice key: {value, text}}",
+     "max_kb": 64
     },
     "table_label": {
      "type": "text",
-     "label": "Wording in the module table, if not the option ID"
+     "label": "Wording in the module table, if not the variant key"
     },
     "intro": {
      "type": "longtext",
-     "label": "This program's module intro (empty = the module's)",
+     "label": "This program's module intro (empty = the component's)",
      "max": 5000
-    }
-   }
-  },
-  "program_settings": {
-   "label": "Program settings",
-   "title_field": "setting",
-   "read": "viewer",
-   "fields": {
-    "program": {
-     "type": "text",
-     "label": "Program (key)",
-     "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
     },
-    "setting": {
-     "type": "text",
-     "label": "Setting (key)",
-     "required": true
-    },
-    "value": {
+    "note": {
      "type": "longtext",
-     "label": "Value",
-     "max": 5000
+     "label": "Note",
+     "max": 2000
     }
    }
   },
-  "program_texts": {
-   "label": "Program texts",
+  "program_overrides": {
+   "label": "Program wording",
    "title_field": "key",
    "read": "viewer",
    "fields": {
@@ -411,69 +584,23 @@
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
     "key": {
      "type": "text",
      "label": "Key",
      "required": true,
-     "help": "A library text key, option:<id>:<section key>, or scripts.order (a JSON list of script keys)"
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown)",
-     "max": 50000
-    }
-   }
-  },
-  "library_texts": {
-   "label": "Library texts",
-   "title_field": "title",
-   "read": "viewer",
-   "fields": {
-    "key": {
-     "type": "text",
-     "label": "Key",
-     "required": true
-    },
-    "title": {
-     "type": "text",
-     "label": "Title"
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown, {{tokens}})",
-     "max": 50000
-    }
-   }
-  },
-  "scripts": {
-   "label": "Scripts (S12)",
-   "title_field": "heading",
-   "read": "viewer",
-   "fields": {
-    "key": {
-     "type": "text",
-     "label": "Key",
-     "required": true
-    },
-    "program": {
-     "type": "text",
-     "label": "Program (empty = every program that lists it)"
-    },
-    "heading": {
-     "type": "text",
-     "label": "Heading",
-     "required": true
+     "help": "A document text key, option:<variant>:<section key>, or scripts.order (a JSON list of script keys)"
     },
     "text": {
      "type": "longtext",
      "label": "Text (markdown)",
      "max": 50000
     },
-    "programs": {
-     "type": "text",
-     "label": "Programs (as the script says)"
+    "source": {
+     "type": "longtext",
+     "label": "Source",
+     "max": 2000
     }
    }
   },
@@ -486,7 +613,7 @@
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
     "order": {
      "type": "number",
@@ -522,7 +649,7 @@
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
     "number": {
      "type": "number",
@@ -553,58 +680,6 @@
     }
    }
   },
-  "lessons": {
-   "label": "Learn lessons",
-   "title_field": "title",
-   "read": "viewer",
-   "fields": {
-    "lesson_id": {
-     "type": "text",
-     "label": "Lesson ID",
-     "required": true
-    },
-    "program": {
-     "type": "text",
-     "label": "Program (only for a program's own first lesson)"
-    },
-    "role": {
-     "type": "enum",
-     "label": "Role",
-     "options": [
-      "coach",
-      "enum"
-     ],
-     "required": true
-    },
-    "role_label": {
-     "type": "text",
-     "label": "Role as written"
-    },
-    "title": {
-     "type": "text",
-     "label": "Title",
-     "required": true
-    },
-    "tags": {
-     "type": "text",
-     "label": "Included when (tags)"
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown)",
-     "max": 50000
-    },
-    "preface": {
-     "type": "longtext",
-     "label": "Text before the lesson heading",
-     "max": 5000
-    },
-    "order": {
-     "type": "number",
-     "label": "Order"
-    }
-   }
-  },
   "program_lessons": {
    "label": "Program lessons",
    "title_field": "title",
@@ -614,7 +689,7 @@
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
     "role": {
      "type": "enum",
@@ -648,45 +723,6 @@
     }
    }
   },
-  "sessions": {
-   "label": "Curriculum sessions",
-   "title_field": "title",
-   "read": "viewer",
-   "fields": {
-    "program": {
-     "type": "text",
-     "label": "Program (key)",
-     "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
-    },
-    "order": {
-     "type": "number",
-     "label": "Order"
-    },
-    "kind": {
-     "type": "enum",
-     "label": "Kind",
-     "options": [
-      "front",
-      "core",
-      "financial-education"
-     ]
-    },
-    "number": {
-     "type": "number",
-     "label": "Number"
-    },
-    "title": {
-     "type": "text",
-     "label": "Heading"
-    },
-    "text": {
-     "type": "longtext",
-     "label": "Text (markdown)",
-     "max": 50000
-    }
-   }
-  },
   "specifics": {
    "label": "Program specifics (section 5)",
    "title_field": "item",
@@ -696,7 +732,7 @@
      "type": "text",
      "label": "Program (key)",
      "required": true,
-     "help": "The program record's key, e.g. smallholder-seasonal."
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
     },
     "order": {
      "type": "number",
@@ -711,6 +747,152 @@
      "type": "longtext",
      "label": "Value",
      "max": 5000
+    }
+   }
+  },
+  "program_changes": {
+   "label": "Changes since the baseline",
+   "title_field": "delta_id",
+   "read": "viewer",
+   "fields": {
+    "program": {
+     "type": "text",
+     "label": "Program (key)",
+     "required": true,
+     "help": "The program record's key, e.g. smallholder-seasonal-v07."
+    },
+    "delta_id": {
+     "type": "text",
+     "label": "Change id",
+     "required": true
+    },
+    "order": {
+     "type": "number",
+     "label": "Order"
+    },
+    "doc": {
+     "type": "text",
+     "label": "Document"
+    },
+    "target": {
+     "type": "longtext",
+     "label": "Where (as the source says)",
+     "max": 2000
+    },
+    "change": {
+     "type": "enum",
+     "label": "Change",
+     "options": [
+      "replace",
+      "add",
+      "remove"
+     ]
+    },
+    "before": {
+     "type": "longtext",
+     "label": "Before (baseline wording)",
+     "max": 5000
+    },
+    "after": {
+     "type": "longtext",
+     "label": "After (her ruling)",
+     "max": 5000
+    },
+    "source": {
+     "type": "longtext",
+     "label": "Source",
+     "max": 2000
+    },
+    "live_status": {
+     "type": "longtext",
+     "label": "In the live apps",
+     "max": 2000
+    },
+    "note": {
+     "type": "longtext",
+     "label": "Note",
+     "max": 2000
+    },
+    "result": {
+     "type": "enum",
+     "label": "Result",
+     "options": [
+      "applied",
+      "reconstructed",
+      "skipped"
+     ]
+    },
+    "applied_as": {
+     "type": "text",
+     "label": "Applied as"
+    },
+    "location": {
+     "type": "longtext",
+     "label": "Where it landed",
+     "max": 2000
+    },
+    "reason": {
+     "type": "longtext",
+     "label": "Why it was not applied",
+     "max": 2000
+    }
+   }
+  },
+  "open_questions": {
+   "label": "Open questions",
+   "title_field": "title",
+   "read": "viewer",
+   "fields": {
+    "key": {
+     "type": "text",
+     "label": "Key (Q1 …)",
+     "required": true
+    },
+    "title": {
+     "type": "text",
+     "label": "Question",
+     "required": true
+    },
+    "group": {
+     "type": "text",
+     "label": "Group"
+    },
+    "body": {
+     "type": "longtext",
+     "label": "Detail (markdown)",
+     "max": 10000
+    },
+    "order": {
+     "type": "number",
+     "label": "Order"
+    },
+    "components": {
+     "type": "json",
+     "label": "Components (keys)",
+     "max_kb": 4
+    },
+    "blocks": {
+     "type": "json",
+     "label": "Blocks (keys)",
+     "max_kb": 4
+    },
+    "programs": {
+     "type": "json",
+     "label": "Programs (keys)",
+     "max_kb": 4
+    },
+    "status": {
+     "type": "enum",
+     "label": "Status",
+     "options": [
+      "open",
+      "settled"
+     ],
+     "default": "open"
+    },
+    "source": {
+     "type": "text",
+     "label": "Source"
     }
    }
   },
@@ -750,144 +932,222 @@
   }
  },
  "actions": {
-  "create_standards": {
-   "label": "Add to Standards (S1–S12)",
+  "create_phases": {
+   "label": "Add to Phases",
    "role": "editor",
    "op": "create",
-   "collection": "standards",
+   "collection": "phases",
    "input": [
-    "code",
-    "title",
-    "text",
+    "key",
+    "name",
+    "description",
     "order",
-    "locked",
-    "decided"
+    "icon"
    ]
   },
-  "update_standards": {
-   "label": "Change Standards (S1–S12)",
+  "update_phases": {
+   "label": "Change Phases",
    "role": "editor",
    "op": "update",
-   "collection": "standards",
+   "collection": "phases",
    "input": [
-    "code",
-    "title",
-    "text",
+    "key",
+    "name",
+    "description",
     "order",
-    "locked",
-    "decided"
+    "icon"
    ]
   },
-  "create_shared_sections": {
-   "label": "Add to Shared sections (H1–H7)",
+  "create_components": {
+   "label": "Add to Components",
    "role": "editor",
    "op": "create",
-   "collection": "shared_sections",
+   "collection": "components",
    "input": [
-    "code",
-    "title",
-    "included_in",
-    "text",
-    "settings_text",
-    "ace_items",
-    "order"
-   ]
-  },
-  "update_shared_sections": {
-   "label": "Change Shared sections (H1–H7)",
-   "role": "editor",
-   "op": "update",
-   "collection": "shared_sections",
-   "input": [
-    "code",
-    "title",
-    "included_in",
-    "text",
-    "settings_text",
-    "ace_items",
-    "order"
-   ]
-  },
-  "create_modules": {
-   "label": "Add to Modules",
-   "role": "editor",
-   "op": "create",
-   "collection": "modules",
-   "input": [
+    "key",
     "code",
     "name",
+    "phase",
     "order",
+    "library_order",
+    "icon",
+    "purpose",
+    "description",
+    "required",
+    "required_basis",
+    "required_confirmed",
     "intro"
    ]
   },
-  "update_modules": {
-   "label": "Change Modules",
+  "update_components": {
+   "label": "Change Components",
    "role": "editor",
    "op": "update",
-   "collection": "modules",
+   "collection": "components",
    "input": [
+    "key",
     "code",
     "name",
+    "phase",
     "order",
+    "library_order",
+    "icon",
+    "purpose",
+    "description",
+    "required",
+    "required_basis",
+    "required_confirmed",
     "intro"
    ]
   },
-  "create_options": {
-   "label": "Add to Options",
+  "create_variants": {
+   "label": "Add to Variants",
    "role": "editor",
    "op": "create",
-   "collection": "options",
+   "collection": "variants",
    "input": [
-    "option_id",
-    "module",
+    "key",
+    "component",
     "name",
+    "order",
+    "when_to_choose",
+    "summary",
+    "adds",
+    "sections",
     "id_note",
     "not_used_label",
-    "segments",
-    "order"
+    "status"
    ]
   },
-  "update_options": {
-   "label": "Change Options",
+  "update_variants": {
+   "label": "Change Variants",
    "role": "editor",
    "op": "update",
-   "collection": "options",
+   "collection": "variants",
    "input": [
-    "option_id",
-    "module",
+    "key",
+    "component",
     "name",
+    "order",
+    "when_to_choose",
+    "summary",
+    "adds",
+    "sections",
     "id_note",
     "not_used_label",
-    "segments",
-    "order"
+    "status"
    ]
   },
-  "create_setting_defs": {
-   "label": "Add to Setting definitions",
+  "create_choices": {
+   "label": "Add to Choices",
    "role": "editor",
    "op": "create",
-   "collection": "setting_defs",
+   "collection": "choices",
    "input": [
     "key",
-    "option",
-    "form",
-    "name",
+    "variant",
+    "table",
+    "order",
+    "label",
+    "kind",
+    "options",
+    "unit",
+    "min",
+    "max",
+    "range",
+    "currency",
+    "default",
+    "help",
     "allowed_values",
-    "order"
+    "typing_note",
+    "only_if_set"
    ]
   },
-  "update_setting_defs": {
-   "label": "Change Setting definitions",
+  "update_choices": {
+   "label": "Change Choices",
    "role": "editor",
    "op": "update",
-   "collection": "setting_defs",
+   "collection": "choices",
    "input": [
     "key",
-    "option",
-    "form",
-    "name",
+    "variant",
+    "table",
+    "order",
+    "label",
+    "kind",
+    "options",
+    "unit",
+    "min",
+    "max",
+    "range",
+    "currency",
+    "default",
+    "help",
     "allowed_values",
-    "order"
+    "typing_note",
+    "only_if_set"
+   ]
+  },
+  "create_blocks": {
+   "label": "Add to Building blocks",
+   "role": "editor",
+   "op": "create",
+   "collection": "blocks",
+   "input": [
+    "key",
+    "type",
+    "title",
+    "summary",
+    "body",
+    "used_by",
+    "program",
+    "revision_of",
+    "status",
+    "source",
+    "order",
+    "meta"
+   ]
+  },
+  "update_blocks": {
+   "label": "Change Building blocks",
+   "role": "editor",
+   "op": "update",
+   "collection": "blocks",
+   "input": [
+    "key",
+    "type",
+    "title",
+    "summary",
+    "body",
+    "used_by",
+    "program",
+    "revision_of",
+    "status",
+    "source",
+    "order",
+    "meta"
+   ]
+  },
+  "create_doc_texts": {
+   "label": "Add to Document texts",
+   "role": "editor",
+   "op": "create",
+   "collection": "doc_texts",
+   "input": [
+    "key",
+    "title",
+    "text"
+   ]
+  },
+  "update_doc_texts": {
+   "label": "Change Document texts",
+   "role": "editor",
+   "op": "update",
+   "collection": "doc_texts",
+   "input": [
+    "key",
+    "title",
+    "text"
    ]
   },
   "create_programs": {
@@ -910,7 +1170,11 @@
     "coach_display_name",
     "group_display_name",
     "curriculum_title",
+    "curriculum",
     "copied_from",
+    "based_on",
+    "block_revisions",
+    "summary",
     "notes"
    ]
   },
@@ -934,126 +1198,68 @@
     "coach_display_name",
     "group_display_name",
     "curriculum_title",
+    "curriculum",
     "copied_from",
+    "based_on",
+    "block_revisions",
+    "summary",
     "notes"
    ]
   },
-  "create_program_choices": {
-   "label": "Add to Program choices",
+  "create_program_components": {
+   "label": "Add to Program components",
    "role": "editor",
    "op": "create",
-   "collection": "program_choices",
+   "collection": "program_components",
    "input": [
     "program",
-    "module",
-    "option",
+    "component",
+    "enabled",
+    "variant",
+    "values",
     "table_label",
-    "intro"
+    "intro",
+    "note"
    ]
   },
-  "update_program_choices": {
-   "label": "Change Program choices",
+  "update_program_components": {
+   "label": "Change Program components",
    "role": "editor",
    "op": "update",
-   "collection": "program_choices",
+   "collection": "program_components",
    "input": [
     "program",
-    "module",
-    "option",
+    "component",
+    "enabled",
+    "variant",
+    "values",
     "table_label",
-    "intro"
+    "intro",
+    "note"
    ]
   },
-  "create_program_settings": {
-   "label": "Add to Program settings",
+  "create_program_overrides": {
+   "label": "Add to Program wording",
    "role": "editor",
    "op": "create",
-   "collection": "program_settings",
-   "input": [
-    "program",
-    "setting",
-    "value"
-   ]
-  },
-  "update_program_settings": {
-   "label": "Change Program settings",
-   "role": "editor",
-   "op": "update",
-   "collection": "program_settings",
-   "input": [
-    "program",
-    "setting",
-    "value"
-   ]
-  },
-  "create_program_texts": {
-   "label": "Add to Program texts",
-   "role": "editor",
-   "op": "create",
-   "collection": "program_texts",
+   "collection": "program_overrides",
    "input": [
     "program",
     "key",
-    "text"
-   ]
-  },
-  "update_program_texts": {
-   "label": "Change Program texts",
-   "role": "editor",
-   "op": "update",
-   "collection": "program_texts",
-   "input": [
-    "program",
-    "key",
-    "text"
-   ]
-  },
-  "create_library_texts": {
-   "label": "Add to Library texts",
-   "role": "editor",
-   "op": "create",
-   "collection": "library_texts",
-   "input": [
-    "key",
-    "title",
-    "text"
-   ]
-  },
-  "update_library_texts": {
-   "label": "Change Library texts",
-   "role": "editor",
-   "op": "update",
-   "collection": "library_texts",
-   "input": [
-    "key",
-    "title",
-    "text"
-   ]
-  },
-  "create_scripts": {
-   "label": "Add to Scripts (S12)",
-   "role": "editor",
-   "op": "create",
-   "collection": "scripts",
-   "input": [
-    "key",
-    "program",
-    "heading",
     "text",
-    "programs"
+    "source"
    ]
   },
-  "update_scripts": {
-   "label": "Change Scripts (S12)",
+  "update_program_overrides": {
+   "label": "Change Program wording",
    "role": "editor",
    "op": "update",
-   "collection": "scripts",
+   "collection": "program_overrides",
    "input": [
-    "key",
     "program",
-    "heading",
+    "key",
     "text",
-    "programs"
+    "source"
    ]
   },
   "create_script_uses": {
@@ -1114,40 +1320,6 @@
     "alone_only"
    ]
   },
-  "create_lessons": {
-   "label": "Add to Learn lessons",
-   "role": "editor",
-   "op": "create",
-   "collection": "lessons",
-   "input": [
-    "lesson_id",
-    "program",
-    "role",
-    "role_label",
-    "title",
-    "tags",
-    "text",
-    "preface",
-    "order"
-   ]
-  },
-  "update_lessons": {
-   "label": "Change Learn lessons",
-   "role": "editor",
-   "op": "update",
-   "collection": "lessons",
-   "input": [
-    "lesson_id",
-    "program",
-    "role",
-    "role_label",
-    "title",
-    "tags",
-    "text",
-    "preface",
-    "order"
-   ]
-  },
   "create_program_lessons": {
    "label": "Add to Program lessons",
    "role": "editor",
@@ -1178,34 +1350,6 @@
     "source"
    ]
   },
-  "create_sessions": {
-   "label": "Add to Curriculum sessions",
-   "role": "editor",
-   "op": "create",
-   "collection": "sessions",
-   "input": [
-    "program",
-    "order",
-    "kind",
-    "number",
-    "title",
-    "text"
-   ]
-  },
-  "update_sessions": {
-   "label": "Change Curriculum sessions",
-   "role": "editor",
-   "op": "update",
-   "collection": "sessions",
-   "input": [
-    "program",
-    "order",
-    "kind",
-    "number",
-    "title",
-    "text"
-   ]
-  },
   "create_specifics": {
    "label": "Add to Program specifics (section 5)",
    "role": "editor",
@@ -1228,6 +1372,88 @@
     "order",
     "item",
     "value"
+   ]
+  },
+  "create_program_changes": {
+   "label": "Add to Changes since the baseline",
+   "role": "editor",
+   "op": "create",
+   "collection": "program_changes",
+   "input": [
+    "program",
+    "delta_id",
+    "order",
+    "doc",
+    "target",
+    "change",
+    "before",
+    "after",
+    "source",
+    "live_status",
+    "note",
+    "result",
+    "applied_as",
+    "location",
+    "reason"
+   ]
+  },
+  "update_program_changes": {
+   "label": "Change Changes since the baseline",
+   "role": "editor",
+   "op": "update",
+   "collection": "program_changes",
+   "input": [
+    "program",
+    "delta_id",
+    "order",
+    "doc",
+    "target",
+    "change",
+    "before",
+    "after",
+    "source",
+    "live_status",
+    "note",
+    "result",
+    "applied_as",
+    "location",
+    "reason"
+   ]
+  },
+  "create_open_questions": {
+   "label": "Add to Open questions",
+   "role": "editor",
+   "op": "create",
+   "collection": "open_questions",
+   "input": [
+    "key",
+    "title",
+    "group",
+    "body",
+    "order",
+    "components",
+    "blocks",
+    "programs",
+    "status",
+    "source"
+   ]
+  },
+  "update_open_questions": {
+   "label": "Change Open questions",
+   "role": "editor",
+   "op": "update",
+   "collection": "open_questions",
+   "input": [
+    "key",
+    "title",
+    "group",
+    "body",
+    "order",
+    "components",
+    "blocks",
+    "programs",
+    "status",
+    "source"
    ]
   },
   "create_import_flags": {
@@ -1256,23 +1482,17 @@
     "status"
    ]
   },
-  "delete_program_choices": {
-   "label": "Remove from Program choices",
+  "delete_program_components": {
+   "label": "Remove from Program components",
    "role": "editor",
    "op": "delete",
-   "collection": "program_choices"
+   "collection": "program_components"
   },
-  "delete_program_settings": {
-   "label": "Remove from Program settings",
+  "delete_program_overrides": {
+   "label": "Remove from Program wording",
    "role": "editor",
    "op": "delete",
-   "collection": "program_settings"
-  },
-  "delete_program_texts": {
-   "label": "Remove from Program texts",
-   "role": "editor",
-   "op": "delete",
-   "collection": "program_texts"
+   "collection": "program_overrides"
   },
   "delete_import_flags": {
    "label": "Remove from Import flags",
@@ -1296,48 +1516,43 @@
    "role": "viewer",
    "sources": [
     {
-     "alias": "modules",
-     "collection": "modules",
+     "alias": "phases",
+     "collection": "phases",
      "limit": 2000
     },
     {
-     "alias": "options",
-     "collection": "options",
+     "alias": "components",
+     "collection": "components",
      "limit": 2000
     },
     {
-     "alias": "setting_defs",
-     "collection": "setting_defs",
+     "alias": "variants",
+     "collection": "variants",
      "limit": 2000
     },
     {
-     "alias": "library_texts",
-     "collection": "library_texts",
+     "alias": "choices",
+     "collection": "choices",
      "limit": 2000
     },
     {
-     "alias": "scripts",
-     "collection": "scripts",
+     "alias": "blocks",
+     "collection": "blocks",
      "limit": 2000
     },
     {
-     "alias": "lessons",
-     "collection": "lessons",
-     "limit": 2000
-    },
-    {
-     "alias": "standards",
-     "collection": "standards",
-     "limit": 2000
-    },
-    {
-     "alias": "shared_sections",
-     "collection": "shared_sections",
+     "alias": "doc_texts",
+     "collection": "doc_texts",
      "limit": 2000
     },
     {
      "alias": "programs",
      "collection": "programs",
+     "limit": 2000
+    },
+    {
+     "alias": "open_questions",
+     "collection": "open_questions",
      "limit": 2000
     }
    ]
@@ -1349,48 +1564,43 @@
    "role": "viewer",
    "sources": [
     {
-     "alias": "modules",
-     "collection": "modules",
+     "alias": "phases",
+     "collection": "phases",
      "limit": 2000
     },
     {
-     "alias": "options",
-     "collection": "options",
+     "alias": "components",
+     "collection": "components",
      "limit": 2000
     },
     {
-     "alias": "setting_defs",
-     "collection": "setting_defs",
+     "alias": "variants",
+     "collection": "variants",
      "limit": 2000
     },
     {
-     "alias": "library_texts",
-     "collection": "library_texts",
+     "alias": "choices",
+     "collection": "choices",
      "limit": 2000
     },
     {
-     "alias": "scripts",
-     "collection": "scripts",
+     "alias": "blocks",
+     "collection": "blocks",
      "limit": 2000
     },
     {
-     "alias": "lessons",
-     "collection": "lessons",
-     "limit": 2000
-    },
-    {
-     "alias": "standards",
-     "collection": "standards",
-     "limit": 2000
-    },
-    {
-     "alias": "shared_sections",
-     "collection": "shared_sections",
+     "alias": "doc_texts",
+     "collection": "doc_texts",
      "limit": 2000
     },
     {
      "alias": "programs",
      "collection": "programs",
+     "limit": 2000
+    },
+    {
+     "alias": "open_questions",
+     "collection": "open_questions",
      "limit": 2000
     }
    ]
@@ -1402,48 +1612,43 @@
    "role": "viewer",
    "sources": [
     {
-     "alias": "modules",
-     "collection": "modules",
+     "alias": "phases",
+     "collection": "phases",
      "limit": 2000
     },
     {
-     "alias": "options",
-     "collection": "options",
+     "alias": "components",
+     "collection": "components",
      "limit": 2000
     },
     {
-     "alias": "setting_defs",
-     "collection": "setting_defs",
+     "alias": "variants",
+     "collection": "variants",
      "limit": 2000
     },
     {
-     "alias": "library_texts",
-     "collection": "library_texts",
+     "alias": "choices",
+     "collection": "choices",
      "limit": 2000
     },
     {
-     "alias": "scripts",
-     "collection": "scripts",
+     "alias": "blocks",
+     "collection": "blocks",
      "limit": 2000
     },
     {
-     "alias": "lessons",
-     "collection": "lessons",
-     "limit": 2000
-    },
-    {
-     "alias": "standards",
-     "collection": "standards",
-     "limit": 2000
-    },
-    {
-     "alias": "shared_sections",
-     "collection": "shared_sections",
+     "alias": "doc_texts",
+     "collection": "doc_texts",
      "limit": 2000
     },
     {
      "alias": "programs",
      "collection": "programs",
+     "limit": 2000
+    },
+    {
+     "alias": "open_questions",
+     "collection": "open_questions",
      "limit": 2000
     }
    ]

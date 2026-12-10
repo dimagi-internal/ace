@@ -5,10 +5,17 @@
 // loads this file with `new Function`). Plain functions only: no imports, no JSX, no network,
 // no clock. Given the same records it always writes the same markdown.
 //
-// `lib` is an object of record arrays, one per collection, as the pages read them
-// (app.query) and as apps/povgrad-library/data/*.json holds them. References are natural keys
-// (program.key, module.code, option.option_id, setting_def.key, lesson.lesson_id), never ids,
-// so the same records load into any workspace without remapping.
+// `lib` is the component catalogue: an object of record arrays, one per collection, as the pages
+// read them (app.query) and as apps/povgrad-library/data/*.json holds them (phases, components,
+// variants, choices, blocks, doc_texts, programs, program_components, program_overrides, …; see
+// apps/povgrad-library/DATA.md). References are natural keys (program.key, component.key,
+// variant.key, choice.key, block.key), never ids, so the same records load into any workspace
+// without remapping.
+//
+// The document generators below were written against Sophie's document-shaped layout (modules,
+// options, setting_defs, library_texts, …). `pgDocLib(catalogue, program)` projects the catalogue
+// onto that layout for one program (its block revisions, its own choices), and every generator
+// calls it first, so the catalogue reproduces her documents byte for byte.
 
 var PG_SHORT_VALUE_MISSING = 'No {{short}} value in the library. ACE: flag it; do not fill it in.'
 
@@ -142,15 +149,19 @@ function pgUsedModules(ix, v) {
 // of the program it was copied from.
 function pgProgramScripts(ix, v) {
   var keys = pgJson(v.texts['scripts.order'], [])
-  var from = v.program.copied_from || ''
+  var chain = []
+  for (var p = v.program; p && chain.indexOf(p.key) < 0; p = ix.programs[p.copied_from || '']) chain.push(p.key)
   return keys.map(function (k) {
     var pick = function (prog) { return ix.scripts.filter(function (s) { return s.key === k && (s.program || '') === prog })[0] }
-    return pick(v.program.key) || pick('') || (from ? pick(from) : null)
+    var hit = pick(v.program.key) || pick('')
+    for (var i = 1; !hit && i < chain.length; i++) hit = pick(chain[i])
+    return hit || null
   }).filter(Boolean)
 }
 
 // ---- The PDD ------------------------------------------------------------------------------------
 function generatePdd(lib, programKey) {
+  lib = pgAsDoc(lib, programKey)
   var ix = pgIndex(lib)
   var v = pgProgramView(ix, programKey)
   var t = v.tokens
@@ -222,21 +233,24 @@ function generatePdd(lib, programKey) {
 }
 
 // ---- The common build document -------------------------------------------------------------------
-function generateCommon(lib) {
+function generateCommon(lib, programKey) {
+  lib = pgAsDoc(lib, programKey)
   var ix = pgIndex(lib)
+  var v = programKey && ix.programs[programKey] ? pgProgramView(ix, programKey) : { texts: {}, tokens: {} }
+  var lt = function (key) { return pgText(ix, v, key) }
   var out = []
   var para = function (s) { if (s != null && String(s).trim() !== '') out.push(String(s).trim()) }
-  out.push('# ' + (ix.libTexts['common.title'] || 'PovGrad common build document'))
-  para(ix.libTexts['common.front'])
+  out.push('# ' + (lt('common.title') || 'PovGrad common build document'))
+  para(lt('common.front'))
   out.push('## 1. Platform facts')
-  para(ix.libTexts['common.platform_facts'])
+  para(lt('common.platform_facts'))
   out.push('## 2. Standards')
-  para(ix.libTexts['common.standards_intro'])
+  para(lt('common.standards_intro'))
   pgArr(lib.standards).slice().sort(pgByOrder).forEach(function (s) {
     out.push('### ' + s.code + '. ' + s.title); para(s.text)
   })
   out.push('## 3. Shared sections')
-  para(ix.libTexts['common.shared_intro'])
+  para(lt('common.shared_intro'))
   pgArr(lib.shared_sections).slice().sort(pgByOrder).forEach(function (h) {
     out.push('### ' + h.code + '. ' + h.title); para(h.text)
   })
@@ -244,7 +258,8 @@ function generateCommon(lib) {
 }
 
 // ---- The Learn lesson text -----------------------------------------------------------------------
-function generateLearn(lib) {
+function generateLearn(lib, programKey) {
+  lib = pgAsDoc(lib, programKey)
   var ix = pgIndex(lib)
   var out = []
   var para = function (s) { if (s != null && String(s).trim() !== '') out.push(String(s).trim()) }
@@ -262,6 +277,7 @@ function generateLearn(lib) {
 
 // ---- A program's curriculum ------------------------------------------------------------------------
 function generateCurriculum(lib, programKey) {
+  lib = pgAsDoc(lib, programKey)
   var ix = pgIndex(lib)
   var v = pgProgramView(ix, programKey)
   var out = ['# ' + (v.program.curriculum_title || (v.program.name + ' curriculum'))]
@@ -272,97 +288,359 @@ function generateCurriculum(lib, programKey) {
   return out.join('\n\n') + '\n'
 }
 
-// ---- The one-page plain-language summary ---------------------------------------------------------
+// ---- The catalogue → document projection -------------------------------------------------------
+function pgIsCatalogue(lib) { return !!(lib && Array.isArray(lib.components)) }
+function pgAsDoc(lib, programKey) { return pgIsCatalogue(lib) ? pgDocLib(lib, programKey) : lib }
+function pgKeyed(rows) { var m = {}; pgArr(rows).forEach(function (r) { m[r.key] = r }); return m }
+
+// The library blocks of one type as a program sees them: each baseline block, or the revision the
+// program picked (programs.block_revisions: {family key: revision key}); a picked revision of a
+// family with no baseline block (a new block, e.g. H8) is added.
+function pgEffectiveBlocks(cat, type, programKey) {
+  var prog = programKey ? pgArr(cat.programs).filter(function (p) { return p.key === programKey })[0] : null
+  var revs = prog ? pgJson(prog.block_revisions, {}) : {}
+  var byKey = pgKeyed(cat.blocks)
+  var base = pgArr(cat.blocks).filter(function (b) { return b.type === type && !b.revision_of })
+  var out = base.map(function (b) { return revs[b.key] && byKey[revs[b.key]] ? byKey[revs[b.key]] : b })
+  Object.keys(revs).forEach(function (fam) {
+    var r = byKey[revs[fam]]
+    if (r && r.type === type && !byKey[fam]) out.push(r)
+  })
+  return out.slice().sort(pgByOrder)
+}
+
+// A typed value as plain words, for a choice whose value has no `text`.
+function pgFormatValue(choice, value) {
+  if (value == null || value === '') return ''
+  var c = choice || {}
+  var opts = pgArr(pgJson(c.options, []))
+  var label = function (v) { var o = opts.filter(function (x) { return x.value === v })[0]; return o ? o.label : String(v) }
+  if (c.kind === 'yes_no') return label(value === true || value === 'true' || value === 'on' || value === 'yes')
+  if (c.kind === 'single_select') return label(value)
+  if (c.kind === 'multi_select') return pgArr(value).map(label).join('; ')
+  if (c.kind === 'number' && value && typeof value === 'object') {
+    return value.min != null && value.max != null ? value.min + ' to ' + value.max : value.max != null ? 'up to ' + value.max : 'at least ' + value.min
+  }
+  if (c.kind === 'money' && value && typeof value === 'object') {
+    return (value.currency === 'NGN' ? '₦' : value.currency ? value.currency + ' ' : '') + Number(value.amount).toLocaleString('en-US')
+  }
+  return String(value) + (c.kind === 'number' && c.unit ? ' ' + c.unit : '')
+}
+// What the PDD prints for a program's value: its own words if it has them, else the typed value.
+function pgValueText(choice, v) {
+  if (!v) return ''
+  return v.text != null && v.text !== '' ? String(v.text) : pgFormatValue(choice, v.value)
+}
+
+// Project the catalogue onto the document layout the generators read, as `programKey` sees it.
+function pgDocLib(cat, programKey) {
+  var comps = pgArr(cat.components)
+  var compByKey = pgKeyed(comps)
+  var blockByKey = pgKeyed(cat.blocks)
+  var choiceByKey = pgKeyed(cat.choices)
+  var programs = pgArr(cat.programs)
+  var body = function (k) { return blockByKey[k] ? blockByKey[k].body : '' }
+  var lib = {}
+  lib.modules = comps.map(function (c) { return { code: c.code, name: c.name, order: c.library_order, intro: c.intro || '' } })
+  lib.options = pgArr(cat.variants).map(function (v) {
+    return {
+      option_id: v.key, module: (compByKey[v.component] || {}).code, name: v.name, id_note: v.id_note || '',
+      not_used_label: v.not_used_label || '', order: v.order,
+      segments: pgArr(pgJson(v.sections, [])).map(function (s) {
+        return { key: s.key, label: s.label, text: s.text != null ? s.text : body(s.block) }
+      }),
+    }
+  })
+  var pcs = pgArr(cat.program_components)
+  var setBy = {}
+  pcs.forEach(function (pc) { Object.keys(pgJson(pc.values, {})).forEach(function (k) { setBy[pc.program + '|' + k] = true }) })
+  lib.setting_defs = pgArr(cat.choices).filter(function (c) { return !c.only_if_set || (programKey && setBy[programKey + '|' + c.key]) })
+    .map(function (c) { return { key: c.key, option: c.variant, form: c.table, name: c.label, allowed_values: c.allowed_values, order: c.order } })
+  lib.library_texts = pgArr(cat.doc_texts)
+  lib.programs = programs
+  lib.program_choices = pcs.map(function (pc) {
+    return { program: pc.program, module: (compByKey[pc.component] || {}).code, option: pc.enabled ? (pc.variant || '') : '',
+      table_label: pc.table_label || '', intro: pc.intro || '' }
+  })
+  lib.program_settings = []
+  pcs.forEach(function (pc) {
+    var vals = pgJson(pc.values, {})
+    Object.keys(vals).forEach(function (k) {
+      lib.program_settings.push({ program: pc.program, setting: k, value: pgValueText(choiceByKey[k], vals[k]) })
+    })
+  })
+  lib.program_texts = pgArr(cat.program_overrides)
+  lib.scripts = pgArr(cat.blocks).filter(function (b) { return b.type === 'script' && !b.revision_of }).map(function (b) {
+    var m = pgJson(b.meta, {})
+    return { key: m.script_key, program: b.program || '', heading: b.title, text: b.body, programs: m.programs || '' }
+  })
+  lib.lessons = pgEffectiveBlocks(cat, 'lesson', programKey).map(function (b) {
+    var m = pgJson(b.meta, {})
+    return { lesson_id: m.lesson_id, program: b.program || '', role: m.role, role_label: m.role_label, title: b.title,
+      tags: m.tags, text: b.body, preface: m.preface || '', order: b.order }
+  })
+  lib.sessions = []
+  programs.forEach(function (p) {
+    pgArr(cat.blocks).filter(function (b) {
+      var m = pgJson(b.meta, {}); return (b.type === 'coaching_session' || b.type === 'curriculum_intro') && m.curriculum === (p.curriculum || p.key)
+    }).forEach(function (b) {
+      var m = pgJson(b.meta, {})
+      lib.sessions.push({ program: p.key, order: b.order, kind: m.kind, number: m.number, title: b.type === 'curriculum_intro' ? '' : b.title, text: b.body })
+    })
+  })
+  lib.standards = pgEffectiveBlocks(cat, 'standard', programKey).map(function (b) {
+    var m = pgJson(b.meta, {}); return { code: m.code, title: m.title, text: b.body, order: b.order }
+  })
+  lib.shared_sections = pgEffectiveBlocks(cat, 'shared_section', programKey).map(function (b) {
+    var m = pgJson(b.meta, {}); return { code: m.code, title: m.title, text: b.body, order: b.order }
+  })
+  ;['criteria', 'script_uses', 'program_lessons', 'specifics'].forEach(function (c) { lib[c] = pgArr(cat[c]) })
+  return lib
+}
+
 function pgFirstSentence(text) {
   var s = String(text || '').replace(/^What it does\.\s*/, '').split('\n')[0]
   var m = s.match(/^(.+?[.!?])(\s|$)/)
   return m ? m[1] : s
 }
 
-function generateSummary(lib, programKey) {
-  var ix = pgIndex(lib)
-  var v = pgProgramView(ix, programKey)
-  var p = v.program
-  var used = pgUsedModules(ix, v)
-  var out = ['# ' + p.name + ' at a glance']
-  out.push(p.name + ' (' + (p.version || 'draft') + ') is a graduation program built from the PovGrad option library: '
-    + used.filter(function (u) { return u.option }).length + ' of the ' + used.length + ' parts are switched on. '
-    + 'A ' + (p.coach_display_name || 'coach').toLowerCase() + ' works with each woman; an independent enumerator runs the surveys.')
-  out.push('## What happens, in order')
-  var steps = []
-  used.forEach(function (u) {
-    if (!u.option) return
-    var segs = pgSegments(u.option, v)
-    var what = segs.filter(function (s) { return s.key === 'what_it_does' })[0]
-    steps.push((steps.length + 1) + '. **' + u.module.name + '** (' + u.option.name + '): '
-      + pgFill(pgFirstSentence(what ? what.text : ''), v.tokens))
+// ---- One program, as plain records ---------------------------------------------------------------
+function pgProgram(cat, programKey) {
+  var p = pgArr(cat.programs).filter(function (x) { return x.key === programKey })[0]
+  if (!p) throw new Error('No program "' + programKey + '" in the library.')
+  return p
+}
+function pgFamilyOf(p) { return String(p.based_on || p.key).split('-')[0] }
+
+// Everything still to decide for a program: open questions that concern it, reconstructed content
+// it uses, placeholder values, section 5 placeholders, and changes that could not be applied.
+function pgUndecided(cat, programKey) {
+  var p = pgProgram(cat, programKey)
+  var out = []
+  pgArr(cat.open_questions).slice().sort(pgByOrder).forEach(function (q) {
+    var progs = pgArr(pgJson(q.programs, []))
+    if (q.status !== 'settled' && (progs.indexOf(programKey) >= 0 || progs.indexOf(p.based_on) >= 0)) {
+      out.push({ kind: 'open-question', key: q.key, title: q.title, components: pgJson(q.components, []), blocks: pgJson(q.blocks, []) })
+    }
   })
-  out.push(steps.join('\n'))
-  var off = used.filter(function (u) { return !u.option }).map(function (u) { return u.module.name })
-  if (off.length) out.push('Not used in this program: ' + off.join(', ') + '.')
-  if (v.criteria.length) {
-    out.push('## Graduation')
-    var gradDefs = []
-    Object.keys(ix.settingDefs).forEach(function (k) {
-      if (k.indexOf('graduation.') === 0) gradDefs = gradDefs.concat(ix.settingDefs[k])
+  var revs = pgJson(p.block_revisions, {})
+  pgArr(cat.blocks).forEach(function (b) {
+    var mine = (b.program === programKey) || Object.keys(revs).some(function (f) { return revs[f] === b.key })
+    if (mine && /^reconstructed/.test(String(b.status || ''))) {
+      out.push({ kind: 'reconstructed', key: b.key, title: b.title + ': reconstructed, confirm with Sophie', detail: b.source || '' })
+    }
+  })
+  var choiceByKey = pgKeyed(cat.choices)
+  pgArr(cat.program_components).filter(function (pc) { return pc.program === programKey && pc.enabled }).forEach(function (pc) {
+    var vals = pgJson(pc.values, {})
+    Object.keys(vals).forEach(function (k) {
+      var t = pgValueText(choiceByKey[k], vals[k])
+      if (/placeholder/i.test(t)) out.push({ kind: 'placeholder', key: k, title: ((choiceByKey[k] || {}).label || k) + ': ' + t })
     })
-    var rule = gradDefs.filter(function (d) { return d.name === 'Rule' && v.settings[d.key] != null })[0]
-    out.push('A woman graduates when she meets ' + (rule ? v.settings[rule.key] : 'the program\'s rule')
-      + ', measured by the enumerator:')
-    out.push(v.criteria.map(function (c) {
-      return '- ' + c.criterion.replace(/\s*\(required\)\s*/i, '') + (c.required ? ' (required)' : '')
+  })
+  pgArr(cat.specifics).filter(function (s) { return s.program === programKey && /placeholder|to be set|set before launch/i.test(String(s.value)) })
+    .forEach(function (s) { out.push({ kind: 'placeholder', key: 'specifics:' + s.item, title: s.item }) })
+  pgArr(cat.program_changes).filter(function (c) { return c.program === programKey && c.result === 'skipped' })
+    .forEach(function (c) { out.push({ kind: 'not-applied', key: c.delta_id, title: c.delta_id + ' was not applied', detail: c.reason }) })
+  return out
+}
+
+// ---- The one-page plain-language summary ---------------------------------------------------------
+function generateSummary(cat, programKey) {
+  if (!pgIsCatalogue(cat)) throw new Error('generateSummary needs the component catalogue.')
+  var p = pgProgram(cat, programKey)
+  var comps = pgArr(cat.components).slice().sort(function (a, b) { return a.library_order - b.library_order })
+  var vars = pgKeyed(cat.variants)
+  var pcs = {}; pgArr(cat.program_components).filter(function (c) { return c.program === programKey }).forEach(function (c) { pcs[c.component] = c })
+  var on = comps.filter(function (c) { return pcs[c.key] && pcs[c.key].enabled && pcs[c.key].variant })
+  var coach = String(p.coach_display_name || 'coach').toLowerCase()
+  var out = ['# ' + p.name + ' ' + (p.version || '') + ' at a glance']
+  var intro = p.name + ' (' + (p.version || 'draft') + ') is a graduation program put together from the PovGrad component library: '
+    + on.length + ' of the ' + comps.length + ' components are switched on. A ' + coach + ' works with each woman; an independent enumerator runs the surveys.'
+  var changes = pgArr(cat.program_changes).filter(function (c) { return c.program === programKey })
+  if (p.based_on) {
+    var base = pgArr(cat.programs).filter(function (x) { return x.key === p.based_on })[0] || {}
+    var n = function (r) { return changes.filter(function (c) { return c.result === r }).length }
+    intro += ' It is ' + (base.name || p.based_on) + ' ' + (base.version || '') + ' with Sophie\'s changes since then: ' + n('applied') + ' applied, '
+      + n('reconstructed') + ' reconstructed from her emails (to confirm with her) and ' + n('skipped') + ' not applied. Each one is marked in the PDD with its change id.'
+  }
+  out.push(intro)
+  pgArr(cat.phases).slice().sort(pgByOrder).forEach(function (ph) {
+    var mine = comps.filter(function (c) { return c.phase === ph.key }).sort(pgByOrder)
+    var lines = mine.filter(function (c) { return on.indexOf(c) >= 0 }).map(function (c) {
+      var v = vars[pcs[c.key].variant] || {}
+      return '- **' + c.name + '** (' + (v.name || pcs[c.key].variant) + '): ' + c.purpose
+    })
+    var off = mine.filter(function (c) { return on.indexOf(c) < 0 }).map(function (c) { return c.name })
+    out.push('## ' + ph.name)
+    if (lines.length) out.push(lines.join('\n'))
+    if (off.length) out.push('Not used: ' + off.join(', ') + '.')
+  })
+  var crit = pgArr(cat.criteria).filter(function (c) { return c.program === programKey }).sort(function (a, b) { return a.number - b.number })
+  if (crit.length) {
+    var gradPc = pcs.graduation || {}
+    var vals = pgJson(gradPc.values, {})
+    var ruleKey = Object.keys(vals).filter(function (k) { return /\/rule$/.test(k) })[0]
+    out.push('## Graduation')
+    out.push('A woman graduates when she meets ' + (ruleKey ? pgValueText(null, vals[ruleKey]) : 'the program\'s rule') + ', measured by the enumerator:')
+    out.push(crit.map(function (c) {
+      return '- ' + String(c.criterion).replace(/\s*\(required\)\s*/i, '').replace(/\s*\*\*(Changed|Added|Removed) since.*$/, '') + (c.required ? ' (required)' : '')
     }).join('\n'))
   }
-  var open = v.specifics.filter(function (s) { return /placeholder|to be set|set before launch/i.test(s.value) })
-  if (open.length) {
-    out.push('## Still to settle before launch')
-    out.push(open.map(function (s) { return '- ' + s.item }).join('\n'))
+  var und = pgUndecided(cat, programKey)
+  if (und.length) {
+    out.push('## Still to decide')
+    var groups = [['open-question', 'Open questions'], ['reconstructed', 'Reconstructed, to confirm with Sophie'], ['placeholder', 'Placeholders to set before launch'], ['not-applied', 'Changes not applied']]
+    groups.forEach(function (g) {
+      var items = und.filter(function (u) { return u.kind === g[0] })
+      if (items.length) out.push('**' + g[1] + '** (' + items.length + '): ' + items.map(function (u) { return u.kind === 'open-question' ? u.key + ' ' + u.title : u.kind === 'reconstructed' ? u.key : u.kind === 'not-applied' ? u.key : u.title.replace(/:.*$/, '') }).join('; ') + '.')
+    })
   }
   return out.join('\n\n') + '\n'
 }
 
-// ---- The start-run payload (the `start-run` host event) ----------------------------------------
-function buildStartRunPayload(lib, programKey, opts) {
+// ---- program.json: the machine-readable build input ------------------------------------------------
+function buildProgramJson(cat, programKey, opts) {
   opts = opts || {}
-  var ix = pgIndex(lib)
-  var p = ix.programs[programKey]
-  if (!p) throw new Error('No program "' + programKey + '" in the library.')
-  var title = p.name + ' PDD ' + (p.version || '')
-  var docs = [
-    { kind: 'pdd', title: title.trim(), markdown: generatePdd(lib, programKey) },
-    { kind: 'common', title: 'PovGrad common build document', markdown: generateCommon(lib) },
-    { kind: 'summary', title: p.name + ' at a glance', markdown: generateSummary(lib, programKey) },
-    { kind: 'learn', title: 'PovGrad Learn lesson text', markdown: generateLearn(lib) },
-  ]
-  if (pgArr(lib.sessions).some(function (s) { return s.program === programKey })) {
-    docs.push({ kind: 'curriculum', title: p.curriculum_title || (p.name + ' curriculum'),
-      markdown: generateCurriculum(lib, programKey) })
+  var p = pgProgram(cat, programKey)
+  var doc = pgDocLib(cat, programKey)
+  var choices = pgArr(cat.choices)
+  var choiceByKey = pgKeyed(choices)
+  var vars = pgKeyed(cat.variants)
+  var blocksUsed = {}
+  var use = function (k) { if (k) blocksUsed[k] = true }
+  pgEffectiveBlocks(cat, 'standard', programKey).forEach(function (b) { use(b.key) })
+  pgEffectiveBlocks(cat, 'shared_section', programKey).forEach(function (b) { use(b.key) })
+  var pcs = pgArr(cat.program_components).filter(function (c) { return c.program === programKey })
+  var components = pgArr(cat.components).slice().sort(function (a, b) { return a.library_order - b.library_order }).map(function (c) {
+    var pc = pcs.filter(function (x) { return x.component === c.key })[0] || {}
+    var v = pc.enabled && pc.variant ? vars[pc.variant] : null
+    var vals = pgJson(pc.values, {})
+    if (v) {
+      pgArr(pgJson(v.sections, [])).forEach(function (s) { use(s.block) })
+      pgArr(cat.blocks).filter(function (b) { return b.type === 'instrument' && pgArr(pgJson(b.used_by, [])).indexOf(v.key) >= 0 }).forEach(function (b) { use(b.key) })
+    }
+    return {
+      key: c.key, name: c.name, phase: c.phase, enabled: !!v,
+      variant: v ? { key: v.key, name: v.name } : null,
+      choices: v ? choices.filter(function (ch) { return ch.variant === v.key && (!ch.only_if_set || vals[ch.key]) }).sort(function (a, b) { return (a.table - b.table) || pgByOrder(a, b) })
+        .map(function (ch) {
+          var val = vals[ch.key]
+          return { key: ch.key, label: ch.label, kind: ch.kind, unit: ch.unit || '', value: val ? (val.value === undefined ? null : val.value) : null,
+            text: val ? pgValueText(ch, val) : '', set: !!val }
+        }) : [],
+    }
+  })
+  // scripts in the program's order, lessons it lists, its curriculum
+  var ix = pgIndex(doc); var view = pgProgramView(ix, programKey)
+  pgProgramScripts(ix, view).forEach(function (s) { use('script.' + s.key + (s.program ? '@' + s.program : '')) })
+  pgArr(doc.program_lessons).filter(function (l) { return l.program === programKey && l.lesson }).forEach(function (l) {
+    var hit = pgEffectiveBlocks(cat, 'lesson', programKey).filter(function (b) { return pgJson(b.meta, {}).lesson_id === l.lesson && (!b.program || b.program === (p.based_on || p.key)) })[0]
+    if (hit) use(hit.key)
+  })
+  pgArr(cat.blocks).filter(function (b) { var m = pgJson(b.meta, {}); return (b.type === 'coaching_session' || b.type === 'curriculum_intro') && m.curriculum === (p.curriculum || p.key) })
+    .forEach(function (b) { use(b.key) })
+  return {
+    format: 'povgrad-program/1',
+    library_version: opts.libraryVersion || '',
+    program: { key: p.key, name: p.name, version: p.version || '', status: p.status || '', based_on: p.based_on || '',
+      generated: p.generated || '', replaces: p.replaces || '', coach_role: p.coach_display_name || 'Coach', savings_group_name: p.group_display_name || '',
+      block_revisions: pgJson(p.block_revisions, {}) },
+    components: components,
+    blocks: Object.keys(blocksUsed).sort(),
+    criteria: pgArr(cat.criteria).filter(function (c) { return c.program === programKey }).sort(function (a, b) { return a.number - b.number })
+      .map(function (c) { return { number: c.number, criterion: c.criterion, required: !!c.required, alone_only: !!c.alone_only } }),
+    changes: pgArr(cat.program_changes).filter(function (c) { return c.program === programKey }).sort(pgByOrder)
+      .map(function (c) { return { id: c.delta_id, result: c.result, change: c.change, target: c.target, location: c.location, source: c.source } }),
+    undecided: pgUndecided(cat, programKey),
   }
+}
+
+// ---- The build input pack: everything ACE needs for one program ------------------------------------
+function buildInputPack(cat, programKey, opts) {
+  opts = opts || {}
+  var p = pgProgram(cat, programKey)
+  var json = buildProgramJson(cat, programKey, opts)
+  var pack = {
+    program_summary: generateSummary(cat, programKey),
+    pdd: generatePdd(cat, programKey),
+    common: generateCommon(cat, programKey),
+    learn: generateLearn(cat, programKey),
+    curriculum: generateCurriculum(cat, programKey),
+    program_json: json,
+    undecided: json.undecided,
+  }
+  pack.documents = [
+    { kind: 'pdd', title: (p.name + ' PDD ' + (p.version || '')).trim(), markdown: pack.pdd },
+    { kind: 'common', title: 'PovGrad common build document', markdown: pack.common },
+    { kind: 'summary', title: p.name + ' ' + (p.version || '') + ' at a glance', markdown: pack.program_summary },
+    { kind: 'learn', title: 'PovGrad Learn lesson text', markdown: pack.learn },
+  ]
+  if (pack.curriculum.split('\n').filter(function (l) { return l.trim() }).length > 1) {
+    pack.documents.push({ kind: 'curriculum', title: p.curriculum_title || (p.name + ' curriculum'), markdown: pack.curriculum })
+  }
+  pack.documents.push({ kind: 'program-json', title: p.name + ' ' + (p.version || '') + ' program.json', markdown: JSON.stringify(json, null, 2) + '\n' })
+  return pack
+}
+
+// ---- The start-run payload (the `start-run` host event) ----------------------------------------
+function buildStartRunPayload(cat, programKey, opts) {
+  opts = opts || {}
+  var p = pgProgram(cat, programKey)
+  var pack = buildInputPack(cat, programKey, opts)
   return {
     program_id: opts.programId != null ? String(opts.programId) : p.key,
     program_name: p.name, program_version: p.version || '',
-    library_version: opts.libraryVersion || '', documents: docs,
+    library_version: opts.libraryVersion || '', documents: pack.documents,
   }
 }
 
 // ---- Copying a program ----------------------------------------------------------------------------
-// The records a new program needs, copied from `fromKey`: its choices, settings, program texts,
-// criteria, script uses, lessons and specifics (curriculum sessions are not copied: each program
-// writes its own). Returns {collection: [records]} for the page (or a script) to create.
-function planProgramCopy(lib, fromKey, to) {
-  var copy = function (rows, extra) {
-    return pgArr(rows).filter(function (r) { return r.program === fromKey }).map(function (r) {
+// The records a new program needs, copied from `fromKey`: its component configuration (on/off,
+// variant, choice values), wording overrides, criteria, script status rows, lessons and section 5
+// specifics. The new program record itself should carry copied_from = fromKey (scripts and the
+// curriculum resolve through it) and the source's block_revisions and curriculum. Returns
+// {collection: [records]} for the page (or a script) to create.
+var PG_PROGRAM_COLLECTIONS = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics']
+function planProgramCopy(cat, fromKey, to) {
+  var out = {}
+  PG_PROGRAM_COLLECTIONS.forEach(function (c) {
+    out[c] = pgArr(cat[c]).filter(function (r) { return r.program === fromKey }).map(function (r) {
       var o = {}
       Object.keys(r).forEach(function (k) { if (['id', 'created_at', 'updated_at', 'created_by'].indexOf(k) < 0) o[k] = r[k] })
       o.program = to.key
-      return Object.assign(o, extra || {})
+      return JSON.parse(JSON.stringify(o))
     })
+  })
+  return out
+}
+
+// ---- The in-memory library the pages work with (DATA.md § loadLibrary) ------------------------------
+// From the raw records: phases with their components, components with their variants, variants
+// with their choices and blocks, programs with their component configuration; plus `byKey` maps.
+function pgLibrary(records) {
+  var r = records || {}
+  var sorted = function (rows, f) { return pgArr(rows).slice().sort(f || pgByOrder) }
+  var lib = {
+    phases: sorted(r.phases).map(function (p) { return Object.assign({}, p, { components: [] }) }),
+    components: sorted(r.components, function (a, b) { return a.library_order - b.library_order }).map(function (c) { return Object.assign({}, c, { variants: [] }) }),
+    variants: sorted(r.variants).map(function (v) { return Object.assign({}, v, { sections: pgJson(v.sections, []), adds: pgJson(v.adds, {}), choices: [] }) }),
+    choices: sorted(r.choices, function (a, b) { return (a.table - b.table) || pgByOrder(a, b) }).map(function (c) { return Object.assign({}, c, { options: pgJson(c.options, []) }) }),
+    blocks: sorted(r.blocks).map(function (b) { return Object.assign({}, b, { used_by: pgJson(b.used_by, []), meta: pgJson(b.meta, {}) }) }),
+    programs: pgArr(r.programs).map(function (p) { return Object.assign({}, p, { block_revisions: pgJson(p.block_revisions, {}), components: {} }) }),
+    openQuestions: sorted(r.open_questions).map(function (q) { return Object.assign({}, q, { components: pgJson(q.components, []), blocks: pgJson(q.blocks, []), programs: pgJson(q.programs, []) }) }),
   }
-  return {
-    program_choices: copy(lib.program_choices), program_settings: copy(lib.program_settings),
-    program_texts: copy(lib.program_texts), criteria: copy(lib.criteria), script_uses: copy(lib.script_uses),
-    program_lessons: copy(lib.program_lessons), specifics: copy(lib.specifics),
-  }
+  var byKey = {}
+  ;['phases', 'components', 'variants', 'choices', 'blocks', 'programs', 'openQuestions'].forEach(function (k) { byKey[k] = pgKeyed(lib[k]) })
+  lib.components.forEach(function (c) { if (byKey.phases[c.phase]) byKey.phases[c.phase].components.push(c.key) })
+  lib.variants.forEach(function (v) { if (byKey.components[v.component]) byKey.components[v.component].variants.push(v.key) })
+  lib.choices.forEach(function (c) { if (byKey.variants[c.variant]) byKey.variants[c.variant].choices.push(c.key) })
+  pgArr(r.program_components).forEach(function (pc) {
+    var p = byKey.programs[pc.program]
+    if (p) p.components[pc.component] = Object.assign({}, pc, { values: pgJson(pc.values, {}) })
+  })
+  lib.byKey = byKey
+  return lib
 }
 
 // ---- Minimal markdown → blocks, for the pages' preview -----------------------------------------
@@ -418,10 +696,10 @@ var PG_SEGMENT_LABELS = ['What it does.', 'Who and when.', 'Records.', 'Gates.',
 
 // ---- PovGrad library: shared page helpers (built into every page after generator.js) ----------
 
-var PG_LIBRARY = ['modules', 'options', 'setting_defs', 'library_texts', 'scripts', 'lessons', 'standards',
-  'shared_sections', 'programs']
-var PG_PROGRAM = ['program_choices', 'program_settings', 'program_texts', 'criteria', 'script_uses',
-  'program_lessons', 'sessions', 'specifics']
+// The library-wide collections every page's sources load, and the program-scoped ones queried per program.
+var PG_LIBRARY = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions']
+var PG_PROGRAM = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons',
+  'specifics', 'program_changes']
 
 function pgCanEdit(app) { return !!(app && Array.isArray(app.roles) && app.roles.indexOf('editor') >= 0) }
 
@@ -535,85 +813,120 @@ function PgEditableText({ app, action, record, field, value, rows, onSaved }) {
 }
 
 function pgErr(e) { return String((e && e.message) || e) }
+// A plain label for a block type.
+var PG_BLOCK_TYPES = { standard: 'Standards', shared_section: 'Shared sections', form: 'Forms', script: 'Scripts',
+  lesson: 'Learn lessons', coaching_session: 'Coaching sessions', curriculum_intro: 'Curriculum introductions', instrument: 'Instruments' }
+
+// A section's text: its own, or its building block's body.
+function pgSectionText(lib, s) {
+  if (s.text != null) return s.text
+  var b = pgArr(lib.blocks).find(function (x) { return x.key === s.block })
+  return b ? b.body : ''
+}
 // ---- end of shared page helpers ----
 
-// Program design (params.program = the program's record id, or its key): for each module, the
-// option this program uses or "not used"; the settings of each chosen option, editable; a live
-// preview of the generated PDD and the one-page summary; Download; and "Start a build run",
-// which hands every generated document to the host (ace-web's Program design tab) as the
-// `start-run` host event. On canopy itself there is no host, so the button says where to go.
+// Program design (params.program = the program's record id, or its key): the program as a
+// configuration of the component library. Components grouped by phase, each switched on or off,
+// with its variant and its typed choices; a live preview of the generated PDD, the one-page
+// summary, program.json, the changes since its baseline and what is still to decide; Download;
+// and "Start a build run", which hands the build input pack to the host (ace-web's Program design
+// tab) as the `start-run` host event. On canopy itself there is no host, so the button says where to go.
 
-function SettingRow({ app, def, record, programKey, editable, onSaved }) {
-  var [value, setValue] = useState(record ? record.value : '')
+// One typed choice: the control for its kind, and the wording the PDD prints.
+function ChoiceRow({ choice, entry, editable, onSave }) {
+  var opts = pgArr(pgJson(choice.options, []))
+  var value = entry ? entry.value : null
+  var [text, setText] = useState(entry ? pgValueText(choice, entry) : '')
   var [busy, setBusy] = useState(false)
-  var [err, setErr] = useState(null)
-  useEffect(function () { setValue(record ? record.value : '') }, [record && record.id, record && record.value])
-  var dirty = (record ? record.value : '') !== value
-  async function save() {
-    setBusy(true); setErr(null)
-    try {
-      if (record && record.id != null) await app.act('update_program_settings', { record: record.id, input: { value: value } })
-      else await app.act('create_program_settings', { input: { program: programKey, setting: def.key, value: value } })
-      await onSaved()
-    } catch (e) { setErr(pgErr(e)) } finally { setBusy(false) }
+  useEffect(function () { setText(entry ? pgValueText(choice, entry) : '') }, [entry && entry.text, entry && JSON.stringify(entry.value)])
+  async function save(next) { setBusy(true); try { await onSave(choice.key, next) } finally { setBusy(false) } }
+  // a new typed value rewrites the wording from it; the wording can then be edited on its own
+  function setTyped(v) { return save({ value: v, text: pgFormatValue(choice, v) }) }
+  var control = null
+  if (editable && (choice.kind === 'single_select' || choice.kind === 'yes_no')) {
+    control = <Select hideLabel label={choice.label} value={value == null ? '' : String(value)}
+      onChange={function (v) { var o = opts.find(function (x) { return String(x.value) === v }); setTyped(o ? o.value : null) }}
+      options={[{ value: '', label: '(not set from a list)' }].concat(opts.map(function (o) { return { value: String(o.value), label: o.label } }))} />
+  } else if (editable && choice.kind === 'multi_select') {
+    var cur = pgArr(value)
+    control = <div className="flex flex-col gap-1">{opts.map(function (o) {
+      var on = cur.indexOf(o.value) >= 0
+      return <label key={String(o.value)} className="flex items-start gap-2 text-xs">
+        <input type="checkbox" checked={on} onChange={function () { setTyped(on ? cur.filter(function (x) { return x !== o.value }) : cur.concat([o.value])) }} />
+        <span>{o.label}</span></label>
+    })}</div>
+  } else if (editable && (choice.kind === 'number' || choice.kind === 'money') && !choice.range) {
+    control = <Input hideLabel label={choice.label} value={value == null ? '' : String(typeof value === 'object' ? value.amount : value)}
+      onChange={function (v) { if (v === '' || !isNaN(Number(v))) setTyped(v === '' ? null : choice.kind === 'money' ? { amount: Number(v), currency: choice.currency || '' } : Number(v)) }}
+      placeholder={choice.unit || choice.currency || ''} />
   }
+  var dirty = entry ? text !== pgValueText(choice, entry) : text !== ''
   return (
     <div className="grid grid-cols-3 gap-2 border-t border-border py-2 text-sm">
-      <div><div className="font-medium">{def.name}</div><div className="text-xs text-muted-foreground">{def.allowed_values}</div></div>
+      <div>
+        <div className="font-medium">{choice.label}</div>
+        <div className="text-xs text-muted-foreground">{choice.kind.replace('_', ' ')}{choice.unit ? ' · ' + choice.unit : ''}</div>
+      </div>
       <div className="col-span-2">
-        {editable ? (
-          <Stack gap={1}>
-            <TextArea value={value} onChange={setValue} rows={Math.min(5, 1 + Math.round(String(value || '').length / 70))}
-              placeholder="No value in the library: ACE will flag it, not fill it in." />
-            {dirty ? <div><Button size="sm" tone="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</Button></div> : null}
-            {err ? <div className="text-xs text-destructive">{err}</div> : null}
-          </Stack>
-        ) : <div>{value || <span className="text-muted-foreground">No value (ACE will flag it)</span>}</div>}
+        <Stack gap={1}>
+          {control}
+          {editable ? (
+            <>
+              <TextArea hideLabel label="Wording in the PDD" value={text} onChange={setText} rows={Math.min(5, 1 + Math.round(String(text || '').length / 70))}
+                placeholder="No value: ACE will flag it, not fill it in." />
+              {dirty ? <div><Button size="sm" tone="primary" disabled={busy} onClick={function () { save({ value: value, text: text }) }}>{busy ? 'Saving…' : 'Save wording'}</Button></div> : null}
+            </>
+          ) : <div>{text || <span className="text-muted-foreground">No value (ACE will flag it)</span>}</div>}
+        </Stack>
       </div>
     </div>
   )
 }
 
-function ModuleRow({ app, lib, mod, choice, programKey, settings, editable, onChanged }) {
-  var opts = pgArr(lib.options).filter(function (o) { return o.module === mod.code }).sort(pgByOrder)
-  var current = choice && choice.option ? choice.option : ''
+function ComponentRow({ app, lib, comp, pc, programKey, editable, onChanged }) {
+  var variants = pgArr(lib.variants).filter(function (v) { return v.component === comp.key }).sort(pgByOrder)
+  var current = pc && pc.enabled ? (pc.variant || '') : ''
+  var variant = variants.find(function (v) { return v.key === current })
+  var values = pgJson(pc && pc.values, {})
   var [busy, setBusy] = useState(false)
   var [err, setErr] = useState(null)
-  var option = opts.find(function (o) { return o.option_id === current })
-  async function pick(v) {
+  async function write(input) {
     setBusy(true); setErr(null)
     try {
-      if (choice && choice.id != null) {
-        await app.act('update_program_choices', { record: choice.id, input: { option: v, table_label: '' } })
-      } else {
-        await app.act('create_program_choices', { input: { program: programKey, module: mod.code, option: v, table_label: '', intro: '' } })
-      }
+      if (pc && pc.id != null) await app.act('update_program_components', { record: pc.id, input: input })
+      else await app.act('create_program_components', { input: Object.assign({ program: programKey, component: comp.key, enabled: false, variant: '', values: {}, table_label: '', intro: '', note: '' }, input) })
       await onChanged()
     } catch (e) { setErr(pgErr(e)) } finally { setBusy(false) }
   }
-  var defs = option ? pgArr(lib.setting_defs).filter(function (d) { return d.option === option.option_id })
-    .sort(function (a, b) { return (a.form - b.form) || pgByOrder(a, b) }) : []
-  var whatItDoes = option ? (pgJson(option.segments, []).find(function (s) { return s.key === 'what_it_does' }) || {}).text : ''
+  function pick(v) { return write({ enabled: !!v, variant: v || (pc ? pc.variant : ''), table_label: '' }) }
+  async function saveChoice(key, entry) {
+    var next = Object.assign({}, values); next[key] = entry
+    await write({ values: next })
+  }
+  var choices = variant ? pgArr(lib.choices).filter(function (c) { return c.variant === variant.key && (!c.only_if_set || values[c.key]) })
+    .sort(function (a, b) { return (a.table - b.table) || pgByOrder(a, b) }) : []
   return (
     <div className="rounded-md border border-border p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-semibold">{mod.code}. {mod.name}</div>
+        <div>
+          <div className="text-sm font-semibold">{comp.name} {comp.required ? <Badge>always on</Badge> : null}</div>
+          <div className="text-xs text-muted-foreground">{comp.purpose}</div>
+        </div>
         <div className="min-w-[16rem]">
           {editable ? (
-            <Select hideLabel label={mod.name} value={current} onChange={pick}
-              options={[{ value: '', label: 'Not used' }].concat(opts.map(function (o) { return { value: o.option_id, label: o.name } }))} />
-          ) : <Badge tone={option ? 'success' : 'default'}>{option ? option.name : 'Not used'}</Badge>}
+            <Select hideLabel label={comp.name} value={current} onChange={pick}
+              options={[{ value: '', label: 'Not used' }].concat(variants.map(function (v) { return { value: v.key, label: v.name } }))} />
+          ) : <Badge tone={variant ? 'success' : 'default'}>{variant ? variant.name : 'Not used'}</Badge>}
         </div>
       </div>
       {busy ? <div className="text-xs text-muted-foreground">Saving…</div> : null}
       {err ? <div className="text-xs text-destructive">{err}</div> : null}
-      {whatItDoes ? <div className="mt-1 text-xs text-muted-foreground">{pgFirstSentence(whatItDoes)}</div> : null}
-      {defs.length ? (
+      {variant ? <div className="mt-1 text-xs text-muted-foreground">{variant.when_to_choose}</div> : null}
+      {choices.length ? (
         <details className="mt-2">
-          <summary className="cursor-pointer text-xs font-medium">Settings ({defs.length})</summary>
-          {defs.map(function (d) {
-            return <SettingRow key={d.key} app={app} def={d} programKey={programKey} editable={editable}
-              record={settings.find(function (s) { return s.setting === d.key })} onSaved={onChanged} />
+          <summary className="cursor-pointer text-xs font-medium">Choices ({choices.length})</summary>
+          {choices.map(function (c) {
+            return <ChoiceRow key={c.key} choice={c} entry={values[c.key]} editable={editable} onSave={saveChoice} />
           })}
         </details>
       ) : null}
@@ -636,10 +949,12 @@ function View({ app, data, canopy }) {
   useEffect(function () { load() }, [program && program.key])
 
   var lib = useMemo(function () { return recs ? Object.assign({}, base, recs) : null }, [recs, data])
+  var libraryVersion = (app.settings && app.settings.library_version) || ''
   var docs = useMemo(function () {
     if (!lib || !program) return null
     try {
-      return { pdd: generatePdd(lib, program.key), summary: generateSummary(lib, program.key) }
+      var pack = buildInputPack(lib, program.key, { libraryVersion: libraryVersion })
+      return { pdd: pack.pdd, summary: pack.program_summary, json: JSON.stringify(pack.program_json, null, 2), undecided: pack.undecided, pack: pack }
     } catch (e) { return { error: pgErr(e) } }
   }, [lib])
 
@@ -649,7 +964,7 @@ function View({ app, data, canopy }) {
         <Stack gap={2}>
           <div className="text-sm">{app.params.program ? 'No program "' + app.params.program + '" in the library.' : 'Pick a program.'}</div>
           <div className="flex flex-wrap gap-2">{pgArr(base.programs).map(function (p) {
-            return <Button key={p.key} size="sm" onClick={function () { app.go('program', { program: p.id }) }}>{p.name}</Button>
+            return <Button key={p.key} size="sm" onClick={function () { app.go('program', { program: p.id }) }}>{p.name} {p.version}</Button>
           })}</div>
         </Stack>
       </Card>
@@ -659,14 +974,13 @@ function View({ app, data, canopy }) {
   if (!recs || !docs) return <Loading />
 
   var hostReady = !!(canopy && canopy.host && canopy.host.available)
-  var libraryVersion = (app.settings && app.settings.library_version) || ''
   var fileBase = String(program.name).replace(/[^A-Za-z0-9]+/g, '-') + '-' + (program.version || 'draft')
 
   async function download(kind) {
     setNotice(null)
-    var text = kind === 'pdd' ? docs.pdd : docs.summary
-    try { await canopy.download(fileBase + (kind === 'pdd' ? '-PDD.md' : '-at-a-glance.md'), 'text/markdown', text) }
-    catch (e) { setNotice({ tone: 'error', text: pgErr(e) }) }
+    var files = { pdd: [fileBase + '-PDD.md', 'text/markdown', docs.pdd], summary: [fileBase + '-at-a-glance.md', 'text/markdown', docs.summary],
+      json: [fileBase + '-program.json', 'application/json', docs.json + '\n'] }
+    try { await canopy.download(files[kind][0], files[kind][1], files[kind][2]) } catch (e) { setNotice({ tone: 'error', text: pgErr(e) }) }
   }
   async function startRun() {
     setNotice(null)
@@ -682,9 +996,13 @@ function View({ app, data, canopy }) {
     } catch (e) { setNotice({ tone: 'error', text: pgErr(e) }) }
   }
 
-  var choices = pgArr(recs.program_choices)
-  var modules = pgArr(base.modules).slice().sort(pgByOrder)
-  var usedCount = choices.filter(function (c) { return c.option }).length
+  var pcs = pgArr(recs.program_components)
+  var comps = pgArr(base.components)
+  var onCount = pcs.filter(function (c) { return c.enabled && c.variant }).length
+  var changes = pgArr(recs.program_changes).slice().sort(pgByOrder)
+  var tabs = [{ key: 'pdd', label: 'Generated PDD' }, { key: 'summary', label: 'At a glance' }, { key: 'json', label: 'program.json' },
+    { key: 'undecided', label: 'Still to decide (' + docs.undecided.length + ')' }]
+  if (changes.length) tabs.push({ key: 'changes', label: 'Changes since ' + program.based_on + ' (' + changes.length + ')' })
   return (
     <Stack gap={3}>
       <Card title={program.name + ' ' + (program.version || '')}
@@ -692,27 +1010,47 @@ function View({ app, data, canopy }) {
           <Badge tone={program.status === 'published' ? 'success' : 'default'}>{program.status || 'draft'}</Badge>
           <Button size="sm" onClick={function () { download('pdd') }}>Download PDD</Button>
           <Button size="sm" onClick={function () { download('summary') }}>Download summary</Button>
+          <Button size="sm" onClick={function () { download('json') }}>Download program.json</Button>
           <Button size="sm" tone="primary" onClick={startRun}>Start a build run</Button>
         </>}>
         <div className="text-sm text-muted-foreground">
-          {usedCount} of {modules.length} modules used. {program.copied_from ? 'Copied from ' + program.copied_from + '. ' : ''}
-          The documents below are generated from the library each time something changes; nothing is written by a model.
+          {onCount} of {comps.length} components on. {program.summary || ''}
+          {' '}The documents are generated from the library each time something changes; nothing is written by a model.
         </div>
         {notice ? <div className={`mt-2 text-sm ${notice.tone === 'error' ? 'text-destructive' : notice.tone === 'ok' ? 'text-success' : ''}`}>{notice.text}</div> : null}
       </Card>
       <Grid cols={2}>
-        <Stack gap={2}>
-          {modules.map(function (m) {
-            return <ModuleRow key={m.code} app={app} lib={base} mod={m} programKey={program.key} editable={editable}
-              choice={choices.find(function (c) { return c.module === m.code })}
-              settings={pgArr(recs.program_settings)} onChanged={load} />
+        <Stack gap={3}>
+          {pgArr(base.phases).slice().sort(pgByOrder).map(function (ph) {
+            return (
+              <Stack key={ph.key} gap={2}>
+                <div><div className="text-base font-semibold">{ph.name}</div><div className="text-xs text-muted-foreground">{ph.description}</div></div>
+                {comps.filter(function (c) { return c.phase === ph.key }).sort(pgByOrder).map(function (c) {
+                  return <ComponentRow key={c.key} app={app} lib={base} comp={c} programKey={program.key} editable={editable}
+                    pc={pcs.find(function (x) { return x.component === c.key })} onChanged={load} />
+                })}
+              </Stack>
+            )
           })}
         </Stack>
         <Card title="Preview">
           <Stack gap={2}>
-            <PgTabs value={tab} onChange={setTab} tabs={[{ key: 'pdd', label: 'Generated PDD' }, { key: 'summary', label: 'At a glance' }]} />
-            {docs.error ? <div className="text-sm text-destructive">{docs.error}</div>
-              : <Markdown text={tab === 'pdd' ? docs.pdd : docs.summary} />}
+            <PgTabs value={tab} onChange={setTab} tabs={tabs} />
+            {docs.error ? <div className="text-sm text-destructive">{docs.error}</div> : null}
+            {!docs.error && tab === 'pdd' ? <Markdown text={docs.pdd} /> : null}
+            {!docs.error && tab === 'summary' ? <Markdown text={docs.summary} /> : null}
+            {!docs.error && tab === 'json' ? <pre className="max-h-[60rem] overflow-auto whitespace-pre-wrap text-xs">{docs.json}</pre> : null}
+            {!docs.error && tab === 'undecided' ? (
+              <Table rows={docs.undecided} empty="Nothing left to decide." columns={[
+                { key: 'kind', label: 'Kind' }, { key: 'key', label: 'Key' }, { key: 'title', label: 'What' }]} />
+            ) : null}
+            {!docs.error && tab === 'changes' ? (
+              <Table rows={changes} empty="No changes." columns={[
+                { key: 'delta_id', label: 'Change' }, { key: 'result', label: 'Result', render: function (c) {
+                  return <Badge tone={c.result === 'applied' ? 'success' : c.result === 'reconstructed' ? 'warning' : 'default'}>{c.result}</Badge> } },
+                { key: 'target', label: 'Where' }, { key: 'after', label: 'Her ruling', render: function (c) { return <span className="text-xs">{c.after}</span> } },
+                { key: 'reason', label: 'Note', render: function (c) { return <span className="text-xs">{c.reason || c.note}</span> } }]} />
+            ) : null}
           </Stack>
         </Card>
       </Grid>

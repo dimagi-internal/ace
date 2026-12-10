@@ -1,32 +1,33 @@
 [
  {
-  "name": "An editor switches a module to another option, and a program keeps one choice per module",
+  "name": "An editor switches a component to another variant, and a program keeps one configuration per component",
   "steps": [
    {
-    "act": "update_program_choices",
+    "act": "update_program_components",
     "as": "editor",
-    "record": "@choice_b02",
+    "record": "@pc_household-id",
     "input": {
-     "option": "household-id.registry"
+     "variant": "household-id.registry",
+     "values": {}
     }
    },
    {
     "expect": {
-     "collection": "program_choices",
+     "collection": "program_components",
      "where": {
       "program": "smallholder-seasonal",
-      "module": "b02",
-      "option": "household-id.registry"
+      "component": "household-id",
+      "variant": "household-id.registry"
      },
      "count": 1
     }
    },
    {
     "expect": {
-     "collection": "program_choices",
+     "collection": "program_components",
      "where": {
       "program": "smallholder-seasonal",
-      "module": "b02"
+      "component": "household-id"
      },
      "count": 1
     }
@@ -34,41 +35,41 @@
   ]
  },
  {
-  "name": "An editor marks a module not used (an empty option)",
+  "name": "An editor switches a component off",
   "steps": [
    {
-    "act": "update_program_choices",
+    "act": "update_program_components",
     "as": "editor",
-    "record": "@choice_b01",
+    "record": "@pc_community-entry",
     "input": {
-     "option": ""
+     "enabled": false
     }
    },
    {
     "expect": {
-     "collection": "program_choices",
+     "collection": "program_components",
      "where": {
       "program": "smallholder-seasonal",
-      "module": "b01"
+      "component": "community-entry",
+      "enabled": false
      },
      "count": 1
     }
    },
    {
     "expect": {
-     "collection": "program_choices",
+     "collection": "program_components",
      "where": {
       "program": "smallholder-seasonal",
-      "module": "b01",
-      "option": "community-entry.walk"
+      "enabled": true
      },
-     "count": 0
+     "count": 3
     }
    }
   ]
  },
  {
-  "name": "An editor creates a program copied from another, with its first choice and setting",
+  "name": "An editor creates a program copied from another, with its first component",
   "steps": [
    {
     "act": "create_programs",
@@ -80,25 +81,24 @@
      "short_name": "Check",
      "version": "v0.1",
      "status": "draft",
-     "copied_from": "smallholder-seasonal"
+     "copied_from": "smallholder-seasonal",
+     "curriculum": "smallholder-seasonal"
     }
    },
    {
-    "act": "create_program_choices",
+    "act": "create_program_components",
     "as": "editor",
     "input": {
      "program": "check-copy",
-     "module": "b01",
-     "option": "community-entry.walk"
-    }
-   },
-   {
-    "act": "create_program_settings",
-    "as": "editor",
-    "input": {
-     "program": "check-copy",
-     "setting": "community-entry.walk#0/focus",
-     "value": "farming"
+     "component": "community-entry",
+     "enabled": true,
+     "variant": "community-entry.walk",
+     "values": {
+      "community-entry.walk#0/focus": {
+       "value": "farming",
+       "text": "farming"
+      }
+     }
     }
    },
    {
@@ -113,16 +113,7 @@
    },
    {
     "expect": {
-     "collection": "program_choices",
-     "where": {
-      "program": "check-copy"
-     },
-     "count": 1
-    }
-   },
-   {
-    "expect": {
-     "collection": "program_settings",
+     "collection": "program_components",
      "where": {
       "program": "check-copy"
      },
@@ -132,40 +123,21 @@
   ]
  },
  {
-  "name": "An editor changes a setting value and a standard's text",
+  "name": "An editor rewords a building block",
   "steps": [
    {
-    "act": "create_program_settings",
+    "act": "update_blocks",
     "as": "editor",
+    "record": "@blk_0",
     "input": {
-     "program": "smallholder-seasonal",
-     "setting": "graduation.extension#0/closure-visit-due-within",
-     "value": "21"
+     "body": "Edited in a check."
     }
    },
    {
     "expect": {
-     "collection": "program_settings",
+     "collection": "blocks",
      "where": {
-      "program": "smallholder-seasonal",
-      "value": "21"
-     },
-     "count": 1
-    }
-   },
-   {
-    "act": "update_standards",
-    "as": "editor",
-    "record": "@std_0",
-    "input": {
-     "text": "Edited in a check."
-    }
-   },
-   {
-    "expect": {
-     "collection": "standards",
-     "where": {
-      "text": "Edited in a check."
+      "body": "Edited in a check."
      },
      "count": 1
     }
@@ -173,8 +145,25 @@
   ]
  },
  {
-  "name": "An editor settles an import flag",
+  "name": "An editor settles an open question and an import flag",
   "steps": [
+   {
+    "act": "update_open_questions",
+    "as": "editor",
+    "record": "@q_0",
+    "input": {
+     "status": "settled"
+    }
+   },
+   {
+    "expect": {
+     "collection": "open_questions",
+     "where": {
+      "status": "settled"
+     },
+     "count": 1
+    }
+   },
    {
     "act": "update_import_flags",
     "as": "editor",
@@ -199,16 +188,16 @@
   "steps": [
    {
     "expect": {
-     "collection": "modules",
+     "collection": "components",
      "count": 4
     }
    },
    {
-    "act": "update_program_choices",
+    "act": "update_program_components",
     "as": "viewer",
-    "record": "@choice_b02",
+    "record": "@pc_household-id",
     "input": {
-     "option": ""
+     "enabled": false
     },
     "expect_error": true
    },
@@ -222,11 +211,11 @@
     "expect_error": true
    },
    {
-    "act": "update_standards",
+    "act": "update_blocks",
     "as": "viewer",
-    "record": "@std_0",
+    "record": "@blk_0",
     "input": {
-     "text": "nope"
+     "body": "nope"
     },
     "expect_error": true
    },

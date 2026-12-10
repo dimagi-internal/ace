@@ -3,14 +3,17 @@
  * Generate the PovGrad documents offline from apps/povgrad-library/data/*.json, with the same
  * generator the app's pages run (apps/povgrad-library/src/generator.js).
  *
- *   npx tsx scripts/povgrad-generate.ts            # write generated/*.md
- *   npx tsx scripts/povgrad-generate.ts --diff     # also write each original as markdown and report the diff
+ *   npx tsx scripts/povgrad-generate.ts            # write every program's build input pack to generated/<program>/
+ *   npx tsx scripts/povgrad-generate.ts --diff     # also compare the baseline programs' documents with the originals
+ *
+ * A pack (buildInputPack) is summary.md, pdd.md, common.md, learn.md, curriculum.md, program.json
+ * and undecided.json: what the start-run payload carries, and what ACE needs to build the program.
  *
  * The originals are converted with the same heading and table rules the importer reads them
  * with, so the diff measures what the library loses or changes, not formatting.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   APP_DIR, type Generator, type HeadingRule, type Lib, commonHeading, curriculumHeading, learnHeading,
   loadGenerator, loadLib, pddHeading, readSource, sourceToMarkdown, SOURCES,
@@ -18,6 +21,9 @@ import {
 
 export interface DocPair { name: string; generated: string; original: string }
 
+export const BASELINE_PROGRAMS = ['smallholder-seasonal', 'kaduna-adjacent'];
+
+/** The baseline programs' documents, named as their originals (the round-trip the --diff and the tests check). */
 export function generateAll(lib: Lib, gen: Generator): Record<string, string> {
   return {
     'smallholder-seasonal-pdd': gen.generatePdd(lib, 'smallholder-seasonal'),
@@ -26,9 +32,24 @@ export function generateAll(lib: Lib, gen: Generator): Record<string, string> {
     'learn-lesson-text': gen.generateLearn(lib),
     'smallholder-seasonal-curriculum': gen.generateCurriculum(lib, 'smallholder-seasonal'),
     'kaduna-adjacent-curriculum': gen.generateCurriculum(lib, 'kaduna-adjacent'),
-    'smallholder-seasonal-summary': gen.generateSummary(lib, 'smallholder-seasonal'),
-    'kaduna-adjacent-summary': gen.generateSummary(lib, 'kaduna-adjacent'),
   };
+}
+
+/** Every program's build input pack, as files: {"<program>/<file>": text}. */
+export function generatePacks(lib: Lib, gen: Generator, libraryVersion = ''): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const p of lib.programs || []) {
+    const k = String(p.key);
+    const pack = gen.buildInputPack(lib, k, { libraryVersion }) as Record<string, unknown>;
+    out[`${k}/summary.md`] = String(pack.program_summary);
+    out[`${k}/pdd.md`] = String(pack.pdd);
+    out[`${k}/common.md`] = String(pack.common);
+    out[`${k}/learn.md`] = String(pack.learn);
+    out[`${k}/curriculum.md`] = String(pack.curriculum);
+    out[`${k}/program.json`] = `${JSON.stringify(pack.program_json, null, 2)}\n`;
+    out[`${k}/undecided.json`] = `${JSON.stringify(pack.undecided, null, 2)}\n`;
+  }
+  return out;
 }
 
 const ORIGINALS: [string, keyof typeof SOURCES, HeadingRule][] = [
@@ -61,10 +82,11 @@ function main() {
   const lib = loadLib();
   const outDir = join(APP_DIR, 'generated');
   mkdirSync(outDir, { recursive: true });
-  const docs = generateAll(lib, gen);
-  for (const [name, text] of Object.entries(docs)) writeFileSync(join(outDir, `${name}.md`), text);
-  console.log(`wrote ${Object.keys(docs).length} documents to ${outDir}`);
+  const packs = generatePacks(lib, gen, 'v3');
+  for (const [name, text] of Object.entries(packs)) { mkdirSync(dirname(join(outDir, name)), { recursive: true }); writeFileSync(join(outDir, name), text); }
+  console.log(`wrote ${Object.keys(packs).length} files (${(lib.programs || []).length} programs' packs) to ${outDir}`);
   if (!process.argv.includes('--diff')) return;
+  const docs = generateAll(lib, gen);
   const origDir = join(outDir, 'original');
   mkdirSync(origDir, { recursive: true });
   const originals = originalsAsMarkdown(gen);

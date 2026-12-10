@@ -1,17 +1,29 @@
 #!/usr/bin/env npx tsx
 /**
  * Import Sophie Feintuch's PovGrad option spec library (its six generated documents, exported
- * as text into apps/povgrad-library/source/) into the PovGrad library app's records:
- * one JSON file per collection under apps/povgrad-library/data/.
+ * as text into apps/povgrad-library/source/) into the PovGrad library app's COMPONENT CATALOGUE:
+ * one JSON file per collection under apps/povgrad-library/data/ (see apps/povgrad-library/DATA.md).
  *
  *   npx tsx scripts/povgrad-import.ts [--source <dir>] [--out <dir>]
  *
+ * 1. parseSources: the documents → document-shaped records (modules, options, settings, …).
+ * 2. buildCatalogue: those → phases, components, variants, typed choices, building blocks, and
+ *    the two baseline programs as saved configurations (scripts/povgrad/catalogue-meta.ts holds
+ *    the hand-written layer: phases, purposes, descriptions, choice types).
+ * 3. applyLatest (scripts/povgrad-apply-deltas.ts): Smallholder Seasonal v0.7 and Kaduna-adjacent
+ *    v0.5 = the baselines plus Sophie's net changes from source/sophie-latest/.
+ * 4. Open questions from source/sophie-latest/sophie-open-questions.md.
+ *
  * It keeps the source wording and never guesses: wherever the two programs' documents say a
  * shared thing differently, the library keeps one wording and the program keeps its own
- * (program_texts), and an `import_flags` row says so. Anything it cannot place is flagged too.
+ * (program_overrides), and an `import_flags` row says so. Anything it cannot place is flagged too.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  CHOICE_TYPES, COMPONENTS, FORM_SECTIONS, INSTRUMENTS, LESSON_TAGS, OPEN_QUESTION_LINKS, PHASES, VARIANTS, type ChoiceKind,
+} from './povgrad/catalogue-meta.js';
+import { LATEST, LATEST_DIR, applyLatest } from './povgrad-apply-deltas.js';
 import {
   type Block, type Lib, type Rec, DATA_DIR, SOURCE_DIR, commonHeading, curriculumHeading, learnHeading,
   loadGenerator, pddHeading, readSource, textToBlocks,
@@ -36,9 +48,14 @@ function templatize(text: string, tokens: Tokens, only = TEMPLATE_TOKENS): strin
   return out;
 }
 
-export interface ImportResult { lib: Lib; flags: Rec[] }
+export interface ParseResult { lib: Lib; flags: Rec[] }
 
-export function runImport(sourceDir = SOURCE_DIR): ImportResult {
+/**
+ * Read the six source documents into the document-shaped records (modules, options, setting_defs,
+ * library_texts, …) the generator was first written against. `buildCatalogue` turns these into
+ * the component catalogue; `pgDocLib` (generator.js) turns the catalogue back into this shape.
+ */
+export function parseSources(sourceDir = SOURCE_DIR): ParseResult {
   const flags: Rec[] = [];
   const flag = (source: string, location: string, issue: string, text = '') => flags.push({ source, location, issue, text, status: 'open' });
   const lib: Lib = {
@@ -445,15 +462,323 @@ export function runImport(sourceDir = SOURCE_DIR): ImportResult {
   return { lib, flags };
 }
 
+
+// =================================================================================================
+// The component catalogue
+// =================================================================================================
+
+export const CATALOGUE_COLLECTIONS = [
+  'phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'program_components',
+  'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics', 'program_changes',
+  'open_questions', 'import_flags',
+] as const;
+
+const firstSentence = (text: string) => {
+  const s = String(text || '').replace(/^\[FIXED\]\s*/, '').replace(/^(What it does|Form content|Who and when)\.\s*/, '')
+    .replace(/^\[FIXED\]\s*/, '').split('\n').find((l) => l.trim() && !l.startsWith('|')) || '';
+  const m = s.match(/^(.+?[.!?])(\s|$)/);
+  return (m ? m[1] : s).trim().slice(0, 300);
+};
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Split an allowed-values text on top-level semicolons (not inside parentheses). */
+export function splitTop(text: string, sep = ';'): string[] {
+  const out: string[] = []; let depth = 0; let cur = '';
+  for (const ch of text) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if (ch === sep && depth === 0) { out.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+const WORD_NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+export interface TypedChoice {
+  kind: ChoiceKind; options: { value: string | boolean; label: string }[]; unit: string; min: number | null;
+  max: number | null; range: boolean; currency: string; why_text: string;
+}
+
+/** Type one setting from its allowed values (rules first, then CHOICE_TYPES). */
+export function typeChoice(key: string, allowed: string, programValues: string[]): TypedChoice {
+  const slugKey = key.split('/').pop() || key;
+  const o = CHOICE_TYPES[key] || CHOICE_TYPES[slugKey];
+  const base: TypedChoice = { kind: 'text', options: [], unit: '', min: null, max: null, range: false, currency: '', why_text: '' };
+  const listOptions = (parts: string[]) => parts.map((p) => ({ value: slug(p.replace(/\s*\(.*$/, '').replace(/,.*$/, '')) || slug(p), label: capital(p) }));
+  let parts = splitTop(allowed.replace(/^Any of:\s*/, ''));
+  const onOff = (ps: string[]) => ps.length === 2 && ps.every((p) => /^(on|off|yes|no)\b/i.test(p))
+    && new Set(ps.map((p) => p.toLowerCase().match(/^(on|off|yes|no)/)![1])).size === 2;
+  if (o) {
+    const t: TypedChoice = { ...base, kind: o.kind, unit: o.unit || '', min: o.min ?? null, range: !!o.range, why_text: o.why_text || '' };
+    if (o.kind === 'multi_select') {
+      if (/^Any of:/.test(allowed) || parts.length > 1) t.options = listOptions(parts);
+      else if (/,/.test(allowed)) t.options = listOptions(allowed.split(/,\s*/));
+      else {
+        // a free list ("A list"): the options are the ones the programs' values name
+        const seen = new Set<string>();
+        for (const v of programValues) for (const p of splitTop(v)) if (!seen.has(p.toLowerCase())) { seen.add(p.toLowerCase()); parts = [p]; t.options.push(...listOptions([p])); }
+      }
+    } else if (o.kind === 'single_select') t.options = listOptions(parts);
+    else if (o.kind === 'yes_no') t.options = [{ value: true, label: capital(parts[0]) }, { value: false, label: 'Off' }];
+    else if (o.kind === 'money') t.currency = programValues.some((v) => v.includes('₦')) ? 'NGN' : '';
+    return t;
+  }
+  if (/^Any of:/.test(allowed)) return { ...base, kind: 'multi_select', options: listOptions(parts) };
+  if (onOff(parts)) {
+    const on = parts.find((p) => /^(on|yes)/i.test(p))!; const off = parts.find((p) => /^(off|no)/i.test(p))!;
+    return { ...base, kind: 'yes_no', options: [{ value: true, label: capital(on) }, { value: false, label: capital(off) }] };
+  }
+  if (/^A number$/i.test(allowed)) return { ...base, kind: 'number', min: 0 };
+  if (parts.length >= 2) return { ...base, kind: 'single_select', options: listOptions(parts) };
+  return { ...base, why_text: 'Not typed: the allowed values name no options, number or amount.' };
+}
+
+/** A program's typed value for a choice, read from the value text the PDD prints. `null` when it cannot be read. */
+export function typedValue(t: TypedChoice, text: string): unknown {
+  const v = text.trim(); const lv = v.toLowerCase();
+  if (!v || /^placeholders?\b/i.test(v)) return null;
+  switch (t.kind) {
+    case 'yes_no':
+      if (/^(on|yes|given|allowed|shown)\b/i.test(v)) return true;
+      if (/^(off|no|not|none)\b/i.test(v)) return false;
+      return null;
+    case 'single_select': {
+      // the exact option, else the longest option the words start with, else an option that starts with the words
+      const ls = (op: { label: string }) => op.label.toLowerCase();
+      const byLen = [...t.options].sort((a, b) => ls(b).length - ls(a).length);
+      const hit = t.options.find((op) => ls(op) === lv)
+        || byLen.find((op) => lv.startsWith(ls(op)) || lv.startsWith(ls(op).split(/[,(:]/)[0].trim()))
+        || t.options.find((op) => ls(op).startsWith(lv));
+      return hit ? hit.value : null;
+    }
+    case 'multi_select': {
+      if (/^all\b/i.test(v)) return null;
+      const hits = t.options.filter((op) => lv.includes(op.label.toLowerCase().replace(/,.*$/, '').replace(/\s*\(.*$/, '')));
+      return hits.length ? hits.map((h) => h.value) : null;
+    }
+    case 'number': {
+      if (t.range) {
+        const r = v.match(/(\d+)\s*to\s*(\d+)/); if (r) return { min: Number(r[1]), max: Number(r[2]) };
+        const u = v.match(/up to (\d+)/i); if (u) return { min: null, max: Number(u[1]) };
+        return null;
+      }
+      const d = v.match(/\b(\d+)\b/); if (d) return Number(d[1]);
+      const w = lv.match(/\b(one|two|three|four|five|six|seven|eight|nine|ten)\b/); if (w) return WORD_NUM[w[1]];
+      return null;
+    }
+    case 'money': {
+      const m = v.match(/([₦$])\s?([\d,]+)/); if (!m) return null;
+      return { amount: Number(m[2].replace(/,/g, '')), currency: m[1] === '₦' ? 'NGN' : 'USD' };
+    }
+    default: return v;
+  }
+}
+
+export interface Catalogue extends Lib {}
+
+/** Build the component catalogue from the parsed sources. */
+export function buildCatalogue(src: Lib, flags: Rec[]): Catalogue {
+  const flag = (source: string, location: string, issue: string, text = '') => flags.push({ source, location, issue, text, status: 'open' });
+  const cat: Catalogue = Object.fromEntries(CATALOGUE_COLLECTIONS.map((c) => [c, [] as Rec[]]));
+  const compByCode: Record<string, (typeof COMPONENTS)[number]> = Object.fromEntries(COMPONENTS.map((c) => [c.code, c]));
+
+  // ---- phases and components ----------------------------------------------------------------
+  cat.phases = PHASES.map((p) => ({ ...p }));
+  for (const m of src.modules) {
+    const meta = compByCode[String(m.code)];
+    if (!meta) throw new Error(`no component meta for ${m.code}`);
+    const inPhase = COMPONENTS.filter((c) => c.phase === meta.phase);
+    cat.components.push({
+      key: meta.key, code: m.code, name: m.name, phase: meta.phase, order: inPhase.indexOf(meta) + 1, library_order: m.order,
+      icon: meta.icon, purpose: meta.purpose, description: meta.description, required: meta.required,
+      required_basis: meta.required_basis, required_confirmed: meta.required_confirmed, intro: m.intro,
+    });
+    if (!meta.required_confirmed) flag('catalogue', `component ${meta.key}`, `Can a program switch off "${m.name}"? ${meta.required_basis}`);
+  }
+
+  // ---- variants, and their form sections as building blocks ----------------------------------
+  const forms: Rec[] = [];
+  for (const o of src.options) {
+    const comp = compByCode[String(o.module)];
+    const id = String(o.option_id);
+    const vm = VARIANTS[id];
+    if (!vm) throw new Error(`no variant meta for ${id}`);
+    const segs = o.segments as { key: string; label: string; text: string }[];
+    const formSecs = FORM_SECTIONS[id] || [];
+    const sections = segs.map((sg) => {
+      const f = formSecs.find(([k]) => k === sg.key);
+      if (!f) return sg;
+      const n = formSecs.indexOf(f) + 1;
+      const what = segs.find((x) => x.key === (n === 1 ? 'what_it_does' : `what_it_does_${n}`));
+      const key = `form.${id}${formSecs.length > 1 ? `.${n}` : ''}`;
+      forms.push({ key, type: 'form', title: f[1], summary: firstSentence(what ? what.text : sg.text), body: sg.text,
+        used_by: [id], program: '', revision_of: '', status: 'baseline', source: `PDD option ${id}, section ${sg.key}`,
+        order: forms.length + 1, meta: { variant: id, section: sg.key } });
+      return { key: sg.key, label: sg.label, block: key };
+    });
+    const pay = segs.find((x) => x.key === 'payment');
+    cat.variants.push({
+      key: id, component: comp.key, name: o.name, order: o.order, when_to_choose: vm.when_to_choose,
+      summary: firstSentence((segs.find((x) => x.key === 'what_it_does') || { text: '' }).text),
+      adds: { forms: vm.forms, roles: vm.roles, payments: pay ? [firstSentence(pay.text.replace(/^Payment and verification\.\s*/, ''))] : [], lessons: [] as string[] },
+      sections, id_note: o.id_note, not_used_label: o.not_used_label,
+      status: segs.length ? 'specified' : 'named only (no PDD specifies it)',
+    });
+  }
+
+  // ---- choices (typed settings) ----------------------------------------------------------------
+  const valuesByKey: Record<string, string[]> = {};
+  for (const s of src.program_settings) (valuesByKey[String(s.setting)] = valuesByKey[String(s.setting)] || []).push(String(s.value));
+  const typed: Record<string, TypedChoice> = {};
+  for (const d of src.setting_defs) {
+    const key = String(d.key);
+    const t = typeChoice(key, String(d.allowed_values), valuesByKey[key] || []);
+    typed[key] = t;
+    cat.choices.push({
+      key, variant: d.option, table: d.form, order: d.order, label: d.name, kind: t.kind, options: t.options,
+      unit: t.unit, min: t.min, max: t.max, range: t.range, currency: t.currency, default: null,
+      help: `Allowed values: ${d.allowed_values}${t.unit ? ` (${t.unit})` : ''}`, allowed_values: d.allowed_values,
+      typing_note: t.why_text, only_if_set: false,
+    });
+  }
+
+  // ---- blocks --------------------------------------------------------------------------------
+  const allVariantText = (v: Rec) => (v.sections as Rec[]).map((s) => String(s.text || (forms.find((f) => f.key === s.block) || {}).body || '')).join('\n');
+  const variantsMentioning = (re: RegExp) => cat.variants.filter((v) => re.test(allVariantText(v))).map((v) => String(v.key));
+  for (const s of src.standards) {
+    cat.blocks.push({ key: `standard.${s.code}`, type: 'standard', title: `${s.code}. ${s.title}`, summary: firstSentence(String(s.text)),
+      body: s.text, used_by: variantsMentioning(new RegExp(`\\b${s.code}\\b`)), program: '', revision_of: '', status: 'baseline',
+      source: 'Common build document (17 Nov 2026), section 2', order: s.order, meta: { code: s.code, title: s.title, locked: s.locked, decided: s.decided } });
+  }
+  for (const h of src.shared_sections) {
+    const fixed = String(h.text).split('\n\n').find((p) => p.startsWith('[FIXED]')) || String(h.text);
+    cat.blocks.push({ key: `shared.${h.code}`, type: 'shared_section', title: `${h.code}. ${h.title}`, summary: firstSentence(fixed),
+      body: h.text, used_by: variantsMentioning(new RegExp(`\\b${h.code}\\b`)), program: '', revision_of: '', status: 'baseline',
+      source: 'Common build document (17 Nov 2026), section 3', order: h.order,
+      meta: { code: h.code, title: h.title, included_in: h.included_in, settings_text: h.settings_text, ace_items: h.ace_items } });
+  }
+  const componentsNamed = (text: string) => cat.components.filter((c) => text.includes(String(c.name))).map((c) => String(c.key));
+  src.scripts.forEach((s, k) => {
+    const uses = src.script_uses.filter((u) => u.script === s.key).map((u) => String(u.used_in)).join(' ');
+    cat.blocks.push({ key: `script.${s.key}${s.program ? `@${s.program}` : ''}`, type: 'script', title: s.heading,
+      summary: firstSentence(String(s.text).replace(/^Key: \w+\.\s*(Programs: [^.]+\.\s*)?/, '')),
+      body: s.text, used_by: componentsNamed(uses), program: s.program, revision_of: '', status: 'baseline',
+      source: `PDD section 2.1 (${s.program || 'both programs'})`, order: k + 1, meta: { script_key: s.key, programs: s.programs } });
+  });
+  for (const l of src.lessons) {
+    const tags = [...String(l.tags).matchAll(/b\d{2}\.[a-z0-9-]+/g)].map((m) => m[0]);
+    const used = tags.map((t) => LESSON_TAGS[t]).filter(Boolean);
+    for (const t of tags) if (!LESSON_TAGS[t]) flag('catalogue', `lesson ${l.lesson_id}`, `Lesson tag ${t} maps to no option.`);
+    cat.blocks.push({ key: `lesson.${l.lesson_id}${l.program ? `@${l.program}` : ''}`, type: 'lesson', title: l.title,
+      summary: firstSentence(String(l.text)), body: l.text, used_by: used, program: l.program, revision_of: '', status: 'baseline',
+      source: 'Learn lesson text (22 Nov 2026)', order: l.order,
+      meta: { lesson_id: l.lesson_id, role: l.role, role_label: l.role_label, tags: l.tags, preface: l.preface } });
+    for (const v of used) { const vr = cat.variants.find((x) => x.key === v); if (vr) (vr.adds as { lessons: string[] }).lessons.push(String(l.lesson_id)); }
+  }
+  for (const s of src.sessions) {
+    cat.blocks.push({ key: `session.${s.program}.${String(s.order).padStart(2, '0')}`, type: s.kind === 'front' ? 'curriculum_intro' : 'coaching_session',
+      title: s.title || 'Curriculum: introduction', summary: firstSentence(String(s.text)), body: s.text, used_by: ['sessions.group', 'coaching.home-visit'],
+      program: '', revision_of: '', status: 'baseline', source: `Curriculum (${s.program})`, order: s.order,
+      meta: { curriculum: s.program, kind: s.kind, number: s.number } });
+  }
+  cat.blocks.push(...forms);
+  // instruments: a reference card quoting every PDD paragraph that names it (library wording)
+  INSTRUMENTS.forEach((ins, k) => {
+    const quotes: string[] = [];
+    for (const v of cat.variants) {
+      for (const sec of v.sections as Rec[]) {
+        const text = String(sec.text || (forms.find((f) => f.key === sec.block) || {}).body || '');
+        for (const para of text.split('\n\n')) if (ins.match.test(para) && !para.startsWith('|')) quotes.push(`- (${v.name}) ${para.replace(/\n/g, ' ')}`);
+      }
+    }
+    cat.blocks.push({ key: `instrument.${ins.key}`, type: 'instrument', title: ins.title, summary: ins.summary,
+      body: `What the library says about it, quoted from the options that use it:\n\n${quotes.join('\n')}`, used_by: ins.used_by,
+      program: '', revision_of: '', status: 'baseline', source: 'Quoted from the PDD option sections', order: k + 1, meta: {} });
+  });
+
+  // ---- document skeleton texts ----------------------------------------------------------------
+  cat.doc_texts = src.library_texts.map((t) => ({ ...t }));
+
+  // ---- programs as saved configurations -------------------------------------------------------
+  for (const p of src.programs) {
+    cat.programs.push({ ...p, based_on: '', curriculum: p.key, block_revisions: {},
+      summary: `${p.name} ${p.version}, imported from Sophie Feintuch's option spec library v2 as generated on ${p.generated}.` });
+    const choices = src.program_choices.filter((c) => c.program === p.key);
+    for (const comp of cat.components) {
+      const ch = choices.find((c) => c.module === comp.code);
+      const variant = ch ? String(ch.option || '') : '';
+      const values: Record<string, Rec> = {};
+      for (const s of src.program_settings.filter((x) => x.program === p.key)) {
+        const def = src.setting_defs.find((d) => d.key === s.setting)!;
+        const v = cat.variants.find((x) => x.key === def.option)!;
+        if (v.component !== comp.key) continue;
+        values[String(s.setting)] = { value: typedValue(typed[String(s.setting)], String(s.value)), text: s.value };
+      }
+      cat.program_components.push({ program: p.key, component: comp.key, enabled: !!variant, variant,
+        values, table_label: ch ? ch.table_label : '', intro: ch ? ch.intro : '', note: '' });
+    }
+  }
+  cat.program_overrides = src.program_texts.map((t) => ({ ...t, source: 'import' }));
+  for (const c of ['criteria', 'script_uses', 'program_lessons', 'specifics'] as const) cat[c] = src[c].map((r) => ({ ...r }));
+  return cat;
+}
+
+// ---- open questions ------------------------------------------------------------------------------
+export function parseOpenQuestions(md: string): Rec[] {
+  const out: Rec[] = [];
+  let group = '';
+  let cur: Rec | null = null;
+  for (const line of md.split('\n')) {
+    const g = line.match(/^## (.+)$/);
+    if (g) { group = g[1]; cur = null; continue; }
+    const q = line.match(/^\*\*(Q\d+)\. (.+?)\*\*\s*(.*)$/);
+    if (q) {
+      const link = OPEN_QUESTION_LINKS[q[1]] || { components: [], blocks: [], programs: ['both'] };
+      cur = { key: q[1], title: q[2], group, body: '', order: Number(q[1].slice(1)), components: link.components, blocks: link.blocks,
+        programs: link.programs, status: 'open', source: 'sophie-latest/sophie-open-questions.md (10 Dec 2026)' };
+      if (q[3].trim()) cur.body = `${q[3].trim()}\n`;
+      out.push(cur); continue;
+    }
+    if (cur && !/^# /.test(line)) cur.body = `${cur.body}${line}\n`;
+  }
+  for (const q of out) q.body = String(q.body).trim();
+  return out;
+}
+
+// ---- the whole import ------------------------------------------------------------------------------
+export interface ImportResult { cat: Lib; flags: Rec[] }
+
+export function runImport(sourceDir = SOURCE_DIR, latestDir = LATEST_DIR): ImportResult {
+  const { lib: src, flags } = parseSources(sourceDir);
+  const cat = buildCatalogue(src, flags);
+  cat.program_changes = applyLatest(cat, latestDir);
+  // which programs an open question concerns: its family's programs ("both" = every program)
+  const keysOf = (fam: string) => cat.programs.filter((p) => fam === 'both' || String(p.based_on || p.key).startsWith(fam)).map((p) => String(p.key));
+  cat.open_questions = parseOpenQuestions(readFileSync(join(latestDir, 'sophie-open-questions.md'), 'utf8'))
+    .map((q) => ({ ...q, programs: [...new Set((q.programs as string[]).flatMap(keysOf))] }));
+  for (const spec of LATEST) {
+    flags.push({ source: 'catalogue', location: `${spec.key} section 1`, status: 'open', text: '',
+      issue: `Instruction 1 of ${spec.key} still tells ACE to compare with the build its baseline replaced (and that build's app versions), word for word: the live ${spec.base} apps it really replaces are not versioned in any input. Confirm the comparison build before a run.` });
+    for (const c of cat.program_changes.filter((x) => x.program === spec.key && x.result === 'skipped')) {
+      flags.push({ source: `sophie-latest/${spec.file}`, location: String(c.delta_id), issue: `Not applied to ${spec.key}: ${c.reason}`, text: String(c.after), status: 'open' });
+    }
+  }
+  cat.import_flags = flags;
+  return { cat, flags };
+}
+
 function main() {
   const args = process.argv.slice(2);
   const opt = (name: string, d: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : d; };
   const out = opt('--out', DATA_DIR);
-  const { lib, flags } = runImport(opt('--source', SOURCE_DIR));
+  const { cat, flags } = runImport(opt('--source', SOURCE_DIR));
   mkdirSync(out, { recursive: true });
-  for (const [name, rows] of Object.entries(lib)) writeFileSync(join(out, `${name}.json`), `${JSON.stringify(rows, null, 1)}\n`);
-  const counts = Object.fromEntries(Object.entries(lib).map(([k, v]) => [k, v.length]));
-  console.log(JSON.stringify(counts, null, 1));
+  // the data directory holds exactly the catalogue's collections
+  if (existsSync(out)) for (const f of readdirSync(out)) if (f.endsWith('.json') && !(CATALOGUE_COLLECTIONS as readonly string[]).includes(f.replace(/\.json$/, ''))) unlinkSync(join(out, f));
+  for (const name of CATALOGUE_COLLECTIONS) writeFileSync(join(out, `${name}.json`), `${JSON.stringify(cat[name] || [], null, 1)}\n`);
+  console.log(JSON.stringify(Object.fromEntries(CATALOGUE_COLLECTIONS.map((c) => [c, (cat[c] || []).length])), null, 1));
   console.log(`${flags.length} flags written to ${join(out, 'import_flags.json')}`);
 }
 

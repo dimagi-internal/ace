@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { APP_DIR, type Lib, type Rec, loadLib } from './povgrad/lib.js';
 import { COLLECTIONS, LIBRARY_SOURCES, PAGES, START_RUN_EVENT } from './povgrad/manifest-spec.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '2.0.0';
 
 export function pageCode(slug: string): string {
   const read = (p: string) => readFileSync(join(APP_DIR, 'src', p), 'utf8');
@@ -27,77 +27,75 @@ export function pageCode(slug: string): string {
 }
 
 const FIXTURE_PROGRAM = 'smallholder-seasonal';
-const FIXTURE_MODULES = ['b01', 'b02', 'b03', 'b16'];
+const FIXTURE_COMPONENTS = ['community-entry', 'household-id', 'eligibility', 'graduation'];
 
-/** A small, real slice of the library for a draft's test copy. */
+/** A small, real slice of the catalogue for a draft's test copy. */
 export function buildFixtures(lib: Lib): Record<string, Rec[]> {
-  const mods = (lib.modules || []).filter((m) => FIXTURE_MODULES.includes(String(m.code)));
-  const options = (lib.options || []).filter((o) => FIXTURE_MODULES.includes(String(o.module)));
-  const optIds = new Set(options.map((o) => o.option_id));
+  const comps = (lib.components || []).filter((c) => FIXTURE_COMPONENTS.includes(String(c.key)));
+  const variants = (lib.variants || []).filter((v) => FIXTURE_COMPONENTS.includes(String(v.component)));
+  const vKeys = new Set(variants.map((v) => v.key));
+  const formKeys = new Set(variants.flatMap((v) => (v.sections as Rec[]).map((s) => s.block).filter(Boolean)));
   const prog = (c: string) => (lib[c] || []).filter((r) => r.program === FIXTURE_PROGRAM);
-  const choices = prog('program_choices').filter((c) => FIXTURE_MODULES.includes(String(c.module)));
-  const defs = (lib.setting_defs || []).filter((d) => optIds.has(d.option));
-  const defKeys = new Set(defs.map((d) => d.key));
-  const fx: Record<string, Rec[]> = {
+  return {
+    phases: (lib.phases || []).map((p) => ({ ...p })),
+    components: comps.map((c) => ({ _as: `comp_${c.key}`, ...c })),
+    variants: variants.map((v, i) => ({ _as: `var_${i}`, ...v })),
+    choices: (lib.choices || []).filter((c) => vKeys.has(c.variant)),
+    blocks: [
+      ...(lib.blocks || []).filter((b) => b.type === 'standard' && !b.revision_of).slice(0, 2).map((b, i) => ({ _as: `blk_${i}`, ...b })),
+      ...(lib.blocks || []).filter((b) => formKeys.has(b.key)),
+    ],
+    doc_texts: (lib.doc_texts || []).filter((t) => String(t.key).startsWith('pdd.')),
     programs: (lib.programs || []).filter((p) => p.key === FIXTURE_PROGRAM).map((p) => ({ _as: 'prog_sh', ...p })),
-    modules: mods.map((m) => ({ _as: `mod_${m.code}`, ...m })),
-    options: options.map((o, i) => ({ _as: `opt_${i}`, ...o })),
-    setting_defs: defs,
-    program_choices: choices.map((c) => ({ _as: `choice_${c.module}`, ...c })),
-    program_settings: prog('program_settings').filter((s) => defKeys.has(s.setting)),
-    library_texts: (lib.library_texts || []).filter((t) => String(t.key).startsWith('pdd.')),
-    program_texts: prog('program_texts').filter((t) => !String(t.key).startsWith('option:')),
+    program_components: prog('program_components').filter((c) => FIXTURE_COMPONENTS.includes(String(c.component)))
+      .map((c) => ({ _as: `pc_${c.component}`, ...c })),
+    program_overrides: prog('program_overrides').filter((t) => !String(t.key).startsWith('option:')),
     criteria: prog('criteria'),
     specifics: prog('specifics').slice(0, 4),
-    standards: (lib.standards || []).slice(0, 2).map((s, i) => ({ _as: `std_${i}`, ...s })),
-    shared_sections: (lib.shared_sections || []).slice(0, 2),
+    open_questions: (lib.open_questions || []).slice(0, 2).map((q, i) => ({ _as: `q_${i}`, ...q })),
     import_flags: (lib.import_flags || []).slice(0, 2).map((f, i) => ({ _as: `flag_${i}`, ...f })),
   };
-  return fx;
 }
 
 export function buildScenarios(): Rec[] {
   return [
     {
-      name: 'An editor switches a module to another option, and a program keeps one choice per module',
+      name: 'An editor switches a component to another variant, and a program keeps one configuration per component',
       steps: [
-        { act: 'update_program_choices', as: 'editor', record: '@choice_b02', input: { option: 'household-id.registry' } },
-        { expect: { collection: 'program_choices', where: { program: FIXTURE_PROGRAM, module: 'b02', option: 'household-id.registry' }, count: 1 } },
-        { expect: { collection: 'program_choices', where: { program: FIXTURE_PROGRAM, module: 'b02' }, count: 1 } },
+        { act: 'update_program_components', as: 'editor', record: '@pc_household-id', input: { variant: 'household-id.registry', values: {} } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'household-id', variant: 'household-id.registry' }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'household-id' }, count: 1 } },
       ],
     },
     {
-      name: 'An editor marks a module not used (an empty option)',
+      name: 'An editor switches a component off',
       steps: [
-        { act: 'update_program_choices', as: 'editor', record: '@choice_b01', input: { option: '' } },
-        // an empty option is stored empty (not matchable as ''): the choice is still there, with no option
-        { expect: { collection: 'program_choices', where: { program: FIXTURE_PROGRAM, module: 'b01' }, count: 1 } },
-        { expect: { collection: 'program_choices', where: { program: FIXTURE_PROGRAM, module: 'b01', option: 'community-entry.walk' }, count: 0 } },
+        { act: 'update_program_components', as: 'editor', record: '@pc_community-entry', input: { enabled: false } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'community-entry', enabled: false }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, enabled: true }, count: FIXTURE_COMPONENTS.length - 1 } },
       ],
     },
     {
-      name: 'An editor creates a program copied from another, with its first choice and setting',
+      name: 'An editor creates a program copied from another, with its first component',
       steps: [
-        { act: 'create_programs', as: 'editor', save: 'newprog', input: { key: 'check-copy', name: 'Check copy', short_name: 'Check', version: 'v0.1', status: 'draft', copied_from: FIXTURE_PROGRAM } },
-        { act: 'create_program_choices', as: 'editor', input: { program: 'check-copy', module: 'b01', option: 'community-entry.walk' } },
-        { act: 'create_program_settings', as: 'editor', input: { program: 'check-copy', setting: 'community-entry.walk#0/focus', value: 'farming' } },
+        { act: 'create_programs', as: 'editor', save: 'newprog', input: { key: 'check-copy', name: 'Check copy', short_name: 'Check', version: 'v0.1', status: 'draft', copied_from: FIXTURE_PROGRAM, curriculum: FIXTURE_PROGRAM } },
+        { act: 'create_program_components', as: 'editor', input: { program: 'check-copy', component: 'community-entry', enabled: true, variant: 'community-entry.walk', values: { 'community-entry.walk#0/focus': { value: 'farming', text: 'farming' } } } },
         { expect: { collection: 'programs', where: { key: 'check-copy', status: 'draft' }, count: 1 } },
-        { expect: { collection: 'program_choices', where: { program: 'check-copy' }, count: 1 } },
-        { expect: { collection: 'program_settings', where: { program: 'check-copy' }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: 'check-copy' }, count: 1 } },
       ],
     },
     {
-      name: 'An editor changes a setting value and a standard\'s text',
+      name: 'An editor rewords a building block',
       steps: [
-        { act: 'create_program_settings', as: 'editor', input: { program: FIXTURE_PROGRAM, setting: 'graduation.extension#0/closure-visit-due-within', value: '21' } },
-        { expect: { collection: 'program_settings', where: { program: FIXTURE_PROGRAM, value: '21' }, count: 1 } },
-        { act: 'update_standards', as: 'editor', record: '@std_0', input: { text: 'Edited in a check.' } },
-        { expect: { collection: 'standards', where: { text: 'Edited in a check.' }, count: 1 } },
+        { act: 'update_blocks', as: 'editor', record: '@blk_0', input: { body: 'Edited in a check.' } },
+        { expect: { collection: 'blocks', where: { body: 'Edited in a check.' }, count: 1 } },
       ],
     },
     {
-      name: 'An editor settles an import flag',
+      name: 'An editor settles an open question and an import flag',
       steps: [
+        { act: 'update_open_questions', as: 'editor', record: '@q_0', input: { status: 'settled' } },
+        { expect: { collection: 'open_questions', where: { status: 'settled' }, count: 1 } },
         { act: 'update_import_flags', as: 'editor', record: '@flag_0', input: { status: 'settled' } },
         { expect: { collection: 'import_flags', where: { status: 'settled' }, count: 1 } },
       ],
@@ -105,10 +103,10 @@ export function buildScenarios(): Rec[] {
     {
       name: 'A viewer reads the library but cannot change it',
       steps: [
-        { expect: { collection: 'modules', count: FIXTURE_MODULES.length } },
-        { act: 'update_program_choices', as: 'viewer', record: '@choice_b02', input: { option: '' }, expect_error: true },
+        { expect: { collection: 'components', count: FIXTURE_COMPONENTS.length } },
+        { act: 'update_program_components', as: 'viewer', record: '@pc_household-id', input: { enabled: false }, expect_error: true },
         { act: 'create_programs', as: 'viewer', input: { key: 'nope', name: 'Nope' }, expect_error: true },
-        { act: 'update_standards', as: 'viewer', record: '@std_0', input: { text: 'nope' }, expect_error: true },
+        { act: 'update_blocks', as: 'viewer', record: '@blk_0', input: { body: 'nope' }, expect_error: true },
         { expect: { collection: 'programs', count: 1 } },
       ],
     },
@@ -125,21 +123,21 @@ export function buildManifest(): Rec {
     actions[`update_${name}`] = { label: `Change ${spec.label}`, role: 'editor', op: 'update', collection: name, input: inputs };
   }
   // Records an editor may remove outright (a program's own records, a wrong flag).
-  for (const name of ['program_choices', 'program_settings', 'program_texts', 'import_flags']) {
+  for (const name of ['program_components', 'program_overrides', 'import_flags']) {
     actions[`delete_${name}`] = { label: `Remove from ${COLLECTIONS[name].label}`, role: 'editor', op: 'delete', collection: name };
   }
   return {
     key: 'povgrad-library',
     name: 'PovGrad content library',
     version: APP_VERSION,
-    description: 'The PovGrad (poverty graduation) option library: modules, options, settings, Standards, shared sections, scripts and Learn lessons, and the programs built from them. A program page chooses an option per module, sets its values, previews the generated PDD and a one-page summary, and starts an ACE build run when framed in ace-web.',
-    changelog: '1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).',
+    description: 'The PovGrad (poverty graduation) component library: the components a graduation program is built from, grouped in plain phases, each with its variants and typed choices; the reusable building blocks (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections); and the programs saved as configurations of them. A program page switches components on and off, picks variants and choices, previews the generated PDD, summary and program.json, and starts an ACE build run when framed in ace-web.',
+    changelog: '2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie\'s latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).',
     roles: {
       editor: { capability: 'content.write', description: 'Changes the library and programs: options, settings, wording, new programs. Workspace editors hold it; grant it to others by name.' },
       viewer: { capability: 'read', description: 'Reads the library and every program, previews and downloads documents, and starts a run from ace-web.' },
     },
     settings: {
-      library_version: { type: 'text', label: 'Library version', default: 'v2', help: 'Sent with every start-run as library_version.' },
+      library_version: { type: 'text', label: 'Library version', default: 'v2+2026-12-10', help: 'Sent with every start-run as library_version and written into program.json.' },
       run_from_hint: { type: 'longtext', label: 'What "Start a build run" says on canopy', default: 'A build run starts from the opportunity\'s Program design tab in ace-web, where this page opens framed. Open the opportunity there and press Start a build run.' },
     },
     host_events: [START_RUN_EVENT],

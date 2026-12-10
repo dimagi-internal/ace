@@ -14,9 +14,9 @@
 import { COLLECTIONS } from './povgrad/manifest-spec.js';
 import { loadLib } from './povgrad/lib.js';
 
-const ORDER = ['standards', 'shared_sections', 'library_texts', 'modules', 'options', 'setting_defs', 'scripts', 'lessons',
-  'programs', 'program_choices', 'program_settings', 'program_texts', 'script_uses', 'criteria', 'program_lessons',
-  'sessions', 'specifics', 'import_flags'];
+const ORDER = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'open_questions',
+  'programs', 'program_components', 'program_overrides', 'script_uses', 'criteria', 'program_lessons',
+  'specifics', 'program_changes', 'import_flags'];
 
 async function main() {
   const args = process.argv.slice(2);

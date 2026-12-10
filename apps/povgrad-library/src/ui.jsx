@@ -1,9 +1,9 @@
 // ---- PovGrad library: shared page helpers (built into every page after generator.js) ----------
 
-var PG_LIBRARY = ['modules', 'options', 'setting_defs', 'library_texts', 'scripts', 'lessons', 'standards',
-  'shared_sections', 'programs']
-var PG_PROGRAM = ['program_choices', 'program_settings', 'program_texts', 'criteria', 'script_uses',
-  'program_lessons', 'sessions', 'specifics']
+// The library-wide collections every page's sources load, and the program-scoped ones queried per program.
+var PG_LIBRARY = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions']
+var PG_PROGRAM = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons',
+  'specifics', 'program_changes']
 
 function pgCanEdit(app) { return !!(app && Array.isArray(app.roles) && app.roles.indexOf('editor') >= 0) }
 
@@ -117,4 +117,14 @@ function PgEditableText({ app, action, record, field, value, rows, onSaved }) {
 }
 
 function pgErr(e) { return String((e && e.message) || e) }
+// A plain label for a block type.
+var PG_BLOCK_TYPES = { standard: 'Standards', shared_section: 'Shared sections', form: 'Forms', script: 'Scripts',
+  lesson: 'Learn lessons', coaching_session: 'Coaching sessions', curriculum_intro: 'Curriculum introductions', instrument: 'Instruments' }
+
+// A section's text: its own, or its building block's body.
+function pgSectionText(lib, s) {
+  if (s.text != null) return s.text
+  var b = pgArr(lib.blocks).find(function (x) { return x.key === s.block })
+  return b ? b.body : ''
+}
 // ---- end of shared page helpers ----

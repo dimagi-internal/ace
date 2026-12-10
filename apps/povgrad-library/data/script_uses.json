@@ -294,5 +294,301 @@
   "used_in": "Every paid form",
   "status": "Written: section 2.1 (screen_notes)",
   "script": "screen_notes"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 1,
+  "label": "Household survey consent (says someone from the implementing organization may phone to check the visit)",
+  "used_in": "3.2 Household survey (H3)",
+  "status": "Written: section 2.1 (hh_survey_consent)",
+  "script": "hh_survey_consent"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 2,
+  "label": "Validation meeting selection script",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_selection_sh)",
+  "script": "val_selection_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 3,
+  "label": "Grievance script",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_grievance)",
+  "script": "val_grievance"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 4,
+  "label": "Women-only discussion opening",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_women)",
+  "script": "val_women"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 5,
+  "label": "Results meeting script",
+  "used_in": "3.4 Community validation meeting (results meeting)",
+  "status": "Written: section 2.1 (val_results_sh)",
+  "script": "val_results_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 6,
+  "label": "Participation consent (says the surveys are part of the program, S3)",
+  "used_in": "3.5 Enrollment visit (H3)",
+  "status": "Written: section 2.1 (participation_consent_sh)",
+  "script": "participation_consent_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 7,
+  "label": "Household orientation script (S8)",
+  "used_in": "3.5 Enrollment visit, step 6",
+  "status": "Written: section 2.1 (orientation_sh)",
+  "script": "orientation_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 8,
+  "label": "Coaching agreement, read aloud and ticked",
+  "used_in": "3.12 Home visit, first coaching visits",
+  "status": "In the curriculum doc (session 2; draft)",
+  "script": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 9,
+  "label": "Coaching session guides, core sessions 1 to 12, financial education 1 to 3",
+  "used_in": "3.10 Group session; 3.12 Home visit; 3.9 Farm plan (sessions 10 Part B and 11); 3.15 Closure visit",
+  "status": "Curriculum doc (draft); to confirm",
+  "script": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 10,
+  "label": "Home versions of group sessions (S10)",
+  "used_in": "3.12 Home visit",
+  "status": "Placeholder: section 2.1 (home_versions)",
+  "script": "home_versions"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 11,
+  "label": "Guides for topic sessions (business and farming trainings are led by a specialist)",
+  "used_in": "3.10 Group session",
+  "status": "Outlines only",
+  "script": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 12,
+  "label": "Short guides for problems she raises at a home visit",
+  "used_in": "3.12 Home visit",
+  "status": "Written: section 2.1 (problem_guides)",
+  "script": "problem_guides"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 13,
+  "label": "Harvest visit coaching guide",
+  "used_in": "3.13 Harvest visit",
+  "status": "Written: section 2.1 (harvest_guide)",
+  "script": "harvest_guide"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 14,
+  "label": "Survey consent (says someone from the implementing organization may phone to check the visit, just before asking if she has questions)",
+  "used_in": "3.14 Outcome survey (H3)",
+  "status": "Written: section 2.1 (survey_consent_sh)",
+  "script": "survey_consent_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 15,
+  "label": "Outcome survey questions, options and explanations",
+  "used_in": "3.14 Outcome survey; food check in 3.12",
+  "status": "Placeholder until the Excel spec: v0.5 survey questions plus the named measures they lack (3.14, Length and specification)",
+  "script": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 16,
+  "label": "Graduation criteria form: consent reminder and criterion questions (asked at baseline, endline, the reassessment and follow-up)",
+  "used_in": "3.15 Graduation assessment; 3.14 Outcome survey visits",
+  "status": "Written: section 2.1 (grad_criteria_sh)",
+  "script": "grad_criteria_sh"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 17,
+  "label": "Private questions (the \"better alone\" and \"only alone\" levels, S2)",
+  "used_in": "3.5, 3.11, 3.12, 3.14, 3.15",
+  "status": "Written: section 2.1 (private_questions)",
+  "script": "private_questions"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "order": 18,
+  "label": "On-screen notes that change what the worker does or how she is paid",
+  "used_in": "Every paid form",
+  "status": "Written: section 2.1 (screen_notes)",
+  "script": "screen_notes"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 1,
+  "label": "Eligibility visit consent",
+  "used_in": "3.3 Eligibility visit (H3)",
+  "status": "Written: section 2.1 (elig_consent)",
+  "script": "elig_consent"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 2,
+  "label": "Government eligibility tool questions, options, explanations and scoring",
+  "used_in": "3.3 Eligibility visit",
+  "status": "Placeholder until the government shares its tool",
+  "script": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 3,
+  "label": "Validation meeting selection script",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_selection)",
+  "script": "val_selection"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 4,
+  "label": "Grievance script",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_grievance)",
+  "script": "val_grievance"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 5,
+  "label": "Women-only discussion opening",
+  "used_in": "3.4 Community validation meeting",
+  "status": "Written: section 2.1 (val_women)",
+  "script": "val_women"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 6,
+  "label": "Results meeting script",
+  "used_in": "3.4 Community validation meeting (results meeting)",
+  "status": "Written: section 2.1 (val_results)",
+  "script": "val_results"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 7,
+  "label": "Participation consent (says the surveys are part of the program, S3)",
+  "used_in": "3.5 Enrollment visit (H3)",
+  "status": "Written: section 2.1 (participation_consent)",
+  "script": "participation_consent"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 8,
+  "label": "Household orientation script (S8)",
+  "used_in": "3.5 Enrollment visit, step 6",
+  "status": "Written: section 2.1 (orientation)",
+  "script": "orientation"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 9,
+  "label": "Coaching agreement, read aloud and ticked",
+  "used_in": "3.13 Home visit, first coaching visits",
+  "status": "In the curriculum doc (session 2)",
+  "script": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 10,
+  "label": "Coaching session guides, core sessions 1 to 12, financial education 1 to 3",
+  "used_in": "3.11 Group session; 3.13 Home visit; 3.16 Closure visit",
+  "status": "Curriculum doc v2; sessions 6, 10 and 11 are outlines to confirm",
+  "script": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 11,
+  "label": "Home versions of group sessions (S10)",
+  "used_in": "3.13 Home visit",
+  "status": "Placeholder: section 2.1 (home_versions)",
+  "script": "home_versions"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 12,
+  "label": "Guides for trainings the mentor leads and topic sessions",
+  "used_in": "3.11 Group session",
+  "status": "Outlines only",
+  "script": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 13,
+  "label": "Short guides for problems she raises at a home visit",
+  "used_in": "3.13 Home visit",
+  "status": "Written: section 2.1 (problem_guides)",
+  "script": "problem_guides"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 14,
+  "label": "Business visit reminder (in place of a consent question)",
+  "used_in": "3.14 Business visit",
+  "status": "Written: section 2.1 (biz_reminder)",
+  "script": "biz_reminder"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 15,
+  "label": "Survey consent (says someone from the implementing organization may phone to check the visit, just before asking if she has questions)",
+  "used_in": "3.15 Outcome survey (H3)",
+  "status": "Written: section 2.1 (survey_consent)",
+  "script": "survey_consent"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 16,
+  "label": "Outcome survey questions, options and explanations",
+  "used_in": "3.15 Outcome survey; food check in 3.13",
+  "status": "Placeholder until the Excel spec: v0.3 survey questions plus the named measures (3.15, Length and specification)",
+  "script": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 17,
+  "label": "Graduation criteria form: consent reminder and criterion questions (asked at baseline, endline and follow-up)",
+  "used_in": "3.16 Graduation assessment; 3.15 Outcome survey visits",
+  "status": "Written: section 2.1 (grad_criteria)",
+  "script": "grad_criteria"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 18,
+  "label": "Private questions (the \"better alone\" and \"only alone\" levels, S2)",
+  "used_in": "3.5, 3.12, 3.13, 3.15, 3.16",
+  "status": "Written: section 2.1 (private_questions)",
+  "script": "private_questions"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "order": 19,
+  "label": "On-screen notes that change what the worker does or how she is paid",
+  "used_in": "Every paid form",
+  "status": "Written: section 2.1 (screen_notes)",
+  "script": "screen_notes"
  }
 ]

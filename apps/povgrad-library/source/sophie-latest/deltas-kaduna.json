@@ -1,0 +1,517 @@
+{
+  "program": "Kaduna-adjacent",
+  "opp": "kaduna-graduation",
+  "baseline": {
+    "pdd": "pdd-kaduna-v04.txt = Google Doc 1kZulPD3ejEE87bHKtvm0Xt5GYGkPrjHw86IMRbsjzO4 (generated 18 Nov 2026)",
+    "common": "common-build.txt = 17bFYjWicSkhe00QNIEGSDHTZvBhLS8STnhXjuv-JjrI (17 Nov)",
+    "learn": "learn-lesson-text.txt = 1v0SYCq6CpdSUpxPBP5CcejdSIPgmfpffkXOO4GsTbKo (22 Nov; newer than the PDD)",
+    "curriculum": "curriculum-kaduna.txt = 1c5o8JPjoBHgqkWf9OdwL7Q5yDeIqSdPFQvTMkzM1xFg (12 Nov v2; Sophie: unchanged)"
+  },
+  "conventions": "Same as deltas-smallholder.json. Kaduna run 20261112-2119 apps as of 7 Dec: Mentor Learn v128, Mentor Deliver v168, Enumerator Learn v72, Enumerator Deliver v82.",
+  "deltas": [
+    {
+      "id": "C-S11-assessment-end",
+      "target": {
+        "doc": "common",
+        "section": "S11. Learn"
+      },
+      "change": "replace",
+      "before": "after a fail, show which were wrong and which lessons to reread, and draw different questions for the retake; after a pass, show the answers.",
+      "after": "End the assessment with the score and whether the worker passed. Do not go back over the questions or show any answers. After a fail, list the lessons to reread. Show no right or wrong feedback during the assessment either; practice questions inside lessons keep their feedback.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item A3. (Learn lesson text 22 Nov already says this; the common doc does not.)",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-S11-one-menu",
+      "target": {
+        "doc": "common",
+        "section": "S11. Learn"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Put all lessons in one Learn menu, not one folder per lesson.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item A2",
+      "live_status": "applied both programs (23 Nov): all lessons and the assessment under one \"Lessons\" menu"
+    },
+    {
+      "id": "C-H1-outcome",
+      "target": {
+        "doc": "common",
+        "section": "H1. Visit outcome first"
+      },
+      "change": "replace",
+      "before": "[FIXED] The first question is what happened: for example done, nobody at home, would not take part, she has left the program (home visit forms), she asked to stop (surveys).",
+      "after": "The first question of a visit is only whether the visit can go ahead (H1). Do not offer \"agreed\", \"refused\" or \"does not want to take part\" before the consent script; agreement is asked once, at consent. A form opened for the wrong person or household says not to save it and to call the supervisor.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B5. The library H1 tab was updated 22 Nov; its text was never readable by ACE.",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-H2-location",
+      "target": {
+        "doc": "common",
+        "section": "H2. Location"
+      },
+      "change": "add",
+      "before": null,
+      "after": "no location when the worker did not see her; recorded once per visit, so the graduation criteria form does not ask again after the survey. GPS messages in plain words, for example \"You can still save the form\" instead of \"This is advisory and the form still saves\".",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B7",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-H3-consent",
+      "target": {
+        "doc": "common",
+        "section": "H3. Consent"
+      },
+      "change": "replace",
+      "before": "[FIXED] The script is read word for word from the phone, to the person answering. She answers for herself (S1).",
+      "after": "Consent (H3): the script and a one-line instruction on one screen, not a separate \"She answers for herself\" screen. In the household survey any adult of the cooking unit may answer, so \"She answers for herself\" does not belong there.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B6",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-H5-stop",
+      "target": {
+        "doc": "common",
+        "section": "H5. She asked to stop"
+      },
+      "change": "replace",
+      "before": "[FIXED] At each section break: \"Does she want to go on?\" If she stops, completed sections are saved and the visit is unpaid.",
+      "after": "Remove \"Does she want to go on?\" / \"Does the respondent want to go on?\" / \"Does the person answering want to go on?\" everywhere (H5). If she asks to stop, the worker saves the form; completed sections are kept and the next visit resumes as H5 says.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B4",
+      "live_status": "partly applied both programs: removed, but CommCare cannot save with required questions open, so each form has one \"she asked to stop\" answer just after consent"
+    },
+    {
+      "id": "C-H6-not-seen",
+      "target": {
+        "doc": "common",
+        "section": "H6. Exit"
+      },
+      "change": "replace",
+      "before": "When the home is empty, the form asks \"Did you call her?\"",
+      "after": "\"I could not see her\" should not go straight to \"If the home is empty\". First ask whether there is any sign she has left; only then ask about calls. Calls so far and the days they span are two questions, not one number.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B8",
+      "live_status": "applied Smallholder; Kaduna already built this way"
+    },
+    {
+      "id": "C-H7-concerns",
+      "target": {
+        "doc": "common",
+        "section": "H7. Concern and referral"
+      },
+      "change": "replace",
+      "before": "A tick records \"others were present; follow up alone\".",
+      "after": "the standalone Report a concern form opens at \"What kind of concern?\" and does not ask whether anything came up. In the group session, pick the member first, then the details. \"Were others present?\" answers are simply Yes or No (not \"Yes. Others were present, so follow up alone.\").",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B9",
+      "live_status": "applied Smallholder; partly in Kaduna (its concern-or-referral form still asks which of the two first)"
+    },
+    {
+      "id": "C-H7-urgency-status",
+      "target": {
+        "doc": "common",
+        "section": "H7. Concern and referral"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Use the same urgency options as Smallholder (Someone is in immediate danger; It needs help today; It can wait for the next visit) instead of \"Urgent / Passed on the same day / Routine\". Do not ask \"Status of the concern\" when it is first reported. The note in Update a concern needs the same limit (\"What was done? Do not write what happened or who did it.\").",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F44 (Kaduna-only list, but it names Smallholder's options as the standard)",
+      "live_status": "applied Kaduna (23 Nov); Smallholder already used these options"
+    },
+    {
+      "id": "C-H8-wording",
+      "target": {
+        "doc": "common",
+        "section": "H8 (new). Wording on screen"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Wording (H8): questions read aloud say \"you\"; instructions to the worker say \"she\". ... \"Who decides\" questions use the same answers everywhere: You; You together with someone else; Someone else.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B10. Sophie says the library gained a new H8 on 22 Nov; its full text was never shared in a readable form.",
+      "live_status": "partly applied both programs (her examples fixed; no full sweep)",
+      "note": "The full H8 text is missing from every source ACE can read. Her 9 Dec narration-script comment (\"odd ... that the client is referred to as \"She\" always\") may bear on H8; unresolved."
+    },
+    {
+      "id": "C-S12-hide-missing",
+      "target": {
+        "doc": "common",
+        "section": "S12. Form text / screen rules"
+      },
+      "change": "replace",
+      "before": "Missing content shows as a short neutral note outside any script.",
+      "after": "Hide any screen whose text has not been supplied, for example \"The wording for the questions about social connection has not been supplied yet\", the \"explanation has not been supplied\" screens under the poverty questions, Kaduna's \"The list of items to count has not been set yet\" and \"The comparison questions have not been added yet. Ask your supervisor.\"",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B11. Also changes PDD section 1 instruction 4 (\"show a short neutral note outside any script ... and list it\").",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-S12-menu-names",
+      "target": {
+        "doc": "common",
+        "section": "App structure / menus"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Short menu names. For example \"3. Meetings: validation after the list is imported, results after the final selection\" should be \"3. Meetings\". Rename \"12. All women\" to \"12. All participants\", and number \"Concerns to follow up\".",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B12",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-S5-photo-permission",
+      "target": {
+        "doc": "common",
+        "section": "S5. Photos"
+      },
+      "change": "add",
+      "before": null,
+      "after": "ask permission, and ask why there is no photo only if they agreed and no photo was taken. Remove the option \"The thing is not there\", and \"Why is there no photo? Record why there is no photo\" repeats itself.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item C27 (also Kaduna's business visit)",
+      "live_status": "applied both programs (23 Nov)"
+    },
+    {
+      "id": "C-H4-grad-tries",
+      "target": {
+        "doc": "common",
+        "section": "H4. Privacy check (graduation assessment exception)"
+      },
+      "change": "replace",
+      "before": "In a graduation assessment: the one exception to \"asked anyway\". A criterion she could not be asked about alone is set aside, and the rule counts it neither way",
+      "after": "set it aside only after she could not be alone across tries (3), with the criteria round staying open and unpaid until then ... keep the round open after a \"not now\", count the tries, and compute the result only when the decision questions are asked or the tries run out. [22 Nov, item 38, Smallholder:] do not stop the form when she cannot be alone. Only the decision and safety questions wait; ask every other criterion in the same visit.",
+      "source": "T-SH, Sophie 18 Nov 09:33 ET item 2; 22 Nov item 38",
+      "live_status": "applied both programs (Kaduna 18 Nov; Smallholder v16 and v31)",
+      "note": "CONFLICT kept open: H4 money questions use \"after two tries\"; the graduation form uses 3 tries per her email. ACE asked on 8 Dec whether it should be two; no reply."
+    },
+    {
+      "id": "KA-1-instr4",
+      "target": {
+        "doc": "pdd",
+        "section": "1. Instructions to ACE (instruction 4)"
+      },
+      "change": "replace",
+      "before": "Where a script is marked [SCRIPT NOT YET WRITTEN], show a short neutral note outside any script (S12 screen rules) and list it.",
+      "after": "Hide any screen whose text has not been supplied (still list it).",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B11",
+      "live_status": "applied (23 Nov)"
+    },
+    {
+      "id": "KA-menus",
+      "target": {
+        "doc": "pdd",
+        "section": "Deliver App structure (menus)",
+        "module_code": "app-structure"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Short menu names. For example \"3. Meetings\" ... Rename \"12. All women\" to \"12. All participants\", and number \"Concerns to follow up\".",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item B12",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.1-walk",
+      "target": {
+        "doc": "pdd",
+        "section": "3.1 Community entry (walk)",
+        "option_id": "community-entry.walk"
+      },
+      "change": "replace",
+      "before": "a short call at the reference point and at the far edge in two directions, each recorded as went through, signal but failed, or no signal;",
+      "after": "Phone signal \"at the edges of the community\" should be two answers, one per edge. [also C15: list only communities not yet walked; if all are walked say \"All your communities have been walked\"]",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F58, C15",
+      "live_status": "applied (signal); partly (walked list cannot be filtered)"
+    },
+    {
+      "id": "KA-3.3-eligibility",
+      "target": {
+        "doc": "pdd",
+        "section": "3.3 Eligibility assessment (eligibility visit)",
+        "option_id": "eligibility.scorecard"
+      },
+      "change": "add",
+      "before": null,
+      "after": "the consent screen says \"Her agreement\" and \"She agrees to take part\", but any adult may answer; use \"the person answering\", and record who answered. Show each question as the label of its answer, not a separate \"Ask:\" field. \"Is the list of household members complete? No, someone is missing\" leads nowhere; send the mentor back to add the person.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F46",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.3-ppi",
+      "target": {
+        "doc": "pdd",
+        "section": "3.3 / 3.15 Nigeria PPI in the outcome survey",
+        "option_id": "outcomes.survey"
+      },
+      "change": "add",
+      "before": "Questions the app can fill itself (for the PPI, the geopolitical zone from the household's area) are never asked.",
+      "after": "PPI at every survey round: no question 1 placeholder screen; Q1 zone filled from the Areas table (Kaduna = North West, option C; matched on state = Kaduna); Q2 household size from that round's four household counts (men, women, boys, girls), asked at every round with no gate; screens titled without \"Poverty question 3\" to \"10\"; wording exactly as the published Nigeria 2018 scorecard; \"a fan\"; points table filled from the $1.00/day 2011 PPP column (25 rows: zone A 10, B 0, C 3, D 0, E 11, F 17; size 23/8/0; Q3-Q10 yes = 9, 10, 9, 8, 9, 6, 5, 3); no in-app score at survey rounds (\"scoring happens in analysis\"); explanations under each question copied from Smallholder v0.5 and listed as unverified.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 17 Nov 14:01 (PPI for both programs); T-KA (1a1d172c7dcd9385), Sophie 17 Nov 14:17 item 6; T-KA, Sophie 18 Nov 08:28 items 2-3 and 08:42; T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item C25, B11",
+      "live_status": "applied (Enumerator Deliver v50/v58, 23 Nov)",
+      "note": "Explanations to be checked against IPA interview guidance in the build phase (18 Nov). Under B11 screens with no supplied explanation are hidden."
+    },
+    {
+      "id": "KA-3.5-enrollment",
+      "target": {
+        "doc": "pdd",
+        "section": "3.5 Enrollment (enrollment visit)",
+        "option_id": "enrollment.visit"
+      },
+      "change": "add",
+      "before": "If yes: the complaints number, and a phone number for the back-check.",
+      "after": "Check the household against the list (head and number) before the consent script, not after. Ask the phone questions once and together: one number to reach her and check visits, and whose phone it is. Ask about the National Identification Number at onboarding only, not here as well. \"Does the household get regular support from anyone?\" should allow more than one source. ... add \"Do you agree that the program may share these details with the government?\" Reword \"Orientation done\" to \"Did you read the orientation to the whole household?\" Ask before taking the photo of the home (S5). \"Does she agree to take part, willingly?\" should drop \"willingly\". [Also C28: ask \"Has the household changed?\" only when the visit is going ahead.] [19 Nov: \"Orientation done = No\" means not enrolled yet and unpaid.] [18 Nov: when she declines, no required phone number; optional reason only.]",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F47, C28; T-SH (1a1eae324764c8fd), Sophie 19 Nov 11:53 item 1; 18 Nov 09:33 item 5",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.6-onboarding",
+      "target": {
+        "doc": "pdd",
+        "section": "3.6 Account and ID onboarding",
+        "option_id": "onboarding.checklist"
+      },
+      "change": "replace",
+      "before": "(\"not needed\" only for the phone)",
+      "after": "\"The mentor never sends or holds money\" should be \"You never send or hold money\". \"Not needed\" as an answer for the ID, SIM and bank account is unclear; remove it or say when it applies. [Built as \"She already had this before she joined\".] Use \"a mobile money agent or POS\" (no provider named; was \"Moniepoint agent\").",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F48; T-SH (1a1eae324764c8fd), Sophie 18 Nov 09:33 item 6",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.8-savings-group",
+      "target": {
+        "doc": "pdd",
+        "section": "3.8 Savings (Form a group)",
+        "option_id": "savings.vsla"
+      },
+      "change": "replace",
+      "before": "elected leaders (chair, treasurer and secretary, three different women). All required.",
+      "after": "Record which leader holds which role (chair, treasurer, secretary), not just ticked leaders, and where and when the group meets. Use one name for the group throughout (\"Business Savings Group\"). [7 Dec, option 1:] Form a Business Savings Group saves the group and its members; a new form on the group, \"Choose group leaders\", asks for the chair, treasurer and secretary, each list showing only that group's members, each role a different woman.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F49; T-KM (1a25204b2a7432d5), Sophie 7 Dec 15:24 (\"Let's go with #1 then.\")",
+      "live_status": "applied (Mentor Deliver v168)"
+    },
+    {
+      "id": "KA-3.9-business-group-no",
+      "target": {
+        "doc": "pdd",
+        "section": "3.9 Business group formation",
+        "option_id": "business-groups.formation"
+      },
+      "change": "add",
+      "before": null,
+      "after": "\"talked with her family\" in Form a business group: let No be recorded. ... For the business group, the group is not formed and the form is unpaid.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 19 Nov 11:53 item 2",
+      "live_status": "applied (Mentor Deliver v127)"
+    },
+    {
+      "id": "KA-3.10-plan",
+      "target": {
+        "doc": "pdd",
+        "section": "3.10 Livelihood planning (business plan)",
+        "option_id": "livelihood.business-plan"
+      },
+      "change": "replace",
+      "before": "Light plan: for each tranche,",
+      "after": "\"Light plan\" should be \"The plan\". \"Tick each market check the plan meets\" followed by \"I ticked every check shown\" asks the same thing twice; drop the second.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F50",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.11-sessions",
+      "target": {
+        "doc": "pdd",
+        "section": "3.11 Training and coaching sessions",
+        "option_id": "sessions.group"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Training led by someone else: tick each member who came, as in the group session, not \"How many members came?\" ... drop \"Date of the meeting\" (the form records its own date). In the community meeting, count who came at the end, not at the start, and record where each objection was raised (main meeting or women-only talk). [Group session: concern question added (H7); ask a home visit reason for each member ticked.]",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F57, F58, F43, F52",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.12-grant-followup",
+      "target": {
+        "doc": "pdd",
+        "section": "3.12 Asset transfer (grant follow-up)",
+        "option_id": "asset-transfer.cash-grant"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Grant follow-up visit: ask whether the money arrived before asking how much arrived.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F51",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.13-coaching-agreement-no",
+      "target": {
+        "doc": "pdd",
+        "section": "3.13 Coaching (first coaching visits)",
+        "option_id": "coaching.home-visit"
+      },
+      "change": "add",
+      "before": "the coaching agreement (when they will meet; where she can talk privately; what they will talk about; what each agrees to; that what she shares stays private unless someone is in danger; read aloud and ticked) at the first;",
+      "after": "\"She agrees to the coaching agreement\": let No be recorded. For the coaching agreement, the visit is saved unpaid and the first coaching visit stays due.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 19 Nov 11:53 item 2",
+      "live_status": "applied (Mentor Deliver v127)"
+    },
+    {
+      "id": "KA-3.13-monitoring-quarterly",
+      "target": {
+        "doc": "pdd",
+        "section": "3.13 Coaching (setting: Food check; quarterly questions)",
+        "option_id": "coaching.home-visit",
+        "setting": "Food check"
+      },
+      "change": "replace",
+      "before": [
+        "Food check Each visit; quarterly each visit",
+        "Quarterly questions: savings outside the group; whether the household sold productive assets to buy food in the last 3 months; whether she withdrew cash herself; the practices checklist."
+      ],
+      "after": "Home visit length: food, the government transfer, how she saves, whether women and girls eat as well as others, her business group and \"Is she moving toward her own business?\" are asked at every visit. Ask the monitoring questions every three months, as Smallholder does, and keep each visit to the coaching.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F55",
+      "live_status": "applied (quarterly)",
+      "note": "CONFLICT: her 8 Dec storyboard comment lists Kaduna \"Food check: every visit\" vs Smallholder \"quarterly\". That comment describes settings for the video, it is not a change request, so 22 Nov F55 is taken as effective; confirm (open-questions Q5)."
+    },
+    {
+      "id": "KA-3.13-home-visit",
+      "target": {
+        "doc": "pdd",
+        "section": "3.13 Coaching (home visit and closure visit)",
+        "option_id": "coaching.home-visit"
+      },
+      "change": "add",
+      "before": null,
+      "after": "\"She agrees to this visit\" and the outcome \"She refused\" ask the same thing twice; keep one. ... show her saved goals and ask only about progress. ... Reword \"What did you decide together with her? Advice / A referral / No action\" so it is clear what is being recorded. [F54:] Every visit should end with \"What is her next step, and by when?\" [C31:] Ask once whether this month's money arrived.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F52, F54, C31",
+      "live_status": "applied",
+      "note": "The PDD already says goals are \"shown to edit, not retyped\" and lists \"her next step and its date\"; these are partly conformance fixes."
+    },
+    {
+      "id": "KA-3.15-household-counts",
+      "target": {
+        "doc": "pdd",
+        "section": "3.15 Outcome measurement (household part)",
+        "option_id": "outcomes.survey"
+      },
+      "change": "replace",
+      "before": "who lives here now (after the baseline, only changes);",
+      "after": "Keep the counts. Don't build a named roster. The PPI needs only household size, and names would add time and more personal data to the enumerator's phone. [The four counts are asked every round; household part recorded once per household per round.]",
+      "source": "T-KA, Sophie 18 Nov 08:42",
+      "live_status": "applied (Enumerator Deliver v58)"
+    },
+    {
+      "id": "KA-3.15-shareout",
+      "target": {
+        "doc": "pdd",
+        "section": "3.15 Outcome measurement (ask-once rule)",
+        "option_id": "outcomes.survey"
+      },
+      "change": "add",
+      "before": "A question the criteria form asks (business open and profit by month, savings, who decides about her money, where she would go for help) is asked there only, not again in the survey;",
+      "after": "Share-out questions. Keep them in the survey. They record money she received from the group, not her savings balance, so ask-once doesn't apply.",
+      "source": "T-KA (1a1d172c7dcd9385), Sophie 17 Nov 13:48 item 4",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.15-survey-fixes",
+      "target": {
+        "doc": "pdd",
+        "section": "3.15 Outcome measurement (enumerator survey)",
+        "option_id": "outcomes.survey"
+      },
+      "change": "add",
+      "before": null,
+      "after": "the first screen is titled \"First survey\" at every round; call it \"The visit\". \"Do you have a bank account in your own name?\" should not offer \"Does not know\". ... adults are counted as 15 and over here but 18 and over elsewhere; use one definition [built: 18 and over]. ... give each amount its own \"Does not know\" instead. [D34:] make the 12-month \"large health costs\" leave out what was counted for the last 30 days. [D35:] say \"the person answering\", not \"she\".",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F53, F59, D34, D35",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-3.15-hdds-staples",
+      "target": {
+        "doc": "pdd",
+        "section": "3.15 Outcome measurement (HDDS group A)",
+        "option_id": "outcomes.survey",
+        "setting": "hdds_local_foods / hdds_local_grain"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Foods (HDDS): the first group shows a blank where the local staple foods go (... the whole label is blank in Kaduna). Name local staples there, and check every group's wording and commas against the published FANTA HDDS text.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item D33 (after 18 Nov 09:33 item 4: empty setting, show without brackets)",
+      "live_status": "applied with ACE-proposed staples \"tuwo, masa, pap (koko or ogi)\" and \"acha\" (Settings hdds_local_foods / hdds_local_grain), awaiting her confirmation"
+    },
+    {
+      "id": "KA-2.1.9-c3-once",
+      "target": {
+        "doc": "pdd",
+        "section": "2.1.9 Graduation criteria form (criterion 3)",
+        "script_key": "grad_criteria",
+        "criterion": "3"
+      },
+      "change": "replace",
+      "before": "\"In the last 30 days, did anyone in your household go a whole day and night without eating?\"",
+      "after": "meals and \"a whole day and night without eating\" are asked again right after the survey asked the same thing in different words. Ask it once in that visit.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F60",
+      "live_status": "partly: whole-day question reuses the survey answer; meals still asked (survey has no meal count)"
+    },
+    {
+      "id": "KA-2.1.9-c7-choices",
+      "target": {
+        "doc": "pdd",
+        "section": "2.1.9 Graduation criteria form (criterion 7)",
+        "criterion": "7"
+      },
+      "change": "add",
+      "before": "her share is the total divided equally among the group's members, unless the group's records show another split",
+      "after": "criterion 7 uses an equal split; stock for trade is the value the enumerator enters.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 19 Nov 11:53 item 1",
+      "live_status": "applied",
+      "note": "22 Nov D40 (\"Ask her share for each item she co-owns\") was not applied in Kaduna because of this ruling; unresolved (open-questions)."
+    },
+    {
+      "id": "KA-3.16-closure",
+      "target": {
+        "doc": "pdd",
+        "section": "3.16 Graduation and exit (closure visit)",
+        "option_id": "graduation.fixed-point"
+      },
+      "change": "replace",
+      "before": "The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season);",
+      "after": "Closure visit: add looking back at her goals (reached, partly, not reached) and what she is most proud of, as the closing session and Learn describe. \"Her plan for the next year\" could follow Smallholder's three parts: income, saving, and what she will do in a bad month.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F56",
+      "live_status": "applied"
+    },
+    {
+      "id": "KA-H7-concern-in-forms",
+      "target": {
+        "doc": "common",
+        "section": "H7 (Kaduna build)"
+      },
+      "change": "add",
+      "before": null,
+      "after": "Record the concern inside the visit form, as H7 says and as Smallholder does, so none is lost. The group session has no concern question at all; add it (H7). ... For violence and money control, the description field itself must read \"What help is needed, and by when? Do not write what happened or who did it.\" ... Add \"Were others present?\" to the mentor form.",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 22 Nov 2026 19:28 ET, item F43, F44",
+      "live_status": "applied (H7 text already requires this; conformance plus the F44 additions in C-H7-urgency-status)"
+    },
+    {
+      "id": "KA-2.1.14-end-of-form",
+      "target": {
+        "doc": "pdd",
+        "section": "2.1.14 On-screen notes (\"End of every form\")",
+        "script_key": "on-screen notes"
+      },
+      "change": "replace",
+      "before": "\"Saved. (What was saved.) Next: (what comes next.)\"",
+      "after": "Five approved lines (doc 1ilbQ2HNE2bLaHJ31y8l71ri00_pqsb08WSujbPS-wDw): Outcome survey \"Saved: her answers from this visit. Next: if the survey is finished, open the graduation criteria form for her; if not, come back to finish it.\" Graduation criteria \"Saved: her answers on the graduation criteria. Next: nothing more at this visit. The app works out the result, and you are not shown it.\" (open-round variant: \"Saved: her answers so far, and that she could not be alone. Next: come back to ask her the decision questions when she can talk alone. This round stays open and is not paid until then.\") Results meeting \"Saved: the meeting date and place, and how many women and men came. Next: visit the chosen households to enroll them.\" Training led by someone else \"Saved: when and where the training was held, its topic and trainer, and how many members came. Next: nothing more for this training.\" Change business group members \"Saved: which member left or joined the business group, and the reason if one left. Next: nothing more for this change.\"",
+      "source": "T-SH (1a1eae324764c8fd), Sophie 18 Nov 09:33 item 3; 19 Nov 11:53 item 6 (\"approved\")",
+      "live_status": "applied",
+      "note": "These are ACE-drafted lines that she approved; Training line predates F57 (ticked members), so \"how many members came\" may now be stale."
+    },
+    {
+      "id": "KA-learn-screens",
+      "target": {
+        "doc": "learn",
+        "section": "Learn enum.survey-round (\"If she may have left\")",
+        "lesson_id": "enum.survey-round"
+      },
+      "change": "add",
+      "before": null,
+      "after": "For Kaduna, use the app's own numbering ... The next copy of the lesson text will name the two screens by their titles instead of numbers, so the same line works in both programs.",
+      "source": "T-KA (1a1d172c7dcd9385), Sophie 17 Nov 14:17 item 2; T-SH (1a1eae324764c8fd), Sophie 18 Nov 09:06",
+      "live_status": "in baseline (22 Nov Learn names the screens by title); listed for traceability"
+    }
+  ]
+}

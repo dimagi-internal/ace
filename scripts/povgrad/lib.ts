@@ -19,8 +19,8 @@ export type Lib = Record<string, Rec[]>;
 
 export interface Generator {
   generatePdd(lib: Lib, program: string): string;
-  generateCommon(lib: Lib): string;
-  generateLearn(lib: Lib): string;
+  generateCommon(lib: Lib, program?: string): string;
+  generateLearn(lib: Lib, program?: string): string;
   generateCurriculum(lib: Lib, program: string): string;
   generateSummary(lib: Lib, program: string): string;
   buildStartRunPayload(lib: Lib, program: string, opts?: Rec): Rec;
@@ -28,11 +28,19 @@ export interface Generator {
   pgTable(rows: string[][]): string;
   pgFill(text: string, tokens: Record<string, string>): string;
   pgMarkdownBlocks(md: string): Rec[];
+  pgTokens(program: Rec): Record<string, string>;
+  pgDocLib(cat: Lib, program?: string): Lib;
+  buildInputPack(cat: Lib, program: string, opts?: Rec): Rec;
+  buildProgramJson(cat: Lib, program: string, opts?: Rec): Rec;
+  pgLibrary(records: Lib): Rec;
+  pgFormatValue(choice: Rec, value: unknown): string;
+  pgValueText(choice: Rec | null, entry: Rec): string;
 }
 
 export const GENERATOR_EXPORTS = [
   'generatePdd', 'generateCommon', 'generateLearn', 'generateCurriculum', 'generateSummary',
-  'buildStartRunPayload', 'planProgramCopy', 'pgTable', 'pgFill', 'pgMarkdownBlocks',
+  'buildStartRunPayload', 'planProgramCopy', 'pgTable', 'pgFill', 'pgMarkdownBlocks', 'pgTokens', 'pgDocLib',
+  'buildInputPack', 'buildProgramJson', 'pgLibrary', 'pgFormatValue', 'pgValueText',
 ];
 
 export function loadGenerator(path = join(APP_DIR, 'src', 'generator.js')): Generator {
