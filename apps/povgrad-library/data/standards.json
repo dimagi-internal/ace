@@ -1,0 +1,98 @@
+[
+ {
+  "code": "S1",
+  "title": "She answers for herself",
+  "text": "[FIXED] Only the participant consents to taking part and answers her own questions. No one else agrees or answers for her. Consent can be given with others present.",
+  "order": 1,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S2",
+  "title": "Privacy for sensitive questions (levels to confirm with Trickle Up)",
+  "text": "| Level | Examples | Rule |\n| --- | --- | --- |\n| Fine with others present | Who lives here, food, household belongings and spending, her business or farm activity | Ask normally |\n| Better alone, but can go ahead | Her own earnings, savings, money she owes | Ask in the most privacy available; record who was present |\n| Only alone | Who decides about her money and the grant, whether someone took it, safety, threats or violence | Money questions: try for privacy; after two tries, ask anyway and record who was present. Safety questions: never in front of others |\n\n[FIXED] The privacy check shared section asks before the first question at the \"better alone\" or \"only alone\" level. A concern is always recorded, whoever is present; immediate danger means a call to the safeguarding contact that day.",
+  "order": 2,
+  "locked": true,
+  "decided": false
+ },
+ {
+  "code": "S3",
+  "title": "Baseline required to take part",
+  "text": "[FIXED] The baseline is part of joining the program. Baselines in an area are done before its first group session or transfer. The participation consent says plainly that the surveys are part of the program; the baseline comes after the enrollment visit, so she has agreed to take part before anyone surveys her (decided 12 Nov; replaces the 11 Nov order). A participant who declines the baseline, or cannot be reached for it after the set number of tries, leaves the program before any session or transfer (exit reason: first survey declined, or first survey not reached; S4 does not apply), and where the program has a waiting list and the area's baselines are still open, the next household is offered the place. Baseline and endline cover every participant and no one else; there is no comparison group. This replaces Kaduna-adjacent's 10 November rule that transfers do not wait for the baseline.",
+  "order": 3,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S4",
+  "title": "Confirming an exit",
+  "text": "[FIXED] An exit is recorded only when she tells the coach (in person or by phone), a household member confirms she has left and is not coming back, or the home is empty and she cannot be reached by phone after the set number of calls. Someone else answering her phone counts as a household member. Until then she is \"away, not confirmed\" and her support continues. Details in the exit shared section.",
+  "order": 4,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S5",
+  "title": "Photos",
+  "text": "[FIXED] No photos of people. Photos of things only after asking: the outside of a home, a meeting venue, what the grant bought. Meetings are verified by GPS, time, attendance numbers and back-checks. A photo is never required to finish a form: every photo question also lets the worker record why there is no photo (the person said no; the thing is not there; the camera or phone did not work; other), and the visit still counts. A worker with many missing photos is flagged for the supervisor.",
+  "order": 5,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S6",
+  "title": "Graduation criteria",
+  "text": "[FIXED] Every graduation criterion is objective and the same for everyone; about her situation, not her taking part (no attendance or session criteria); and measured by the enumerator, never from the coach's records. Goals she sets herself and social connection are measured as outcomes, not criteria.",
+  "order": 6,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S7",
+  "title": "Deciding and explaining graduation (Trickle Up to confirm)",
+  "text": "[FIXED] Graduation is decided by a separate graduation assessment, not computed from the evaluation survey (Graduation and exit). The assessment uses verifiable evidence wherever it exists: her passbook or the group's savings book, read by the enumerator; assets the enumerator sees. Business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov). Nothing the coach records is used as evidence (decided 12 Nov). Women are told \"these visits help the program see how you are doing and plan what comes next\"; no one says a survey decides graduation or support. The enumerator measures the criteria at baseline, at endline and at follow-up, on their own form, so progress can be seen; the endline measurement is the graduation assessment. Coaches also go through the criteria with each woman every quarter as a progress check, which never decides graduation (decided 12 Nov).",
+  "order": 7,
+  "locked": true,
+  "decided": false
+ },
+ {
+  "code": "S8",
+  "title": "Household orientation",
+  "text": "[FIXED] After her private consent, the coach reads a short script to the whole household: she chose to join; the money is in her name and hers to decide on; what the coach will do, including time alone with her; how the household can help; who to contact. Nothing asks anyone to approve her taking part or how the money is used. The app does not ask whether the husband was briefed.",
+  "order": 8,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S9",
+  "title": "Safeguarding",
+  "text": "[FIXED] Before launch, each program completes a safeguarding workbook with its implementing organization, adapted from the Connect-RUTF workbook: a risk register (domains reworked for adult women and money, plus a money domain), reporting routes for each group, vetting, and response times by urgency. The concern and referral shared section is set up from it. Female coaches are encouraged; the implementing organization decides and records the choice in the workbook.",
+  "order": 9,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S10",
+  "title": "Women who cannot attend groups",
+  "text": "[FIXED] Each group session has a short home version (key messages and one activity, about 10 to 15 minutes). A woman who cannot attend groups gets the home version of each session she misses at her home visits, and the visit records it as covered.",
+  "order": 10,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S11",
+  "title": "Learn",
+  "text": "[FIXED] Dimagi writes all lesson text, in PovGrad Learn lesson text; ACE loads it as written, adds screenshots, fills setting values and flags any screen that no longer matches the build. Lessons are organized by what the worker does and tagged with the options they depend on. Every app has the \"Using the app\" foundations lesson after the first lesson; every coach app has \"Being a coach\" when the program uses any coaching option. Pay is a short last lesson with no assessment questions. Pass mark 80%; a question bank of about three per lesson; no assessment question repeats a practice question or appears twice in one attempt; after a fail, show which were wrong and which lessons to reread, and draw different questions for the retake; after a pass, show the answers. Screens under about 55 words, one idea each, plain English, one line of why per rule, no design jargon, each rule taught once, the enumerator never \"she\" or \"he\", pictures as simple line drawings with no text. English first; Hausa planned and tested.",
+  "order": 11,
+  "locked": true,
+  "decided": true
+ },
+ {
+  "code": "S12",
+  "title": "Form text (proposed 11 November)",
+  "text": "[FIXED] Who writes the words in the forms, and how. The aim is forms that read as plainly as the lessons and use the same words.\n\nDimagi writes, ACE copies exactly: anything read aloud to a participant or household (consent, orientation, meeting and visit scripts); survey and scorecard questions, with their options and explanations (from the Excel survey spec and the scorecard); coaching session guides, from each program's curriculum doc; questions at the \"better alone\" or \"only alone\" level (S2); and any on-screen note that changes what the worker does or how she is paid (for example \"Do not take a photo\" or \"This visit is not paid\"). Each lives in the library's Scripts tab, under its key for the app's Scripts table, and is copied into the program PDD (decided 12 Nov); a missing one is flagged, never written by ACE.\n\nACE writes everything else (question labels, hints, list names, summaries), following S11's writing rules: plain American English, short sentences, one idea per screen, no idioms or design jargon, and the terms below.\n\nACE flags any label or hint it writes that states a rule (pay, a deadline, a lock, a flag, who decides), with the module it comes from, so Dimagi can check the Learn lesson teaches the same rule.\n\nReview: Dimagi reads the form summary export of each build against this standard before release.\n\nScreen rules [FIXED], learned in earlier builds:\n\nOne question per screen, never two. A safety question has its own screen, asked only when she is alone.\n\nOne screen per person for the six difficulty questions; one per poverty question; one per crop at a harvest visit; one per test spot on the walk; one savings screen per woman showing her balance, with amounts starting at 0 and the totals the app can work out.\n\nScripts and guides are display-only, with no tick boxes; the one exception is the coaching agreement, ticked item by item. A guide shows on two short screens: the goal and key messages, then numbered steps with minutes. No \"Source\" lines.\n\nNo placeholder text, design notes, partner names, internal session numbers or stored IDs on any worker screen. Missing content shows as a short neutral note outside any script.\n\nEvery \"No\" has a way forward, and no form ends in a dead end.\n\nThe visit outcome comes first (\"I met her\"; \"Not home. I will come back.\").\n\nNumber keyboards for phone numbers; \"If they do not know, estimate\" for ages; \"Does not know\" for amounts and dates.\n\n\"Not paid\" is said once per form. Each form ends on a short screen saying what was saved and what comes next.\n\nHer name or \"she\", never \"participant\"; \"naira\" when read aloud.\n\nShares of a joint activity as Half, One third, Two thirds or Other.\n\nIn a pick list, \"Not in the list: add it\" is the last option, not a question asked first.\n\nLocation is one button, shown only after she agrees.\n\nLearn sections open straight to their content, with no one-item menu first.\n\nScripts Dimagi writes, with these points [FIXED]: the survey consent script says someone from the implementing organization may phone to check the visit, just before it asks if she has any questions; the grievance script says anonymous complaints are accepted and that anonymity limits the feedback she can get; the organization name, complaints number and safety contact come from the settings table.\n\nShared terms. Forms and lessons use these words, and only these, for these things. Program names for a role or group come from settings.\n\n| Use | Not | Meaning |\n| --- | --- | --- |\n| {coach} | Mentor, facilitator (except as the program's display name) | The worker who coaches; \"mentor\" in Kaduna-adjacent |\n| Enumerator | Surveyor, data collector | The separate worker who does surveys, business visits and the graduation assessment |\n| Work app | Deliver app | The app where visits are recorded |\n| Sync | Upload, submit | Sending work and getting updates |\n| Work area | Place, location, cluster | The area the organization links a worker's account to |\n| Household | Cooking unit, compound | The people who eat from the same pot |\n| Household ID | Case ID | The short ID shown at the end of the household survey |\n| Come back list | Pending, revisit | Homes to try again |\n| Not reached | Lost, failed | A home or woman not found after the set number of tries |\n| Missed | Added, late entry | A household the community meeting named as left out |\n| Replacement | Waitlist household | A household that takes the place of one that did not join |\n| Not enrolled | Rejected, dropped | A household or woman who did not join |\n| Away, not confirmed | Absent, inactive | She seems to be gone, but no one has confirmed it |\n| Left the program | Exited, dropout | Confirmed as S4 allows |\n| {savings group} | VSLA, SILC | The women's savings group |\n| Business group | Enterprise group | The two or three women who run a business together |\n| Farm plan / business plan | Livelihood plan | Her plan for the grant, by program |\n| Grant, grant payment | Asset transfer, tranche | The money for her plan, and each part of it |\n| Lean season | Hungry season | The months before harvest when food is short |\n| First survey, final survey | Baseline, endline | Survey rounds, named for the worker |\n| Graduation assessment | Graduation visit | The enumerator's questions on the graduation points, asked after the first, final and follow-up surveys in the same visit; the one at the final survey decides graduation (decided 12 Nov) |\n| Home visit due | Flagged visit, trigger | A visit the app has made due early |\n| Concern, referral | Incident, case, escalation | The two kinds of follow-up in H7 |\n| Concerns to follow up | Open items | The list of concerns with no visit due soon |\n| Complaints number | Hotline, GRM | The number she calls to complain |\n| Decide together on | Agree (as a verb with an object) | Setting a next step with her |\n| Made it hard | Got in the way | What stopped her doing a step |\n\nAlso never on a worker screen: core session (say session), participant record (her record), cleared (say ready for the second payment). The Kaduna-adjacent v0.3 build said \"survey worker\"; the library term is Enumerator, as above.\n\nOpen: Trickle Up's own terms for the roles and groups, if they want them used; Hausa equivalents, chosen with the implementing organization during translation (S11).",
+  "order": 12,
+  "locked": true,
+  "decided": false
+ }
+]

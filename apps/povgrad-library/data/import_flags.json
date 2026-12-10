@@ -1,0 +1,205 @@
+[
+ {
+  "source": "pdd-kaduna",
+  "location": "eligibility.scorecard",
+  "issue": "The option's sections are laid out differently in the two PDDs; this program keeps its own layout.",
+  "text": "what_it_does, records, settings, form_content, setup, learn, indicators | what_it_does, records, settings, form_content, setup, learn, indicators, form, what_it_does_2, who_and_when, payment, shared_sections, form_content_2, learn_2, open_questions",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "enrollment.visit / Who and when.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "consumption.flat-transfer / Off-platform.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "sessions.group / Form content.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "asset-transfer.cash-grant / Open questions.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "coaching.home-visit / Who and when.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-kaduna",
+  "location": "outcomes.survey / Form content.",
+  "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "pdd.header.3",
+  "issue": "The two PDDs word this shared part differently; each program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "pdd.header.5",
+  "issue": "The two PDDs word this shared part differently; each program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "pdd.learn.intro",
+  "issue": "The two PDDs word this shared part differently; each program keeps its own wording.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script val_grievance",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script val_women",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script private_questions",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script problem_guides",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script home_versions",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd",
+  "location": "script screen_notes",
+  "issue": "A script both programs use is worded differently in the two PDDs; each keeps its own text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "pdd-smallholder-seasonal",
+  "location": "Options not used: In-app observation form",
+  "issue": "Named only in an \"Options not used\" list: no PDD specifies it. The import gives it the id supervision.in-app-observation and puts it in Supervision (by its name); both are assumptions to confirm with Sophie, and it has no text.",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.walk tag b01.markets-services-walk",
+  "issue": "Lesson tag does not match an option id in module Community entry (community-entry.walk).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.finding-households tag b02.area-enumeration",
+  "issue": "Lesson tag does not match an option id in module Household identification (household-id.enumeration, household-id.registry).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.community-meeting tag b04.community-validation",
+  "issue": "Lesson tag does not match an option id in module Verification and validation (validation.meeting).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.eligibility-visit tag b02.registry-import",
+  "issue": "Lesson tag does not match an option id in module Household identification (household-id.enumeration, household-id.registry).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.enrolling tag b05.enrollment-visit",
+  "issue": "Lesson tag does not match an option id in module Enrollment (enrollment.visit).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.phone-money tag b06.onboarding-checklist",
+  "issue": "Lesson tag does not match an option id in module Account and ID onboarding (onboarding.checklist).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.survey-visits tag b15.outcome-survey",
+  "issue": "Lesson tag does not match an option id in module Outcome measurement (outcomes.survey).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.savings-group tag b08.savings-group",
+  "issue": "Lesson tag does not match an option id in module Savings (savings.vsla).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.weekly-meeting tag b11.group-session",
+  "issue": "Lesson tag does not match an option id in module Training and coaching sessions (sessions.group).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.business-groups tag b09.business-groups",
+  "issue": "Lesson tag does not match an option id in module Business group formation (business-groups.formation).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "coach.farm-plan tag b10.costed-menu-plan",
+  "issue": "Lesson tag does not match an option id in module Livelihood planning (livelihood.costed-menu, livelihood.business-plan).",
+  "text": "",
+  "status": "open"
+ },
+ {
+  "source": "learn-lesson-text",
+  "location": "enum.survey-round tag b15.outcome-survey",
+  "issue": "Lesson tag does not match an option id in module Outcome measurement (outcomes.survey).",
+  "text": "",
+  "status": "open"
+ }
+]

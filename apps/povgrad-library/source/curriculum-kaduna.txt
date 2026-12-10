@@ -1,0 +1,550 @@
+Kaduna-adjacent core coaching sessions 1 to 12 (v2)
+Generated 12 November 2026 (evening, after ACE's gap list) from the Claude doc "Kaduna-adjacent core coaching sessions 1 to 12 (v2)". Do not edit this copy; edit the Claude doc and upload again.
+Nov 11, 2026 · @Sophie
+Guide content for the 12 core coaching sessions of the Kaduna-adjacent program, revised from the 3 November draft to match the option spec library v2 and the Learn lesson text. Sessions 1 to 11 come before the first grant payment, about month 4; session 12 closes coaching after the graduation result. Each runs about 30 minutes and uses simple pictures, which are not included here. The changes from the 3 November draft are listed at the end.
+Where these sessions fit
+Most of a mentor's contact with each woman happens outside these 12 sessions, from enrollment to month 12:
+Weekly group sessions: the Business Savings Group's savings meeting, training on savings group setup and business basics, and coaching topics chosen as the group needs them.
+Monthly home visits, with an extra visit in month 1: each visit checks her goals and her last step, her business and her business group, her savings, and how the household is managing; the mentor talks through whatever she raises.
+Home visits due early: after two missed group sessions in a row, when she is found inactive in her business group at two business visits in a row, when the mentor flags her at a session, or when someone flags that she may have left.
+Grant follow-up visits: with the business group, within 14 days of each grant payment.
+Readiness review: at the home visit around months 9 to 10, she and the mentor go through the graduation points in plain words and plan the last months around the gaps.
+These visits use the app's visit forms and short guides, so they are not part of this document.
+A woman who cannot attend group sessions gets the home version of each group session she misses at her home visits: the key messages and one activity, about 10 to 15 minutes. Each group session below needs a home version; they are still to write.
+How to read this
+Every session has the same parts: where it runs, a goal, key messages, steps with rough timings, discussion questions and notes for the mentor.
+Written for the mentor. Short sentences, plain words, one idea at a time. It is a guide, not a script: mentors use their own words, examples and experience, and follow the women's questions, as long as each key message comes across. The one exception is the household orientation script in session 1, which is read word for word. Examples use common local businesses (groundnut oil, small trade, poultry, goats) and common Hausa names, for the implementing organization to check.
+Placeholders. Translation into Hausa is still to do. The local organization Dimagi selects to run the program is called the implementing organization. Amounts and thresholds follow the Kaduna-adjacent design and are still to confirm with the government partner.
+Financial education and business skills. Three required financial education sessions run in the weekly savings meeting before the grant, alongside the core sessions. Business skills are taught in three trainings the mentor leads before session 10. Sessions 4 and 10 build the business mindset; the trainings teach the skills. Topic sessions after the grant cover nutrition and health, and women's decision-making and gender dynamics at home: sharing the work, handling conflict, and money and decisions at home. All of these are in the section after session 12.
+Reporting a concern. When a session says "report a concern in the app", the app shows the mentor who to contact and how fast, from the program's safeguarding workbook (S9); someone in immediate danger means a call that day. Open concerns come back at her next visit until they are closed. Mentors learn this in the Learn lesson "When something is wrong"; their in-person training should also cover consent and what to do when a woman is at immediate risk.
+Timeline
+About 16 weeks pass between enrollment and the first grant payment. The monthly money starts in month 1, so no woman waits four months with nothing. Months are counted from enrollment and are approximate.
+Month
+	Weekly group meeting
+	Home visits
+	Money and other visits
+ 
+
+0
+	
+	Enrollment visit, with the household orientation (session 1, Part A)
+	Onboarding checklist; first survey before the area's first group session
+
+1
+	Session 1 Part B; sessions 3, 4 and 5; financial education 1
+	Session 2, then session 7 (two visits this month)
+	First monthly money once her account is confirmed
+
+2
+	Session 6; financial education 2; session 8; financial education 3; business groups form
+	Session 9
+	Monthly money
+
+3
+	Trainings: costing and pricing, keeping records, selling; session 10
+	Session 11
+	Monthly money
+
+4
+	Topic sessions begin
+	Monthly visit
+	Monthly money; first grant payment; grant follow-up within 14 days
+
+5 to 8
+	Topic sessions
+	Monthly visits
+	Monthly money; business visit 1 about month 5 and the deciding visit about month 7; second grant payment about month 8
+
+9 to 10
+	Topic sessions
+	Readiness review
+	Monthly money, the last in month 10; business visit 3 about month 10
+
+11 to 12
+	Topic sessions
+	Monthly visits
+	Final survey at month 12, with the graduation assessment right after it in the same visit
+
+13
+	
+	Closing visit (session 12), within 30 days of the result
+	
+
+About 24
+	
+	
+	Follow-up survey
+How the parts connect
+What the group does and what home visits do.
+In the group: learning that is better with other women: skills, money habits, comparing options, solving problems together, and the savings meeting. Sessions 1 Part B, 3 to 6, 8 and 10, the financial education sessions, the trainings and the topic sessions.
+At home, one to one: what is personal or private: her agreement with the mentor, her goals and steps, money decisions in her household, her safety, and putting what she learned in the group into practice. Sessions 2, 7, 9 and 11, and every monthly visit.
+A woman who cannot attend groups gets the home version of each group session at her visits and, where she can, joins selected group sessions. Each visit records which home versions she has covered, so the program can check she gets the same content.
+What each session leads to. Each session builds toward the grant and the business, and the mentor follows it up at the next home visit.
+Session
+	Builds toward
+	Follow up at the next home visit
+ 
+
+1. Getting started
+	Trust, and the group's rules
+	Any questions she or the household still has
+
+2. Coaching agreement
+	The coaching relationship
+	Whether the visit day and place still work
+
+3. Knowing myself
+	Choosing a business and partners
+	Which skills she will bring to a business group
+
+4. Getting by to running a business
+	Money and business habits
+	The one change she said she would make
+
+5. Understanding my situation
+	Planning for risks; topic sessions
+	Anything private she held back in the group
+
+Financial education 1
+	Planning the monthly money
+	How she split her last monthly money
+
+6. Money-making opportunities
+	Choosing the business
+	Which options and partners she is weighing
+
+Financial education 2
+	Savings and an emergency fund
+	Whether she saves each week, and for what
+
+8. Solving problems
+	Solving problems at every visit
+	The first step she chose for her own problem
+
+Financial education 3
+	Using group loans safely
+	Any loan she is thinking of, with the three questions
+
+9. My action plan
+	Her own steps
+	Her first step
+
+Trainings
+	Running the business
+	Whether her group costs, records and sells as practiced
+
+10. Planning the business
+	The grant, and the group agreement
+	Her role in the plan and the agreement
+
+11. Planning for the grant
+	Her control of the grant
+	What was bought, and who decided
+
+12. Closing
+	Life after the program
+	
+After the grant, the monthly visit's livelihood check and the topic sessions keep linking her business, savings, markets and how she copes with bad months.
+Session 1. Getting started
+Delivery: in two parts. Part A is the household orientation script, read at the enrollment visit after each woman has agreed to join. Part B is the first weekly group session.
+Goal: Each woman and her household know what the program offers, what it asks of her, and what the mentor does.
+Key messages
+The program is free. Nobody may ask you for money to be in it.
+It lasts about 12 months.
+You will get: a savings group that meets every week, weekly sessions, a home visit every month, money each month for 10 months sent to a bank account in your own name, and, with one or two other women you choose, a grant to start a business together.
+The surveys are part of the program you joined. An enumerator, who is not your mentor, will visit you at the start, at the end and about a year later.
+The mentor is here to support you, not to decide for you. She never touches the group's money or the grant.
+You can ask questions or complain at any time. Here is the number.
+Part A. Household orientation script (read word for word, about 5 minutes)
+Read this to the whole household, husband included, after each woman has agreed to join. Do not ask anyone whether they heard it or approve.
+"[Name] has chosen to join this program. It is free, and it lasts about 12 months. Each month for 10 months, money will be sent to a bank account in her own name. Later, she and one or two other women she chooses will get a grant to start a business together. The money is hers to decide on.
+I am her mentor. I will see her at a weekly group meeting and visit her here once a month. At each visit I will spend some time talking with her alone. That is part of how the program works for every woman.
+An enumerator, a different person, will also visit to ask her questions at the start, at the end and about a year later. These visits help the program see how she is doing and plan what comes next.
+You can help by making time for her group meetings and her visits. If you have any questions or a complaint, call [complaints number]."
+Then ask: "What questions do you have?" Answer, or say you will find out.
+Steps, Part B (first group session, about 30 minutes)
+Welcome. Each woman says her name and one thing she makes, sells or grows (8 min).
+Walk through the program path with the picture: savings group, sessions, home visits, monthly money, business group, grant, graduation assessment, closing visit (8 min).
+Decide together on simple group rules: arrive on time, listen, keep what is shared private (8 min).
+Tell them what happens next week, and close (6 min).
+Discussion questions
+What do you hope will be different for your family in a year?
+What worries you about joining?
+What would help you come every week?
+Notes for the mentor
+A woman who cannot attend group sessions is recorded at enrollment. You cover each session she misses with her at home, using its home version.
+Co-wives who eat from the same pot are each enrolled and each get the full monthly money.
+Never promise amounts or dates you have not been given.
+Session 2. Coaching agreement
+Delivery: the first home visit after her group forms, one to one, at her home.
+Goal: She and the mentor decide together how coaching will work: when they meet, where she can talk privately, what they will talk about, and what each will do.
+Key messages
+Coaching is a conversation. You choose your goals; the mentor helps you think and plan.
+The mentor will visit once a month until the program ends.
+What you share stays private, except when someone is in danger.
+If you cannot keep a visit, tell the mentor. If the mentor misses a visit, you can complain.
+Steps (about 30 minutes)
+Greet the household. Remind them, as the orientation said, that you will spend some time talking with her alone (3 min).
+Ask how she is and how the group is going so far (5 min).
+Explain what coaching is, using the picture (5 min).
+Decide together on: the best day and time for visits; where you can talk privately; what you will talk about; how she can reach you between visits (8 min).
+Explain privacy, and its one exception: if she or a child is in danger, you must pass it on (4 min).
+Read the agreement aloud, and tick each point in the form. Ask: "Is there anything you want to change?" (5 min).
+Discussion questions
+When is a good time for you to talk without being rushed?
+Is there anything that would make it hard for you to meet with me?
+What would make these visits useful to you?
+Notes for the mentor
+If you cannot get time alone with her, keep this visit short and general. The private part waits for your next visit.
+If she raises violence or someone controlling her money, report a concern in the app. Do not try to solve it yourself.
+Session 3. Knowing myself
+Delivery: weekly group session.
+Goal: Each woman names at least three things she is good at or knows how to do, and sees how they can help her earn.
+Key messages
+Everyone has skills, even if nobody pays for them yet.
+Work you already do at home is a skill: cooking, processing food, caring for animals, selling at market.
+Knowing what you are good at helps you choose a business, and the women to run it with.
+Steps (about 30 minutes)
+Welcome. Ask one or two women what they remember from last week (3 min).
+Tell a short story: "Hauwa says she has no skills. Her neighbors say she makes the best groundnut oil in the village, and her chickens never die." Ask: "What are Hauwa's skills?" (5 min).
+Show the picture screen. Ask each woman to think of one thing from each picture she knows how to do (5 min).
+In pairs, each woman tells her partner three things she is good at. The partner adds one more she has noticed (10 min).
+Three or four women share one skill their partner named. Ask: "Could this earn money?" (5 min).
+Close: ask each woman to remember her three skills for when the groups choose businesses (2 min).
+Discussion questions
+What do people in your family or village ask you for help with?
+What have you learned to do in the last few years?
+Which of your skills could earn money?
+Notes for the mentor
+Some women will say they have no skills. Do not argue; ask what they did yesterday, and find skills in it.
+Keep pairs to women who are comfortable together.
+Session 4. From getting by to running a business
+Delivery: weekly group session.
+Goal: Each woman can name two differences between getting by and running a business, and one change she could make.
+Key messages
+Getting by means using what you have, selling when you must, and starting again with nothing.
+Running a business means planning what to make or sell, knowing what it costs, selling when the price is good, and keeping some money to start again.
+Processing, trade, poultry, goats and farming can all be run as a business.
+You do not need to be big to run a business. You need a plan and to keep track.
+Steps (about 30 minutes)
+Welcome. Ask two women which skill from last week they could earn from (3 min).
+Tell two short stories. Zainab makes groundnut oil whenever she has some groundnuts, sells it on any day for whatever she is offered, and spends the money, so she has nothing to buy more groundnuts. Amina and her two friends buy groundnuts together after harvest when they are cheap, make oil, sell on market days, write down what they spend and earn, and keep money aside to buy the next lot (6 min).
+Show the picture screen. Ask: "What is Amina doing that Zainab is not?" Let the group list the differences (8 min).
+Ask each woman to think of one thing she already does like Amina, and one thing she could change (8 min).
+Three women share. Close with the key messages (5 min).
+Discussion questions
+When do you usually sell what you make, and why then?
+How do you know if your work made money this month?
+What stops you from keeping money aside to start again?
+Notes for the mentor
+Some women sell quickly because they must repay debts or buy food. Do not blame them. The monthly money and the group's savings are meant to help with this.
+Use examples from businesses that exist in this community.
+Session 5. Understanding my situation
+Delivery: weekly group session.
+Goal: Each woman names what she has to work with (skills, animals, tools, people, time), what holds her back, and one risk she worries about.
+Key messages
+Before making a plan, look at what you already have.
+Time and help from family count as resources, not only money.
+Every family faces risks: illness, bad rains, high prices. Naming them is the first step to preparing for them.
+You do not have to share anything private in the group.
+Steps (about 30 minutes)
+Welcome. Ask two women what they might change after last week (3 min).
+Show the picture screen. Explain the three baskets: what I have, what holds me back, what could go wrong (4 min).
+Each woman thinks quietly about her own three baskets for two minutes. Women who want to can draw them in the dirt with a stick (4 min).
+In pairs, each woman shares what she is comfortable sharing (8 min).
+As a group, list the most common things holding women back and the most common risks. Do not name whose they are (8 min).
+Close: "Next week we look at ways to earn. Bring your three baskets in your head" (3 min).
+Discussion questions
+What do you have that you are not using yet?
+How much time in a day do you have for your own work?
+What happened the last time something went wrong, and what helped?
+Notes for the mentor
+Some women will name problems at home, such as a husband who takes her money. Do not discuss it in the group. Follow up privately at the next home visit, and report a concern in the app if she is unsafe.
+The common list from step 5 helps you choose topic sessions later (for example food security, or managing stress).
+Session 6. Money-making opportunities (outline, to confirm)
+Delivery: weekly group session. Leads into forming business groups.
+Goal: Each woman knows the options on her area's list, and has thought about which she could run, and with whom.
+Key messages (draft)
+The grant goes to a business group of two or three women, not to each woman.
+Choose a business from the list made for this area. Each option says what it needs to start, roughly what it costs, how soon it earns, and how many groups nearby have already chosen it.
+Choose partners from your savings group whom you trust, who live nearby, and who bring different strengths. Like cooking stones, they need not be the same, but each must be strong and placed to work with the others.
+Talk with your family before you join a group.
+What the steps would cover
+Walk through the options list, option by option.
+The cooking stones picture and what makes a good partner.
+In small groups, women talk about options that fit their skills and their three baskets, and who they might work with.
+Close: forming business groups comes next; talk with your family first.
+Notes for the mentor (draft)
+Women choose their own partners. You may ask questions about a choice, but you never assign anyone.
+The options list is a placeholder until program staff compile it from the market assessment and each area's markets and services walk.
+Session 7. Setting my goals
+Delivery: the second home visit after her group forms, one to one.
+Goal: She sets one or two goals of her own for the program, specific enough that she will know when she has reached them.
+Key messages
+A goal is something you want and can work toward, in your own words.
+A good goal is clear: what, how much, by when. "Two goats by the end of the program" is clearer than "more animals".
+Your goals can be for your business, your family or yourself.
+Goals can change. We will look at them at every visit.
+Steps (about 30 minutes)
+Ask: "If this program goes well, what will be different for you in a year?" Listen, and do not suggest answers (8 min).
+Show the picture: the flag is her goal; she starts at the bottom of the hill (3 min).
+Help her turn what she said into one or two clear goals: what, how much, by when (10 min).
+Check each goal: "Is this something you can do, with the grant, the group and your own work?" Change it together if not (5 min).
+Record her goals in the visit form, in her words, each with its category. Read them back to her (4 min).
+Discussion questions
+What would make you proud a year from now?
+What would your family notice first if things got better?
+What is one goal you could reach in the next few months?
+Notes for the mentor
+Her goals are hers. Do not write the goal you think she should have.
+If she sets a goal her husband or family would need to support, note it. It may come up in session 11 or a later topic session.
+Co-wives set their goals separately. Help her set at least one goal she can reach within the 12 months.
+Session 8. Solving problems
+Delivery: weekly group session.
+Goal: Each woman can use four simple steps to work through a problem, and tries them on one problem of her own.
+Key messages
+Most problems can be broken into smaller parts.
+There is usually more than one way to solve a problem.
+Talking a problem through with others helps you see options you missed.
+A small first step is better than waiting for a perfect answer.
+Steps (about 30 minutes)
+Welcome. Ask one or two women about the goals they set at their home visit, if they want to share (5 min).
+Show the four steps on the picture screen: name the problem, list the options, choose one, decide the first step (5 min).
+Tell the story: "Amina's group made groundnut oil, but it is not selling at their usual market." Go through the four steps together. Let the group answer each step (10 min).
+In pairs, each woman picks a small problem of her own and goes through the four steps (7 min).
+Two or three women share their first step. Close: "Next week I will ask how it went" (3 min).
+Discussion questions
+What made Amina's problem feel hard at first?
+Which option would you have chosen, and why?
+Who could you ask for help with your own problem?
+Notes for the mentor
+The four step pictures come back in later sessions (action plan, handling conflict, home visits). Use them the same way each time.
+Steer pairs toward small, practical problems. If a woman raises something serious at home, follow up privately at her next home visit.
+In the oil example, good options include trying another market day, selling in smaller amounts, asking buyers what they want, and asking the savings group. Let the group find them.
+Session 9. My action plan
+Delivery: the third home visit after her group forms, one to one. Her steps are recorded in the visit form.
+Goal: For each goal from session 7, she names up to three first steps, who can help, and when she will do the first one.
+Key messages
+A goal is reached one step at a time.
+The first step should be small enough to do before the next visit.
+Name who can help: the group, family, a neighbor, the mentor.
+At each visit we look at what you did, what made it hard, and the next step.
+Steps (about 30 minutes)
+Read her goals back to her from session 7 (2 min).
+Show the picture: steps up to the flag. The first step is colored (3 min).
+For each goal, ask: "What is the first thing you need to do?" Then the second and third. Keep each step small and concrete (12 min).
+For each step, ask who can help and by when (6 min).
+Record the steps in the form. Read them back. Ask her to say the first step in her own words (5 min).
+Decide together on the date of the next visit (2 min).
+Discussion questions
+What could stop you from doing the first step? What would you do then?
+Who in the group is good at this and could help you?
+How will you remember the steps you chose?
+Notes for the mentor
+If a step needs money she does not have yet, it may belong after the grant. Put it later in the plan, not first.
+Use the four problem-solving pictures from session 8 if she gets stuck on a step.
+At every later home visit, start by asking about her last step.
+Session 10. Planning the business (outline, to confirm)
+Delivery: a meeting with all members of each business group, alongside the business plan form.
+Goal: Each business group compares its shortlisted options, chooses one business, makes a light plan, and decides together how the group will run.
+Key messages (draft)
+Compare options on five things: will people buy it, which season it suits, your combined skills and resources, what it costs to start, and what it may earn.
+Make the plan together: what each grant payment will buy, who does what, where you will sell, and when you expect first income. Decide who in the group will buy each item, where and when.
+Before any money arrives, decide together: roles, who works when, who keeps the cash and stock, how records are kept, how profit is shared and reinvested, and what happens if someone stops taking part or leaves.
+If a member later starts her own or a family business, that is not a failure, and she is still in the program. The group business is a first step.
+What the steps would cover
+Each group compares its shortlist on the five points and chooses one option.
+Each group works through the light plan.
+Each group goes through the group agreement, point by point.
+The mentor checks the plan against each market check in the form and the agreement against every point, then approves them or returns them with a reason.
+Notes for the mentor (draft)
+Guide the comparison, but never choose for them.
+The comparison and agreement questions are placeholders until templates are written.
+Session 11. Planning for the grant (outline, to confirm)
+Delivery: a home visit with each member, one to one. The group decides who buys what in session 10; this visit is for the private conversation about the money.
+Goal: She knows when and how the grant payments arrive and what each depends on, how her group will spend them, and who will control the money; and she has thought through what she will do if someone in her household tries to take control.
+Key messages (draft)
+Each grant payment is ₦100,000 for each member of the business group, paid into the group's own bank account. There are two.
+The first comes once the plan and agreement are approved and every member has attended at least three in four of the core sessions, counting the financial education sessions. A woman who cannot attend groups is not held to this.
+The second comes once the first is confirmed as received and the enumerator's business visit finds the business running.
+Buy the items in the plan soon, before prices rise or the money gets used for other things.
+If anyone pressures you to hand over the money, tell the mentor. You will not lose your place in the program.
+What the steps would cover
+When the money arrives, and how to check the amount: at the follow-up visit she says what she received before the mentor looks.
+Check she knows what her group decided to buy, and when.
+The mentor will meet the group within 14 days of each grant payment to confirm it arrived and see what was bought.
+Privately: who in her household might want the money for something else, and what she will do if that happens.
+Notes for the mentor (draft)
+Never handle, hold or carry the grant money, and never go to buy items for the group.
+If a member says someone outside the group is taking control of the money, report a concern in the app. Do not confront anyone yourself.
+Do not give a date or amount you have not been given.
+Session 12. Closing
+Delivery: the closing visit at her home, one to one, within 30 days of her graduation result, whether or not she graduated.
+Goal: She knows her result and what it means, sees how far she has come, has a simple plan for the next year without the mentor, and knows what continues and what ends.
+Key messages
+You did this work yourself. What you have built is yours.
+Coaching ends today. Your savings group, your bank account and your business carry on.
+Keep planning for hard months and for a bad season, as you have learned.
+If you need help, you know where to go. Keep the complaints number.
+An enumerator will visit about a year from now to ask the same questions again.
+Steps (about 30 minutes)
+Share her result in simple words: what it means and what happens next. Do not argue with it or promise to change it. If she disagrees, give her the complaints number (3 min).
+Show the two pictures: the woman at the foot of the hill from session 7, and the same woman at the top (2 min).
+Look back together. Read her goals from her record and ask what she reached, what was hard, and what she is proud of. Name one strength you saw in her (7 min).
+Make a plan for the next year: her business, how much she will keep saving and where, and what she will do if sales fall or prices rise. Record the plan (10 min).
+Go through what continues: her savings group, her account, her business, the services she knows of, and the complaints number. Then go through what ends: home visits and the program's support. Tell her about the enumerator's visit in about a year (5 min).
+Thank her and say goodbye (3 min).
+Discussion questions
+What are you most proud of from this year?
+What will you do first if business is bad?
+Who can you turn to now for advice on your business or your money?
+Notes for the mentor
+If she did not graduate, do not call it a failure. Name what she did achieve, refer her to services that can keep supporting her, and make her plan just as carefully. She keeps her savings group and her account.
+Do not promise more money or visits.
+If she raises a safeguarding concern, or says someone has taken her business, its stock or her savings, report a concern in the app before you leave.
+If you cannot reach her after three tries, record that.
+Co-wives each get their own closing visit. A woman who left the program earlier does not get one.
+Financial education, trainings and topic sessions
+These run in the weekly group session, recorded as a topic session or a training. The three financial education sessions are required for every group before the first grant payment, in this order: after session 5, after session 6 and after session 8. The CRS financial education booklets were the method reference; the wording is Dimagi's own.
+Financial education 1. Money in, money out
+Delivery: weekly group session, after session 5.
+Goal: Each woman can name her household's main money coming in and going out in a month, and one kind of spending she could plan better.
+Key messages
+Knowing what comes in and what goes out is the first step to managing money.
+Some spending must happen (food, medicine, school). Some can wait.
+A budget is a simple plan, made before the money arrives: what you expect, and what you will use it for.
+The monthly money from the program is yours. A plan helps it last the whole month.
+Steps (about 30 minutes)
+Welcome. Ask two women what they noticed in their three baskets last week (3 min).
+Tell a short story: "Hadiza gets her monthly money and spends most of it in the first week. Halima gets the same amount. She sets aside money for food for the month, a little for soap and school, and a little for the savings group." Ask: "Who still has food at the end of the month?" (5 min).
+Show the picture screen: money coming in on one side, money going out on the other. Let the group name the common ways money comes in and goes out (7 min).
+Show the picture cards. The group sorts them into "must have" and "can wait" (6 min).
+In pairs, each woman names one way money comes in, three ways it goes out, and one she could plan better (7 min).
+Close: "Before your next monthly money arrives, think about how you will split it" (2 min).
+Discussion questions
+Where does money come into your household each month?
+What spending surprises you at the end of the month?
+Who decides how money is spent in your home?
+Notes for the mentor
+Never ask a woman to say amounts in front of the group.
+Some women do not know their household's income. Do not push; start from what she spends.
+Use stones or pictures for women who do not read or write numbers.
+Financial education 2. Saving and an emergency fund
+Delivery: weekly group session, after session 6.
+Goal: Each woman names something she is saving for and a small amount she could save each week, and knows why to keep money aside for emergencies.
+Key messages
+Saving a little every week adds up. The group makes it easier to keep going.
+Save first, then spend: put your savings aside on the day money comes in.
+An emergency fund is money kept for illness, a death or a bad month, so you do not have to sell your stock or borrow at a high cost.
+Your savings are yours. The group's book shows what you have saved.
+Steps (about 30 minutes)
+Welcome. Ask who split her monthly money as she planned, and how it went (3 min).
+Tell a short story: "Zainab's child falls sick. She has no savings, so she sells her stock of groundnut oil at half price. Amina's child falls sick too. She uses the small amount she kept aside, and her business carries on." Ask: "What did Amina do differently?" (6 min).
+Show the picture screen: a few coins in a pot each week, growing into a pile over the months. Count it out together with stones (6 min).
+Each woman thinks quietly of one thing she is saving for and one emergency she worries about (5 min).
+In pairs, each woman decides on a small amount she could save each week, even a very small one (7 min).
+Close: "At today's savings meeting, put in your share if you can" (3 min).
+Discussion questions
+What makes it hard to save, and what could help?
+Where do you keep money now, and is it safe there?
+What happened the last time your family had an emergency?
+Notes for the mentor
+Never pressure a woman about how much she saves. The group sets its own share value.
+You never hold, count or carry anyone's savings.
+Financial education 3. Borrowing safely
+Delivery: weekly group session, after session 8.
+Goal: Each woman can say when a loan helps and when it hurts, and asks three questions before she borrows.
+Key messages
+A loan can help when it pays for something that earns money or stops a bigger loss, and you can repay it on time.
+Borrowing to buy food or to pay an old debt can make things worse.
+Before you borrow, ask: What is it for? How much will I pay back in total? Where will the repayment come from?
+The savings group lends on terms the members set together. If you cannot repay on time, talk to the group early.
+Steps (about 30 minutes)
+Welcome. Ask one or two women how their saving went this week (3 min).
+Tell two short stories. Hauwa borrows from the group to buy groundnuts after harvest, makes oil and repays from her sales. Zainab borrows to pay for a naming ceremony, cannot repay, and borrows again to pay the first loan. Ask: "Which loan helped, and why?" (7 min).
+Show the three questions on the picture screen (4 min).
+In small groups, try the three questions on two short cases the mentor reads out (10 min).
+Three women share what they decided. Close with the key messages (6 min).
+Discussion questions
+When has a loan helped your family? When has it hurt?
+How do you work out what a loan really costs?
+Who can you talk to before you borrow?
+Notes for the mentor
+Do not tell any woman whether she should borrow. Help her ask the three questions.
+If a woman tells you privately that she has a heavy debt, follow up at her next home visit.
+Do not name or speak against a local lender in the group.
+Trainings the mentor leads (outline)
+Three trainings before session 10, each about 30 minutes, recorded in the group session as a training led by the mentor. Guides are still to write.
+Training
+	Goal
+ 
+
+Costing and pricing
+	Each business group can work out what it costs to make or buy one unit, and a price that covers that cost and leaves a profit.
+
+Keeping records
+	Each business group keeps a simple record of money in and money out, with pictures for members who do not read, and decides who keeps it.
+
+Selling
+	Each business group decides where and when it will sell, who its buyers are, and how to keep them coming back.
+Topic sessions after the grant (outline)
+The mentor chooses topic sessions by season and by what the group needs, including the common list from session 5. Guides are still to write.
+Feeding the family well: local foods that give a good diet on a small budget, and feeding young children.
+Health and when to get care: hygiene, common illnesses, and where to go for help.
+Talking about money at home: how decisions about money are made in her household, and ways to plan together.
+Sharing the work: her workload, and who in the household could help.
+Handling conflict: in the business group and at home, using the four steps from session 8.
+The gender sessions are held with the women's group only. Whether to add a session that includes husbands is a question for Trickle Up.
+Open questions
+Home versions. Each group session (1B, 3, 4, 5, 6, 8, 10, and the three financial education sessions) needs a 10 to 15 minute home version for women who cannot attend groups (S10). Best written once the sessions are final.
+Orientation script. Under S12 this is text Dimagi writes exactly; check it with the implementing organization and include it in the Enrollment module's settings.
+Attendance for the first grant payment. Decided 11 November: the three financial education sessions count toward the 75% core-session attendance condition.
+Pilot. Test the sessions, pictures and Hausa wording with a small group of women in the target communities before launch, with attention to household decision-making, mobility and time.
+Market links after the grant. Links to buyers, input suppliers and extension services are not designed yet; the selling training and the monthly livelihood check touch on them only.
+For Trickle Up: does this answer comment 8 (savings and financial literacy, nutrition and health, gender dynamics), and should a gender session include husbands?
+Changes from the 3 November draft
+Where
+	Change
+	Why
+ 
+
+Session 1
+	"The survey at the end decides whether she graduates" removed; surveys described as part of joining, with the follow-up visit
+	S7, S3
+
+Session 1, Part A
+	Steps replaced by a short orientation script read word for word; no one is asked to approve
+	S8, S12
+
+Session 1 notes
+	"No home-visit track yet" replaced by home versions at home visits
+	S10
+
+Session 2, step 1
+	"Ask the husband's permission" replaced by a reminder of what the orientation said
+	S8
+
+Sessions 2, 7, 9
+	Timed as the first, second and third home visits after her group forms
+	Coaching module
+
+Session 2
+	Agreement now includes what you will talk about, and is read aloud and ticked
+	Coaching module
+
+Session 11
+	Home visit only; exemption from attendance added; second payment needs the first confirmed
+	Training and coaching sessions, Asset transfer
+
+Session 12
+	No longer "not yet in the design"; within 30 days of the result, not "after the endline"; shares the result; follow-up visit and three tries added
+	Graduation and exit
+
+Throughout
+	"Agree" as a verb replaced by "decide together"; "got in the way" by "made it hard"; "tranche" by "grant payment"; "verification visits" by "business visits"; "receipt confirmation" by "grant follow-up"; "community walk" by "markets and services walk"; "KADSIPA" by "the government partner"
+	Wording rules, S12 terms, handoff note
+
+Where these sessions fit
+	Extra month 1 visit and flagged-by-mentor trigger added
+	Coaching module
+

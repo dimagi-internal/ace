@@ -1,0 +1,1421 @@
+[
+ {
+  "option_id": "community-entry.walk",
+  "module": "b01",
+  "name": "Markets and services walk",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The coach records each community's markets, services, phone signal and the local detail her later work needs. It adds local detail; it is not the program's market assessment, which is off-platform. Named the markets and services walk on 11 November, since to Trickle Up a \"community walk\" means mapping households."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, once per community, before any household work there. She opens the form when she starts and fills it in as she walks, saving before she leaves."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. Creates the community record (name picked from a list, never typed; area; location). Links the community to the market its people use."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Only communities with a submitted walk appear in the next step's list (household survey or validation meeting). A community already walked cannot be walked again."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per community; the payment key never uses a typed name. GPS at the start."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1 (visit outcome first is replaced here by the last question, below), H2."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] In this order:\n\nWhich community, picked from the list.\n\nA reference point (main mosque, chief's compound or main junction; the implementing organization picks one per community).\n\nThe market people use, picked from the markets list with \"Not in the list: add it\" (name and market day); walking time from the reference point (under 30 minutes; 30 to 60; 1 to 2 hours; over 2 hours); whether it can be reached in the rainy season (yes; sometimes; no). The market people use, not the nearest one.\n\nThe nearest mobile money agent or bank, with the same walking-time options.\n\nNetwork test on the coach's own phone: a short call at the reference point and at the far edge in two directions, each recorded as went through, signal but failed, or no signal; then which networks people use and which works best.\n\nFarming focus: main crops; whether there is a dry-season cycle and where; dry-season crops; whether women can get land in the dry season; how women farm (tick all that are common).\n\nTrades and services focus: which trades women from poor households run here, which look crowded, and what people travel elsewhere to buy, each as a tick list.\n\nCompound count and health facilities, where switched on.\n\nLast: \"Did you walk all of it?\" (yes; only part of it, with a reason).\n\n[ACE] Answer options for crops and trades, as a starting point for the implementing organization to confirm."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"The markets and services walk\" (coach.walk), with screens switched by focus."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. None at outcome level; an enabler."
+   }
+  ],
+  "order": 1
+ },
+ {
+  "option_id": "household-id.enumeration",
+  "module": "b02",
+  "name": "Area enumeration",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The coach visits every dwelling in each community, finds each cooking unit, and surveys every one that agrees."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, after the markets and services walk, at every dwelling in her cluster."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A household record for each consenting cooking unit (the people who eat from the same pot; co-wives who cook separately are separate households). Each \"come back\" dwelling is its own record under the community, with GPS, a short description and an attempt count the app keeps."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Only communities with a submitted walk. After the provisional list is cut, only households named as missed at the validation meeting can be surveyed, until the area's enrollment end date (Areas table); after it, the form says the survey period has closed and saves nothing paid (decided 12 Nov)."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each completed survey, up to the daily cap, with each consenting cooking unit its own paid record (decided 12 Nov); each dwelling with no survey at a much smaller rate, paid once per dwelling however many tries it takes (tries are capped by the come-back attempts setting), with its own cap, so failed doors are recorded for the coverage count. Flags: visit implausibly short; GPS missing, spoofed or implausible travel; duplicate identifiers; a Door not completed saved within 15 m of a survey saved the same day is refused (the general 15 m duplicate rule is dropped, decided 12 Nov); photo missing or duplicated; a coach's score distribution an outlier against peers."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1 (the outcome is derived, never asked), H2, H3, H5, and the scorecard survey section (Eligibility assessment)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. Two forms. [FIXED]\n\nHousehold survey, opened from a list of communities showing dwellings visited against the expected count, households surveyed, and the day's paid count against the cap. At the door, once per dwelling: is anyone home; if not, does someone live here (yes, but no one is home now; no, it is empty; don't know); if someone is home, how many groups cook and eat from their own pot (at most 10). For each cooking unit, repeated automatically: an adult available; consent (H3), each unit's respondent giving her own; the roster (the number of people first, then one page per person, person 1 the head; name, sex, age, relationship to the head) with, for each adult woman, her own phone and a national ID number, and for each adult the six Washington Group disability questions; who is answering, picked by number from the roster shown on screen; the scorecard section; whether the head is widowed and whether the household is displaced; a contact number only if no adult woman has her own phone; a photo of the outside of the home as the coach leaves, after asking (S5); the short household ID on screen at the end.\n\nDoor not completed, for every dwelling with no survey, with GPS. The coach picks only the reason: no one home; no adult available; empty; refused; stopped partway. The app works out the rest: no one home, no adult available and stopped partway put the dwelling on the come-back list and add a try; after the set come-back attempts it becomes not reached. Cases about separate cooking units are recorded inside the household survey, not here.\n\nCoverage and the list cut. [FIXED] The supervisor sees every visit outcome on a coverage map, a Labs report; the coach's list shows doors visited (each door counted once) against the expected count. The supervisor reviews coverage and signs off off-platform; staff then draw the provisional list, and Dimagi imports it, which cuts the list."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Finding households\" (coach.finding-households)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Activity: # of households surveyed. Output: households listed, ranked and validated."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe intro line \"Do not tell the household whether they will be chosen\", to confirm with Trickle Up."
+   }
+  ],
+  "order": 2
+ },
+ {
+  "option_id": "eligibility.scorecard",
+  "module": "b03",
+  "name": "Scorecard survey (a section)",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Asks a poverty scorecard and computes a score the program uses to rank households."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. The score, likelihood and any categorical flags, stored on the household record and never shown to the coach or the household."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED]\n\nThe roster is asked before the scorecard.\n\nEach question on its own screen, implemented verbatim (wording, options, order, points).\n\nUnder each question, the official explanation for the coach to read aloud if the respondent still does not understand after hearing it twice. The coach never explains in her own words.\n\nQuestions the app can fill itself (for the PPI, the geopolitical zone from the household's area) are never asked.\n\nThe score is computed in-app from a lookup table and never shown. The app never labels a household eligible. The likelihood uses the strictest poverty line the PPI offers. For the Nigeria 2018 PPI that is the $1.00/day (2011 PPP) line. It is chosen on purpose, to pick out the ultra-poor that graduation programs serve rather than the poor in general, and it is stricter than the line most international reporting uses. Reporting results against another line, if a funder asks, is a separate analysis choice and does not change targeting (decided 17 Nov).\n\nFlags are hidden from the coach and household; staff use them off-platform to break ties and adjust at the margin, and a flag never includes a household automatically."
+   },
+   {
+    "key": "setup",
+    "label": "Setup (off-platform, before launch).",
+    "text": "Setup (off-platform, before launch). A test of the scorecard on a small local sample, to check that scores spread enough to rank households, not just how many fall below the line (handoff item 18). In very poor areas nearly everyone may score as poor."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Screens in \"Finding households\" (coach.finding-households) or \"The eligibility visit\" (coach.eligibility-visit), whichever the program uses."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. None at outcome level. The goal-level poverty measure in the outcome survey is separate."
+   }
+  ],
+  "order": 3
+ },
+ {
+  "option_id": "validation.meeting",
+  "module": "b04",
+  "name": "Community validation meeting",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The community reviews the list, raises objections and names missed households, with a separate women-only discussion."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach hosts, once per community, after the list exists: in area enumeration, after the supervisor's coverage sign-off and the provisional list import; in registry import, on the imported list before eligibility visits."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A meeting record. For each household on the list, the outcome. Each missed household becomes a record that appears in the coach's next list (the household survey, marked \"Missed: named at the meeting\", or the eligibility visit), with the head's name already filled in."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. If no list has reached the phone, the form stops and cannot be submitted."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Once per community. GPS at the meeting. No photo of people (S5)."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] In the order the meeting runs: the selection script; each household on the list (no one objected, or an objection with its reason, and where it was raised: main meeting, women-only discussion or both); missed households (head's name, how to find it, where raised); the grievance script; the women-only discussion, led by a woman, with men out of the space; then whether the women-only discussion was held and how many took part, and attendance (adult women and men), counted at the end. Scripts are display-only, with no tick-boxes and no \"Did you explain?\" questions, filled from a lookup table so the coach fills in nothing herself. Never read out any household's score, flags or answers.\n\nFinal selection (off-platform). Decided as the setting says. The implementing organization resolves objections and missed households by a rule it records before launch; in Kaduna-adjacent the government's final selection follows, and objections are not routed to the social protection office (decided 10 and 11 Nov). The implementing organization documents the meeting and confirms the final list. The selected flag reaches each household by import and gates enrollment. With a waiting list, when a household's enrollment ends as not enrolled, the next household on that community's list appears marked \"Replacement\", with no rank shown, once the implementing organization confirms it is still eligible and willing. Coaches never choose a household outside the approved list, and every replacement is documented (Trickle Up Round 3)."
+   },
+   {
+    "key": "form",
+    "label": "Form: Results meeting (decided 12 Nov).",
+    "text": "Form: Results meeting (decided 12 Nov). After the final selection, the coach holds a second meeting in each community and reads out only the names of the chosen households, using the Results meeting script; a posted list would not reach people who cannot read. A short form: H1 (held; or not held and why), H2, the script (display-only), then adult women and men attending, counted at the end. Opens once the final selection is imported. Paid once per community; no photo of people (S5). Learn: \"The community meeting\" (coach.community-meeting), screen 7."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"The community meeting\" (coach.community-meeting)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Activity: # of validation meetings held. Output: households listed, ranked and validated; # of objections and missed households resolved."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nPublishing the list (Trickle Up Round 3, found 12 Nov). Their Round 3 answer says presenting the households and their poverty categories at the meeting is appropriate, done respectfully. This form says never read out any household's score, flags or answers, and their Round 2 answer said not to publish individual scores. Decided 12 Nov (placeholder): household names read out; no categories or scores."
+   }
+  ],
+  "order": 4
+ },
+ {
+  "option_id": "enrollment.visit",
+  "module": "b05",
+  "name": "Enrollment visit",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Confirms the selected household, enrolls each eligible person who agrees, orients the household, and records government support."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, from the \"Enroll households\" list, soon after selection. {{short}}: at the end of the Year 0 lean season, before the harvest (about September, just before month 0), so the baseline that follows it falls at the end of a lean season like every later round (decided 12 Nov)."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. One participant record per enrolled person. Declines are recorded on the household record. Ends Enrolled (one or more joined) or Not enrolled (everyone declined, not found, empty, or the supervisor decided not to enroll)."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Needs the selected flag; the first survey comes after this visit, before the area's first session or transfer (decided 12 Nov). Unlocks onboarding and the first survey. A household whose only eligible woman declines leaves the coach's list and is replaced from the waiting list (decided 12 Nov)."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each person who consents. Each enrolled person has her own paid record (the household ID plus her number in the household), so two women enrolled in one household are paid as two (decided 12 Nov)."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H3, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] In this order:\n\nConfirm the household: the household ID, head's name and (where taken earlier) the dwelling photo; \"Is this the household?\" A no stops the form and tells the coach to call her supervisor.\n\n\"Has the household changed since selection?\" If yes, the coach calls her supervisor and records the decision (enroll; do not enroll; refer to the implementing organization; could not reach supervisor, come back later) and the supervisor's name.\n\nKaduna-adjacent only: \"Which woman is responsible for the household's food and daily running?\" The household names her, and the coach records who named her (the head, the woman herself, another member). The coach never chooses (decided 11 Nov).\n\nConsent (H3): the participation script read to the eligible people together, then each person, picked from the roster, answers for herself (S1). If no, an optional reason. If yes: the complaints number, and a phone number for the back-check.\n\nFor each enrolled person: \"Can she attend group sessions?\" If no, why (seclusion, in local wording; disability; care burden; other). She then gets the home versions of group sessions at her home visits (S10).\n\nHousehold orientation (S8): a short script read to the whole household. No question about who heard it.\n\nGovernment support: whether the household receives it; source, amount per payment (with \"does not know\"), how often, and whether payments are arriving; each enrolled person's own consent to share these details with government. It never affects eligibility or selection; the coach never adjusts amounts; a household receiving support is flagged for the program team.\n\nContact details, and the phone, ID and dwelling photo questions where the settings put them here."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Enrolling women\" (coach.enrolling), with screens switched by the who-is-enrolled setting."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Activity: # of women enrolled."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe wording that changes where a man is enrolled: Dimagi writes it from Trickle Up's Round 3 answer (core sessions unchanged; agency content becomes equitable household decisions; questions that assume a husband reworded or dropped; he is coached in his own right). He can join a savings group as a member; the coach watches that the leadership roles are not all taken by men (Trickle Up call, 12 Nov)."
+   }
+  ],
+  "order": 5
+ },
+ {
+  "option_id": "onboarding.checklist",
+  "module": "b06",
+  "name": "Onboarding checklist",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Makes sure each participant has an ID, a phone, a SIM in her own name and an account in her own name before money is sent."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, straight after enrollment where possible, reopened at later visits until every item is done. Getting an ID (both programs; placeholder decided 12 Nov): before enrollment in an area closes, the implementing organization runs a registration day with the national ID authority for women without a national ID number; the coach then takes any woman still without one to register, and records it on the checklist. Accounts that need an ID number cannot be opened until she has one, so women without an ID are the likeliest to delay the first transfer."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. Checklist items and account status on the participant record."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. A confirmed account is needed before her first transfer. A failed transfer reopens the checklist so the coach can fix the account."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per participant; when depends on the setting below. Follow-up visits and fixing failed transfers are not paid separately."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] Each item answered \"she has it\", \"started, not finished\" or \"not started yet\" (\"not needed\" only for the phone): national ID (number recorded once she has one); phone (her own, or a program phone); SIM registered in her own name; account in her own name. Then the account details as the setting says, and whether the account is in her own name, spelled as on her ID; the name is never typed. The account is confirmed when the details are present and the name matches. Never ask for, type or keep her PIN. Before the first transfer, a cash-out check: she can take money out herself."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Setting up her phone and money\" (coach.phone-money)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Output: % with a confirmed account before the first transfer. Intermediate outcome: % who withdrew cash themselves in the last 3 months (asked at a home visit)."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nWhether a SIM and wallet in her own name need a National Identification Number first, to confirm with the provider."
+   }
+  ],
+  "order": 6
+ },
+ {
+  "option_id": "consumption.flat-transfer",
+  "module": "b07",
+  "name": "Flat recurring remote transfer",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Sends each participant a flat amount on a set schedule so her household can eat without selling assets or spending the grant."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. No coach form. The app keeps one transfer record per participant per period; staff export the eligibility list; the transfer is sent off-platform by the implementing organization through the payment provider; the provider's report is imported after each batch (date sent; sent, failed or reversed; transaction ID)."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. Transfer records on the participant record; a failed-transfer flag."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Eligible when enrolled, her account is confirmed, she has not exited, and the period is due. Her baseline is done (S3). Transfers missed because her account was not yet confirmed stay due and are paid in arrears."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Not a worker payment. A failed or reversed transfer is a distinct state, never reads as paid, and flags her record; the coach sees the flag and reopens her onboarding checklist to fix the account, and the transfer is resent in the next batch."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "off_platform",
+    "label": "Off-platform.",
+    "text": "Off-platform. Sending the money; deciding top-ups; a transfer adequacy review before each lean season ({{short}}) or at the midpoint (Kaduna-adjacent)."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. None of its own. The program's first lesson says what she receives; \"Setting up her phone and money\" (coach.phone-money) covers failed payments."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcome: % of households that sold productive assets to buy food in the last 3 months. Output: % of due transfers sent on schedule; % failed and resent. Activity: # of transfers sent."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nSkipping the grant month (found 12 Nov). Kaduna-adjacent skips the transfer in the month a group's grant payment is sent. Trickle Up (Rounds 1 and 2) advised against pausing consumption support in grant months; if a pause is needed, only for the first payment, after a food check, with a restart rule. Decided 12 Nov: no skip (see Skip months)."
+   }
+  ],
+  "order": 7
+ },
+ {
+  "option_id": "savings.vsla",
+  "module": "b08",
+  "name": "Savings group (VSLA)",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Forms participants into savings groups that run their own cash box and ledger, and records their savings so the program can follow them."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach forms the groups; the group then meets weekly in the group session (Training and coaching sessions module), where its savings meeting is recorded."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A group record; one membership record per member, linked to her participant record; savings entries on the group session."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Members must be enrolled. A group is needed before group sessions can be recorded."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Forming a group is not paid. The savings meeting is part of the group session and not paid separately."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H2 (formation form)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED]\n\nForm a group: group name; members, ticked from enrolled participants in the coach's place; meeting day, place and time; share value; elected leaders (chair, treasurer and secretary, three different women). All required.\n\nSavings meeting (inside the group session): each member's savings and any loan taken or repaid, copied from the group's own book, when the per-member setting applies; group totals the app works out from those entries, shown for the coach to check; and only what the app cannot work out entered by hand (cash in the main box, social fund, fines; write-offs only when a loan is overdue; dividends only at the share-out). Adapted from CRS's SILC data collection form as a method reference only; its wording is not reproduced.\n\nShare-out (inside the group session): date, cycle number, total final savings and total distributed. The app computes each member's share as a guide; the group's own figures decide. Savings totals restart at zero after the share-out, and a loan repayment can never be more than the loan.\n\nThe coach never handles the money. The group's paper ledger and passbooks remain the official record. A member who cannot attend stays a full member: a group member she chooses collects her savings or repayment and brings it to the meeting, where it goes into the group's ledger; the coach confirms at that meeting that it was entered, and tells her her new balance at her next home visit (decided 11 Nov; Trickle Up Round 3)."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"The savings group\" (coach.savings-group). Savings content follows the SILC method, with the SILC Field Agent Guide as the reference."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcome: % of members saving at 3 or more of the month's meetings; # of loans taken and % repaid. Output: # of groups formed; % of weeks with a meeting held. Objective: savings against the MEB threshold, checked quarterly against the group's book."
+   }
+  ],
+  "order": 8
+ },
+ {
+  "option_id": "livelihood.costed-menu",
+  "module": "b10",
+  "name": "Costed menu plan",
+  "id_note": "(its menu builder and market check are parts of this option, not options of their own)",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "intro",
+    "label": "",
+    "text": "Three forms: the farm plan (coach), the menu builder (implementing organization staff) and the market check (coach)."
+   },
+   {
+    "key": "subform",
+    "label": "Farm plan",
+    "text": "Farm plan"
+   },
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Each participant builds her own plan from a menu of costed packages; its total is her grant."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, one to one at her home, before the main planting; covers core sessions 10 and 11, with both guides shown."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. The plan and grant amount on the participant record. Revisable until the grant list is drawn up; the latest saved version sets the grant, and earlier versions are kept."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. A saved plan is a condition of the grant."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once, when the plan is first saved; drafts and revisions are not paid."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H4 (the short private conversation), H6, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] Her land and market access first: does she have land she can farm; whose land; can she farm it in the dry season; who sells her produce. Then packages from the menu lookup table, filtered to her area, each screen showing the total so far, what is left, and how many women in the area have chosen it. The plan cannot be saved without the diversification rule and the ceiling being met; the coach reads the items and total back and she confirms. If she is not ready, a draft (her answers and the packages she is considering) is saved without setting a grant, and the next farm plan visit opens with it. If off-menu activities are allowed, she can propose one (the activity, why, what she would need); the plan saves as \"waiting for an off-menu package\"; the supervisor decides off-platform; if approved, staff add it through the menu builder for her alone and she finishes the plan at the next visit. Proposals close the set number of weeks before the grant list (setting: off-menu proposal deadline). Each enrolled wife builds her own plan; an activity two wives run together is recorded in both, with each one's share. The form never stops with an error she cannot get past."
+   },
+   {
+    "key": "subform_2",
+    "label": "Menu builder",
+    "text": "Menu builder"
+   },
+   {
+    "key": "what_it_does_2",
+    "label": "What it does.",
+    "text": "What it does. Implementing organization staff draft each area's menu of packages and update costs from the market check prices."
+   },
+   {
+    "key": "who_and_when_2",
+    "label": "Who and when.",
+    "text": "Who and when. Staff, not coaches; before the main planting and before each later lean season, and whenever an off-menu package is approved."
+   },
+   {
+    "key": "form_content_2",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] For each package: the activity; items with quantities, local units and costs; planting or start months; when it starts to earn; why it suits the area; and an absorption estimate (how many women in the area it can take). Dimagi reviews each submission before it reaches the menu table; the form never changes the menu by itself. Not paid."
+   },
+   {
+    "key": "subform_3",
+    "label": "Market check",
+    "text": "Market check"
+   },
+   {
+    "key": "what_it_does_3",
+    "label": "What it does.",
+    "text": "What it does. Records local prices of the menu items, produce and staple foods, so menu costs and the transfer amount use local prices."
+   },
+   {
+    "key": "who_and_when_3",
+    "label": "Who and when.",
+    "text": "Who and when. One coach per market, assigned so each market is priced once per round, on market day. Rounds: during targeting, before the main planting, before each later lean season."
+   },
+   {
+    "key": "payment_2",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per market per round. GPS at the market."
+   },
+   {
+    "key": "shared_sections_2",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2."
+   },
+   {
+    "key": "form_content_3",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] The market's name, market day and which communities use it; for each menu item, one screen each: its local unit, the price for one unit, and available, scarce or not available; the price a farmer gets for each produce on the menu; staple food prices (starter list: maize; sorghum or millet; local rice; beans or cowpea; garri; vegetable or palm oil; salt); how many sellers are women. More than one seller asked; never a guess. The app never changes menu costs itself.\n\n[ACE] How a market record is created and assigned to its one coach."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"The farm plan\" (coach.farm-plan), including the market check screens."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Output: % with a saved plan before the grant list. Activity: # of farm plans saved; # of market checks done."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nWhether the menu builder belongs in a separate CommCare app, and how staff get access ([ACE]).\n\nHow far seclusion limits women going to market, from the implementing organization."
+   }
+  ],
+  "order": 9
+ },
+ {
+  "option_id": "sessions.group",
+  "module": "b11",
+  "name": "Group session",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Records each meeting of a savings group as one record: coaching sessions, training, the savings meeting and the share-out."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, at each meeting, from group formation to the end of the program."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A session record under the group; attendance per member; savings entries (Savings module); a missed-session count on each participant record (absent adds one, present resets to zero; a woman who cannot attend groups is never marked absent); follow-up flags; harvest ticks where switched on."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Opens a flagged home visit when the coach flags a member or she misses the set number of sessions in a row (not for a woman who cannot attend groups). Harvest ticks make harvest visits due. Attendance feeds a grant tranche condition where the program sets one."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. One paid record per group per day, checked in the app on the coach's phone. Full rate when the coach leads a session or the savings meeting. A training led by someone else is recorded on its own short attendance form, paid at the lower rate, because one form carries one rate (decided 12 Nov). A session not held is unpaid, with the reason. GPS; at least one member present."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1 (held, or not held and why: nobody came; rain; not safe to travel; funeral or community event; coach sick; other), H2, H7 (as \"anyone to follow up?\")."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] In the order the meeting runs:\n\nAt the start: location (H2); \"What happened today?\", a tick list of the switched-on items; attendance, ticked from the group's members and saved by name, so each member's completion can be computed.\n\nFor each item ticked: a coaching or topic session opens its guide (goal and key messages; then numbered steps with minutes and discussion questions). The form suggests the next core session in order, skipping those covered, or the coach picks a topic matched to the season. A training led by someone else records its topic, the facilitator's name and organization, and its length. The savings meeting and share-out follow the Savings module.\n\nAt the end: members who need a home visit, each with a reason; any member possibly gone (a flag only; a session never records an exit); harvest ticks (\"Who finished bringing in all her crops this week?\"); the concern step; a summary of how many attended, the total saved and the home visits added.\n\nSession guides are also readable outside the form, so the coach can prepare the night before. A guide shows only the parts for the part of the session being run (for example session 10 Part A in the group). Each group session has a short home version for women who cannot attend (S10).\n\nCurriculum. The session guides are written by Dimagi on Trickle Up's structure, one curriculum doc per program, and loaded by ACE as written (S12): Kaduna-adjacent, Kaduna-adjacent core coaching sessions 1 to 12 (v2); {{program}}, {{program}} core coaching sessions 1 to 12 (draft). The program PDD names its curriculum doc. Every guide has the same parts: goal, key messages, steps with minutes, discussion questions and notes for the coach; each group session also has a home version (S10). Core sessions before the grant, topic sessions as needed, then ongoing coaching; about 30 minutes each. Core sessions 1, 3 to 6, 8 and 10 run in the group; 2, 7, 9 and 11 at home. Before the grant, three required financial education sessions run in the savings meeting (money in and out; saving and an emergency fund; borrowing safely), and business skills are taught in trainings: led by the coach in Kaduna-adjacent, and by a specialist in {{program}}. After the grant, topic sessions include nutrition and health, money and decisions at home, sharing the work, and handling conflict."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Running the weekly meeting\" (coach.weekly-meeting)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Output: % attending at least 75% of core sessions, home versions counted; % of weeks with a meeting held. Activity: # of group sessions held; # of training sessions held."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nTrickle Up's comment 8 (a clear place for savings and financial literacy, nutrition and health, and gender dynamics): answered on 11 November with the financial education sessions, trainings and topic sessions above; to confirm with Trickle Up, including whether a gender session should include husbands (placeholder 12 Nov: no; household members are invited at community entry). The financial education sessions count toward the core-session attendance condition (decided 11 November). Dimagi writes guides only for sessions and trainings the coach leads, not for trainings others lead.\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nHome versions. Check that women on home versions reach comparable understanding, not only that the content was covered. No check is defined; deferred to the build phase (12 Nov).\n\nTesting the content. Test the sessions, and the Hausa wording, with women in the target communities before rollout (build phase)."
+   }
+  ],
+  "order": 10
+ },
+ {
+  "option_id": "asset-transfer.cash-grant",
+  "module": "b12",
+  "name": "Cash grant with follow-up visit",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Sends the grant to the participant's or group's account when its conditions are met, then follows up in person to check it arrived, who controls it, and that the plan is starting."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The grant is sent off-platform; the coach makes the follow-up visit within the set number of days of the date sent, once per tranche, in order."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. Eligibility and amount on the participant or business group record, exported; the provider's report imported (date sent; sent, failed or reversed; transaction ID). A failed or reversed tranche never reads as paid."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. As the conditions setting says. A tranche reported not received is flagged for the program team."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. The follow-up visit is paid once per tranche, when completed, whatever is reported about receipt; a late visit is still paid and flagged as late."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H4, H6, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED]\n\nReceipt. Was it received; she (or the members) states the amount before the form shows the amount sent; the app compares and flags any difference, so the coach does not judge it; the date; any problem.\n\nControl. Who decides how the money is used, asked privately (H4; for a group, so each member can answer freely). Her husband deciding, alone or with her, does not open a concern by itself. \"Has anyone taken the money or stopped you using it?\" A yes, or someone outside the group controlling a group's money, opens a concern (H7).\n\nPlan follow-up. For each item on the plan for that tranche, whether it has been bought or started; problems.\n\nCoaching on putting the plan into action (guide from the curriculum)."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"After the money arrives\" (coach.after-grant)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcomes: % whose grant-funded activity is running; % reporting someone else controls the grant money. Outputs: % of grants received on time; % followed up within 14 days. Activity: # of grants or tranches sent."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe slip rule: what happens if the grant cannot reach women a set number of weeks before main planting (handoff item 16).\n\nThe coaching guidance (placeholder).\n\nOpen from earlier Trickle Up rounds (found 12 Nov).\n\nGrant size for groups. Trickle Up (Round 2) recommends sizing the grant per participant and multiplying by the number of members, so no one receives less by pooling."
+   }
+  ],
+  "order": 11
+ },
+ {
+  "option_id": "coaching.home-visit",
+  "module": "b13",
+  "name": "Home visit",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The coach's one-to-one visit with a participant at her home: coaching on her goals and steps, a check on her money and livelihood, and anything the visit is due for."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach. The app knows why each visit is due and shows the reason at the top; the coach does not pick it.\n\n| Reason | When it is due |\n| --- | --- |\n| First coaching visits | The first three visits after her group forms, carrying core sessions 2 (coaching agreement), 7 (her goals) and 9 (her action plan), one per visit. |\n| Routine | On the set schedule through the end of the program, each with a due window; an overdue visit stays visible until done |\n| Flagged | The coach flagged her at a session; she missed the set number of sessions in a row; she was inactive in her business group at two business visits in a row; or a possible exit was flagged. Due within 7 days |\n| Home-visit track | For a woman who cannot attend groups, on the track schedule |\n| Readiness review | At the set month, where switched on |\n| Unscheduled | When the coach sees her between due visits |"
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A visit record under the participant; her coaching agreement, goals and steps on the participant record, updated by later visits. A flagged visit clears its trigger."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each due visit is paid (routine once per scheduled period; flagged once per open trigger; first coaching and track visits as scheduled). Unscheduled visits are paid only when a coaching step is recorded (last step reviewed, next step agreed), up to the set maximum; coaches with unusually many are flagged. A visit that records an exit is unpaid. GPS."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H4, H6, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED]\n\nTop of the form: the reason the visit is due; any open concern or referral to update (H7; for a referral, whether she reached the service, whether she got help, and any barriers); her goals and last step, shown to edit, not retyped.\n\nFirst coaching visits: the coaching agreement (when they will meet; where she can talk privately; what they will talk about; what each agrees to; that what she shares stays private unless someone is in danger; read aloud and ticked) at the first; one or two goals in her words, each with a category, at the second; up to three steps per goal at the third. Each shows its session guide.\n\nEvery visit: whether private time was possible (H4); her last step done, partly or not, with a reason; problems she raises, ticked from a short list (health, household conflict, farm or business, money, workload, other), each opening a short guide; her next step and its date; monthly, each goal marked on track, stuck, changed or reached.\n\nLivelihood check: her business or farm, whether it is running, and problems; where the program uses business groups, how the members are working together and whether the agreement is followed.\n\nQuarterly questions: savings outside the group; whether the household sold productive assets to buy food in the last 3 months; whether she withdrew cash herself; the practices checklist.\n\nPrivate questions (H4): who decides how the transfers and her income are used; safety questions only when she is alone.\n\nWhere switched on: the food check (the outcome survey's meals questions); whether this month's transfer arrived, how much and whether she controls it; whether government support started, stopped or changed. On every completed visit, whatever the setting: a place to record that she says this month's money did not arrive, flagged for the program team; it never changes pay.\n\nHome-visit track: the home version of the next group session she missed, recorded as covered; whether her savings or repayment reached the group through the member she chose, and her balance as the group's book shows it (Savings). The coach never takes the money.\n\nReadiness review: the graduation criteria in plain words, without thresholds; which she thinks she meets; the gaps set the focus for the last months. The same check is done every quarter as a progress check, so she and the coach can see how she is moving on each criterion (decided 12 Nov). A coaching step only; graduation is never computed from it.\n\nEnd: the concern step (H7).\n\nVisit guides (the first three coaching sessions and the short guides for problems she raises) come from the program's curriculum doc (Training and coaching sessions) and are also readable outside the form, as group session guides are, so the coach can prepare before the visit."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Home visits\" (coach.home-visits); coaching principles are in \"Being a coach\" (coach.being-a-coach)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcomes: % of agreed steps done by the next visit; % of households that sold productive assets to buy food; % who withdrew cash themselves; % using the practices. Outputs: % of due visits done within the window; % with the first three coaching sessions done. Activity: # of home visits made."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe sampling rate for the transfer-arrived check (the Kaduna build used 1 in 4, chosen by her ID, as a placeholder).\n\nOpen from Trickle Up (found 12 Nov).\n\nMarket linkages (Round 3). Coaches help women check whether an activity is viable, where to buy inputs and where to sell, and make market links and referrals; specialists give the technical content. No coach role for this is defined yet; deferred to the build phase (12 Nov).\n\nTargeted home visits (Round 2). Trickle Up suggested targeted home visits for Kaduna-adjacent rather than routine monthly visits for every woman, given the time burden. Kept as a placeholder (12 Nov): monthly coaching is the model's main contact with each woman; review after the pilot."
+   }
+  ],
+  "order": 12
+ },
+ {
+  "option_id": "monitoring.harvest-visit",
+  "module": "b14",
+  "name": "Harvest visit",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The coach records each crop's harvest, sales, food kept and losses after each cropping cycle, checks non-crop activities and coaches on the next season."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, once per participant per cropping cycle, due when she is ticked as harvested at a group session; for a plan with only non-crop activities, from her area's harvest date in the seasonal calendar, loaded by staff import."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A harvest cycle record under her (cycle, crops, the date her last crop was in, a due window); the visit record. Both carry her participant ID."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each cycle, including late visits; after the window the visit is marked late automatically and flagged. Counts as that month's home visit."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H6, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] For each crop, on one screen where possible: yield; sales (quantity and value); kept to eat; kept as seed; given away; losses with their causes; with the amount not yet accounted for shown. Quantities in the local units the implementing organization lists for the area, converted to kilograms, with crops matched by ID; a unit not on the list is recorded as Other, with a note, and flagged (decided 11 Nov). At the first cycle's visit: whether she carried out her first-season plan (bought and used the inputs, or started the activity), which releases the second grant payment; a poor harvest never counts against her (decided 12 Nov). For each non-crop activity, a short check-in (animals or stock held, sales, problems). Then individual coaching on the next season."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Harvest visits\" (coach.harvest-visits)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcome: % whose harvest visit records two or more crops or activities producing in the cycle. Output: % of harvest visits within 2 weeks. Activity: # of harvest visits made."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe coaching guidance for the visit (placeholder)."
+   }
+  ],
+  "order": 13
+ },
+ {
+  "option_id": "outcomes.survey",
+  "module": "b15",
+  "name": "Outcome survey",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The enumerator asks each participant the same evaluation questions at set rounds, so the program can see what changed. It is evaluation only: graduation is decided by the separate graduation assessment (Graduation and exit), never by this survey."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. An independent enumerator, never the participant's own coach, in her own Connect opportunity. Rounds as the setting says. The baseline is done before any programming starts in an area (S3), and after the enrollment visit (decided 12 Nov; replaces the 11 Nov order). Baseline and endline cover every participant and no one else."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. One survey record per round; the household part once per household per round; her own part per participant."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. The baseline is a condition of taking part (S3): a participant who declines the baseline, or cannot be reached for it after the set number of tries, leaves the program before any session or transfer, and where the program has a waiting list and the area's baselines are still open, the next household is offered the place. The baseline needs enrollment."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each round paid once, when both parts are complete. A visit where she asked to stop is unpaid until finished. If she cannot be alone, the private questions wait: the round stays open and unpaid, the return visit asks only those questions, and then it is paid. Each woman's round is its own paid record. Flags: a survey implausibly short for its length; GPS; duplicates. Supervisors phone back-check a sample."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1 (is she here; would not take part; she asked to stop), H2, H3 (survey consent, which reminds her the surveys are part of the program she joined), H4, H5, H7 (concern part only)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] One form for every round; questions are shown or hidden by round. The graduation criteria form (Graduation and exit) is asked in the same visit at baseline, endline, the reassessment and follow-up, after the survey (decided 12 Nov).\n\nStart: is this her (if not, stop and tell the supervisor); is she here and ready; up to three tries on different days or times; never ask anyone to answer for her.\n\nHousehold part, asked once per household per round (if another participant already answered it, skipped): who lives here now (after the baseline, only changes); food security (the shared measure; the program's own measure for its criterion is asked in the graduation criteria form); household spending (not at follow-up, decided 17 Nov); household belongings (baseline, endline, follow-up only); the goal-level poverty measure (baseline, endline, follow-up only); hard times and other support.\n\nHer own part, after the privacy check (H4): her earnings by activity, averaged over the last 12 months; money she owes; her productive assets (livestock kept away from home counts where there is other proof, such as a neighbor or a record); social connection. Her savings, who decides about her money and where she would go for help are asked in the graduation criteria form, not here; at a round without that form (the {{short}} midline), the survey asks them, who decides only when she is alone (decided 12 Nov).\n\nAmounts are number fields with \"Does not know\". Assets are counted by detailed item (rooster, hen or chick; smartphone or basic phone) and valued afterwards from a price list, not asked as values (key asset value approach, decided 12 Nov). Recall periods are stated in each question. Questions are read exactly as written; the months question is never read out. Results are never shown or hinted at.\n\nShared measures (proposed by Dimagi; Trickle Up asked to share theirs).\n\nPoverty (goal level): the Nigeria PPI, as used at targeting, at baseline, endline and follow-up. Kaduna-adjacent targets with a government tool, so the PPI is added to its survey.\n\nFood security: the Food Insecurity Experience Scale (FIES), the eight questions {{short}}'s survey already asks. Kaduna-adjacent adds them; each program keeps its own measure for its graduation criterion ({{short}}: months with enough food; {{short}}: the 12-month recall its current survey uses, which matches its months-with-enough-food criterion and its rounds a year apart (decided 12 Nov). The two programs' FIES results are therefore not directly comparable. Dietary diversity: the Household Dietary Diversity Score (12 food groups, 24-hour recall), at household level, at the baseline and endline, and at the midline where the program has one (placeholder decision 12 Nov; check its length in the Excel spec). The FIES, the HDDS and the Nigeria PPI are copied exactly as published, and ACE names the version and source of each. Which published versions (checked against the source texts 17 Nov): the FIES is FAO's FIES survey module, household-referenced version (Voices of the Hungry); Kaduna-adjacent uses the 30-day module, {{short}} the 12-month module as its {{prior_version}} survey asks it. The 30-day module's last three questions are worded differently from the 12-month module's (no food of any kind in the house; went to sleep at night hungry; a whole day and night without eating anything), and every question keeps its own recall period and its clause about lack of money or other resources, worded exactly as published; the optional how-often follow-ups are not asked. The HDDS is FANTA's questionnaire (Swindale and Bilinsky, HDDS Indicator Guide v2, 2006): its opening question and 12 group questions as written, asked of the person who prepares the household's food, with the local staple foods named in the first group (placeholder until the build phase); no wording is added from other dietary diversity guides; the asset item list and prices stay placeholders (decided 12 Nov).\n\nEarnings, savings and assets: as in the shared core indicators of the results framework, with savings and earnings also expressed as a share of the local MEB.\n\nLength and specification. [FIXED] Main rounds aim for about 30 minutes; the midline and follow-up are shorter. Every question carries the code of the logframe indicator it feeds; a question that feeds none is cut. The full survey is specified in Excel (section intros, coded question numbers, question, response type, options, variable name, skip logic, programmer notes), as Trickle Up asked. Kaduna-adjacent placeholder until the Excel spec exists (decided 12 Nov): ACE builds the questions from the Kaduna v0.3 First survey and Final survey forms (enumerator app v.8), adds the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count named above, asks private items at their S2 level (the Private questions script), and lists every question it carries over or adds. {{short}} placeholder, the same way (decided 12 Nov): the questions from the {{short}} {{prior_version}} survey forms (enumerator app v.4), adding whichever of the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count they lack, and listing every question carried over or added. The graduation criteria form follows in the same visit, as above. A question the criteria form asks (business open and profit by month, savings, who decides about her money, where she would go for help) is asked there only, not again in the survey; earnings stay in both, because the recall periods differ (decided 12 Nov). Where the baseline is declined or not reached, the survey form records that she leaves, with the reason (first survey declined, or first survey not reached) (S3); the enumerator never sees or types the word exit (decided 12 Nov). The logframe-code rule applies once the spec is written. Until then the placeholder surveys run long ({{short}} baseline about 196 fields plus the criteria form; Kaduna-adjacent about 129 plus 33): they are built as listed, timed on the phone, and cut when the spec is written (decided 18 Nov)."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Enumerator lesson \"Doing a survey round\" (enum.survey-round). Coaches get \"Survey visits by an enumerator\" (coach.survey-visits)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. The shared core indicators and each program's objective indicators."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nWhether Trickle Up will share its measures for consumption, income and decision-making; if so, they replace the proposals above.\n\nSocial connection wording (Alexi's colleague).\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nDietary diversity. Trickle Up recommends the Household Dietary Diversity Score or the Food Consumption Score at baseline, midline and endline, usually at household level, if the curriculum covers nutrition. It now does (topic sessions after the grant). Decided 12 Nov: the HDDS, as above.\n\nAsset values. Record counts by detailed item (rooster, hen or chick; smartphone or basic phone) and assign prices outside data collection, a key asset value approach. Decided 12 Nov, as above.\n\nAgency. A broader agency index at the survey rounds: control over finances, confidence managing them, mobility, control over time. One item is enough for the graduation criteria. Who decides about her money is asked once, in the graduation criteria form. Deferred to the build phase (12 Nov).\n\nMonitoring and evaluation. A routine monitoring framework separate from the evaluation rounds: coaches track a small set of actionable measures, independent surveys track outcomes, each at a frequency that fits the measure. Agree the follow-up round's scope, sample, timing and budget up front, and add a question on major shocks since support ended. Deferred to the build phase (12 Nov); for now the quarterly home-visit questions and the coach's quarterly criteria check are the routine monitoring."
+   }
+  ],
+  "order": 14
+ },
+ {
+  "option_id": "graduation.extension",
+  "module": "b16",
+  "name": "Graduation with extension",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "intro",
+    "label": "",
+    "text": "A participant who does not graduate at the assessment gets a set period of extended support, then is reassessed once. The support targets the gaps the assessment found, with an action plan agreed at a home visit at the start of the extended support; her closure visit comes after the reassessment (decided 17 Nov): coaching, and an extra consumption cycle where the consumption support setting says so. It is never an automatic 12 months; any exception is documented (Trickle Up Round 3)."
+   },
+   {
+    "key": "settings",
+    "label": "Settings",
+    "text": "Settings\n\n{{settings:0}}\n\n{{short}} criteria (after the 11 November decisions): 1, enough food in at least 11 of the last 12 months (required); 2, two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop; 3, savings of at least three months of the lean-season transfer amount; 4, productive assets she keeps using (animals, tools, equipment; not seed, fertilizer or other inputs that are used up), valued at baseline prices, worth more than at baseline by at least an amount set after baseline; 5, names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects (her savings, or a harvest she has kept to sell) (4 and 5 revised 18 Nov); 6, decides alone or jointly how her income and savings are used; 7, names where to get help for health, farming and safety. Goal reached and group participation are measured as outcomes, not criteria. The amounts are placeholders, as for Kaduna-adjacent."
+   },
+   {
+    "key": "form",
+    "label": "Form: Graduation assessment",
+    "text": "Form: Graduation assessment"
+   },
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Decides graduation against the program's criteria, separately from the evaluation survey, using verifiable evidence wherever it exists (S7)."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The enumerator. The same criteria form is asked at baseline, at endline and at the follow-up round, in the same visit as the survey round and after it, so each woman's progress on the criteria can be seen. Only the endline measurement decides graduation (decided 12 Nov); where the program uses graduation with extension, the reassessment decides for women given extended support."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. The answers, the evidence used and the computed outcome on the participant record. No one records the outcome by hand: the outcome sets her status: graduated or not graduated. Where the program uses graduation with extension, extended support takes the place of not graduated and restarts her coaching visits for the set period, and not graduated is recorded only at reassessment. Her record stays open after the closure visit for the follow-up round, which every woman whose support ended gets, not only graduates."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per assessment, when complete. Supervisors phone back-check a sample of graduation decisions."
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H3 (a short reminder, not a new consent), H4, H5, H7 (concern part only)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] One short screen per criterion. Where evidence exists, it is used instead of her word: savings from her passbook or the group's book, which the enumerator asks to see and reads herself; the app shows her nothing the coach entered (decided 12 Nov), assets the enumerator sees (livestock kept away from home counts where there is other proof, such as a neighbor or a record; otherwise only what she sees; decided 11 Nov), business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov); {{short}}: harvests and income activities are asked of her and checked against what the enumerator can see, never taken from the coach's harvest visits, which stay a monitoring check (decided 12 Nov). Food, earnings, decisions and where to get help are asked of her, decisions only when alone (H4). A criterion that could not be measured because she was never alone is set aside, and the rule counts it neither way. The outcome is computed in the app and is not shown or hinted at during the visit."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Enumerator lesson \"The graduation assessment\" (enum.graduation-assessment)."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nWhether Trickle Up agrees graduation should be decided by this separate assessment. Their comments point that way, but they have not said so.\n\nDecided 12 Nov: the assessment is in the same visit as the endline survey, as a separate form after it.\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nFIES in the criteria. Trickle Up suggests one or two FIES questions in the graduation criteria, checked against the full FIES in the survey rounds. Their example uses a 3-month recall; check it against the FIES guidance and the 30-day window of the Kaduna-adjacent food criterion. Decided 12 Nov: keep the meals criterion; the full FIES at each survey round checks it."
+   },
+   {
+    "key": "form_2",
+    "label": "Form: Closure visit",
+    "text": "Form: Closure visit"
+   },
+   {
+    "key": "what_it_does_2",
+    "label": "What it does.",
+    "text": "What it does. The coach closes her coaching with each participant: shares the result kindly, looks back, plans the next year, and says what continues."
+   },
+   {
+    "key": "who_and_when_2",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, after the result is final, within the set number of days; whether or not she graduated. Up to three tries; then recorded as not reached."
+   },
+   {
+    "key": "payment_2",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per participant, when the closing session is held."
+   },
+   {
+    "key": "shared_sections_2",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H6, H7."
+   },
+   {
+    "key": "form_content_2",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] The result, in simple words, with what it means and what happens next; never argued or promised to change; the complaints number if she disagrees. Where the program uses graduation with extension, extended support is not presented as failure. The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season); what continues (her savings group, her account, where to get help) and what ends; referrals for a participant who did not graduate. Where the follow-up round is on: an enumerator will visit about a year later."
+   },
+   {
+    "key": "learn_2",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Graduation and ending coaching\" (coach.graduation)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Sustainability indicators at follow-up (% of graduates still meeting the rule)."
+   }
+  ],
+  "order": 15
+ },
+ {
+  "option_id": "supervision.off-platform",
+  "module": "b17",
+  "name": "Off-platform observation and back-checks (supported)",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Supervisors from the implementing organization observe coaches' sessions and visits, phone a sample of households to check work, and support coaches, all outside the app."
+   },
+   {
+    "key": "what_happens",
+    "label": "What happens.",
+    "text": "What happens. [FIXED]\n\nSession observations, at least once a quarter per coach (proposed).\n\nPhone back-checks on a sample of household surveys across score levels, baseline and endline surveys, and graduation decisions, with results recorded off-platform.\n\nThe coverage sign-off before a community's list is cut (Household identification).\n\nReflective supervision and team meetings.\n\nResponding to escalated concerns under the safeguarding workbook (S9).\n\nCoach caseload: up to 40 households, Trickle Up's guide, set for each program by a workload assessment and a pilot that count group sessions, home visits, surveys, farm planning, harvest visits, referrals and records (Trickle Up Round 3).\n\nThe app supports it with GPS, time, duration and duplicate flags on every paid form, and with reporting that draws the back-check samples.\n\nOpen (Trickle Up Round 3, found 12 Nov). Participant knowledge checks: Trickle Up asked how visits are checked beyond time and GPS; Dimagi asked how they would run knowledge checks with participants. No answer yet; deferred to the build phase (12 Nov)."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. None of its own; \"How your work is checked and paid\" (coach.checked-paid, enum.checked-paid) explains observation and back-checks."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Output: % of coaches observed at least once a quarter. Activity: # of coach observations."
+   }
+  ],
+  "order": 16
+ },
+ {
+  "option_id": "household-id.registry",
+  "module": "b02",
+  "name": "Registry import",
+  "id_note": "",
+  "not_used_label": "Registry import and its eligibility visit form",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Starts from a government social register instead of visiting every home."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. Dimagi staff, before validation, through CommCare HQ's case importer."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. One household record per register row, keeping the register's household ID, assigned to the coach's place. A row that fails to import, or matches an existing record, is reported back, never skipped."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. No form, nothing paid."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}\n\n[FIXED] Identifiers such as the National Identification Number are not loaded onto phones unless a form needs them."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. None of its own; \"The eligibility visit\" (coach.eligibility-visit) explains where the list comes from."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. None of its own."
+   }
+  ],
+  "order": 17
+ },
+ {
+  "option_id": "business-groups.formation",
+  "module": "b09",
+  "name": "Business group formation",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Participants form small business groups that will plan, receive a grant and run a business together."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach facilitates, during the core sessions, after the session where participants discuss their business interests, skills and resources."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. A business group record; member changes recorded on it with a reason, never as a new group. The group's account details reach it by import; the coach never records account numbers."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Members must belong to the same savings group, and each can be in only one business group. A group is confirmed only once every member has agreed to join and consulted her family."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Not paid."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H2."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] A short group name the members choose; the members, picked from her savings group's members not yet in a business group; each member's agreement; whether each has consulted her family. When a member leaves or exits, the group continues with whoever remains; a member left alone can continue on her own or join another group. \"Started her own or a family business\" is an expected reason, not a dropout: leaving the group is not leaving the program.\n\nChange members. [FIXED] An unpaid form on an existing group records a member leaving or joining, with a reason. (Missing from the {{program}} {{prior_version}} build.)"
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Business groups and the business plan\" (coach.business-groups)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcome: % of business groups with every member active at each business visit. Activity: # of business groups formed."
+   }
+  ],
+  "order": 18
+ },
+ {
+  "option_id": "livelihood.business-plan",
+  "module": "b10",
+  "name": "Business plan",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. A participant or business group chooses a business from the area's options list, plans what the grant will buy and agrees how it will run."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, with all members present, after the group forms and before the first grant tranche; covers core session 10. Session 11 is a one-to-one home visit with each member (Coaching, decided 12 Nov)."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. The plan on the group (or participant) record, as a list of items with a cost for each tranche, so receipt checks and business visits can tick them. A revised plan becomes current; earlier versions are kept."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Approval unlocks the first tranche (with the grant's other conditions)."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once, when the plan is first saved, as for the farm plan; drafts and revisions are not paid (decided 11 Nov)."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H7."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] The area's options list, read from a lookup table (each option with what it needs to start, a rough cost and how soon it earns), with the count above. The group shortlists, compares on market demand, seasonality, members' skills and resources, startup cost and expected profit, and chooses one. Light plan: for each tranche, the items to buy with a cost each; who does what; where they will sell; when they expect first income. Group agreement, before the first tranche: roles; labor; who controls cash and stock; recordkeeping; profit-sharing and reinvestment; what happens if a member becomes inactive or leaves. Approval: the coach checks each market criterion and that the agreement covers every point, and can approve only when all are checked; otherwise she returns it with a reason."
+   },
+   {
+    "key": "off_platform",
+    "label": "Off-platform.",
+    "text": "Off-platform. The options list and market criteria come from the rapid market assessment and each area's markets and services walk, keeping only options whose startup cost fits the grant and that earn within the expected time, with an estimate of how many groups each can absorb."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Business groups and the business plan\" (coach.business-groups), shared with business group formation."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Output: % of business groups with an approved plan before the first tranche."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe comparison and agreement questions, and the market criteria (placeholders).\n\nThe coach approves plans for groups she coaches; whether a supervisor spot-check is added."
+   }
+  ],
+  "order": 19
+ },
+ {
+  "option_id": "monitoring.business-visit",
+  "module": "b14",
+  "name": "Business visit",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. The enumerator checks whether a business group's business is running and what the grant bought; one visit decides the next tranche."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The enumerator, timed from receipt of the first tranche, not calendar months. Each visit is its own record under the business group. The form does not depend on fields only the coach's forms create."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. Visit records; the clearing result and any flags written to the business group record."
+   },
+   {
+    "key": "gates",
+    "label": "Gates.",
+    "text": "Gates. Starts once the first tranche is confirmed received. The deciding visit's result feeds the second tranche condition."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Each visit, including the repeat deciding visit, at the same rate; group not found, no member there and \"would not take part today\" are unpaid. A business found closed is a completed, paid visit. GPS at the business; a photo matching one from another group is flagged."
+   },
+   {
+    "key": "settings",
+    "label": "Settings.",
+    "text": "Settings.\n\n{{settings:0}}"
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1 (group not found; no member there; members would not take part today), H2, H6 as a flag only, H7 (concern part only)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] A short reminder that business visits are part of the program the members joined (Business visit reminder script), in place of a consent question; members present, with every member of the group listed. Then: group status (together; some members left; split into own or family businesses, with the questions below asked for each); for each month since the last visit, up to three, named one by one, whether the business was open and whether it made money, lost money or broke even (the outcome survey's own questions); last month's sales and costs; whether the group keeps a written record; for each plan item for the tranche, bought as planned, something else instead, or not yet; whether any grant went to household needs; the value of stock and business assets; what was done with any profit; main problems, with someone outside the group controlling the money flagged for the program team; each member's involvement and role; a photo of what the grant bought, after asking (S5). Amounts accept \"Does not know\".\n\nClearing rule. At the deciding visit, the group is cleared when its business, or its members' own businesses if it has split, is operating and the members can show what the first tranche bought; otherwise not cleared, with a reason. A business counts as operating if the members say it was open and working last month, even with no sales yet (decided 12 Nov). \"Would not take part\" at a deciding visit counts as not cleared, unpaid and flagged to the supervisor, and the group stays on the list for another try. A member recorded inactive at two visits in a row is flagged for the coach; a possible exit is flagged, never recorded."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Enumerator lesson \"Business visits\" (enum.business-visits)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Intermediate outcomes: % of business groups whose business is running at the deciding visit; % with every member active. Output: % of business visits done on schedule. Activity: # of business visits made."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nThe clearing rule and what happens after a failed repeat visit (tentative)."
+   }
+  ],
+  "order": 20
+ },
+ {
+  "option_id": "graduation.fixed-point",
+  "module": "b16",
+  "name": "Fixed-point graduation",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [
+   {
+    "key": "intro",
+    "label": "",
+    "text": "Every participant is assessed once, at a set point, and graduates or not. A participant who does not graduate is referred to services that can continue support and keeps her savings group."
+   },
+   {
+    "key": "settings",
+    "label": "Settings",
+    "text": "Settings\n\n{{settings:0}}\n\n{{program}} criteria: 1, her business open in each of the last 3 months (required); 2, it made money in 2 of the last 3 months (required); 3, adults ate two or more meals on most days in the last 30 days and no one went a whole day without eating (required); 4, average monthly earnings from her own work over the last 3 months of at least ₦10,000, the monthly transfer they replace; 5, savings of at least ₦30,000, three months of the transfer; 6, used her own account herself in the last 3 months; 7, her share of the business's assets, including stock for trade, worth at least ₦100,000 (half her grant) at baseline prices and more than at baseline, with shares equal unless the group's records show another split (revised 18 Nov); 8, decides alone or jointly how her income and savings are used; 9, names somewhere real to get help for health, her business and safety, including a government service. The amounts are placeholders tied to program amounts (decided 12 Nov); after baseline, replace them with values based on the local minimum expenditure basket, as Trickle Up advises."
+   },
+   {
+    "key": "form",
+    "label": "Form: Graduation assessment",
+    "text": "Form: Graduation assessment"
+   },
+   {
+    "key": "what_it_does",
+    "label": "What it does.",
+    "text": "What it does. Decides graduation against the program's criteria, separately from the evaluation survey, using verifiable evidence wherever it exists (S7)."
+   },
+   {
+    "key": "who_and_when",
+    "label": "Who and when.",
+    "text": "Who and when. The enumerator. The same criteria form is asked at baseline, at endline and at the follow-up round, in the same visit as the survey round and after it, so each woman's progress on the criteria can be seen. Only the endline measurement decides graduation (decided 12 Nov); where the program uses graduation with extension, the reassessment decides for women given extended support."
+   },
+   {
+    "key": "records",
+    "label": "Records.",
+    "text": "Records. The answers, the evidence used and the computed outcome on the participant record. No one records the outcome by hand: the outcome sets her status: graduated or not graduated. Where the program uses graduation with extension, extended support takes the place of not graduated and restarts her coaching visits for the set period, and not graduated is recorded only at reassessment. Her record stays open after the closure visit for the follow-up round, which every woman whose support ended gets, not only graduates."
+   },
+   {
+    "key": "payment",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per assessment, when complete. Supervisors phone back-check a sample of graduation decisions."
+   },
+   {
+    "key": "shared_sections",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H3 (a short reminder, not a new consent), H4, H5, H7 (concern part only)."
+   },
+   {
+    "key": "form_content",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] One short screen per criterion. Where evidence exists, it is used instead of her word: savings from her passbook or the group's book, which the enumerator asks to see and reads herself; the app shows her nothing the coach entered (decided 12 Nov), assets the enumerator sees (livestock kept away from home counts where there is other proof, such as a neighbor or a record; otherwise only what she sees; decided 11 Nov), business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov); Food, earnings, decisions and where to get help are asked of her, decisions only when alone (H4). A criterion that could not be measured because she was never alone is set aside, and the rule counts it neither way. The outcome is computed in the app and is not shown or hinted at during the visit."
+   },
+   {
+    "key": "learn",
+    "label": "Learn.",
+    "text": "Learn. Enumerator lesson \"The graduation assessment\" (enum.graduation-assessment)."
+   },
+   {
+    "key": "open_questions",
+    "label": "Open questions.",
+    "text": "Open questions.\n\nWhether Trickle Up agrees graduation should be decided by this separate assessment. Their comments point that way, but they have not said so.\n\nDecided 12 Nov: the assessment is in the same visit as the endline survey, as a separate form after it.\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nFIES in the criteria. Trickle Up suggests one or two FIES questions in the graduation criteria, checked against the full FIES in the survey rounds. Their example uses a 3-month recall; check it against the FIES guidance and the 30-day window of the {{program}} food criterion. Decided 12 Nov: keep the meals criterion; the full FIES at each survey round checks it."
+   },
+   {
+    "key": "form_2",
+    "label": "Form: Closure visit",
+    "text": "Form: Closure visit"
+   },
+   {
+    "key": "what_it_does_2",
+    "label": "What it does.",
+    "text": "What it does. The coach closes her coaching with each participant: shares the result kindly, looks back, plans the next year, and says what continues."
+   },
+   {
+    "key": "who_and_when_2",
+    "label": "Who and when.",
+    "text": "Who and when. The coach, after the result is final, within the set number of days; whether or not she graduated. Up to three tries; then recorded as not reached."
+   },
+   {
+    "key": "payment_2",
+    "label": "Payment and verification.",
+    "text": "Payment and verification. Paid once per participant, when the closing session is held."
+   },
+   {
+    "key": "shared_sections_2",
+    "label": "Shared sections included.",
+    "text": "Shared sections included. H1, H2, H6, H7."
+   },
+   {
+    "key": "form_content_2",
+    "label": "Form content.",
+    "text": "Form content. [FIXED] The result, in simple words, with what it means and what happens next; never argued or promised to change; the complaints number if she disagrees. Where the program uses graduation with extension, extended support is not presented as failure. The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season); what continues (her savings group, her account, where to get help) and what ends; referrals for a participant who did not graduate. Where the follow-up round is on: an enumerator will visit about a year later."
+   },
+   {
+    "key": "learn_2",
+    "label": "Learn.",
+    "text": "Learn. Lesson \"Graduation and ending coaching\" (coach.graduation)."
+   },
+   {
+    "key": "indicators",
+    "label": "Indicators.",
+    "text": "Indicators. Sustainability indicators at follow-up (% of graduates still meeting the rule)."
+   }
+  ],
+  "order": 21
+ },
+ {
+  "option_id": "supervision.in-app-observation",
+  "module": "b17",
+  "name": "In-app observation form",
+  "id_note": "",
+  "not_used_label": "",
+  "segments": [],
+  "order": 22
+ }
+]

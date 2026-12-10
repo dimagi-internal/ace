@@ -1,0 +1,38 @@
+[
+ {
+  "key": "smallholder-seasonal",
+  "name": "Smallholder Seasonal",
+  "display_name": "Smallholder Seasonal",
+  "short_name": "Smallholder",
+  "version": "v0.6",
+  "generated": "18 November 2026",
+  "replaces": "Smallholder Seasonal v0.5",
+  "prior_version": "v0.5",
+  "prior_apps": "Coach Learn v.21, Coach Deliver v.76, Enumerator Learn v.21, Enumerator Deliver v.4",
+  "status": "published",
+  "published": true,
+  "coach_display_name": "Coach",
+  "group_display_name": "farmer group",
+  "curriculum_title": "Smallholder Seasonal core coaching sessions 1 to 12 (draft)",
+  "copied_from": "",
+  "notes": ""
+ },
+ {
+  "key": "kaduna-adjacent",
+  "name": "Kaduna-adjacent",
+  "display_name": "Kaduna-adjacent (Northern Nigeria)",
+  "short_name": "Kaduna-adjacent",
+  "version": "v0.4",
+  "generated": "18 November 2026",
+  "replaces": "Kaduna Graduation v0.3",
+  "prior_version": "v0.3",
+  "prior_apps": "Mentor Learn v.29, Mentor Deliver v.58, Enumerator Learn v.21, Enumerator Deliver v.8",
+  "status": "published",
+  "published": true,
+  "coach_display_name": "Mentor",
+  "group_display_name": "Business Savings Group",
+  "curriculum_title": "Kaduna-adjacent core coaching sessions 1 to 12 (v2)",
+  "copied_from": "",
+  "notes": ""
+ }
+]

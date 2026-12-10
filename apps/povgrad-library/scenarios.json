@@ -1,0 +1,241 @@
+[
+ {
+  "name": "An editor switches a module to another option, and a program keeps one choice per module",
+  "steps": [
+   {
+    "act": "update_program_choices",
+    "as": "editor",
+    "record": "@choice_b02",
+    "input": {
+     "option": "household-id.registry"
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_choices",
+     "where": {
+      "program": "smallholder-seasonal",
+      "module": "b02",
+      "option": "household-id.registry"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_choices",
+     "where": {
+      "program": "smallholder-seasonal",
+      "module": "b02"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor marks a module not used (an empty option)",
+  "steps": [
+   {
+    "act": "update_program_choices",
+    "as": "editor",
+    "record": "@choice_b01",
+    "input": {
+     "option": ""
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_choices",
+     "where": {
+      "program": "smallholder-seasonal",
+      "module": "b01"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_choices",
+     "where": {
+      "program": "smallholder-seasonal",
+      "module": "b01",
+      "option": "community-entry.walk"
+     },
+     "count": 0
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor creates a program copied from another, with its first choice and setting",
+  "steps": [
+   {
+    "act": "create_programs",
+    "as": "editor",
+    "save": "newprog",
+    "input": {
+     "key": "check-copy",
+     "name": "Check copy",
+     "short_name": "Check",
+     "version": "v0.1",
+     "status": "draft",
+     "copied_from": "smallholder-seasonal"
+    }
+   },
+   {
+    "act": "create_program_choices",
+    "as": "editor",
+    "input": {
+     "program": "check-copy",
+     "module": "b01",
+     "option": "community-entry.walk"
+    }
+   },
+   {
+    "act": "create_program_settings",
+    "as": "editor",
+    "input": {
+     "program": "check-copy",
+     "setting": "community-entry.walk#0/focus",
+     "value": "farming"
+    }
+   },
+   {
+    "expect": {
+     "collection": "programs",
+     "where": {
+      "key": "check-copy",
+      "status": "draft"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_choices",
+     "where": {
+      "program": "check-copy"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_settings",
+     "where": {
+      "program": "check-copy"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor changes a setting value and a standard's text",
+  "steps": [
+   {
+    "act": "create_program_settings",
+    "as": "editor",
+    "input": {
+     "program": "smallholder-seasonal",
+     "setting": "graduation.extension#0/closure-visit-due-within",
+     "value": "21"
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_settings",
+     "where": {
+      "program": "smallholder-seasonal",
+      "value": "21"
+     },
+     "count": 1
+    }
+   },
+   {
+    "act": "update_standards",
+    "as": "editor",
+    "record": "@std_0",
+    "input": {
+     "text": "Edited in a check."
+    }
+   },
+   {
+    "expect": {
+     "collection": "standards",
+     "where": {
+      "text": "Edited in a check."
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor settles an import flag",
+  "steps": [
+   {
+    "act": "update_import_flags",
+    "as": "editor",
+    "record": "@flag_0",
+    "input": {
+     "status": "settled"
+    }
+   },
+   {
+    "expect": {
+     "collection": "import_flags",
+     "where": {
+      "status": "settled"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "A viewer reads the library but cannot change it",
+  "steps": [
+   {
+    "expect": {
+     "collection": "modules",
+     "count": 4
+    }
+   },
+   {
+    "act": "update_program_choices",
+    "as": "viewer",
+    "record": "@choice_b02",
+    "input": {
+     "option": ""
+    },
+    "expect_error": true
+   },
+   {
+    "act": "create_programs",
+    "as": "viewer",
+    "input": {
+     "key": "nope",
+     "name": "Nope"
+    },
+    "expect_error": true
+   },
+   {
+    "act": "update_standards",
+    "as": "viewer",
+    "record": "@std_0",
+    "input": {
+     "text": "nope"
+    },
+    "expect_error": true
+   },
+   {
+    "expect": {
+     "collection": "programs",
+     "count": 1
+    }
+   }
+  ]
+ }
+]

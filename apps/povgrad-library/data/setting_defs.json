@@ -1,0 +1,770 @@
+[
+ {
+  "key": "community-entry.walk#0/focus",
+  "option": "community-entry.walk",
+  "form": 0,
+  "name": "Focus",
+  "allowed_values": "Farming; trades and services",
+  "order": 1
+ },
+ {
+  "key": "community-entry.walk#0/compound-count",
+  "option": "community-entry.walk",
+  "form": 0,
+  "name": "Compound count",
+  "allowed_values": "On; off",
+  "order": 2
+ },
+ {
+  "key": "community-entry.walk#0/health-facilities",
+  "option": "community-entry.walk",
+  "form": 0,
+  "name": "Health facilities",
+  "allowed_values": "On; off",
+  "order": 3
+ },
+ {
+  "key": "household-id.enumeration#0/come-back-attempts",
+  "option": "household-id.enumeration",
+  "form": 0,
+  "name": "Come-back attempts",
+  "allowed_values": "A number",
+  "order": 1
+ },
+ {
+  "key": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
+  "option": "household-id.enumeration",
+  "form": 0,
+  "name": "Paid surveys per coach per day",
+  "allowed_values": "A number",
+  "order": 2
+ },
+ {
+  "key": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
+  "option": "household-id.enumeration",
+  "form": 0,
+  "name": "Failed-door rate (per dwelling) and cap",
+  "allowed_values": "Rate; number",
+  "order": 3
+ },
+ {
+  "key": "eligibility.scorecard#0/question-set",
+  "option": "eligibility.scorecard",
+  "form": 0,
+  "name": "Question set",
+  "allowed_values": "National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
+  "order": 1
+ },
+ {
+  "key": "eligibility.scorecard#0/regional-questions-slot",
+  "option": "eligibility.scorecard",
+  "form": 0,
+  "name": "Regional questions slot",
+  "allowed_values": "On; off",
+  "order": 2
+ },
+ {
+  "key": "eligibility.scorecard#0/categorical-flags",
+  "option": "eligibility.scorecard",
+  "form": 0,
+  "name": "Categorical flags",
+  "allowed_values": "Off; on, with a list",
+  "order": 3
+ },
+ {
+  "key": "validation.meeting#0/list-source",
+  "option": "validation.meeting",
+  "form": 0,
+  "name": "List source",
+  "allowed_values": "Provisional list from the scorecard ranking; register extract",
+  "order": 1
+ },
+ {
+  "key": "validation.meeting#0/objection-reasons",
+  "option": "validation.meeting",
+  "form": 0,
+  "name": "Objection reasons",
+  "allowed_values": "A list",
+  "order": 2
+ },
+ {
+  "key": "validation.meeting#0/final-selection",
+  "option": "validation.meeting",
+  "form": 0,
+  "name": "Final selection",
+  "allowed_values": "Program staff from the community-refined ranking, with a waiting list; government",
+  "order": 3
+ },
+ {
+  "key": "validation.meeting#0/separate-discussion-for-another-group",
+  "option": "validation.meeting",
+  "form": 0,
+  "name": "Separate discussion for another group",
+  "allowed_values": "Off; on, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria.",
+  "order": 4
+ },
+ {
+  "key": "enrollment.visit#0/who-is-enrolled",
+  "option": "enrollment.visit",
+  "form": 0,
+  "name": "Who is enrolled",
+  "allowed_values": "The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot; every adult woman who eats from the pot",
+  "order": 1
+ },
+ {
+  "key": "enrollment.visit#0/a-man-where-there-is-no-adult-woman",
+  "option": "enrollment.visit",
+  "form": 0,
+  "name": "A man where there is no adult woman",
+  "allowed_values": "Enrolled; household not enrolled",
+  "order": 2
+ },
+ {
+  "key": "enrollment.visit#0/phone-and-id-questions",
+  "option": "enrollment.visit",
+  "form": 0,
+  "name": "Phone and ID questions",
+  "allowed_values": "Asked here; already asked at the household survey",
+  "order": 3
+ },
+ {
+  "key": "enrollment.visit#0/dwelling-photo",
+  "option": "enrollment.visit",
+  "form": 0,
+  "name": "Dwelling photo",
+  "allowed_values": "Taken here; shown from the survey",
+  "order": 4
+ },
+ {
+  "key": "enrollment.visit#0/not-found-attempts",
+  "option": "enrollment.visit",
+  "form": 0,
+  "name": "Not-found attempts",
+  "allowed_values": "A number",
+  "order": 5
+ },
+ {
+  "key": "onboarding.checklist#0/account",
+  "option": "onboarding.checklist",
+  "form": 0,
+  "name": "Account",
+  "allowed_values": "Mobile money wallet; bank account",
+  "order": 1
+ },
+ {
+  "key": "onboarding.checklist#0/opened-by",
+  "option": "onboarding.checklist",
+  "form": 0,
+  "name": "Opened by",
+  "allowed_values": "At a registration day the implementing organization runs; by the coach with her; centrally by the provider",
+  "order": 2
+ },
+ {
+  "key": "onboarding.checklist#0/account-details-recorded-by",
+  "option": "onboarding.checklist",
+  "form": 0,
+  "name": "Account details recorded by",
+  "allowed_values": "The coach, number entered twice; import, with only a masked number on phones",
+  "order": 3
+ },
+ {
+  "key": "onboarding.checklist#0/paid-when",
+  "option": "onboarding.checklist",
+  "form": 0,
+  "name": "Paid when",
+  "allowed_values": "The visit is completed; her account is confirmed",
+  "order": 4
+ },
+ {
+  "key": "onboarding.checklist#0/program-phone",
+  "option": "onboarding.checklist",
+  "form": 0,
+  "name": "Program phone",
+  "allowed_values": "Given where she has none; not given",
+  "order": 5
+ },
+ {
+  "key": "consumption.flat-transfer#0/amount",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Amount",
+  "allowed_values": "Set per program",
+  "order": 1
+ },
+ {
+  "key": "consumption.flat-transfer#0/schedule",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Schedule",
+  "allowed_values": "Every month for a set number of months; set months, such as the lean months of each year",
+  "order": 2
+ },
+ {
+  "key": "consumption.flat-transfer#0/skip-months",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Skip months",
+  "allowed_values": "None; months a grant tranche is actually sent",
+  "order": 3
+ },
+ {
+  "key": "consumption.flat-transfer#0/extra-cycle-on-extension",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Extra cycle on extension",
+  "allowed_values": "On; off",
+  "order": 4
+ },
+ {
+  "key": "consumption.flat-transfer#0/co-wives",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Co-wives",
+  "allowed_values": "Each enrolled wife receives the full transfer",
+  "order": 5
+ },
+ {
+  "key": "consumption.flat-transfer#0/government-support",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Government support",
+  "allowed_values": "Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full); none",
+  "order": 6
+ },
+ {
+  "key": "consumption.flat-transfer#0/rail",
+  "option": "consumption.flat-transfer",
+  "form": 0,
+  "name": "Rail",
+  "allowed_values": "Mobile money; bank",
+  "order": 7
+ },
+ {
+  "key": "savings.vsla#0/group-name-in-the-app",
+  "option": "savings.vsla",
+  "form": 0,
+  "name": "Group name in the app",
+  "allowed_values": "Free text",
+  "order": 1
+ },
+ {
+  "key": "savings.vsla#0/formed",
+  "option": "savings.vsla",
+  "form": 0,
+  "name": "Formed",
+  "allowed_values": "Right after enrollment; at a set point in the calendar",
+  "order": 2
+ },
+ {
+  "key": "savings.vsla#0/group-size",
+  "option": "savings.vsla",
+  "form": 0,
+  "name": "Group size",
+  "allowed_values": "A range",
+  "order": 3
+ },
+ {
+  "key": "savings.vsla#0/per-member-record",
+  "option": "savings.vsla",
+  "form": 0,
+  "name": "Per-member record",
+  "allowed_values": "Every session; each quarter",
+  "order": 4
+ },
+ {
+  "key": "savings.vsla#0/cycle-and-share-out",
+  "option": "savings.vsla",
+  "form": 0,
+  "name": "Cycle and share-out",
+  "allowed_values": "End of a set cycle; timed before main planting",
+  "order": 5
+ },
+ {
+  "key": "livelihood.costed-menu#0/diversification",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Diversification",
+  "allowed_values": "None; at least two income activities",
+  "order": 1
+ },
+ {
+  "key": "livelihood.costed-menu#0/grant-ceiling-per-participant",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Grant ceiling per participant",
+  "allowed_values": "Amount",
+  "order": 2
+ },
+ {
+  "key": "livelihood.costed-menu#0/off-menu-activities",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Off-menu activities",
+  "allowed_values": "Allowed; not allowed",
+  "order": 3
+ },
+ {
+  "key": "livelihood.costed-menu#0/off-menu-proposal-deadline",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Off-menu proposal deadline",
+  "allowed_values": "Weeks before the grant list is drawn up",
+  "order": 4
+ },
+ {
+  "key": "livelihood.costed-menu#0/over-more-than-one-visit",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Over more than one visit",
+  "allowed_values": "Allowed; not allowed",
+  "order": 5
+ },
+ {
+  "key": "livelihood.costed-menu#0/count-per-package",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Count per package",
+  "allowed_values": "Shown; not shown",
+  "order": 6
+ },
+ {
+  "key": "livelihood.costed-menu#0/hard-cap-per-package-per-area",
+  "option": "livelihood.costed-menu",
+  "form": 0,
+  "name": "Hard cap per package per area",
+  "allowed_values": "On; off",
+  "order": 7
+ },
+ {
+  "key": "sessions.group#0/frequency",
+  "option": "sessions.group",
+  "form": 0,
+  "name": "Frequency",
+  "allowed_values": "Weekly; weekly with more around planting and harvest",
+  "order": 1
+ },
+ {
+  "key": "sessions.group#0/what-can-happen-today",
+  "option": "sessions.group",
+  "form": 0,
+  "name": "What can happen today",
+  "allowed_values": "Any of: core coaching session; topic session; savings meeting; training led by the coach; training led by someone else; share-out; harvest ticks",
+  "order": 2
+ },
+ {
+  "key": "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit",
+  "option": "sessions.group",
+  "form": 0,
+  "name": "Missed sessions in a row before a flagged visit",
+  "allowed_values": "A number",
+  "order": 3
+ },
+ {
+  "key": "sessions.group#0/core-session-attendance-for-a-grant-tranche",
+  "option": "sessions.group",
+  "form": 0,
+  "name": "Core-session attendance for a grant tranche",
+  "allowed_values": "A share of core sessions; none",
+  "order": 4
+ },
+ {
+  "key": "sessions.group#0/rates",
+  "option": "sessions.group",
+  "form": 0,
+  "name": "Rates",
+  "allowed_values": "Full rate; training-only rate",
+  "order": 5
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/recipient",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Recipient",
+  "allowed_values": "Participant; business group account",
+  "order": 1
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/amount",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Amount",
+  "allowed_values": "Costed per plan; flat per tranche",
+  "order": 2
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/tranches",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Tranches",
+  "allowed_values": "One; two",
+  "order": 3
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/timing",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Timing",
+  "allowed_values": "A release window before main planting; when each tranche's conditions are met",
+  "order": 4
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/conditions",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Conditions",
+  "allowed_values": "Plan saved or approved; attendance at core sessions; account details present; previous tranche confirmed; business verified as running",
+  "order": 5
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/follow-up-due-within",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Follow-up due within",
+  "allowed_values": "Days",
+  "order": 6
+ },
+ {
+  "key": "asset-transfer.cash-grant#0/form",
+  "option": "asset-transfer.cash-grant",
+  "form": 0,
+  "name": "Form",
+  "allowed_values": "Cash; in kind; mixed",
+  "order": 7
+ },
+ {
+  "key": "coaching.home-visit#0/group-sessions-alongside",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Group sessions alongside",
+  "allowed_values": "On; off",
+  "order": 1
+ },
+ {
+  "key": "coaching.home-visit#0/routine-schedule",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Routine schedule",
+  "allowed_values": "Every two weeks for a set number of months, then monthly; monthly",
+  "order": 2
+ },
+ {
+  "key": "coaching.home-visit#0/home-visit-track",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Home-visit track",
+  "allowed_values": "On, with its schedule; off",
+  "order": 3
+ },
+ {
+  "key": "coaching.home-visit#0/readiness-review",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Readiness review",
+  "allowed_values": "On, at a set month; off",
+  "order": 4
+ },
+ {
+  "key": "coaching.home-visit#0/unscheduled-visits",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Unscheduled visits",
+  "allowed_values": "Maximum paid per woman per month",
+  "order": 5
+ },
+ {
+  "key": "coaching.home-visit#0/other-visits-count-as-the-month-s-visit",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Other visits count as the month's visit",
+  "allowed_values": "Farm plan, grant follow-up, harvest visit",
+  "order": 6
+ },
+ {
+  "key": "coaching.home-visit#0/phone-check-in-in-insecure-areas",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Phone check-in in insecure areas",
+  "allowed_values": "On, only in areas the implementing organization marks insecure, flagged for review; off",
+  "order": 7
+ },
+ {
+  "key": "coaching.home-visit#0/food-check",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Food check",
+  "allowed_values": "Each visit; quarterly",
+  "order": 8
+ },
+ {
+  "key": "coaching.home-visit#0/transfer-arrived-check",
+  "option": "coaching.home-visit",
+  "form": 0,
+  "name": "Transfer-arrived check",
+  "allowed_values": "On a sample of visits; off",
+  "order": 9
+ },
+ {
+  "key": "monitoring.harvest-visit#0/due-within",
+  "option": "monitoring.harvest-visit",
+  "form": 0,
+  "name": "Due within",
+  "allowed_values": "Days from her harvest",
+  "order": 1
+ },
+ {
+  "key": "monitoring.harvest-visit#0/non-crop-check-in",
+  "option": "monitoring.harvest-visit",
+  "form": 0,
+  "name": "Non-crop check-in",
+  "allowed_values": "On; off",
+  "order": 2
+ },
+ {
+  "key": "outcomes.survey#0/rounds",
+  "option": "outcomes.survey",
+  "form": 0,
+  "name": "Rounds",
+  "allowed_values": "Baseline; midline; endline; reassessment for women given extended support; follow-up",
+  "order": 1
+ },
+ {
+  "key": "outcomes.survey#0/follow-up-round",
+  "option": "outcomes.survey",
+  "form": 0,
+  "name": "Follow-up round",
+  "allowed_values": "On, a set number of months after support ends; off",
+  "order": 2
+ },
+ {
+  "key": "outcomes.survey#0/baseline-tries-before-she-leaves-the-program",
+  "option": "outcomes.survey",
+  "form": 0,
+  "name": "Baseline tries before she leaves the program",
+  "allowed_values": "A number",
+  "order": 3
+ },
+ {
+  "key": "outcomes.survey#0/program-specific-questions",
+  "option": "outcomes.survey",
+  "form": 0,
+  "name": "Program-specific questions",
+  "allowed_values": "Extra questions for a program's own criteria or design",
+  "order": 4
+ },
+ {
+  "key": "graduation.extension#0/criteria",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Criteria",
+  "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+  "order": 1
+ },
+ {
+  "key": "graduation.extension#0/rule",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Rule",
+  "allowed_values": "Required criteria plus a number of the rest",
+  "order": 2
+ },
+ {
+  "key": "graduation.extension#0/thresholds",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Thresholds",
+  "allowed_values": "Set after baseline",
+  "order": 3
+ },
+ {
+  "key": "graduation.extension#0/timing",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Timing",
+  "allowed_values": "A set month; a set season",
+  "order": 4
+ },
+ {
+  "key": "graduation.extension#0/extension",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Extension",
+  "allowed_values": "Length; extra consumption cycle on or off",
+  "order": 5
+ },
+ {
+  "key": "graduation.extension#0/closure-visit-due-within",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Closure visit due within",
+  "allowed_values": "Days of the result",
+  "order": 6
+ },
+ {
+  "key": "graduation.extension#0/coach-pay-per-graduate",
+  "option": "graduation.extension",
+  "form": 0,
+  "name": "Coach pay per graduate",
+  "allowed_values": "Off",
+  "order": 7
+ },
+ {
+  "key": "household-id.registry#0/source",
+  "option": "household-id.registry",
+  "form": 0,
+  "name": "Source",
+  "allowed_values": "Named register",
+  "order": 1
+ },
+ {
+  "key": "household-id.registry#0/loaded",
+  "option": "household-id.registry",
+  "form": 0,
+  "name": "Loaded",
+  "allowed_values": "Before community validation; after community validation",
+  "order": 2
+ },
+ {
+  "key": "household-id.registry#0/fields-loaded",
+  "option": "household-id.registry",
+  "form": 0,
+  "name": "Fields loaded",
+  "allowed_values": "Mapped per program",
+  "order": 3
+ },
+ {
+  "key": "business-groups.formation#0/size",
+  "option": "business-groups.formation",
+  "form": 0,
+  "name": "Size",
+  "allowed_values": "Two; three; two or three",
+  "order": 1
+ },
+ {
+  "key": "business-groups.formation#0/selection",
+  "option": "business-groups.formation",
+  "form": 0,
+  "name": "Selection",
+  "allowed_values": "Self-selected, with the coach facilitating but not assigning",
+  "order": 2
+ },
+ {
+  "key": "business-groups.formation#0/group-account",
+  "option": "business-groups.formation",
+  "form": 0,
+  "name": "Group account",
+  "allowed_values": "Opened centrally by the provider; none",
+  "order": 3
+ },
+ {
+  "key": "livelihood.business-plan#0/unit",
+  "option": "livelihood.business-plan",
+  "form": 0,
+  "name": "Unit",
+  "allowed_values": "Business group; individual",
+  "order": 1
+ },
+ {
+  "key": "livelihood.business-plan#0/choice",
+  "option": "livelihood.business-plan",
+  "form": 0,
+  "name": "Choice",
+  "allowed_values": "Guided: shortlist and compare options from the area's list",
+  "order": 2
+ },
+ {
+  "key": "livelihood.business-plan#0/approval",
+  "option": "livelihood.business-plan",
+  "form": 0,
+  "name": "Approval",
+  "allowed_values": "Coach against the market criteria; none",
+  "order": 3
+ },
+ {
+  "key": "livelihood.business-plan#0/options-shown-with-a-count",
+  "option": "livelihood.business-plan",
+  "form": 0,
+  "name": "Options shown with a count",
+  "allowed_values": "How many groups in the area have already chosen each option, against the market analysis's estimate",
+  "order": 4
+ },
+ {
+  "key": "monitoring.business-visit#0/visits",
+  "option": "monitoring.business-visit",
+  "form": 0,
+  "name": "Visits",
+  "allowed_values": "A number, with a schedule",
+  "order": 1
+ },
+ {
+  "key": "monitoring.business-visit#0/decides-a-tranche",
+  "option": "monitoring.business-visit",
+  "form": 0,
+  "name": "Decides a tranche",
+  "allowed_values": "Yes, at a named visit; no",
+  "order": 2
+ },
+ {
+  "key": "monitoring.business-visit#0/repeat-deciding-visit",
+  "option": "monitoring.business-visit",
+  "form": 0,
+  "name": "Repeat deciding visit",
+  "allowed_values": "On, about a set time later; off",
+  "order": 3
+ },
+ {
+  "key": "graduation.fixed-point#0/criteria",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Criteria",
+  "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+  "order": 1
+ },
+ {
+  "key": "graduation.fixed-point#0/rule",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Rule",
+  "allowed_values": "Required criteria plus a number of the rest",
+  "order": 2
+ },
+ {
+  "key": "graduation.fixed-point#0/thresholds",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Thresholds",
+  "allowed_values": "Set after baseline",
+  "order": 3
+ },
+ {
+  "key": "graduation.fixed-point#0/timing",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Timing",
+  "allowed_values": "A set month; a set season",
+  "order": 4
+ },
+ {
+  "key": "graduation.fixed-point#0/extension",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Extension",
+  "allowed_values": "Length; extra consumption cycle on or off",
+  "order": 5
+ },
+ {
+  "key": "graduation.fixed-point#0/closure-visit-due-within",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Closure visit due within",
+  "allowed_values": "Days of the result",
+  "order": 6
+ },
+ {
+  "key": "graduation.fixed-point#0/coach-pay-per-graduate",
+  "option": "graduation.fixed-point",
+  "form": 0,
+  "name": "Coach pay per graduate",
+  "allowed_values": "Off",
+  "order": 7
+ }
+]

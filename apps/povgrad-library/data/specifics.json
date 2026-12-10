@@ -1,0 +1,158 @@
+[
+ {
+  "program": "smallholder-seasonal",
+  "order": 1,
+  "item": "Coach role display name",
+  "value": "Coach"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 2,
+  "item": "Savings group display name",
+  "value": "farmer group"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 3,
+  "item": "Curriculum doc",
+  "value": "Smallholder Seasonal core coaching sessions 1 to 12 (draft)"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 4,
+  "item": "Consumption transfer",
+  "value": "Lean-season money by mobile money, from about two months before the first grant payment to the end of the Year 1 lean season; none in Year 2 or during extended support (decided 17 Nov). Amount a placeholder, set from a market check before each lean season"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 5,
+  "item": "Grant",
+  "value": "The farm plan's total, up to the grant ceiling (placeholder), paid to her own wallet in two parts, before the Year 1 and Year 2 main plantings"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 6,
+  "item": "Graduation",
+  "value": "Criteria measured by the enumerator at baseline, endline (after the Year 2 lean season, about month 24, which decides) and follow-up; food plus 4 of the other 6 (provisional); women who do not graduate get 6 months of extended support, with monthly coach visits and no transfers, and one reassessment about month 30 with the full survey and the criteria form (not at the end of a lean season, so compared with care); the closure visit comes after her final result; the coach checks progress on the criteria with each woman every quarter"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 7,
+  "item": "Worker pay rates, daily limits, budgets",
+  "value": "Placeholders. They show on workers' Connect cards as if real, so set real values before anyone real is invited"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 8,
+  "item": "Graduation amounts (savings, productive assets)",
+  "value": "Placeholders tied to program amounts; replace with values based on the local minimum expenditure basket after baseline"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 9,
+  "item": "Poverty scorecard",
+  "value": "The national PPI as published, with a test on a small local sample before launch"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 10,
+  "item": "Farm plan menu packages and prices",
+  "value": "Placeholders, from the market check and menu builder per area"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 11,
+  "item": "Off-menu proposal deadline (weeks before the grant list)",
+  "value": "Placeholder"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 12,
+  "item": "Seasonal calendar per area",
+  "value": "Placeholder, loaded by staff import"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "order": 13,
+  "item": "Organization name, complaints number, safety contact, local services list",
+  "value": "To be set in the Settings table before launch"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 1,
+  "item": "Coach role display name",
+  "value": "Mentor"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 2,
+  "item": "Savings group display name",
+  "value": "Business Savings Group"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 3,
+  "item": "Curriculum doc",
+  "value": "Kaduna-adjacent core coaching sessions 1 to 12 (v2)"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 4,
+  "item": "Consumption transfer",
+  "value": "₦10,000 monthly in months 1 to 10, by bank, with no skipped months"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 5,
+  "item": "Grant",
+  "value": "₦100,000 per member per grant payment, paid to the business group's account, two payments, expected around months 4 and 8"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 6,
+  "item": "Graduation",
+  "value": "Criteria measured by the enumerator at baseline, endline (month 12, which decides) and follow-up; criteria 1, 2 and 3 plus 4 of the other 6; the coach checks progress on the criteria with each woman every quarter"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 7,
+  "item": "Worker pay rates, daily limits, budgets",
+  "value": "Placeholders. They show on workers' Connect cards as if real, so set real values before anyone real is invited"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 8,
+  "item": "Graduation amounts (₦10,000 earnings, ₦30,000 savings, ₦100,000 business assets)",
+  "value": "Placeholders tied to program amounts; replace with values based on the local minimum expenditure basket after baseline"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 9,
+  "item": "Government eligibility tool",
+  "value": "Placeholder until shared"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 10,
+  "item": "Social register field list",
+  "value": "Placeholder until known"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 11,
+  "item": "Market criteria and business options list",
+  "value": "Placeholders, from the rapid market assessment"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 12,
+  "item": "Transfer-arrived check sampling rate",
+  "value": "Placeholder (the v0.3 build used 1 in 4, chosen by her ID)"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "order": 13,
+  "item": "Organization name, complaints number, safety contact, local services list",
+  "value": "To be set in the Settings table before launch"
+ }
+]

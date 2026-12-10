@@ -1,0 +1,1060 @@
+{
+ "programs": [
+  {
+   "_as": "prog_sh",
+   "key": "smallholder-seasonal",
+   "name": "Smallholder Seasonal",
+   "display_name": "Smallholder Seasonal",
+   "short_name": "Smallholder",
+   "version": "v0.6",
+   "generated": "18 November 2026",
+   "replaces": "Smallholder Seasonal v0.5",
+   "prior_version": "v0.5",
+   "prior_apps": "Coach Learn v.21, Coach Deliver v.76, Enumerator Learn v.21, Enumerator Deliver v.4",
+   "status": "published",
+   "published": true,
+   "coach_display_name": "Coach",
+   "group_display_name": "farmer group",
+   "curriculum_title": "Smallholder Seasonal core coaching sessions 1 to 12 (draft)",
+   "copied_from": "",
+   "notes": ""
+  }
+ ],
+ "modules": [
+  {
+   "_as": "mod_b01",
+   "code": "b01",
+   "name": "Community entry",
+   "order": 1,
+   "intro": "One option, the markets and services walk, used by every program. The market check, which prices the farm plan menu, is part of the costed menu plan option in Livelihood planning."
+  },
+  {
+   "_as": "mod_b02",
+   "code": "b02",
+   "name": "Household identification",
+   "order": 2,
+   "intro": "How the program finds the households it will assess. {{short}} visits every home (area enumeration). The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses."
+  },
+  {
+   "_as": "mod_b03",
+   "code": "b03",
+   "name": "Eligibility assessment",
+   "order": 3,
+   "intro": "One option, the scorecard survey, built as a section. Area enumeration includes it in the household survey; registry import includes it in an eligibility visit, which this module also defines."
+  },
+  {
+   "_as": "mod_b16",
+   "code": "b16",
+   "name": "Graduation and exit",
+   "order": 16,
+   "intro": "{{short}} uses graduation with extension, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6)."
+  }
+ ],
+ "options": [
+  {
+   "_as": "opt_0",
+   "option_id": "community-entry.walk",
+   "module": "b01",
+   "name": "Markets and services walk",
+   "id_note": "",
+   "not_used_label": "",
+   "segments": [
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. The coach records each community's markets, services, phone signal and the local detail her later work needs. It adds local detail; it is not the program's market assessment, which is off-platform. Named the markets and services walk on 11 November, since to Trickle Up a \"community walk\" means mapping households."
+    },
+    {
+     "key": "who_and_when",
+     "label": "Who and when.",
+     "text": "Who and when. The coach, once per community, before any household work there. She opens the form when she starts and fills it in as she walks, saving before she leaves."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. Creates the community record (name picked from a list, never typed; area; location). Links the community to the market its people use."
+    },
+    {
+     "key": "gates",
+     "label": "Gates.",
+     "text": "Gates. Only communities with a submitted walk appear in the next step's list (household survey or validation meeting). A community already walked cannot be walked again."
+    },
+    {
+     "key": "payment",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Paid once per community; the payment key never uses a typed name. GPS at the start."
+    },
+    {
+     "key": "settings",
+     "label": "Settings.",
+     "text": "Settings.\n\n{{settings:0}}"
+    },
+    {
+     "key": "shared_sections",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1 (visit outcome first is replaced here by the last question, below), H2."
+    },
+    {
+     "key": "form_content",
+     "label": "Form content.",
+     "text": "Form content. [FIXED] In this order:\n\nWhich community, picked from the list.\n\nA reference point (main mosque, chief's compound or main junction; the implementing organization picks one per community).\n\nThe market people use, picked from the markets list with \"Not in the list: add it\" (name and market day); walking time from the reference point (under 30 minutes; 30 to 60; 1 to 2 hours; over 2 hours); whether it can be reached in the rainy season (yes; sometimes; no). The market people use, not the nearest one.\n\nThe nearest mobile money agent or bank, with the same walking-time options.\n\nNetwork test on the coach's own phone: a short call at the reference point and at the far edge in two directions, each recorded as went through, signal but failed, or no signal; then which networks people use and which works best.\n\nFarming focus: main crops; whether there is a dry-season cycle and where; dry-season crops; whether women can get land in the dry season; how women farm (tick all that are common).\n\nTrades and services focus: which trades women from poor households run here, which look crowded, and what people travel elsewhere to buy, each as a tick list.\n\nCompound count and health facilities, where switched on.\n\nLast: \"Did you walk all of it?\" (yes; only part of it, with a reason).\n\n[ACE] Answer options for crops and trades, as a starting point for the implementing organization to confirm."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. Lesson \"The markets and services walk\" (coach.walk), with screens switched by focus."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. None at outcome level; an enabler."
+    }
+   ],
+   "order": 1
+  },
+  {
+   "_as": "opt_1",
+   "option_id": "household-id.enumeration",
+   "module": "b02",
+   "name": "Area enumeration",
+   "id_note": "",
+   "not_used_label": "",
+   "segments": [
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. The coach visits every dwelling in each community, finds each cooking unit, and surveys every one that agrees."
+    },
+    {
+     "key": "who_and_when",
+     "label": "Who and when.",
+     "text": "Who and when. The coach, after the markets and services walk, at every dwelling in her cluster."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. A household record for each consenting cooking unit (the people who eat from the same pot; co-wives who cook separately are separate households). Each \"come back\" dwelling is its own record under the community, with GPS, a short description and an attempt count the app keeps."
+    },
+    {
+     "key": "gates",
+     "label": "Gates.",
+     "text": "Gates. Only communities with a submitted walk. After the provisional list is cut, only households named as missed at the validation meeting can be surveyed, until the area's enrollment end date (Areas table); after it, the form says the survey period has closed and saves nothing paid (decided 12 Nov)."
+    },
+    {
+     "key": "payment",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Each completed survey, up to the daily cap, with each consenting cooking unit its own paid record (decided 12 Nov); each dwelling with no survey at a much smaller rate, paid once per dwelling however many tries it takes (tries are capped by the come-back attempts setting), with its own cap, so failed doors are recorded for the coverage count. Flags: visit implausibly short; GPS missing, spoofed or implausible travel; duplicate identifiers; a Door not completed saved within 15 m of a survey saved the same day is refused (the general 15 m duplicate rule is dropped, decided 12 Nov); photo missing or duplicated; a coach's score distribution an outlier against peers."
+    },
+    {
+     "key": "settings",
+     "label": "Settings.",
+     "text": "Settings.\n\n{{settings:0}}"
+    },
+    {
+     "key": "shared_sections",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1 (the outcome is derived, never asked), H2, H3, H5, and the scorecard survey section (Eligibility assessment)."
+    },
+    {
+     "key": "form_content",
+     "label": "Form content.",
+     "text": "Form content. Two forms. [FIXED]\n\nHousehold survey, opened from a list of communities showing dwellings visited against the expected count, households surveyed, and the day's paid count against the cap. At the door, once per dwelling: is anyone home; if not, does someone live here (yes, but no one is home now; no, it is empty; don't know); if someone is home, how many groups cook and eat from their own pot (at most 10). For each cooking unit, repeated automatically: an adult available; consent (H3), each unit's respondent giving her own; the roster (the number of people first, then one page per person, person 1 the head; name, sex, age, relationship to the head) with, for each adult woman, her own phone and a national ID number, and for each adult the six Washington Group disability questions; who is answering, picked by number from the roster shown on screen; the scorecard section; whether the head is widowed and whether the household is displaced; a contact number only if no adult woman has her own phone; a photo of the outside of the home as the coach leaves, after asking (S5); the short household ID on screen at the end.\n\nDoor not completed, for every dwelling with no survey, with GPS. The coach picks only the reason: no one home; no adult available; empty; refused; stopped partway. The app works out the rest: no one home, no adult available and stopped partway put the dwelling on the come-back list and add a try; after the set come-back attempts it becomes not reached. Cases about separate cooking units are recorded inside the household survey, not here.\n\nCoverage and the list cut. [FIXED] The supervisor sees every visit outcome on a coverage map, a Labs report; the coach's list shows doors visited (each door counted once) against the expected count. The supervisor reviews coverage and signs off off-platform; staff then draw the provisional list, and Dimagi imports it, which cuts the list."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. Lesson \"Finding households\" (coach.finding-households)."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. Activity: # of households surveyed. Output: households listed, ranked and validated."
+    },
+    {
+     "key": "open_questions",
+     "label": "Open questions.",
+     "text": "Open questions.\n\nThe intro line \"Do not tell the household whether they will be chosen\", to confirm with Trickle Up."
+    }
+   ],
+   "order": 2
+  },
+  {
+   "_as": "opt_2",
+   "option_id": "eligibility.scorecard",
+   "module": "b03",
+   "name": "Scorecard survey (a section)",
+   "id_note": "",
+   "not_used_label": "",
+   "segments": [
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. Asks a poverty scorecard and computes a score the program uses to rank households."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. The score, likelihood and any categorical flags, stored on the household record and never shown to the coach or the household."
+    },
+    {
+     "key": "settings",
+     "label": "Settings.",
+     "text": "Settings.\n\n{{settings:0}}"
+    },
+    {
+     "key": "form_content",
+     "label": "Form content.",
+     "text": "Form content. [FIXED]\n\nThe roster is asked before the scorecard.\n\nEach question on its own screen, implemented verbatim (wording, options, order, points).\n\nUnder each question, the official explanation for the coach to read aloud if the respondent still does not understand after hearing it twice. The coach never explains in her own words.\n\nQuestions the app can fill itself (for the PPI, the geopolitical zone from the household's area) are never asked.\n\nThe score is computed in-app from a lookup table and never shown. The app never labels a household eligible. The likelihood uses the strictest poverty line the PPI offers. For the Nigeria 2018 PPI that is the $1.00/day (2011 PPP) line. It is chosen on purpose, to pick out the ultra-poor that graduation programs serve rather than the poor in general, and it is stricter than the line most international reporting uses. Reporting results against another line, if a funder asks, is a separate analysis choice and does not change targeting (decided 17 Nov).\n\nFlags are hidden from the coach and household; staff use them off-platform to break ties and adjust at the margin, and a flag never includes a household automatically."
+    },
+    {
+     "key": "setup",
+     "label": "Setup (off-platform, before launch).",
+     "text": "Setup (off-platform, before launch). A test of the scorecard on a small local sample, to check that scores spread enough to rank households, not just how many fall below the line (handoff item 18). In very poor areas nearly everyone may score as poor."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. Screens in \"Finding households\" (coach.finding-households) or \"The eligibility visit\" (coach.eligibility-visit), whichever the program uses."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. None at outcome level. The goal-level poverty measure in the outcome survey is separate."
+    }
+   ],
+   "order": 3
+  },
+  {
+   "_as": "opt_3",
+   "option_id": "graduation.extension",
+   "module": "b16",
+   "name": "Graduation with extension",
+   "id_note": "",
+   "not_used_label": "",
+   "segments": [
+    {
+     "key": "intro",
+     "label": "",
+     "text": "A participant who does not graduate at the assessment gets a set period of extended support, then is reassessed once. The support targets the gaps the assessment found, with an action plan agreed at a home visit at the start of the extended support; her closure visit comes after the reassessment (decided 17 Nov): coaching, and an extra consumption cycle where the consumption support setting says so. It is never an automatic 12 months; any exception is documented (Trickle Up Round 3)."
+    },
+    {
+     "key": "settings",
+     "label": "Settings",
+     "text": "Settings\n\n{{settings:0}}\n\n{{short}} criteria (after the 11 November decisions): 1, enough food in at least 11 of the last 12 months (required); 2, two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop; 3, savings of at least three months of the lean-season transfer amount; 4, productive assets she keeps using (animals, tools, equipment; not seed, fertilizer or other inputs that are used up), valued at baseline prices, worth more than at baseline by at least an amount set after baseline; 5, names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects (her savings, or a harvest she has kept to sell) (4 and 5 revised 18 Nov); 6, decides alone or jointly how her income and savings are used; 7, names where to get help for health, farming and safety. Goal reached and group participation are measured as outcomes, not criteria. The amounts are placeholders, as for Kaduna-adjacent."
+    },
+    {
+     "key": "form",
+     "label": "Form: Graduation assessment",
+     "text": "Form: Graduation assessment"
+    },
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. Decides graduation against the program's criteria, separately from the evaluation survey, using verifiable evidence wherever it exists (S7)."
+    },
+    {
+     "key": "who_and_when",
+     "label": "Who and when.",
+     "text": "Who and when. The enumerator. The same criteria form is asked at baseline, at endline and at the follow-up round, in the same visit as the survey round and after it, so each woman's progress on the criteria can be seen. Only the endline measurement decides graduation (decided 12 Nov); where the program uses graduation with extension, the reassessment decides for women given extended support."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. The answers, the evidence used and the computed outcome on the participant record. No one records the outcome by hand: the outcome sets her status: graduated or not graduated. Where the program uses graduation with extension, extended support takes the place of not graduated and restarts her coaching visits for the set period, and not graduated is recorded only at reassessment. Her record stays open after the closure visit for the follow-up round, which every woman whose support ended gets, not only graduates."
+    },
+    {
+     "key": "payment",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Paid once per assessment, when complete. Supervisors phone back-check a sample of graduation decisions."
+    },
+    {
+     "key": "shared_sections",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1, H2, H3 (a short reminder, not a new consent), H4, H5, H7 (concern part only)."
+    },
+    {
+     "key": "form_content",
+     "label": "Form content.",
+     "text": "Form content. [FIXED] One short screen per criterion. Where evidence exists, it is used instead of her word: savings from her passbook or the group's book, which the enumerator asks to see and reads herself; the app shows her nothing the coach entered (decided 12 Nov), assets the enumerator sees (livestock kept away from home counts where there is other proof, such as a neighbor or a record; otherwise only what she sees; decided 11 Nov), business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov); {{short}}: harvests and income activities are asked of her and checked against what the enumerator can see, never taken from the coach's harvest visits, which stay a monitoring check (decided 12 Nov). Food, earnings, decisions and where to get help are asked of her, decisions only when alone (H4). A criterion that could not be measured because she was never alone is set aside, and the rule counts it neither way. The outcome is computed in the app and is not shown or hinted at during the visit."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. Enumerator lesson \"The graduation assessment\" (enum.graduation-assessment)."
+    },
+    {
+     "key": "open_questions",
+     "label": "Open questions.",
+     "text": "Open questions.\n\nWhether Trickle Up agrees graduation should be decided by this separate assessment. Their comments point that way, but they have not said so.\n\nDecided 12 Nov: the assessment is in the same visit as the endline survey, as a separate form after it.\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nFIES in the criteria. Trickle Up suggests one or two FIES questions in the graduation criteria, checked against the full FIES in the survey rounds. Their example uses a 3-month recall; check it against the FIES guidance and the 30-day window of the Kaduna-adjacent food criterion. Decided 12 Nov: keep the meals criterion; the full FIES at each survey round checks it."
+    },
+    {
+     "key": "form_2",
+     "label": "Form: Closure visit",
+     "text": "Form: Closure visit"
+    },
+    {
+     "key": "what_it_does_2",
+     "label": "What it does.",
+     "text": "What it does. The coach closes her coaching with each participant: shares the result kindly, looks back, plans the next year, and says what continues."
+    },
+    {
+     "key": "who_and_when_2",
+     "label": "Who and when.",
+     "text": "Who and when. The coach, after the result is final, within the set number of days; whether or not she graduated. Up to three tries; then recorded as not reached."
+    },
+    {
+     "key": "payment_2",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Paid once per participant, when the closing session is held."
+    },
+    {
+     "key": "shared_sections_2",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1, H2, H6, H7."
+    },
+    {
+     "key": "form_content_2",
+     "label": "Form content.",
+     "text": "Form content. [FIXED] The result, in simple words, with what it means and what happens next; never argued or promised to change; the complaints number if she disagrees. Where the program uses graduation with extension, extended support is not presented as failure. The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season); what continues (her savings group, her account, where to get help) and what ends; referrals for a participant who did not graduate. Where the follow-up round is on: an enumerator will visit about a year later."
+    },
+    {
+     "key": "learn_2",
+     "label": "Learn.",
+     "text": "Learn. Lesson \"Graduation and ending coaching\" (coach.graduation)."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. Sustainability indicators at follow-up (% of graduates still meeting the rule)."
+    }
+   ],
+   "order": 15
+  },
+  {
+   "_as": "opt_4",
+   "option_id": "household-id.registry",
+   "module": "b02",
+   "name": "Registry import",
+   "id_note": "",
+   "not_used_label": "Registry import and its eligibility visit form",
+   "segments": [
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. Starts from a government social register instead of visiting every home."
+    },
+    {
+     "key": "who_and_when",
+     "label": "Who and when.",
+     "text": "Who and when. Dimagi staff, before validation, through CommCare HQ's case importer."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. One household record per register row, keeping the register's household ID, assigned to the coach's place. A row that fails to import, or matches an existing record, is reported back, never skipped."
+    },
+    {
+     "key": "payment",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. No form, nothing paid."
+    },
+    {
+     "key": "settings",
+     "label": "Settings.",
+     "text": "Settings.\n\n{{settings:0}}\n\n[FIXED] Identifiers such as the National Identification Number are not loaded onto phones unless a form needs them."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. None of its own; \"The eligibility visit\" (coach.eligibility-visit) explains where the list comes from."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. None of its own."
+    }
+   ],
+   "order": 17
+  },
+  {
+   "_as": "opt_5",
+   "option_id": "graduation.fixed-point",
+   "module": "b16",
+   "name": "Fixed-point graduation",
+   "id_note": "",
+   "not_used_label": "",
+   "segments": [
+    {
+     "key": "intro",
+     "label": "",
+     "text": "Every participant is assessed once, at a set point, and graduates or not. A participant who does not graduate is referred to services that can continue support and keeps her savings group."
+    },
+    {
+     "key": "settings",
+     "label": "Settings",
+     "text": "Settings\n\n{{settings:0}}\n\n{{program}} criteria: 1, her business open in each of the last 3 months (required); 2, it made money in 2 of the last 3 months (required); 3, adults ate two or more meals on most days in the last 30 days and no one went a whole day without eating (required); 4, average monthly earnings from her own work over the last 3 months of at least ₦10,000, the monthly transfer they replace; 5, savings of at least ₦30,000, three months of the transfer; 6, used her own account herself in the last 3 months; 7, her share of the business's assets, including stock for trade, worth at least ₦100,000 (half her grant) at baseline prices and more than at baseline, with shares equal unless the group's records show another split (revised 18 Nov); 8, decides alone or jointly how her income and savings are used; 9, names somewhere real to get help for health, her business and safety, including a government service. The amounts are placeholders tied to program amounts (decided 12 Nov); after baseline, replace them with values based on the local minimum expenditure basket, as Trickle Up advises."
+    },
+    {
+     "key": "form",
+     "label": "Form: Graduation assessment",
+     "text": "Form: Graduation assessment"
+    },
+    {
+     "key": "what_it_does",
+     "label": "What it does.",
+     "text": "What it does. Decides graduation against the program's criteria, separately from the evaluation survey, using verifiable evidence wherever it exists (S7)."
+    },
+    {
+     "key": "who_and_when",
+     "label": "Who and when.",
+     "text": "Who and when. The enumerator. The same criteria form is asked at baseline, at endline and at the follow-up round, in the same visit as the survey round and after it, so each woman's progress on the criteria can be seen. Only the endline measurement decides graduation (decided 12 Nov); where the program uses graduation with extension, the reassessment decides for women given extended support."
+    },
+    {
+     "key": "records",
+     "label": "Records.",
+     "text": "Records. The answers, the evidence used and the computed outcome on the participant record. No one records the outcome by hand: the outcome sets her status: graduated or not graduated. Where the program uses graduation with extension, extended support takes the place of not graduated and restarts her coaching visits for the set period, and not graduated is recorded only at reassessment. Her record stays open after the closure visit for the follow-up round, which every woman whose support ended gets, not only graduates."
+    },
+    {
+     "key": "payment",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Paid once per assessment, when complete. Supervisors phone back-check a sample of graduation decisions."
+    },
+    {
+     "key": "shared_sections",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1, H2, H3 (a short reminder, not a new consent), H4, H5, H7 (concern part only)."
+    },
+    {
+     "key": "form_content",
+     "label": "Form content.",
+     "text": "Form content. [FIXED] One short screen per criterion. Where evidence exists, it is used instead of her word: savings from her passbook or the group's book, which the enumerator asks to see and reads herself; the app shows her nothing the coach entered (decided 12 Nov), assets the enumerator sees (livestock kept away from home counts where there is other proof, such as a neighbor or a record; otherwise only what she sees; decided 11 Nov), business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov); Food, earnings, decisions and where to get help are asked of her, decisions only when alone (H4). A criterion that could not be measured because she was never alone is set aside, and the rule counts it neither way. The outcome is computed in the app and is not shown or hinted at during the visit."
+    },
+    {
+     "key": "learn",
+     "label": "Learn.",
+     "text": "Learn. Enumerator lesson \"The graduation assessment\" (enum.graduation-assessment)."
+    },
+    {
+     "key": "open_questions",
+     "label": "Open questions.",
+     "text": "Open questions.\n\nWhether Trickle Up agrees graduation should be decided by this separate assessment. Their comments point that way, but they have not said so.\n\nDecided 12 Nov: the assessment is in the same visit as the endline survey, as a separate form after it.\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nFIES in the criteria. Trickle Up suggests one or two FIES questions in the graduation criteria, checked against the full FIES in the survey rounds. Their example uses a 3-month recall; check it against the FIES guidance and the 30-day window of the {{program}} food criterion. Decided 12 Nov: keep the meals criterion; the full FIES at each survey round checks it."
+    },
+    {
+     "key": "form_2",
+     "label": "Form: Closure visit",
+     "text": "Form: Closure visit"
+    },
+    {
+     "key": "what_it_does_2",
+     "label": "What it does.",
+     "text": "What it does. The coach closes her coaching with each participant: shares the result kindly, looks back, plans the next year, and says what continues."
+    },
+    {
+     "key": "who_and_when_2",
+     "label": "Who and when.",
+     "text": "Who and when. The coach, after the result is final, within the set number of days; whether or not she graduated. Up to three tries; then recorded as not reached."
+    },
+    {
+     "key": "payment_2",
+     "label": "Payment and verification.",
+     "text": "Payment and verification. Paid once per participant, when the closing session is held."
+    },
+    {
+     "key": "shared_sections_2",
+     "label": "Shared sections included.",
+     "text": "Shared sections included. H1, H2, H6, H7."
+    },
+    {
+     "key": "form_content_2",
+     "label": "Form content.",
+     "text": "Form content. [FIXED] The result, in simple words, with what it means and what happens next; never argued or promised to change; the complaints number if she disagrees. Where the program uses graduation with extension, extended support is not presented as failure. The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season); what continues (her savings group, her account, where to get help) and what ends; referrals for a participant who did not graduate. Where the follow-up round is on: an enumerator will visit about a year later."
+    },
+    {
+     "key": "learn_2",
+     "label": "Learn.",
+     "text": "Learn. Lesson \"Graduation and ending coaching\" (coach.graduation)."
+    },
+    {
+     "key": "indicators",
+     "label": "Indicators.",
+     "text": "Indicators. Sustainability indicators at follow-up (% of graduates still meeting the rule)."
+    }
+   ],
+   "order": 21
+  }
+ ],
+ "setting_defs": [
+  {
+   "key": "community-entry.walk#0/focus",
+   "option": "community-entry.walk",
+   "form": 0,
+   "name": "Focus",
+   "allowed_values": "Farming; trades and services",
+   "order": 1
+  },
+  {
+   "key": "community-entry.walk#0/compound-count",
+   "option": "community-entry.walk",
+   "form": 0,
+   "name": "Compound count",
+   "allowed_values": "On; off",
+   "order": 2
+  },
+  {
+   "key": "community-entry.walk#0/health-facilities",
+   "option": "community-entry.walk",
+   "form": 0,
+   "name": "Health facilities",
+   "allowed_values": "On; off",
+   "order": 3
+  },
+  {
+   "key": "household-id.enumeration#0/come-back-attempts",
+   "option": "household-id.enumeration",
+   "form": 0,
+   "name": "Come-back attempts",
+   "allowed_values": "A number",
+   "order": 1
+  },
+  {
+   "key": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
+   "option": "household-id.enumeration",
+   "form": 0,
+   "name": "Paid surveys per coach per day",
+   "allowed_values": "A number",
+   "order": 2
+  },
+  {
+   "key": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
+   "option": "household-id.enumeration",
+   "form": 0,
+   "name": "Failed-door rate (per dwelling) and cap",
+   "allowed_values": "Rate; number",
+   "order": 3
+  },
+  {
+   "key": "eligibility.scorecard#0/question-set",
+   "option": "eligibility.scorecard",
+   "form": 0,
+   "name": "Question set",
+   "allowed_values": "National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
+   "order": 1
+  },
+  {
+   "key": "eligibility.scorecard#0/regional-questions-slot",
+   "option": "eligibility.scorecard",
+   "form": 0,
+   "name": "Regional questions slot",
+   "allowed_values": "On; off",
+   "order": 2
+  },
+  {
+   "key": "eligibility.scorecard#0/categorical-flags",
+   "option": "eligibility.scorecard",
+   "form": 0,
+   "name": "Categorical flags",
+   "allowed_values": "Off; on, with a list",
+   "order": 3
+  },
+  {
+   "key": "graduation.extension#0/criteria",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Criteria",
+   "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+   "order": 1
+  },
+  {
+   "key": "graduation.extension#0/rule",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Rule",
+   "allowed_values": "Required criteria plus a number of the rest",
+   "order": 2
+  },
+  {
+   "key": "graduation.extension#0/thresholds",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Thresholds",
+   "allowed_values": "Set after baseline",
+   "order": 3
+  },
+  {
+   "key": "graduation.extension#0/timing",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Timing",
+   "allowed_values": "A set month; a set season",
+   "order": 4
+  },
+  {
+   "key": "graduation.extension#0/extension",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Extension",
+   "allowed_values": "Length; extra consumption cycle on or off",
+   "order": 5
+  },
+  {
+   "key": "graduation.extension#0/closure-visit-due-within",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Closure visit due within",
+   "allowed_values": "Days of the result",
+   "order": 6
+  },
+  {
+   "key": "graduation.extension#0/coach-pay-per-graduate",
+   "option": "graduation.extension",
+   "form": 0,
+   "name": "Coach pay per graduate",
+   "allowed_values": "Off",
+   "order": 7
+  },
+  {
+   "key": "household-id.registry#0/source",
+   "option": "household-id.registry",
+   "form": 0,
+   "name": "Source",
+   "allowed_values": "Named register",
+   "order": 1
+  },
+  {
+   "key": "household-id.registry#0/loaded",
+   "option": "household-id.registry",
+   "form": 0,
+   "name": "Loaded",
+   "allowed_values": "Before community validation; after community validation",
+   "order": 2
+  },
+  {
+   "key": "household-id.registry#0/fields-loaded",
+   "option": "household-id.registry",
+   "form": 0,
+   "name": "Fields loaded",
+   "allowed_values": "Mapped per program",
+   "order": 3
+  },
+  {
+   "key": "graduation.fixed-point#0/criteria",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Criteria",
+   "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
+   "order": 1
+  },
+  {
+   "key": "graduation.fixed-point#0/rule",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Rule",
+   "allowed_values": "Required criteria plus a number of the rest",
+   "order": 2
+  },
+  {
+   "key": "graduation.fixed-point#0/thresholds",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Thresholds",
+   "allowed_values": "Set after baseline",
+   "order": 3
+  },
+  {
+   "key": "graduation.fixed-point#0/timing",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Timing",
+   "allowed_values": "A set month; a set season",
+   "order": 4
+  },
+  {
+   "key": "graduation.fixed-point#0/extension",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Extension",
+   "allowed_values": "Length; extra consumption cycle on or off",
+   "order": 5
+  },
+  {
+   "key": "graduation.fixed-point#0/closure-visit-due-within",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Closure visit due within",
+   "allowed_values": "Days of the result",
+   "order": 6
+  },
+  {
+   "key": "graduation.fixed-point#0/coach-pay-per-graduate",
+   "option": "graduation.fixed-point",
+   "form": 0,
+   "name": "Coach pay per graduate",
+   "allowed_values": "Off",
+   "order": 7
+  }
+ ],
+ "program_choices": [
+  {
+   "_as": "choice_b01",
+   "program": "smallholder-seasonal",
+   "module": "b01",
+   "option": "community-entry.walk",
+   "table_label": "",
+   "intro": ""
+  },
+  {
+   "_as": "choice_b02",
+   "program": "smallholder-seasonal",
+   "module": "b02",
+   "option": "household-id.enumeration",
+   "table_label": "",
+   "intro": ""
+  },
+  {
+   "_as": "choice_b03",
+   "program": "smallholder-seasonal",
+   "module": "b03",
+   "option": "eligibility.scorecard",
+   "table_label": "eligibility.scorecard inside the household survey",
+   "intro": ""
+  },
+  {
+   "_as": "choice_b16",
+   "program": "smallholder-seasonal",
+   "module": "b16",
+   "option": "graduation.extension",
+   "table_label": "",
+   "intro": ""
+  }
+ ],
+ "program_settings": [
+  {
+   "program": "smallholder-seasonal",
+   "setting": "community-entry.walk#0/focus",
+   "value": "farming"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "community-entry.walk#0/compound-count",
+   "value": "on (feeds the survey coverage count);"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "community-entry.walk#0/health-facilities",
+   "value": "On only where staff use it to build the services directory"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "household-id.enumeration#0/come-back-attempts",
+   "value": "3"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
+   "value": "25"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
+   "value": "placeholders"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "eligibility.scorecard#0/question-set",
+   "value": "Nigeria 2018 PPI as published"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "eligibility.scorecard#0/regional-questions-slot",
+   "value": "on, scored separately and never mixed into the PPI score"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "eligibility.scorecard#0/categorical-flags",
+   "value": "on (female-headed, widowed head, a member with a disability, displaced, many dependents)"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/criteria",
+   "value": "seven (below)"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/rule",
+   "value": "food plus 4 of the other 6 (provisional)"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/thresholds",
+   "value": "Placeholder amounts in the criteria below, kept in a lookup table so they can change after baseline"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/timing",
+   "value": "after the Year 2 lean season, which has no lean-season money, about month 24"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/extension",
+   "value": "6 months, no extra transfer cycle (decided 17 Nov)"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/closure-visit-due-within",
+   "value": "14"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "setting": "graduation.extension#0/coach-pay-per-graduate",
+   "value": "off"
+  }
+ ],
+ "library_texts": [
+  {
+   "key": "pdd.title",
+   "title": "PDD title",
+   "text": "{{program}} graduation program: PDD {{version}}"
+  },
+  {
+   "key": "pdd.header.1",
+   "title": "PDD header, paragraph 1",
+   "text": "Program: {{program}}. Version: {{version}}, generated {{generated}} from the PovGrad option spec library v2. Replaces: {{replaces}}."
+  },
+  {
+   "key": "pdd.header.2",
+   "title": "PDD header, paragraph 2",
+   "text": "Do not edit this document. It is generated by a script from the library. Every fix goes into the library, and this document is generated again."
+  },
+  {
+   "key": "pdd.header.3",
+   "title": "PDD header, paragraph 3",
+   "text": "Status: ready for ACE's first pass, with placeholders. Every S12 script is drafted (section 2.1). Still outstanding: the outcome survey Excel spec ({{prior_version}} questions stand in), the farm plan menu packages and prices, and the draft curriculum; each is marked where it is used. Placeholder values are flagged in each module and in section 5."
+  },
+  {
+   "key": "pdd.header.4",
+   "title": "PDD header, paragraph 4",
+   "text": "Read first: PovGrad common build document. It holds what every program shares: platform facts, Standards S1 to S12 and shared sections H1 to H7. This PDD names those by ID and never repeats them. PovGrad common build document"
+  },
+  {
+   "key": "pdd.header.5",
+   "title": "PDD header, paragraph 5",
+   "text": "Companion documents (Google copies; generated from the Claude docs, do not edit there): - Curriculum: {{program}} core coaching sessions 1 to 12 (draft). https://docs.google.com/document/d/18t-gPZOGazs9-mouUD0mQv-NfQpxVi5aWUkxn5GZze4/edit - Learn lesson text: PovGrad Learn lesson text"
+  },
+  {
+   "key": "pdd.instructions",
+   "title": "1. Instructions to ACE",
+   "text": "Read the PovGrad common build document first. Every Standard (S1 to S12) applies to every form below. Where a module lists \"Shared sections included\", build each named section exactly as the common build document specifies it, inside that form.\n\nBuild only what this document specifies. Where a setting reads \"No {{short}} value in the library. ACE: flag it; do not fill it in.\", or a value is marked placeholder, flag it; do not fill it in.\n\nBefore building, compare this document with the {{replaces}} build ({{prior_apps}}). List, before any build work: (a) anything this document leaves unspecified; (b) anything that conflicts within this document, with the common build document, or with the {{prior_version}} build; (c) for each form, the shared sections you will include and the settings you will apply; (d) the Learn lessons for each role.\n\nNever write text that S12 says Dimagi writes. Where a script is marked [SCRIPT NOT YET WRITTEN], show a short neutral note outside any script (S12 screen rules) and list it.\n\nFlag every label or hint you write that states a rule (pay, a deadline, a lock, a flag, who decides), with the module it comes from (S12).\n\nNever ask for what the common build document says Connect or CommCare cannot do; use the workaround it gives.\n\nOpen questions in a module are not settled. Build what the module says now, and list each open question that affects your build."
+  },
+  {
+   "key": "pdd.scripts.intro",
+   "title": "2. Scripts: intro",
+   "text": "ACE copies these exactly and never writes them. The organization name, complaints number and safety contact come from the Settings table, not from the scripts."
+  },
+  {
+   "key": "pdd.scripts.text_intro",
+   "title": "2.1 Script text: intro",
+   "text": "Copied from the library Scripts tab. ACE loads each into the app's Scripts table under its key and copies it exactly. Words in {braces} come from the Settings table; words in (italics and brackets) are cues for the worker, not read out."
+  },
+  {
+   "key": "pdd.modules.intro",
+   "title": "3. Modules: intro (the \"Options not used\" list is generated)",
+   "text": "Each module shows only the option {{short}} uses, with settings reduced to {{short}} values. Shared sections are named by ID under each module and specified in the common build document."
+  },
+  {
+   "key": "pdd.learn.intro",
+   "title": "4. Learn: intro",
+   "text": "The program's own first lesson for the role (what the program is, how long it lasts, what she receives, who else is involved, conduct).\n\n\"Using the app\", the same for every role and model.\n\nThe role lessons, then the option lessons tagged for that role, in the order the work happens.\n\n\"How your work is checked and paid\", always last, two or three screens, not assessed.\n\nThe assessment, drawn from the question bank tagged by lesson (S11).\n\nTarget length: about 2 hours for a coach and 1 hour for an enumerator. If a program's options push it over, trim the lessons; do not merge them.\n\nThe lesson text is written by Dimagi and loaded as written (S11). Source: PovGrad Learn lesson text, Google copy linked in the header. The lesson text writes \"coach\", which is also the name this program shows (common build document, Roles)."
+  },
+  {
+   "key": "pdd.learn.coach_heading",
+   "title": "4.1 heading",
+   "text": "{{coach}} (coach role) lessons, in order"
+  },
+  {
+   "key": "pdd.learn.changes",
+   "title": "4.3 What changes from the prior build",
+   "text": "{{short}} coach: adds \"Using the app\"; drops the sync and photo screens it replaces; revises consent, the survey-visits lesson and graduation (the {{prior_version}} criteria and \"the survey decides\" are out of date); adds the man-enrolled screen (\"Enrolling women\" screen 10).\n\n{{short}} enumerator: adds \"Using the app\" and \"The graduation assessment\"; \"she asked to stop\" is covered in \"Doing a survey round\".\n\nBoth: the assessment follows S11 (80%; no repeated questions; a retake draws different questions)."
+  }
+ ],
+ "program_texts": [
+  {
+   "program": "smallholder-seasonal",
+   "key": "scripts.order",
+   "text": "[\"val_grievance\",\"val_women\",\"private_questions\",\"problem_guides\",\"home_versions\",\"screen_notes\",\"hh_survey_consent\",\"val_selection_sh\",\"val_results_sh\",\"participation_consent_sh\",\"orientation_sh\",\"survey_consent_sh\",\"grad_criteria_sh\",\"harvest_guide\"]"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "key": "pdd.header.1",
+   "text": "Program: {{program}}. Version: {{version}}, generated {{generated}} from the PovGrad option spec library v2. Replaces: {{replaces}}."
+  },
+  {
+   "program": "smallholder-seasonal",
+   "key": "pdd.header.3",
+   "text": "Status: ready for ACE's first pass, with placeholders. Every S12 script is drafted (section 2.1). Still outstanding: the outcome survey Excel spec ({{prior_version}} questions stand in), the farm plan menu packages and prices, and the draft curriculum; each is marked where it is used. Placeholder values are flagged in each module and in section 5."
+  },
+  {
+   "program": "smallholder-seasonal",
+   "key": "pdd.header.5",
+   "text": "Companion documents (Google copies; generated from the Claude docs, do not edit there): - Curriculum: {{program}} core coaching sessions 1 to 12 (draft). https://docs.google.com/document/d/18t-gPZOGazs9-mouUD0mQv-NfQpxVi5aWUkxn5GZze4/edit - Learn lesson text: PovGrad Learn lesson text"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "key": "pdd.learn.intro",
+   "text": "The program's own first lesson for the role (what the program is, how long it lasts, what she receives, who else is involved, conduct).\n\n\"Using the app\", the same for every role and model.\n\nThe role lessons, then the option lessons tagged for that role, in the order the work happens.\n\n\"How your work is checked and paid\", always last, two or three screens, not assessed.\n\nThe assessment, drawn from the question bank tagged by lesson (S11).\n\nTarget length: about 2 hours for a coach and 1 hour for an enumerator. If a program's options push it over, trim the lessons; do not merge them.\n\nThe lesson text is written by Dimagi and loaded as written (S11). Source: PovGrad Learn lesson text, Google copy linked in the header. The lesson text writes \"coach\", which is also the name this program shows (common build document, Roles)."
+  },
+  {
+   "program": "smallholder-seasonal",
+   "key": "pdd.learn.changes",
+   "text": "{{short}} coach: adds \"Using the app\"; drops the sync and photo screens it replaces; revises consent, the survey-visits lesson and graduation (the {{prior_version}} criteria and \"the survey decides\" are out of date); adds the man-enrolled screen (\"Enrolling women\" screen 10).\n\n{{short}} enumerator: adds \"Using the app\" and \"The graduation assessment\"; \"she asked to stop\" is covered in \"Doing a survey round\".\n\nBoth: the assessment follows S11 (80%; no repeated questions; a retake draws different questions)."
+  }
+ ],
+ "criteria": [
+  {
+   "program": "smallholder-seasonal",
+   "number": 1,
+   "criterion": "Enough food in at least 11 of the last 12 months (required)",
+   "question": "\"Think of the last 12 months. In which months did your household not have enough food?\" The enumerator ticks the months named; the months are never read out as a list.",
+   "evidence": "None",
+   "required": true,
+   "alone_only": false
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 2,
+   "criterion": "Two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop",
+   "question": "\"In the last 12 months, what did you do that brought in money or food?\" The enumerator ticks each activity named.",
+   "evidence": "What the enumerator can see (crops in store, animals, equipment); never the coach's harvest visit records",
+   "required": false,
+   "alone_only": false
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 3,
+   "criterion": "Savings of at least {criterion savings}",
+   "question": "\"How much do you have saved in your group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+   "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself",
+   "required": false,
+   "alone_only": false
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 4,
+   "criterion": "Productive assets she keeps using (animals, tools, equipment; not inputs that are used up), at baseline prices, more than at baseline by at least {criterion assets}",
+   "question": "Items counted by detailed type (Outcome measurement), then for joint items: \"What share of these belongs to you?\" (Half, One third, Two thirds, Other)",
+   "evidence": "Items the enumerator sees; livestock kept away from home counts where there is other proof",
+   "required": false,
+   "alone_only": false
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 5,
+   "criterion": "Names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects",
+   "question": "\"What will you do next season to earn money or grow food? What will you need to start, and about how much will it cost? How will you pay for it?\" The enumerator ticks whether she names an activity, what it needs, and a way to pay from money she has or expects (her savings, or a harvest she has kept to sell).",
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 6,
+   "criterion": "Decides alone or jointly how her income and savings are used (only alone)",
+   "question": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+   "evidence": "None",
+   "required": false,
+   "alone_only": true
+  },
+  {
+   "program": "smallholder-seasonal",
+   "number": 7,
+   "criterion": "Names where to get help",
+   "question": "\"If you needed help with your health, where would you go?\" Then the same for her farming, and for her safety. The enumerator ticks each answer that names a real place or service.",
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  }
+ ],
+ "specifics": [
+  {
+   "program": "smallholder-seasonal",
+   "order": 1,
+   "item": "Coach role display name",
+   "value": "Coach"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "order": 2,
+   "item": "Savings group display name",
+   "value": "farmer group"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "order": 3,
+   "item": "Curriculum doc",
+   "value": "Smallholder Seasonal core coaching sessions 1 to 12 (draft)"
+  },
+  {
+   "program": "smallholder-seasonal",
+   "order": 4,
+   "item": "Consumption transfer",
+   "value": "Lean-season money by mobile money, from about two months before the first grant payment to the end of the Year 1 lean season; none in Year 2 or during extended support (decided 17 Nov). Amount a placeholder, set from a market check before each lean season"
+  }
+ ],
+ "standards": [
+  {
+   "_as": "std_0",
+   "code": "S1",
+   "title": "She answers for herself",
+   "text": "[FIXED] Only the participant consents to taking part and answers her own questions. No one else agrees or answers for her. Consent can be given with others present.",
+   "order": 1,
+   "locked": true,
+   "decided": true
+  },
+  {
+   "_as": "std_1",
+   "code": "S2",
+   "title": "Privacy for sensitive questions (levels to confirm with Trickle Up)",
+   "text": "| Level | Examples | Rule |\n| --- | --- | --- |\n| Fine with others present | Who lives here, food, household belongings and spending, her business or farm activity | Ask normally |\n| Better alone, but can go ahead | Her own earnings, savings, money she owes | Ask in the most privacy available; record who was present |\n| Only alone | Who decides about her money and the grant, whether someone took it, safety, threats or violence | Money questions: try for privacy; after two tries, ask anyway and record who was present. Safety questions: never in front of others |\n\n[FIXED] The privacy check shared section asks before the first question at the \"better alone\" or \"only alone\" level. A concern is always recorded, whoever is present; immediate danger means a call to the safeguarding contact that day.",
+   "order": 2,
+   "locked": true,
+   "decided": false
+  }
+ ],
+ "shared_sections": [
+  {
+   "code": "H1",
+   "title": "Visit outcome first",
+   "order": 1,
+   "text": "Included in: every visit and meeting form.\n\n[FIXED] The first question is what happened: for example done, nobody at home, would not take part, she has left the program (home visit forms), she asked to stop (surveys). If the visit did not happen, the form saves without the rest and is not paid.\n\nSettings: the outcome list for each form.",
+   "included_in": "every visit and meeting form.",
+   "settings_text": "the outcome list for each form.",
+   "ace_items": ""
+  },
+  {
+   "code": "H2",
+   "title": "Location",
+   "order": 2,
+   "text": "Included in: every visit and meeting form.\n\n[FIXED] Never asks permission to record location. On walks, meetings, group sessions and receipt or follow-up visits, the location is recorded at the start without a question. On household visits it is recorded only after she consents (the consent script says how the phone is used), and not at all if she does not.\n\n[ACE] The accuracy rule, and what the form says while waiting for a fix.",
+   "included_in": "every visit and meeting form.",
+   "settings_text": "",
+   "ace_items": "[ACE] The accuracy rule, and what the form says while waiting for a fix."
+  }
+ ],
+ "import_flags": [
+  {
+   "_as": "flag_0",
+   "source": "pdd-kaduna",
+   "location": "eligibility.scorecard",
+   "issue": "The option's sections are laid out differently in the two PDDs; this program keeps its own layout.",
+   "text": "what_it_does, records, settings, form_content, setup, learn, indicators | what_it_does, records, settings, form_content, setup, learn, indicators, form, what_it_does_2, who_and_when, payment, shared_sections, form_content_2, learn_2, open_questions",
+   "status": "open"
+  },
+  {
+   "_as": "flag_1",
+   "source": "pdd-kaduna",
+   "location": "enrollment.visit / Who and when.",
+   "issue": "Shared option text differs between the two PDDs (program-specific wording in a shared option); this program keeps its own wording.",
+   "text": "",
+   "status": "open"
+  }
+ ]
+}

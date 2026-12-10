@@ -1,0 +1,65 @@
+[
+ {
+  "code": "H1",
+  "title": "Visit outcome first",
+  "order": 1,
+  "text": "Included in: every visit and meeting form.\n\n[FIXED] The first question is what happened: for example done, nobody at home, would not take part, she has left the program (home visit forms), she asked to stop (surveys). If the visit did not happen, the form saves without the rest and is not paid.\n\nSettings: the outcome list for each form.",
+  "included_in": "every visit and meeting form.",
+  "settings_text": "the outcome list for each form.",
+  "ace_items": ""
+ },
+ {
+  "code": "H2",
+  "title": "Location",
+  "order": 2,
+  "text": "Included in: every visit and meeting form.\n\n[FIXED] Never asks permission to record location. On walks, meetings, group sessions and receipt or follow-up visits, the location is recorded at the start without a question. On household visits it is recorded only after she consents (the consent script says how the phone is used), and not at all if she does not.\n\n[ACE] The accuracy rule, and what the form says while waiting for a fix.",
+  "included_in": "every visit and meeting form.",
+  "settings_text": "",
+  "ace_items": "[ACE] The accuracy rule, and what the form says while waiting for a fix."
+ },
+ {
+  "code": "H3",
+  "title": "Consent",
+  "order": 3,
+  "text": "Included in: household survey, eligibility visit, enrollment, every outcome survey round.\n\n[FIXED] The script is read word for word from the phone, to the person answering. She answers for herself (S1). Consent can happen with others present. A refusal is recorded without argument, and the complaints number is given.\n\nSettings: the script for each form.",
+  "included_in": "household survey, eligibility visit, enrollment, every outcome survey round.",
+  "settings_text": "the script for each form.",
+  "ace_items": ""
+ },
+ {
+  "code": "H4",
+  "title": "Privacy check",
+  "order": 4,
+  "text": "Included in: any form with questions at the \"better alone\" or \"only alone\" level (S2): enrollment, home visits, grant follow-up or receipt visit, outcome surveys.\n\n[FIXED] Before the first such question: \"Can you talk with her alone now?\" Then by level:\n\nBetter alone: asked in the most privacy available; who was present is recorded.\n\nOnly alone, money questions: asked when alone. If not, skipped and tried again at the next visit; after two tries, asked anyway and who was present is recorded.\n\nOnly alone, safety questions: never asked with others present; skipped until she is alone.\n\nIn a survey: if her part cannot be asked privately that day, the enumerator asks when and where she can talk alone and comes back; the round stays open and unpaid, the return visit asks only the private questions, and the survey is paid once, when complete.\n\nIn a coaching visit: the visit goes ahead, kept short and general; the private part waits for the next visit.\n\nIn a graduation assessment: the one exception to \"asked anyway\". A criterion she could not be asked about alone is set aside, and the rule counts it neither way (decided 11 Nov; Graduation and exit).",
+  "included_in": "any form with questions at the \"better alone\" or \"only alone\" level (S2): enrollment, home visits, grant follow-up or receipt visit, outcome surveys.",
+  "settings_text": "",
+  "ace_items": ""
+ },
+ {
+  "code": "H5",
+  "title": "She asked to stop",
+  "order": 5,
+  "text": "Included in: every outcome survey round and the household survey.\n\n[FIXED] At each section break: \"Does she want to go on?\" If she stops, completed sections are saved and the visit is unpaid. The next visit skips a finished household part and restarts her part from its first question; the survey is paid once, when complete. If she does not want to continue at all, it is recorded as a refusal. A household survey stopped partway goes on the \"come back\" list, not counted as a refusal.\n\n[ACE] Saved incomplete forms or saving by section, and how each works with Connect payments; say which was chosen.",
+  "included_in": "every outcome survey round and the household survey.",
+  "settings_text": "",
+  "ace_items": "[ACE] Saved incomplete forms or saving by section, and how each works with Connect payments; say which was chosen."
+ },
+ {
+  "code": "H6",
+  "title": "Exit",
+  "order": 6,
+  "text": "Included in: home visit, grant follow-up or receipt visit, harvest visit, closure visit. Group sessions and the enumerator can only flag a possible exit.\n\n[FIXED] The exit is recorded only as S4 allows. When the home is empty, the form asks \"Did you call her?\" If she answers, what she says decides it. If not, \"away, not confirmed\" is recorded and she stays due for follow-up; after the set number of calls over the set number of days, the exit can be recorded. It takes effect immediately; money already due is still sent; the visit that records it is not paid.\n\nSettings: calls and days before an exit can be recorded (default three calls over seven days).\n\nDecided 11 November, not yet built: reversing an exit. The coach records \"she came back\", the supervisor approves off-platform, and staff restore the record by upload.",
+  "included_in": "home visit, grant follow-up or receipt visit, harvest visit, closure visit. Group sessions and the enumerator can only flag a possible exit.",
+  "settings_text": "calls and days before an exit can be recorded (default three calls over seven days).",
+  "ace_items": ""
+ },
+ {
+  "code": "H7",
+  "title": "Concern and referral",
+  "order": 7,
+  "text": "Included in: every visit form, including the enumerator's (the concern part only; referrals are left to the coach), and the group session (as \"anyone to follow up?\"); also a small standalone form, listed under her name, for things learned outside a visit.\n\n[FIXED] Near the end: \"Did anything come up that needs a concern or a referral?\" If yes:\n\nA concern: its type and how urgent; the right contact and response time from the safeguarding workbook (S9) show straight after the type, and for immediate danger the app tells the coach to call now. For violence and money control, the description is optional and limited to \"What help is needed, and by when? Do not write what happened or who did it.\" A tick records \"others were present; follow up alone\". The coach can fill this in after leaving the house.\n\nA referral: the service, from the program's local services list; she is given its location and contact. At a later visit, the coach records whether she reached the service, whether she got help, and any barriers (Trickle Up Round 3).\n\nA concern moves from open to passed on to closed through a small unpaid form. For the proof of concept, concern records (the coach's and the enumerator's) are owned at the coach's place, so the coach sees them at her next visit; they also sit on the area enumerator's phone, never shown in the app (decided 17 Nov; replaces the 12 Nov rule). Before real participants are enrolled, the build phase must keep concern details off the enumerator's phone (a program-team owner, tested 17 Nov, does this but hides them from the coach too).\n\nAn open concern or referral shows at the top of her next visit for an update (for a referral: did she go, was it helpful), and is closed there. If it stays open past the set number of days with no visit due, she appears on a \"Concerns to follow up\" list in the menu. Raising a concern or referral is not paid separately.\n\nSettings: days before an open item goes on the follow-up list, by urgency; contacts and response times; the local services list.",
+  "included_in": "every visit form, including the enumerator's (the concern part only; referrals are left to the coach), and the group session (as \"anyone to follow up?\"); also a small standalone form, listed under her name, for things learned outside a visit.",
+  "settings_text": "days before an open item goes on the follow-up list, by urgency; contacts and response times; the local services list.",
+  "ace_items": ""
+ }
+]
