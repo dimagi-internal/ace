@@ -854,6 +854,15 @@ server.tool('connect_get_deliver_progress',
   async (args) => runAtom(async () => (await client()).getDeliverProgress(args))
 );
 
+server.tool('connect_list_microplanning_assignees',
+  'READ-ONLY. Every accepted, non-suspended worker on an opportunity with their OpportunityAccess id: returns `{organization_slug, opportunity_id, assignees: [{access_id, username, name, user_id}]}`. `access_id` is what Connect\'s token API `PATCH /export/opportunity/<int id>/work_areas/bulk_update/` takes as `opportunity_access` to assign a work area (`[{"id": <work area id>, "opportunity_access": <access_id>}]`); no token endpoint maps every worker to it (`/export/opportunity/<id>/audit_report_entries/` has it only for workers with an audit entry). Reads the `assignees-data` json_script on the session-auth page GET `/a/<org>/microplanning/<opportunity uuid>/?assignment_mode=1` over ACE\'s Connect session; never POSTs. Needs the ACE session user to be an admin of an org with admin on the opportunity and the `microplanning` flag on; a non-200, or a page without the block, raises instead of returning an empty list. Hand the result to Labs\' `microplans_followup_action` `access_ids` to let its Assign action call bulk_update. playbook/integrations/connect-api.md § Work areas.',
+  {
+    organization_slug: z.string().describe('Org slug in the /a/<org>/ path: the holding org, or the program-manager org (both are opportunity admins).'),
+    opportunity_id: z.string().describe('Opportunity UUID (as in the Connect opportunity URL).'),
+  },
+  async (args) => runAtom(async () => (await client()).listMicroplanningAssignees(args))
+);
+
 // ── CommCare HQ (release pipeline) ───────────────────────────────
 //
 // These atoms talk to www.commcarehq.org, not connect.dimagi.com. They

@@ -48,8 +48,9 @@ link as ACE before listing it, and say in `access` who else can.
 `close_fieldwork`), each dated with `at`. Assignment makes a work plan (proximity territories,
 routed days capped at six interviews, distance flags), and `microplans_followup_simulate_visits`
 then walks that plan day by day, so the monitor's daily trendlines, map and distance panel have
-something real to show. Connect has no upload or assign API (connect-labs#3561), so in a live study
-those two steps are a hand-off: the action prepares the files and links to Connect's page.
+something real to show. In a live study, Labs uploads and assigns the work areas through Connect's
+token API (connect-labs#3561; `playbook/integrations/connect-api.md` § Work areas). It falls back to
+the files and Connect's page when an access id or a permission is missing, and says which.
 
 **A simulation runs to the end of the study**: after the last fieldwork step, close fieldwork, show
 the final dataset (codebook and CSV, weights applied: `microplans_followup_dataset`) and the
