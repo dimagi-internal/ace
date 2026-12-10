@@ -1,0 +1,163 @@
+// PovGrad content library: the bundle's entry. One script for every page of the app; the page is
+// the HTML file's `data-page` (programs, program, library), its params canopy's page params.
+import { h, render, Fragment } from 'preact'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks'
+import * as G from 'pg-generator'
+import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence } from './logic.js'
+import { Icon, Toasts, toast, Spinner, Button, Callout } from './ui.jsx'
+import { HomeScreen } from './screens/home.jsx'
+import { BuilderScreen } from './screens/builder.jsx'
+import { PreviewScreen } from './screens/preview.jsx'
+import { LibraryScreen } from './screens/library.jsx'
+
+function AppBar({ page, ctx }) {
+  const link = (slug, label, icon) => (
+    <a href="#" class={'appbar-link' + (page === slug || (slug === 'programs' && page === 'program') ? ' on' : '')}
+      aria-current={page === slug ? 'page' : undefined}
+      onClick={(e) => { e.preventDefault(); ctx.go(slug, {}) }}>
+      <Icon name={icon} size={16} />{label}
+    </a>
+  )
+  return (
+    <header class="appbar">
+      <div class="appbar-inner">
+        <a href="#" class="brand" onClick={(e) => { e.preventDefault(); ctx.go('programs', {}) }}>
+          <span class="brand-mark"><Icon name="layers" size={16} /></span>
+          <span class="brand-name">PovGrad Library</span>
+        </a>
+        <nav class="appbar-nav" aria-label="App">
+          {link('programs', 'Programs', 'layout-grid')}
+          {link('library', 'Library', 'library')}
+        </nav>
+        <div class="appbar-right">
+          {ctx.libraryVersion ? <span class="appbar-meta">Library {ctx.libraryVersion}</span> : null}
+          <span class={'role-pill' + (ctx.isEditor ? ' editor' : '')} title={ctx.isEditor ? 'You can change the library and programs.' : 'You can read everything and try choices; only editors save them.'}>
+            <Icon name={ctx.isEditor ? 'pencil' : 'eye'} size={12} />{ctx.isEditor ? 'Editor' : 'Viewer'}
+          </span>
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Loading({ progress }) {
+  return (
+    <div class="loading-screen">
+      <div class="loading-card">
+        <span class="brand-mark brand-mark-lg"><Icon name="layers" size={22} /></span>
+        <div class="loading-title">Loading the library</div>
+        <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+          <span style={{ width: Math.max(6, progress * 100) + '%' }} />
+        </div>
+        <div class="loading-sub">Components, variants, choices, building blocks and programs</div>
+      </div>
+    </div>
+  )
+}
+
+function App({ canopy }) {
+  const app = canopy.app
+  const page = document.body.getAttribute('data-page') || 'programs'
+  const [params, setParamsState] = useState(Object.assign({}, app.params || {}))
+  const [records, setRecords] = useState(null)
+  const [progress, setProgress] = useState(0)
+  const [loadError, setLoadError] = useState(null)
+  const [saveState, setSaveState] = useState({ pending: 0, saving: 0, error: null, savedAt: null })
+  const recordsRef = useRef(null)
+  recordsRef.current = records
+  const roles = app.roles || []
+  const isEditor = roles.indexOf('editor') >= 0 || roles.indexOf('owner') >= 0 || roles.indexOf('admin') >= 0
+  const settings = app.settings || {}
+
+  const load = useCallback(() => {
+    setLoadError(null)
+    loadRecords(app, setProgress).then(setRecords).catch((e) => setLoadError(errorSentence(e, 'load the library')))
+  }, [])
+  useEffect(load, [])
+
+  const saver = useMemo(() => createSaver({
+    delay: 700,
+    onState: (s) => {
+      setSaveState(s)
+      if (s.error) toast(errorSentence({ message: s.error }, 'save your change'))
+    },
+  }), [])
+
+  const lib = useMemo(() => (records ? G.pgLibrary(records) : null), [records])
+
+  const ctx = {
+    canopy, app, G, page, params, records, lib, isEditor, saveState,
+    libraryVersion: settings.library_version || '',
+    runFromHint: settings.run_from_hint || '',
+    go(slug, p) {
+      if (slug === page) { setParams(p) ; window.scrollTo(0, 0); return }
+      try { canopy.open(slug, p || {}) } catch (e) { toast(errorSentence(e, 'open that page')) }
+    },
+    setParams,
+    setRecords,
+    reload: load,
+    /** Change a program component: the screen updates at once; an editor's change is saved shortly after. */
+    updateProgramComponent(pc) {
+      setRecords((r) => replaceProgramComponent(r, pc))
+      if (!isEditor) return
+      const key = pc.program + '/' + pc.component
+      saver.save(key, async () => {
+        const cur = (recordsRef.current.program_components || []).find((r) => r.program === pc.program && r.component === pc.component) || pc
+        const input = programComponentInput(cur)
+        if (cur.id != null) return app.act('update_program_components', { record: cur.id, input })
+        const made = await app.act('create_program_components', { input })
+        const id = made && (made.id != null ? made.id : made.record && made.record.id)
+        if (id != null) setRecords((r) => replaceProgramComponent(r, Object.assign({}, (r.program_components || []).find((x) => x.program === pc.program && x.component === pc.component), { id })))
+        return made
+      })
+    },
+    async act(action, opts) { return app.act(action, opts) },
+  }
+
+  function setParams(p) {
+    const next = Object.assign({}, p || {})
+    Object.keys(next).forEach((k) => { if (next[k] == null || next[k] === '') delete next[k] })
+    setParamsState(next)
+    if (canopy.page && canopy.page.setParams) canopy.page.setParams(next).catch(() => {})
+  }
+
+  if (loadError) {
+    return (
+      <div class="shell">
+        <AppBar page={page} ctx={ctx} />
+        <main class="page page-narrow">
+          <Callout tone="error" title="The library did not load" action={<Button icon="history" onClick={load}>Try Again</Button>}>{loadError}</Callout>
+        </main>
+        <Toasts />
+      </div>
+    )
+  }
+  if (!lib) return <div class="shell"><AppBar page={page} ctx={ctx} /><Loading progress={progress} /></div>
+
+  let screen
+  if (page === 'library') screen = <LibraryScreen ctx={ctx} />
+  else if (page === 'program') screen = params.view === 'preview' ? <PreviewScreen ctx={ctx} /> : <BuilderScreen ctx={ctx} />
+  else screen = <HomeScreen ctx={ctx} />
+  return (
+    <div class="shell">
+      <AppBar page={page} ctx={ctx} />
+      {screen}
+      <Toasts />
+    </div>
+  )
+}
+
+function boot() {
+  const root = document.getElementById('app')
+  const canopy = window.canopy
+  if (!canopy) {
+    render(<div class="page page-narrow"><Callout tone="error" title="This page runs inside canopy">Open it from the PovGrad content library app in your canopy workspace.</Callout></div>, root)
+    return
+  }
+  const start = () => render(<App canopy={canopy} />, root)
+  if (canopy.app) start()
+  else if (canopy.ready) canopy.ready.then(start)
+  else render(<Spinner label="Waiting for canopy" />, root)
+}
+
+boot()

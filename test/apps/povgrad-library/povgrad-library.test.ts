@@ -9,7 +9,8 @@ import { transformSync } from 'esbuild';
 import { CATALOGUE_COLLECTIONS, runImport } from '../../../scripts/povgrad-import.js';
 import { LATEST, LATEST_DIR, RECONSTRUCTED, type Delta } from '../../../scripts/povgrad-apply-deltas.js';
 import { generateAll, originalsAsMarkdown, headings } from '../../../scripts/povgrad-generate.js';
-import { buildManifest, buildFixtures, buildScenarios, pageCode } from '../../../scripts/povgrad-build.js';
+import { buildManifest, buildFixtures, buildScenarios } from '../../../scripts/povgrad-build.js';
+import { BUNDLE_DIR, BUNDLE_LIMITS, BUNDLE_PAGES, buildBundleFiles } from '../../../scripts/povgrad/bundle.js';
 import { APP_DIR, type Lib, type Rec, loadGenerator, loadLib } from '../../../scripts/povgrad/lib.js';
 
 const gen = loadGenerator();
@@ -436,14 +437,17 @@ describe('manifest', () => {
     expect(JSON.stringify(ev[0].payload_schema)).toContain('program-json');
   });
 
-  it('every page source reads at most 2,000 rows with equality-only filters', () => {
-    expect(pages.map((p) => p.slug)).toEqual(['library', 'programs', 'program']);
+  it('declares the three bundle pages (no code, no sources: they read through app.query), the builder off the menu', () => {
+    expect(pages.map((p) => p.slug)).toEqual(['programs', 'program', 'library']);
     for (const p of pages) {
-      for (const s of p.sources as Rec[]) {
-        expect(collections[String(s.collection)]).toBeDefined();
-        expect(Number(s.limit)).toBeLessThanOrEqual(LIMITS.query);
-      }
+      expect(p.kind).toBe('bundle');
+      expect(p.audience).toBe('member');
+      expect(String(p.entry)).toMatch(/^[a-z]+\.html$/);
+      expect(p.code).toBeUndefined();
+      expect(p.sources).toBeUndefined();
     }
+    expect((m.menu as Rec).primary).toEqual(['programs', 'library']);
+    expect(pages.find((p) => p.slug === 'program')!.nav).toBe(false);
   });
 
   it('fits the data in one query per collection, every field declared, texts and json in their caps', () => {
@@ -460,20 +464,35 @@ describe('manifest', () => {
     }
   });
 
-  it('each page is built from src/ (rebuild with scripts/povgrad-build.ts), compiles, defines View and is under 200 kB', () => {
-    for (const p of pages) {
-      const code = pageCode(String(p.slug));
-      expect(readFileSync(join(APP_DIR, 'pages', `${p.slug}.jsx`), 'utf8')).toBe(code);
-      expect(Buffer.byteLength(code)).toBeLessThan(LIMITS.codeBytes);
-      expect(code).not.toMatch(/<form[\s>]/);
-      expect(code).not.toMatch(/\b(?:window\.)?(?:confirm|alert|prompt)\s*\(\s*[`'"]/);
-      const js = transformSync(code, { loader: 'jsx', jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment' }).code;
-      const names = ['React', 'useState', 'useEffect', 'useMemo', 'useCallback', 'useRef', 'useReducer', 'Fragment',
-        'Card', 'Stat', 'Badge', 'Table', 'BarChart', 'Link', 'Empty', 'Loading', 'Grid', 'Stack', 'Form', 'Button', 'Input',
-        'TextArea', 'Select', 'FileInput', 'FieldInput', 'FieldInputs', 'FieldValues', 'Slot'];
-      // eslint-disable-next-line no-new-func
-      const View = new Function(...names, `"use strict";\n${js}\n;return typeof View === "undefined" ? undefined : View;`)(...names.map(() => ({})));
-      expect(typeof View, String(p.slug)).toBe('function');
+  it('the bundle is built from web/src (rebuild with scripts/povgrad-build.ts), within canopy\'s bundle limits, with every entry', () => {
+    const files = buildBundleFiles();
+    const paths = files.map((f) => f.path);
+    for (const p of BUNDLE_PAGES) expect(paths).toContain(p.entry);
+    for (const f of files) {
+      expect(readFileSync(join(BUNDLE_DIR, f.path)).equals(f.bytes), `${f.path} is current`).toBe(true);
+      expect(f.bytes.length).toBeLessThan(BUNDLE_LIMITS.fileBytes);
+      expect(f.path).toMatch(/^[A-Za-z0-9_@+\-][A-Za-z0-9_.@+\-/]*\.(html|js|css|woff2|txt)$/);
     }
+    expect(files.reduce((n, f) => n + f.bytes.length, 0)).toBeLessThan(BUNDLE_LIMITS.totalBytes);
+    expect(files.length).toBeLessThan(BUNDLE_LIMITS.files);
   });
+
+  it('the bundle needs no outside host (canopy\'s CSP allows none) and has no inline script', () => {
+    for (const f of buildBundleFiles()) {
+      if (!/\.(html|css)$/.test(f.path)) continue;
+      const text = f.bytes.toString('utf8');
+      expect(text, f.path).not.toMatch(/(src|href)=["']?(https?:)?\/\//i);
+      expect(text, f.path).not.toMatch(/url\(\s*['"]?(https?:)?\/\//i);
+      expect(text, f.path).not.toMatch(/@import/);
+      if (f.path.endsWith('.html')) {
+        expect(text.match(/<script\b[^>]*>/g), f.path).toEqual(['<script src="app.js">']);
+        expect(text, f.path).not.toMatch(/\son[a-z]+=/i);
+      }
+    }
+    const js = buildBundleFiles().find((f) => f.path === 'app.js')!.bytes.toString('utf8');
+    expect(js).not.toMatch(/\b(localStorage|sessionStorage|indexedDB)\b/);
+    expect(js).not.toMatch(/\b(?:window\.)?(?:alert|confirm|prompt)\(\s*[`'"]/);
+    expect(js).not.toMatch(/\beval\(|new Function\(/);
+  });
+
 });

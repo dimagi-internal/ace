@@ -9,6 +9,7 @@ Kaduna-adjacent v0.4 exactly as imported, and **Smallholder Seasonal v0.7** and 
 the baselines plus Sophie's net changes to 10 Dec 2026. A program page switches components on and off,
 picks variants and choices, previews the generated PDD, summary and program.json, downloads them, and,
 framed in ace-web's Program design tab, starts an ACE build run with the build input pack.
+The app is three **bundle pages** (static files canopy serves in its sandbox; § Screens).
 Spec: `docs/superpowers/specs/2026-12-10-povgrad-library-app-and-ace-web-embed.md` § 3.
 **Data contract: [`DATA.md`](DATA.md)** (every collection and field, the in-memory shape, the build output); types in `src/types.ts`.
 
@@ -18,8 +19,10 @@ Spec: `docs/superpowers/specs/2026-12-10-povgrad-library-app-and-ace-web-embed.m
 |---|---|
 | `src/generator.js` | The one generator: the catalogue → document projection (`pgDocLib`), the PDD, common build document, Learn text, curriculum, summary, `program.json`, `buildInputPack`, start-run payload, program copy, `pgLibrary`. Plain JS; every page and the offline scripts run this same file. |
 | `src/types.ts` | The data contract as TypeScript types. |
-| `src/ui.jsx`, `src/pages/*.jsx` | Shared page helpers and the three pages (library, programs, program). |
-| `pages/*.jsx` | BUILT: `generator.js` + `ui.jsx` + the page. Never edit; run the build. |
+| `web/src/` | The UI: `main.jsx` (load, route, save), `screens/` (home, builder, preview, library), `ui.jsx` (controls), `markdown.jsx`, `logic.js` (everything testable: choice edits, stats, the start-run payload, split reads, new programs, the saver), `styles.css`, `icons.js` (Lucide paths). |
+| `web/vendor/`, `web/fonts/` | Preact 10 (MIT), the Lucide licence (ISC), Work Sans 400–700 woff2 (OFL). Nothing is fetched at runtime. |
+| `bundle/` | BUILT: `app.js`, `app.css`, `programs.html`, `program.html`, `library.html`, fonts, `LICENCES.txt`. Never edit; run the build. |
+| `dev/` | The dev harness (`index.html` + `canopy-stub.js`, a stand-in `window.canopy` over `data/*.json`) and `screenshots/`. |
 | `manifest.json`, `fixtures.json`, `scenarios.json` | BUILT from `scripts/povgrad/manifest-spec.ts` by `scripts/povgrad-build.ts`. |
 | `data/*.json` | The catalogue, one file per collection (written by the import). |
 | `source/*.txt` | The six source documents as exported from Google Docs. |
@@ -32,7 +35,8 @@ Spec: `docs/superpowers/specs/2026-12-10-povgrad-library-app-and-ace-web-embed.m
 npx tsx scripts/povgrad-import.ts            # source/ -> data/*.json (the catalogue, the latest programs, open questions, import_flags)
 npx tsx scripts/povgrad-apply-deltas.ts      # what the latest programs applied, reconstructed and skipped (the import runs it)
 npx tsx scripts/povgrad-generate.ts --diff   # every program's pack -> generated/<program>/, and the baselines against the originals
-npx tsx scripts/povgrad-build.ts             # src + spec -> pages/*.jsx, manifest.json, fixtures.json, scenarios.json
+npx tsx scripts/povgrad-build.ts             # web/src + src/generator.js -> bundle/; spec -> manifest.json, fixtures.json, scenarios.json
+npx tsx scripts/povgrad-screens.ts           # the screens in headless Chromium at 1440x900 and 1024x768 -> dev/screenshots/
 npm test -- test/apps/povgrad-library
 ```
 
@@ -54,18 +58,50 @@ npm test -- test/apps/povgrad-library
 - **Choices.** 87 of the 96 settings are typed (41 single select, 22 yes/no, 17 number, 5 multi select,
   2 money); 9 stay free text, each with its reason (`choices.typing_note`).
 
+## Screens
+
+Connect Web design system (Work Sans; deep purple, indigo, cornflower; message colours; bordered cards, light shadows, no
+gradients; Title Case buttons and headers). Keyboard reachable throughout, visible focus, WCAG AA text.
+
+- **Programs** (`programs.html`): the library at a glance and each program as a card (components on, as a meter by phase;
+  open questions; changes since the baseline; last changed), Open Builder / Preview Docs, and **New Program** (from any
+  program, copying its records with `planProgramCopy`, or from scratch with the always-on components on).
+- **Program builder** (`program.html?program=<key>`): phases as sections and a phase rail; each component a card with its
+  on/off switch (locked when always on, with why), variant cards with "when to choose" and what each adds, typed choice
+  controls (select or segmented, chips, number with unit or range, yes/no, money with currency, text) whose words are
+  rewritten from the value (`pgFormatValue`), changes since the baseline with their source, reconstructed blocks and the
+  open questions inline as "Still to decide". The "Your Program" rail counts components, roles, forms, payment units,
+  Learn lessons and undecided items, lists what the build produces, and holds **Build Program** / **Preview Design Doc**.
+  An editor's edit saves itself (`update_program_components`, debounced per component, a saved indicator, an error toast);
+  a viewer can explore without saving.
+- **Preview / Build** (`program.html?view=preview&doc=…`): the one-page summary, design doc, common build doc, Learn,
+  curriculum and program.json, typeset with a contents rail; Download one document or the zipped build pack
+  (`canopy.download`); **Start Build Run** emits `start-run` with `buildStartRunPayload` when a host frames the page,
+  else explains that runs start from the opportunity's Program design tab in ace-web and offers the pack.
+- **Library** (`library.html`): building blocks searchable and filterable by type and status, with where-used and a
+  detail drawer (body rendered, revisions, source); editors edit a block's text in place (`update_blocks`). Also the
+  component catalogue and the open questions.
+
+Data: each page reads every collection through `app.query` (`logic.js` `loadRecords`): a full 2,000-row page is split by
+`program` (program records) or `type` (blocks), else read from both ends, and an overflow is an error, never a silent cut.
+
+**Dev harness.** `npx tsx scripts/povgrad-screens.ts --serve` (or any static server over `apps/povgrad-library/`), then
+`dev/index.html?page=programs|program|library` with `&program=<key>`, `&view=preview&doc=pdd`, `&role=viewer`, `&host=1`
+(framed: emits recorded), `&pagesize=N` (exercise split reads), `&fail=act` (error toasts). Calls land on `window.__canopyCalls`.
+
 ## Install on canopy (a workspace admin)
 
 1. Validate against canopy-web's own validator (optional; the tests check the same limits):
 
    ```bash
-   npx tsx scripts/povgrad-build.ts --install /tmp/povgrad-install.json
-   uv run --project <canopy-web> --directory <canopy-web> python scripts/povgrad/validate_manifest.py /tmp/povgrad-install.json
+   npx tsx scripts/povgrad-build.ts --install /tmp/povgrad-install.json   # also writes /tmp/povgrad-install.files.json
+   uv run --project <canopy-web> --directory <canopy-web> python <ace>/scripts/povgrad/validate_manifest.py /tmp/povgrad-install.json /tmp/povgrad-install.files.json
    ```
 
-2. Install: `install_workspace_app(workspace="connect", manifest=<the contents of /tmp/povgrad-install.json>)`,
-   or, over an installed 1.x, publish it as a new version (`publish_workspace_app_version`): 2.0.0 replaces
-   every collection, so load the records into a fresh install. It starts enabled, not public. Grant
+2. Install: `install_workspace_app(workspace="connect", manifest=<the contents of /tmp/povgrad-install.json>,
+   files=<the contents of /tmp/povgrad-install.files.json>)` (the bundle, ~320 kB), or publish it as a new version
+   (`publish_workspace_app_version`, with the same `files`). Over an installed 1.x, 2.x replaces every collection, so
+   load the records into a fresh install. It starts enabled, not public. Grant
    `editor` to library editors beyond workspace editors.
 3. Load the records: `CANOPY_TOKEN=<an editor's PAT> npx tsx scripts/povgrad-load.ts --workspace connect --apply`
    (881 records, one `create_<collection>` action each; a dry run without `--apply` prints the counts).
@@ -77,7 +113,7 @@ npm test -- test/apps/povgrad-library
 
 ## What it needs from canopy
 
-- Workspace apps with JSX member pages, `app.query` / `app.act`, `canopy.download` (Download buttons).
+- Workspace apps with bundle pages (`kind: "bundle"`), `app.query` / `app.act`, `canopy.download`, `canopy.page.setParams`.
 - **Host events** (spec §§ 1–2, being added to canopy-web in parallel): the manifest declares
   `host_events: [{name: "start-run", …}]` and the program page calls
   `canopy.host.emit("start-run", payload)` only when `canopy.host.available` is true. Until canopy-web

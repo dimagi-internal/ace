@@ -99,11 +99,7 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
     status: { type: 'enum', label: 'Status', options: ['open', 'settled'], default: 'open' } } },
 };
 
-export const PAGES = [
-  { slug: 'library', title: 'Library', role: 'viewer' },
-  { slug: 'programs', title: 'Programs', role: 'viewer' },
-  { slug: 'program', title: 'Program design', role: 'viewer' },
-];
+// The pages are bundle pages: scripts/povgrad/bundle.ts BUNDLE_PAGES.
 
 /** Library-wide collections every page reads up front (program-scoped ones are queried by program). */
 export const LIBRARY_SOURCES = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions'];

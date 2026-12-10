@@ -35,12 +35,14 @@ export interface Generator {
   pgLibrary(records: Lib): Rec;
   pgFormatValue(choice: Rec, value: unknown): string;
   pgValueText(choice: Rec | null, entry: Rec): string;
+  pgUndecided(cat: Lib, program: string): Rec[];
+  pgJson(v: unknown, fallback: unknown): unknown;
 }
 
 export const GENERATOR_EXPORTS = [
   'generatePdd', 'generateCommon', 'generateLearn', 'generateCurriculum', 'generateSummary',
   'buildStartRunPayload', 'planProgramCopy', 'pgTable', 'pgFill', 'pgMarkdownBlocks', 'pgTokens', 'pgDocLib',
-  'buildInputPack', 'buildProgramJson', 'pgLibrary', 'pgFormatValue', 'pgValueText',
+  'buildInputPack', 'buildProgramJson', 'pgLibrary', 'pgFormatValue', 'pgValueText', 'pgUndecided', 'pgJson',
 ];
 
 export function loadGenerator(path = join(APP_DIR, 'src', 'generator.js')): Generator {

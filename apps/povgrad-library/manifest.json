@@ -1,9 +1,9 @@
 {
  "key": "povgrad-library",
  "name": "PovGrad content library",
- "version": "2.0.0",
+ "version": "2.1.0",
  "description": "The PovGrad (poverty graduation) component library: the components a graduation program is built from, grouped in plain phases, each with its variants and typed choices; the reusable building blocks (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections); and the programs saved as configurations of them. A program page switches components on and off, picks variants and choices, previews the generated PDD, summary and program.json, and starts an ACE build run when framed in ace-web.",
- "changelog": "2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie's latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
+ "changelog": "2.1.0: the app is a designed product in bundle pages (Programs, Program builder, Library): component cards with on/off switches, variant cards and typed choice controls, changes since the baseline and what is still to decide inline, a live \"Your Program\" rail, typeset document previews with downloads and a zipped build pack, and a searchable building-block library editors can edit in place. 2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie's latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
  "roles": {
   "editor": {
    "capability": "content.write",
@@ -1503,155 +1503,37 @@
  },
  "menu": {
   "primary": [
-   "library",
    "programs",
-   "program"
+   "library"
   ]
  },
  "pages": [
-  {
-   "slug": "library",
-   "title": "Library",
-   "audience": "member",
-   "role": "viewer",
-   "sources": [
-    {
-     "alias": "phases",
-     "collection": "phases",
-     "limit": 2000
-    },
-    {
-     "alias": "components",
-     "collection": "components",
-     "limit": 2000
-    },
-    {
-     "alias": "variants",
-     "collection": "variants",
-     "limit": 2000
-    },
-    {
-     "alias": "choices",
-     "collection": "choices",
-     "limit": 2000
-    },
-    {
-     "alias": "blocks",
-     "collection": "blocks",
-     "limit": 2000
-    },
-    {
-     "alias": "doc_texts",
-     "collection": "doc_texts",
-     "limit": 2000
-    },
-    {
-     "alias": "programs",
-     "collection": "programs",
-     "limit": 2000
-    },
-    {
-     "alias": "open_questions",
-     "collection": "open_questions",
-     "limit": 2000
-    }
-   ]
-  },
   {
    "slug": "programs",
    "title": "Programs",
    "audience": "member",
    "role": "viewer",
-   "sources": [
-    {
-     "alias": "phases",
-     "collection": "phases",
-     "limit": 2000
-    },
-    {
-     "alias": "components",
-     "collection": "components",
-     "limit": 2000
-    },
-    {
-     "alias": "variants",
-     "collection": "variants",
-     "limit": 2000
-    },
-    {
-     "alias": "choices",
-     "collection": "choices",
-     "limit": 2000
-    },
-    {
-     "alias": "blocks",
-     "collection": "blocks",
-     "limit": 2000
-    },
-    {
-     "alias": "doc_texts",
-     "collection": "doc_texts",
-     "limit": 2000
-    },
-    {
-     "alias": "programs",
-     "collection": "programs",
-     "limit": 2000
-    },
-    {
-     "alias": "open_questions",
-     "collection": "open_questions",
-     "limit": 2000
-    }
-   ]
+   "kind": "bundle",
+   "entry": "programs.html",
+   "nav": true
   },
   {
    "slug": "program",
-   "title": "Program design",
+   "title": "Program builder",
    "audience": "member",
    "role": "viewer",
-   "sources": [
-    {
-     "alias": "phases",
-     "collection": "phases",
-     "limit": 2000
-    },
-    {
-     "alias": "components",
-     "collection": "components",
-     "limit": 2000
-    },
-    {
-     "alias": "variants",
-     "collection": "variants",
-     "limit": 2000
-    },
-    {
-     "alias": "choices",
-     "collection": "choices",
-     "limit": 2000
-    },
-    {
-     "alias": "blocks",
-     "collection": "blocks",
-     "limit": 2000
-    },
-    {
-     "alias": "doc_texts",
-     "collection": "doc_texts",
-     "limit": 2000
-    },
-    {
-     "alias": "programs",
-     "collection": "programs",
-     "limit": 2000
-    },
-    {
-     "alias": "open_questions",
-     "collection": "open_questions",
-     "limit": 2000
-    }
-   ]
+   "kind": "bundle",
+   "entry": "program.html",
+   "nav": false
+  },
+  {
+   "slug": "library",
+   "title": "Library",
+   "audience": "member",
+   "role": "viewer",
+   "kind": "bundle",
+   "entry": "library.html",
+   "nav": true
   }
  ]
 }
