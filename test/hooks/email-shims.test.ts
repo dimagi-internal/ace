@@ -628,6 +628,62 @@ describe('email shims over the canopy engine', () => {
     });
   });
 
+  /**
+   * The platform is "Connect" in everything a person reads (skills/_terminology.md). Origin:
+   * 2026-12-10, a reply to an LLO (thread 1a24136aac910980) said "the CommCare Connect app";
+   * the template test never sees an ad-hoc reply, so the send path checks it.
+   */
+  describe('retired platform name check', () => {
+    function bodyFile(text: string) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-email-platform-'));
+      const p = path.join(dir, 'body.txt');
+      fs.writeFileSync(p, text);
+      return p;
+    }
+    const called = (log: string) => fs.existsSync(log) && fs.readFileSync(log, 'utf8').trim() !== '';
+    const send = (text: string, extra: string[] = []) => {
+      const { dir, log } = withFakeCanopy();
+      const r = runShim('ace-email', ['--to', 'x@y.z', '--subject', 's', '--body-file', bodyFile(text), ...extra], dir);
+      return { r, sent: called(log) };
+    };
+
+    for (const phrase of [
+      'once the field worker has signed up on the CommCare Connect app',
+      'Your commcare connect opportunity is live',
+      'What is CommCare\nConnect?',
+    ]) {
+      it(`refuses ${JSON.stringify(phrase)}`, () => {
+        const { r, sent } = send(`Hello,\n\n${phrase}.\n`);
+        expect(r.status).toBe(3);
+        expect(r.stderr).toContain("'CommCare Connect'");
+        expect(r.stderr).not.toContain('Traceback');
+        expect(sent).toBe(false);
+      });
+    }
+
+    it('a dry-run gets the same verdict', () => {
+      const { r, sent } = send('Sign up on the CommCare Connect app.\n', ['--dry-run']);
+      expect(r.status).toBe(3);
+      expect(r.stderr).toContain('REFUSED (dry-run');
+      expect(sent).toBe(false);
+    });
+
+    for (const phrase of [
+      'Please install CommCare and sign up on the Connect app',
+      'The app is built in CommCare HQ',
+      'see dimagi/commcare-connect and the commcare_connect flag',
+      'Nova places the CommCare Connect markers in the Learn app',
+      'enable `Forward Form Metadata to Commcare Connect` on the space',
+    ]) {
+      it(`passes ${JSON.stringify(phrase)}`, () => {
+        const { r, sent } = send(`Hello,\n\n${phrase}.\n`);
+        expect(r.stderr).not.toContain('REFUSED');
+        expect(r.status).toBe(0);
+        expect(sent).toBe(true);
+      });
+    }
+  });
+
   it('both shims exit with a remediation (not a traceback) when canopy is missing', () => {
     // an empty dir shadows nothing; strip the rest of PATH down to essentials so the
     // real canopy (if installed) is not found

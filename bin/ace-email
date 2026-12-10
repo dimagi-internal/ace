@@ -419,6 +419,44 @@ def _check_no_internal_plumbing(argv):
     sys.exit(REFUSED_EXIT)
 
 
+_RETIRED_PLATFORM_NAME = re.compile(r"commcare\s+connect(?!\s+markers?\b)", re.IGNORECASE)
+_CODE_SPAN = re.compile(r"`[^`\n]*`")
+
+
+def _check_platform_name(argv):
+    """Refuse a body that calls the platform "CommCare Connect" (skills/_terminology.md).
+
+    The platform is "Connect" in everything a human reads; "CommCare Connect" is a retired
+    name with no first-use exception. test/skills/connect-terminology.test.ts holds templates
+    to it, but an ad-hoc reply never passes through a template: on 2026-12-10 a reply to an
+    LLO (thread 1a24136aac910980) told field workers to sign up "on the CommCare Connect app".
+    The leak happens on the send path, so the check lives here. Identifiers
+    (`commcare_connect`, `dimagi/commcare-connect`), the code-level "CommCare Connect markers"
+    and anything inside a `backtick` code span are left alone, as the rule says.
+    """
+    path = _body_file(argv)
+    if path is None or path == "-" or path.startswith("/dev/"):
+        return
+    try:
+        with open(path, encoding="utf-8") as f:
+            body = f.read()
+    except OSError:
+        return
+    hits = _RETIRED_PLATFORM_NAME.findall(_CODE_SPAN.sub("", body))
+    if not hits:
+        return
+    dry = " (dry-run — a real send gets this same refusal)" if "--dry-run" in argv else ""
+    print(
+        f"ace-email: REFUSED{dry}. The body calls the platform 'CommCare Connect' "
+        f"({len(hits)}x).\n"
+        "The platform is 'Connect' in everything a person reads: 'the Connect app', "
+        "'your Connect opportunity' (skills/_terminology.md).\n"
+        "'CommCare' alone (the app workers install) and 'CommCare HQ' are fine.",
+        file=sys.stderr,
+    )
+    sys.exit(REFUSED_EXIT)
+
+
 _ARGV = sys.argv[1:]
 VERB = "forward" if _ARGV[:1] == ["forward"] else "send"
 if VERB == "forward":
@@ -491,6 +529,7 @@ _check_run_page(ARGS, _OVERRIDE)
 _check_canopy_urls(ARGS)
 _check_labs_workflow_urls(ARGS)
 _check_no_internal_plumbing(ARGS)
+_check_platform_name(ARGS)
 _check_links_verified(ARGS)
 _record_send_attempt(ARGS, VERB)
 
