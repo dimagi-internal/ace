@@ -26,6 +26,7 @@ import { parseProgramAllocatedBudget } from '../../../lib/connect-program-alloca
 import type { PlaywrightSession } from '../auth/playwright-session.js';
 import { parseOrgMemberTable, parsePendingInviteTable, type OrgMemberRow } from '../../../lib/connect-member-table.js';
 import { parseWorkersTable, findInviteByPhone } from '../../../lib/connect-flw-invites.js';
+import { parseMicroplanningAssignees } from '../../../lib/connect-microplanning-assignees.js';
 import { toConnectQuestionPath } from '../../../lib/connect-question-path.js';
 import {
   decodeHtmlEntities,
@@ -226,6 +227,7 @@ export const SESSION_RETRY_READS = [
   'getInvoice',
   'getLearnProgress',
   'getDeliverProgress',
+  'listMicroplanningAssignees',
 ] as const;
 
 /** True when `url` (absolute or relative to `baseUrl`) is Connect's sign-in page. */
@@ -2117,6 +2119,25 @@ export class PlaywrightBackend implements ConnectClient {
     if (res.status() !== 200) throw await httpErrorFor(res, path);
     const { workers } = parseWorkerDeliverTable(await res.text());
     return { domain, opportunity_id, workers };
+  };
+
+  /**
+   * Worker → OpportunityAccess id map from the microplanning page in
+   * assignment mode — contract on `ConnectClient.listMicroplanningAssignees`.
+   * GET only; `assignment_mode=1` is what makes Connect render the block.
+   */
+  listMicroplanningAssignees: ConnectClient['listMicroplanningAssignees'] = async ({
+    organization_slug,
+    opportunity_id,
+  }) => {
+    const path = `/a/${organization_slug}/microplanning/${opportunity_id}/?assignment_mode=1`;
+    const res = await this.request.get(path);
+    if (res.status() !== 200) throw await httpErrorFor(res, path);
+    return {
+      organization_slug,
+      opportunity_id,
+      assignees: parseMicroplanningAssignees(await res.text(), `GET ${path}`),
+    };
   };
 
   // ── Invoices (stub — page shape not yet probed) ───────────────────

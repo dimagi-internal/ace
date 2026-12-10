@@ -6,8 +6,8 @@ export interface CapabilityRoute {
 }
 
 /**
- * The 32 capability-routed atoms exposed by `ace-connect` (17 authoring,
- * 15 observation). `connect_preflight_learn_app_user` is server-local and not
+ * The 34 capability-routed atoms exposed by `ace-connect` (18 authoring,
+ * 16 observation). `connect_preflight_learn_app_user` is server-local and not
  * routed here; `commcare_*` atoms route through `backends/commcare.ts`.
  *
  * History:
@@ -44,7 +44,7 @@ export interface CapabilityRoute {
  * yet; the session is still established via OAuth-with-CommCareHQ.
  */
 export type Capability =
-  // Authoring (17)
+  // Authoring (18)
   | 'create_program'
   | 'update_program'
   | 'create_opportunity'
@@ -63,7 +63,7 @@ export type Capability =
   | 'add_org_member'
   | 'remove_org_member'
   | 'create_organization'
-  // Observation (15)
+  // Observation (16)
   | 'list_programs'
   | 'get_program'
   | 'list_delivery_types'
@@ -78,7 +78,8 @@ export type Capability =
   | 'get_invoice'
   | 'get_learn_progress'
   | 'get_deliver_progress'
-  | 'list_org_members';
+  | 'list_org_members'
+  | 'list_microplanning_assignees';
 
 export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   // Authoring — REST since 0.10.47 (PR #1135 automation API)
@@ -120,4 +121,5 @@ export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   get_learn_progress:           { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/learn-progress/ (not yet shipped)' },
   get_deliver_progress:         { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/deliver-progress/ (not yet shipped)' },
   list_org_members:             { backend: 'PLAYWRIGHT', restTarget: 'GET /a/{org}/organization/member_table + /pending_invites_table (HTML; no REST equiv) — read-only, never POSTs (ace#2986)' },
+  list_microplanning_assignees: { backend: 'PLAYWRIGHT', restTarget: 'GET /a/{org}/microplanning/{opp}/?assignment_mode=1 json_script "assignees-data" (HTML; the token API has no full access-id map — only /export/opportunity/{id}/audit_report_entries/ for audited workers)' },
 };
