@@ -26,7 +26,7 @@ function pgJson(v, fallback) {
 }
 
 // Escape a table cell; table cells are single lines.
-function pgCell(s) { return String(s == null ? '' : s).replace(/\|/g, '\\|').replace(/\n+/g, ' ') }
+function pgCell(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n+/g, ' ') }
 
 // A markdown table: first row is the header.
 function pgTable(rows) {
