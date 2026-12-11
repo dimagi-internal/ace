@@ -4,7 +4,8 @@
  * action per record (the app's only way to write; a bulk action cannot create).
  *
  *   npx tsx scripts/povgrad-load.ts --workspace connect                 # dry run: what it would create
- *   CANOPY_TOKEN=<pat> npx tsx scripts/povgrad-load.ts --workspace connect --apply [--base https://canopy.dimagi.com] [--draft <id>]
+ *   CANOPY_TOKEN=<pat> npx tsx scripts/povgrad-load.ts --workspace connect --apply [--replace] [--base https://canopy.dimagi.com] [--draft <id>]
+ *   --replace first removes every record already in the app's collections (an earlier load or version), then loads.
  *
  * The token is a canopy-web PAT of someone holding the app's `editor` role. References are
  * natural keys, so order does not matter for correctness; library records go first so a page
@@ -31,6 +32,24 @@ async function main() {
   const lib = loadLib();
   const missing = Object.keys(COLLECTIONS).filter((c) => !ORDER.includes(c));
   if (missing.length) throw new Error(`load order misses: ${missing.join(', ')}`);
+  const replace = args.includes('--replace');
+  const api = (path: string, init: RequestInit = {}) => fetch(`${base}/api/workspace-apps/${ws}/povgrad-library/${path}`, {
+    ...init, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+  if (replace) {
+    for (const c of [...ORDER].reverse()) {
+      const res = await api(`query?collection=${c}&limit=2000${draft ? `&draft=${draft}` : ''}`);
+      if (!res.ok) throw new Error(`query ${c} failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
+      const body = await res.json();
+      const rows: { id: number | string }[] = Array.isArray(body) ? body : (body.records ?? body.items ?? []);
+      console.log(`${c}: ${apply ? 'removing' : 'would remove'} ${rows.length}`);
+      if (!apply) continue;
+      for (const r of rows) {
+        const del = await api(`actions/delete_${c}${draft ? `?draft=${draft}` : ''}`, { method: 'POST', body: JSON.stringify({ record: r.id, input: {} }) });
+        if (!del.ok) throw new Error(`delete_${c} ${r.id} failed (${del.status}): ${(await del.text()).slice(0, 300)}`);
+      }
+    }
+  }
   let total = 0;
   for (const c of ORDER) {
     const rows = lib[c] || [];

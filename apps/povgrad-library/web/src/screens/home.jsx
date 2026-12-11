@@ -1,7 +1,7 @@
 // Home: the library at a glance and its programs; "New Program" starts one from a program or from scratch.
 import { h, Fragment } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
-import { Button, Badge, Icon, Modal, OptionCards, TextInput, Callout, formatDate, toast } from '../ui.jsx'
+import { Button, Badge, Icon, Modal, OptionCards, TextInput, Callout, PageMeta, formatDate, toast } from '../ui.jsx'
 import { enabledComponents, lastChanged, planNewProgram, questionsByComponent, uniqueProgramKey, errorSentence } from '../logic.js'
 
 function familyOf(p, byKey) {
@@ -152,8 +152,8 @@ export function HomeScreen({ ctx }) {
   const openQs = lib.openQuestions.filter((q) => q.status !== 'settled').length
   const stats = [
     ['Components', lib.components.length, 'in ' + lib.phases.length + ' phases'],
-    ['Variants', lib.variants.length, 'ways to run them'],
-    ['Choices', lib.choices.length, Math.round(100 * lib.choices.filter((c) => c.kind !== 'text').length / Math.max(1, lib.choices.length)) + '% typed'],
+    ['Ways to run them', lib.variants.length, 'across the components'],
+    ['Settings', lib.choices.length, 'a program can set'],
     ['Building blocks', baseBlocks, 'forms, lessons, scripts'],
   ]
   return (
@@ -162,7 +162,8 @@ export function HomeScreen({ ctx }) {
         <div class="hero-text">
           <div class="eyebrow">PovGrad content library</div>
           <h1 class="hero-title">Design a graduation program from proven parts</h1>
-          <p class="hero-lede">Choose the components a program includes, the variant of each and the choices it makes. The library writes the design documents and the program.json that ACE builds the apps from.</p>
+          <p class="hero-lede">Choose the components a program includes, how each one runs and its settings. The library writes the design documents ACE builds the apps from.</p>
+          <PageMeta ctx={ctx} />
           <div class="hero-actions">
             <Button variant="primary" size="lg" icon="plus" onClick={() => setNewOpen(true)}>New Program</Button>
             <Button size="lg" icon="library" onClick={() => ctx.go('library', {})}>Browse Library</Button>

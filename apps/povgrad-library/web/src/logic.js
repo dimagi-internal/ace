@@ -398,3 +398,33 @@ export function errorSentence(e, doing) {
   if (/network|failed to fetch|timeout/i.test(msg)) return lead + 'The connection to canopy dropped. Try again in a moment.'
   return lead + (msg ? msg.replace(/^Error:\s*/, '').replace(/([^.])$/, '$1.') : 'Something went wrong.')
 }
+
+// ---- What the build buttons do -------------------------------------------------------------------
+
+/**
+ * The build actions a page offers. Framed by a host (ace-web's Program design tab), Start Build Run is
+ * the primary action. On canopy itself no run can start from the page, so Download Build Pack is the
+ * primary action and "How builds start" says, quietly, where a run starts.
+ */
+export function buildActions(hostAvailable) {
+  return hostAvailable
+    ? { primary: { id: 'start-run', label: 'Start Build Run', icon: 'rocket' }, secondary: { id: 'download-pack', label: 'Download Build Pack', icon: 'download' } }
+    : { primary: { id: 'download-pack', label: 'Download Build Pack', icon: 'download' }, secondary: { id: 'how-builds-start', label: 'How builds start', icon: 'circle-help' } }
+}
+
+/** The one line "How builds start" shows. */
+export const HOW_BUILDS_START = 'A build run starts from the opportunity\'s Program Design tab in ace-web, which opens this program there.'
+
+/**
+ * The quiet chips a component card carries, and what its drawer lists: open questions, wording to
+ * confirm (reconstructed blocks) and the changes since the baseline.
+ */
+export function componentFlags(lib, records, programKey, componentKey) {
+  const q = questionsByComponent(lib, programKey).byComponent[componentKey] || []
+  const rec = reconstructedByComponent(lib, programKey)[componentKey] || []
+  const ch = changesByComponent(lib, records, programKey).byComponent[componentKey] || []
+  return { questions: q, toConfirm: rec, changes: ch, counts: { questions: q.length, toConfirm: rec.length, changes: ch.length } }
+}
+
+/** A chip's words: "1 open question", "2 open questions", "To confirm". */
+export function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')) }

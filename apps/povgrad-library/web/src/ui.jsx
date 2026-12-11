@@ -158,7 +158,7 @@ export function Tabs({ tabs, value, onChange, label }) {
   return (
     <div class="tabs" role="tablist" aria-label={label}>
       {tabs.map((t) => (
-        <button type="button" role="tab" aria-selected={t.value === value ? 'true' : 'false'} class={'tab' + (t.value === value ? ' on' : '')}
+        <button type="button" role="tab" aria-selected={t.value === value ? 'true' : 'false'} class={'tab' + (t.value === value ? ' on' : '') + (t.muted ? ' tab-muted' : '')}
           tabIndex={t.value === value ? 0 : -1} onClick={() => onChange(t.value)}
           onKeyDown={(e) => {
             if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
@@ -304,3 +304,16 @@ export function formatDate(iso) {
 }
 
 export { Fragment }
+
+/** A small muted line under a page's title: the viewer's role here, and the library version behind a tooltip. */
+export function PageMeta({ ctx }) {
+  return (
+    <div class="page-meta">
+      <span title={ctx.isEditor ? 'You can change the library and programs.' : 'You can read everything and try settings; only editors save them.'}>
+        <Icon name={ctx.isEditor ? 'pencil' : 'eye'} size={12} />{ctx.isEditor ? 'You can edit' : 'Read only'}
+      </span>
+      {ctx.libraryVersion ? <span class="page-meta-sep" aria-hidden="true">·</span> : null}
+      {ctx.libraryVersion ? <span title={'Library version ' + ctx.libraryVersion} tabIndex={0}>Library version</span> : null}
+    </div>
+  )
+}

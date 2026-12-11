@@ -444,6 +444,9 @@ function pgUndecided(cat, programKey) {
 }
 
 // ---- The one-page plain-language summary ---------------------------------------------------------
+// It leads with what the program is (who works with whom, what she receives and when, its components),
+// then the graduation rule, what is still to decide, and last where this version comes from.
+var PG_SUMMARY_TERMS = ['Consumption transfer', 'Grant', 'Graduation']
 function generateSummary(cat, programKey) {
   if (!pgIsCatalogue(cat)) throw new Error('generateSummary needs the component catalogue.')
   var p = pgProgram(cat, programKey)
@@ -452,18 +455,18 @@ function generateSummary(cat, programKey) {
   var pcs = {}; pgArr(cat.program_components).filter(function (c) { return c.program === programKey }).forEach(function (c) { pcs[c.component] = c })
   var on = comps.filter(function (c) { return pcs[c.key] && pcs[c.key].enabled && pcs[c.key].variant })
   var coach = String(p.coach_display_name || 'coach').toLowerCase()
+  var phases = pgArr(cat.phases).slice().sort(pgByOrder)
   var out = ['# ' + p.name + ' ' + (p.version || '') + ' at a glance']
-  var intro = p.name + ' (' + (p.version || 'draft') + ') is a graduation program put together from the PovGrad component library: '
-    + on.length + ' of the ' + comps.length + ' components are switched on. A ' + coach + ' works with each woman; an independent enumerator runs the surveys.'
-  var changes = pgArr(cat.program_changes).filter(function (c) { return c.program === programKey })
-  if (p.based_on) {
-    var base = pgArr(cat.programs).filter(function (x) { return x.key === p.based_on })[0] || {}
-    var n = function (r) { return changes.filter(function (c) { return c.result === r }).length }
-    intro += ' It is ' + (base.name || p.based_on) + ' ' + (base.version || '') + ' with Sophie\'s changes since then: ' + n('applied') + ' applied, '
-      + n('reconstructed') + ' reconstructed from her emails (to confirm with her) and ' + n('skipped') + ' not applied. Each one is marked in the PDD with its change id.'
+  out.push(p.name + ' is a graduation program. A ' + coach + ' works with each woman; an independent enumerator runs the surveys. It uses '
+    + on.length + ' of the ' + comps.length + ' components in the PovGrad library, in ' + phases.length + ' phases: '
+    + phases.map(function (ph) { return ph.name.charAt(0).toLowerCase() + ph.name.slice(1) }).join('; ') + '.')
+  var terms = pgArr(cat.specifics).filter(function (s) { return s.program === programKey && PG_SUMMARY_TERMS.indexOf(s.item) >= 0 && !/^placeholder/i.test(String(s.value)) })
+    .sort(function (a, b) { return PG_SUMMARY_TERMS.indexOf(a.item) - PG_SUMMARY_TERMS.indexOf(b.item) })
+  if (terms.length) {
+    out.push('## What she receives and when')
+    out.push(terms.map(function (s) { return '- **' + s.item + ':** ' + String(s.value).replace(/\s*\*\*(Changed|Added|Removed) since[^]*$/, '').trim() }).join('\n'))
   }
-  out.push(intro)
-  pgArr(cat.phases).slice().sort(pgByOrder).forEach(function (ph) {
+  phases.forEach(function (ph) {
     var mine = comps.filter(function (c) { return c.phase === ph.key }).sort(pgByOrder)
     var lines = mine.filter(function (c) { return on.indexOf(c) >= 0 }).map(function (c) {
       var v = vars[pcs[c.key].variant] || {}
@@ -486,13 +489,31 @@ function generateSummary(cat, programKey) {
     }).join('\n'))
   }
   var und = pgUndecided(cat, programKey)
+  var blockByKey = pgKeyed(cat.blocks)
   if (und.length) {
     out.push('## Still to decide')
-    var groups = [['open-question', 'Open questions'], ['reconstructed', 'Reconstructed, to confirm with Sophie'], ['placeholder', 'Placeholders to set before launch'], ['not-applied', 'Changes not applied']]
+    var groups = [['open-question', 'Open questions'], ['reconstructed', 'Wording to confirm with Sophie Feintuch'], ['placeholder', 'Placeholders to set before launch'], ['not-applied', 'Changes not applied']]
     groups.forEach(function (g) {
       var items = und.filter(function (u) { return u.kind === g[0] })
-      if (items.length) out.push('**' + g[1] + '** (' + items.length + '): ' + items.map(function (u) { return u.kind === 'open-question' ? u.key + ' ' + u.title : u.kind === 'reconstructed' ? u.key : u.kind === 'not-applied' ? u.key : u.title.replace(/:.*$/, '') }).join('; ') + '.')
+      if (!items.length) return
+      var words = items.map(function (u) {
+        if (u.kind === 'open-question') return u.title.replace(/[.:\s]+$/, '')
+        if (u.kind === 'reconstructed') return (blockByKey[u.key] || {}).title || u.key
+        if (u.kind === 'not-applied') return u.key
+        return u.title.replace(/:.*$/, '')
+      })
+      out.push('**' + g[1] + '** (' + items.length + '): ' + words.join('; ') + '.')
     })
+  }
+  var changes = pgArr(cat.program_changes).filter(function (c) { return c.program === programKey })
+  out.push('## Where this version comes from')
+  if (p.based_on) {
+    var base = pgArr(cat.programs).filter(function (x) { return x.key === p.based_on })[0] || {}
+    var n = function (r) { return changes.filter(function (c) { return c.result === r }).length }
+    out.push((base.name || p.based_on) + ' ' + (base.version || '') + ' with Sophie Feintuch\'s changes since then: ' + n('applied') + ' applied, '
+      + n('reconstructed') + ' rebuilt from her emails (to confirm with her) and ' + n('skipped') + ' not applied. The design doc marks each change where it lands.')
+  } else {
+    out.push('Imported from the PovGrad option spec library v2' + (p.generated ? ' as generated on ' + p.generated : '') + '.')
   }
   return out.join('\n\n') + '\n'
 }

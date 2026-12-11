@@ -2,7 +2,7 @@
 // editors can edit in place), the component catalogue, and the open questions.
 import { h, Fragment } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
-import { Button, Badge, Icon, Tabs, Drawer, Callout, Empty, toast } from '../ui.jsx'
+import { Button, Badge, Icon, Tabs, Drawer, Callout, Empty, PageMeta, toast } from '../ui.jsx'
 import { Markdown } from '../markdown.jsx'
 import { PHASE_TONE } from './builder.jsx'
 import { errorSentence } from '../logic.js'
@@ -12,7 +12,7 @@ export const TYPE_META = {
   lesson: { label: 'Lessons', one: 'Lesson', icon: 'graduation-cap' },
   script: { label: 'Scripts', one: 'Script', icon: 'messages-square' },
   coaching_session: { label: 'Sessions', one: 'Coaching session', icon: 'calendar' },
-  curriculum_intro: { label: 'Curriculum intros', one: 'Curriculum intro', icon: 'book-marked' },
+  curriculum_intro: { label: 'Curriculum introductions', one: 'Curriculum introduction', icon: 'book-marked' },
   instrument: { label: 'Instruments', one: 'Instrument', icon: 'ruler' },
   standard: { label: 'Standards', one: 'Standard', icon: 'shield-check' },
   shared_section: { label: 'Shared sections', one: 'Shared section', icon: 'file-stack' },
@@ -23,8 +23,9 @@ export function statusTone(s) {
   if (s === 'revised') return 'info'
   return 'neutral'
 }
+const CONFIRM_TIP = 'Rebuilt from Sophie Feintuch\'s emails; confirm the wording with her.'
 function statusLabel(s) {
-  if (/^reconstructed/.test(s || '')) return 'Reconstructed, confirm with Sophie'
+  if (/^reconstructed/.test(s || '')) return 'To confirm'
   if (s === 'revised') return 'Revised'
   return 'Baseline'
 }
@@ -80,8 +81,8 @@ function BlockDrawer({ ctx, block, onClose }) {
       ) : (<><span class="muted-sm">Changes apply to every program that uses this block.</span><Button icon="pencil" onClick={() => setEditing(true)}>Edit Text</Button></>))
         : <span class="muted-sm"><Icon name="eye" size={13} /> Read only. Editors can change the text.</span>}>
       <div class="detail-meta">
-        <div><span class="dm-k">Key</span><code>{block.key}</code></div>
-        <div><span class="dm-k">Status</span><Badge tone={statusTone(block.status)}>{statusLabel(block.status)}</Badge></div>
+        <div><span class="dm-k">Status</span><Badge tone={statusTone(block.status)} title={statusTone(block.status) === 'warning' ? CONFIRM_TIP : undefined}>{statusLabel(block.status)}</Badge></div>
+        <div><span class="dm-k">Reference</span><code>{block.key}</code></div>
         {programName ? <div><span class="dm-k">Program</span><span>{programName}</span></div> : null}
         {parent ? <div><span class="dm-k">Revises</span><span>{parent.title}</span></div> : null}
       </div>
@@ -93,7 +94,7 @@ function BlockDrawer({ ctx, block, onClose }) {
       {revisions.length ? (
         <div class="detail-section">
           <div class="detail-label">Revisions</div>
-          <div class="tag-row">{revisions.map((r) => <span class="tag" key={r.key}><code>{r.key.split('@')[1]}</code> {statusLabel(r.status)}</span>)}</div>
+          <div class="tag-row">{revisions.map((r) => <span class="tag" key={r.key} title={'Reference ' + r.key}>{r.key.split('@')[1]} · {statusLabel(r.status)}</span>)}</div>
         </div>
       ) : null}
       {block.source ? <div class="detail-source"><Icon name="history" size={13} />{block.source}</div> : null}
@@ -130,17 +131,17 @@ function BlocksTab({ ctx }) {
       <div class="filters">
         <div class="search">
           <Icon name="search" size={16} />
-          <input type="search" placeholder="Search titles, keys, summaries and where used" value={q} onInput={(e) => setQ(e.currentTarget.value)} aria-label="Search building blocks" />
+          <input type="search" placeholder="Search titles, summaries and where used" value={q} onInput={(e) => setQ(e.currentTarget.value)} aria-label="Search building blocks" />
         </div>
         <div class="select select-sm">
           <select aria-label="Status" value={status} onChange={(e) => setStatus(e.currentTarget.value)}>
-            <option value="">Any status</option><option value="neutral">Baseline</option><option value="info">Revised</option><option value="warning">Reconstructed</option>
+            <option value="">Any status</option><option value="neutral">Baseline</option><option value="info">Revised</option><option value="warning">To confirm</option>
           </select>
           <Icon name="chevron-down" size={14} class="select-caret" />
         </div>
         <label class="check">
           <input type="checkbox" checked={all} onChange={(e) => setAll(e.currentTarget.checked)} />
-          <span>Program copies and revisions</span>
+          <span>Include program-specific versions</span>
         </label>
       </div>
       <div class="type-chips" role="group" aria-label="Type">
@@ -162,14 +163,14 @@ function BlocksTab({ ctx }) {
                 <button type="button" class="block-row" onClick={() => setOpen(b.key)}>
                   <span class="block-icon"><Icon name={meta.icon} size={16} /></span>
                   <span class="block-main">
-                    <span class="block-title-row"><span class="block-title">{b.title}</span><code class="block-key">{b.key}</code></span>
+                    <span class="block-title-row"><span class="block-title">{b.title}</span></span>
                     {b.summary ? <span class="block-summary">{b.summary}</span> : null}
                   </span>
                   <span class="block-used">
                     {used.length ? used.slice(0, 2).map((u) => <span class="tag tag-sm">{u.label}</span>) : <span class="tag tag-sm tag-quiet">Every program</span>}
                     {used.length > 2 ? <span class="muted-sm">+{used.length - 2}</span> : null}
                   </span>
-                  <span class="block-status">{b.status && b.status !== 'baseline' ? <Badge tone={statusTone(b.status)}>{statusLabel(b.status).replace(', confirm with Sophie', '')}</Badge> : <span class="muted-sm">{meta.one}</span>}</span>
+                  <span class="block-status">{b.status && b.status !== 'baseline' ? <Badge tone={statusTone(b.status)} title={statusTone(b.status) === 'warning' ? CONFIRM_TIP : undefined}>{statusLabel(b.status)}</Badge> : <span class="muted-sm">{meta.one}</span>}</span>
                   <Icon name="chevron-right" size={16} class="block-chev" />
                 </button>
               </li>
@@ -185,17 +186,18 @@ function BlocksTab({ ctx }) {
 function ComponentDrawer({ ctx, component, onClose }) {
   const { lib } = ctx
   return (
-    <Drawer open onClose={onClose} width="min(760px, 92vw)" subtitle={<><Icon name={component.icon} size={14} />{(lib.byKey.phases[component.phase] || {}).name} · {component.code}</>} title={component.name}>
+    <Drawer open onClose={onClose} width="min(760px, 92vw)" subtitle={<><Icon name={component.icon} size={14} />{(lib.byKey.phases[component.phase] || {}).name}</>} title={component.name}>
       <p class="detail-summary">{component.description}</p>
       <div class="detail-meta">
-        <div><span class="dm-k">Switching off</span><span>{component.required ? 'Always on' : 'Optional'}{component.required_confirmed ? '' : ' (to confirm with Sophie)'}</span></div>
+        <div><span class="dm-k">Switching off</span><span>{component.required ? 'Always on' : 'Optional'}{component.required_confirmed ? '' : ' (to confirm)'}</span></div>
+        <div><span class="dm-k">Reference</span><code>{component.code} · {component.key}</code></div>
       </div>
       <p class="muted-sm">{component.required_basis}</p>
       {component.variants.map((k) => {
         const v = lib.byKey.variants[k]
         return (
           <section class="variant-detail" key={k}>
-            <div class="variant-detail-head"><h3>{v.name}</h3><code>{v.key}</code>{/named only/.test(v.status) ? <Badge>Named only</Badge> : null}</div>
+            <div class="variant-detail-head"><h3>{v.name}</h3>{/named only/.test(v.status) ? <Badge>Not yet specified</Badge> : null}<code class="ref" title="Reference">{v.key}</code></div>
             <p class="variant-when"><strong>When to choose:</strong> {v.when_to_choose}</p>
             {v.summary ? <p class="muted">{v.summary}</p> : null}
             <div class="adds">
@@ -205,7 +207,7 @@ function ComponentDrawer({ ctx, component, onClose }) {
             </div>
             {v.choices.length ? (
               <div class="md-table-wrap"><table class="md-table choice-table">
-                <thead><tr><th>Choice</th><th>Kind</th><th>Allowed values</th></tr></thead>
+                <thead><tr><th>Setting</th><th>Kind</th><th>Allowed values</th></tr></thead>
                 <tbody>{v.choices.map((ck) => { const c = lib.byKey.choices[ck]; return <tr><td>{c.label}</td><td><span class="kind">{c.kind.replace('_', ' ')}</span></td><td>{c.allowed_values || c.help}</td></tr> })}</tbody>
               </table></div>
             ) : null}
@@ -234,7 +236,7 @@ function ComponentsTab({ ctx }) {
                   <span class="cat-main">
                     <span class="cat-name">{c.name}{c.required ? <Icon name="lock" size={12} class="cat-lock" label="Always on" /> : null}</span>
                     <span class="cat-purpose">{c.purpose}</span>
-                    <span class="cat-meta">{c.variants.length} variant{c.variants.length === 1 ? '' : 's'} · {nChoices} choices</span>
+                    <span class="cat-meta">{c.variants.length === 1 ? 'One way to run it' : c.variants.length + ' ways to run it'} · {nChoices} settings</span>
                   </span>
                 </button>
               )
@@ -261,13 +263,12 @@ function QuestionsTab({ ctx }) {
             {groups[g].map((q) => (
               <li class="q-item" key={q.key}>
                 <button type="button" class="q-row" aria-expanded={open === q.key ? 'true' : 'false'} onClick={() => setOpen(open === q.key ? null : q.key)}>
-                  <code class="q-key">{q.key}</code>
-                  <span class="q-title">{q.title}</span>
+                  <span class="q-title">{q.title.replace(/[:\s]+$/, '')}</span>
                   <span class="q-tags">{q.components.slice(0, 2).map((k) => <span class="tag tag-sm">{(lib.byKey.components[k] || {}).name || k}</span>)}</span>
                   <Badge tone={q.status === 'settled' ? 'success' : 'marigold'}>{q.status === 'settled' ? 'Settled' : 'Open'}</Badge>
                   <Icon name={open === q.key ? 'chevron-down' : 'chevron-right'} size={16} />
                 </button>
-                {open === q.key ? <div class="q-body"><Markdown text={q.body} />{q.source ? <div class="detail-source"><Icon name="history" size={13} />{q.source}</div> : null}</div> : null}
+                {open === q.key ? <div class="q-body"><Markdown text={q.body} /><div class="ref">Reference {q.key}</div>{q.source ? <div class="detail-source"><Icon name="history" size={13} />{q.source}</div> : null}</div> : null}
               </li>
             ))}
           </ul>
@@ -288,6 +289,7 @@ export function LibraryScreen({ ctx }) {
           <div class="eyebrow">Library</div>
           <h1 class="page-title">Content for every program</h1>
           <p class="page-sub">The building blocks programs are made from: forms, Learn lessons, scripts, coaching sessions, instruments, Standards and shared sections. Change a block once and every program that uses it follows.</p>
+          <PageMeta ctx={ctx} />
         </div>
       </header>
       <Tabs label="Library sections" value={tab} onChange={(v) => ctx.setParams({ tab: v === 'blocks' ? '' : v })} tabs={[

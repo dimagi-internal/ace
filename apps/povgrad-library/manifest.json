@@ -1,9 +1,9 @@
 {
  "key": "povgrad-library",
  "name": "PovGrad content library",
- "version": "2.1.0",
+ "version": "2.2.0",
  "description": "The PovGrad (poverty graduation) component library: the components a graduation program is built from, grouped in plain phases, each with its variants and typed choices; the reusable building blocks (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections); and the programs saved as configurations of them. A program page switches components on and off, picks variants and choices, previews the generated PDD, summary and program.json, and starts an ACE build run when framed in ace-web.",
- "changelog": "2.1.0: the app is a designed product in bundle pages (Programs, Program builder, Library): component cards with on/off switches, variant cards and typed choice controls, changes since the baseline and what is still to decide inline, a live \"Your Program\" rail, typeset document previews with downloads and a zipped build pack, and a searchable building-block library editors can edit in place. 2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie's latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
+ "changelog": "2.2.0: plainer and calmer after the first live look: on canopy the primary build action is Download Build Pack (Start Build Run only when ace-web frames the page) and the builder's button is Review and Build; each component card leads with its settings, with open questions, wording to confirm and changes as small chips that open a drawer; no second top bar inside canopy; no internal codes or keys on cards and lists (References in drawers); plain names (How it runs, Settings, Shared Standards, For ACE); the one-page summary leads with what the program is; a dark theme that follows canopy's; a compact phone header and a scrolling phase list. 2.1.1: delete actions for every collection (a reload can replace a version's records). 2.1.0: the app is a designed product in bundle pages (Programs, Program builder, Library): component cards with on/off switches, variant cards and typed choice controls, changes since the baseline and what is still to decide inline, a live \"Your Program\" rail, typeset document previews with downloads and a zipped build pack, and a searchable building-block library editors can edit in place. 2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie's latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).",
  "roles": {
   "editor": {
    "capability": "content.write",
@@ -1482,6 +1482,48 @@
     "status"
    ]
   },
+  "delete_phases": {
+   "label": "Remove from Phases",
+   "role": "editor",
+   "op": "delete",
+   "collection": "phases"
+  },
+  "delete_components": {
+   "label": "Remove from Components",
+   "role": "editor",
+   "op": "delete",
+   "collection": "components"
+  },
+  "delete_variants": {
+   "label": "Remove from Variants",
+   "role": "editor",
+   "op": "delete",
+   "collection": "variants"
+  },
+  "delete_choices": {
+   "label": "Remove from Choices",
+   "role": "editor",
+   "op": "delete",
+   "collection": "choices"
+  },
+  "delete_blocks": {
+   "label": "Remove from Building blocks",
+   "role": "editor",
+   "op": "delete",
+   "collection": "blocks"
+  },
+  "delete_doc_texts": {
+   "label": "Remove from Document texts",
+   "role": "editor",
+   "op": "delete",
+   "collection": "doc_texts"
+  },
+  "delete_programs": {
+   "label": "Remove from Programs",
+   "role": "editor",
+   "op": "delete",
+   "collection": "programs"
+  },
   "delete_program_components": {
    "label": "Remove from Program components",
    "role": "editor",
@@ -1493,6 +1535,42 @@
    "role": "editor",
    "op": "delete",
    "collection": "program_overrides"
+  },
+  "delete_script_uses": {
+   "label": "Remove from Script status rows",
+   "role": "editor",
+   "op": "delete",
+   "collection": "script_uses"
+  },
+  "delete_criteria": {
+   "label": "Remove from Graduation criteria",
+   "role": "editor",
+   "op": "delete",
+   "collection": "criteria"
+  },
+  "delete_program_lessons": {
+   "label": "Remove from Program lessons",
+   "role": "editor",
+   "op": "delete",
+   "collection": "program_lessons"
+  },
+  "delete_specifics": {
+   "label": "Remove from Program specifics (section 5)",
+   "role": "editor",
+   "op": "delete",
+   "collection": "specifics"
+  },
+  "delete_program_changes": {
+   "label": "Remove from Changes since the baseline",
+   "role": "editor",
+   "op": "delete",
+   "collection": "program_changes"
+  },
+  "delete_open_questions": {
+   "label": "Remove from Open questions",
+   "role": "editor",
+   "op": "delete",
+   "collection": "open_questions"
   },
   "delete_import_flags": {
    "label": "Remove from Import flags",

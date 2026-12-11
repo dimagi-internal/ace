@@ -10,14 +10,19 @@
  *   pagesize=N    app.query returns at most N rows (exercises the page's split reads)
  *   delay=ms      latency of every call
  *   fail=act      every app.act rejects (error toasts)
+ *   theme=dark    canopy's dark theme (the client sets <html class="dark">)
+ *   standalone=1  not inside canopy: the app draws its own top bar and follows the system theme
  * Everything the page asks is recorded on window.__canopyCalls ({type, ...}).
  */
 (function () {
   'use strict'
   var q = new URLSearchParams(location.search)
+  // canopy injects window.CANOPY_DV before any page script, and its client sets <html class="dark"> from canopy's theme.
+  if (q.get('standalone') !== '1') window.CANOPY_DV = { origins: [] }
+  if (q.get('theme') === 'dark') document.documentElement.classList.add('dark')
   var page = q.get('page') || 'programs'
   document.addEventListener('DOMContentLoaded', function () { document.body.setAttribute('data-page', page) })
-  var RESERVED = ['page', 'role', 'host', 'pagesize', 'delay', 'fail']
+  var RESERVED = ['page', 'role', 'host', 'pagesize', 'delay', 'fail', 'theme', 'standalone']
   var params = {}
   q.forEach(function (v, k) { if (RESERVED.indexOf(k) < 0) params[k] = v })
   var role = q.get('role') || 'editor'
@@ -89,7 +94,7 @@
       calls.push({ type: 'open', page: target, params: ps })
       var u = new URLSearchParams()
       u.set('page', target)
-      ;['role', 'host', 'pagesize', 'delay', 'fail'].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)) })
+      ;['role', 'host', 'pagesize', 'delay', 'fail', 'theme', 'standalone'].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)) })
       Object.keys(ps || {}).forEach(function (k) { if (ps[k] != null && ps[k] !== '') u.set(k, ps[k]) })
       location.search = u.toString()
       return Promise.resolve(null)
@@ -99,7 +104,7 @@
         calls.push({ type: 'params', params: ps })
         var u = new URLSearchParams()
         u.set('page', page)
-        ;['role', 'host', 'pagesize', 'delay', 'fail'].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)) })
+        ;['role', 'host', 'pagesize', 'delay', 'fail', 'theme', 'standalone'].forEach(function (k) { if (q.get(k)) u.set(k, q.get(k)) })
         Object.keys(ps || {}).forEach(function (k) { u.set(k, ps[k]) })
         history.replaceState(null, '', '?' + u.toString())
         app.params = ps

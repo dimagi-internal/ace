@@ -61,23 +61,27 @@ npm test -- test/apps/povgrad-library
 ## Screens
 
 Connect Web design system (Work Sans; deep purple, indigo, cornflower; message colours; bordered cards, light shadows, no
-gradients; Title Case buttons and headers). Keyboard reachable throughout, visible focus, WCAG AA text.
+gradients; Title Case buttons and headers), light and dark: inside canopy it follows canopy's theme (its client sets
+`<html class="dark">`), elsewhere the system's. Inside canopy the app draws no top bar of its own (canopy's page tabs are
+the navigation). Keyboard reachable throughout, visible focus, WCAG AA text. Internal codes and keys appear only in
+detail drawers, labelled Reference.
 
 - **Programs** (`programs.html`): the library at a glance and each program as a card (components on, as a meter by phase;
   open questions; changes since the baseline; last changed), Open Builder / Preview Docs, and **New Program** (from any
   program, copying its records with `planProgramCopy`, or from scratch with the always-on components on).
-- **Program builder** (`program.html?program=<key>`): phases as sections and a phase rail; each component a card with its
-  on/off switch (locked when always on, with why), variant cards with "when to choose" and what each adds, typed choice
-  controls (select or segmented, chips, number with unit or range, yes/no, money with currency, text) whose words are
-  rewritten from the value (`pgFormatValue`), changes since the baseline with their source, reconstructed blocks and the
-  open questions inline as "Still to decide". The "Your Program" rail counts components, roles, forms, payment units,
-  Learn lessons and undecided items, lists what the build produces, and holds **Build Program** / **Preview Design Doc**.
+- **Program builder** (`program.html?program=<key>`): phases as sections (a scrolling strip on narrow screens); each
+  component a card with its on/off switch (locked when always on, with why), "How it runs" cards with when to choose each,
+  and its **Settings** as real controls (select or segmented, chips, number with unit or range, yes/no, money with
+  currency, text) whose words are rewritten from the value (`pgFormatValue`). Open questions, wording to confirm and the
+  changes since the baseline are small chips at the card's foot that open a drawer. The "Your Program" rail counts
+  components, roles, forms, payment units, Learn lessons and undecided items, and holds **Review and Build**.
   An editor's edit saves itself (`update_program_components`, debounced per component, a saved indicator, an error toast);
   a viewer can explore without saving.
 - **Preview / Build** (`program.html?view=preview&doc=…`): the one-page summary, design doc, common build doc, Learn,
   curriculum and program.json, typeset with a contents rail; Download one document or the zipped build pack
-  (`canopy.download`); **Start Build Run** emits `start-run` with `buildStartRunPayload` when a host frames the page,
-  else explains that runs start from the opportunity's Program design tab in ace-web and offers the pack.
+  (`canopy.download`). Framed by ace-web (`canopy.host.available`), **Start Build Run** is the primary action and emits
+  `start-run`; on canopy the primary action is **Download Build Pack** and a quiet "How builds start" says runs start
+  from the opportunity's Program Design tab in ace-web (`logic.js` `buildActions`).
 - **Library** (`library.html`): building blocks searchable and filterable by type and status, with where-used and a
   detail drawer (body rendered, revisions, source); editors edit a block's text in place (`update_blocks`). Also the
   component catalogue and the open questions.
@@ -87,7 +91,7 @@ Data: each page reads every collection through `app.query` (`logic.js` `loadReco
 
 **Dev harness.** `npx tsx scripts/povgrad-screens.ts --serve` (or any static server over `apps/povgrad-library/`), then
 `dev/index.html?page=programs|program|library` with `&program=<key>`, `&view=preview&doc=pdd`, `&role=viewer`, `&host=1`
-(framed: emits recorded), `&pagesize=N` (exercise split reads), `&fail=act` (error toasts). Calls land on `window.__canopyCalls`.
+(framed: emits recorded), `&pagesize=N` (exercise split reads), `&fail=act` (error toasts), `&theme=dark` (canopy's dark theme), `&standalone=1` (outside canopy: the app's own top bar). Calls land on `window.__canopyCalls`.
 
 ## Install on canopy (a workspace admin)
 

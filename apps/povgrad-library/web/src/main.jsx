@@ -10,7 +10,24 @@ import { BuilderScreen } from './screens/builder.jsx'
 import { PreviewScreen } from './screens/preview.jsx'
 import { LibraryScreen } from './screens/library.jsx'
 
+/** Inside canopy (its injected client sets window.CANOPY_DV) the page tabs are canopy's: the app draws no bar of its own. */
+export const INSIDE_CANOPY = typeof window !== 'undefined' && !!window.CANOPY_DV
+
+/**
+ * The theme: canopy's own inside canopy (its client toggles the `dark` class on <html> on every render), else
+ * the system's (prefers-color-scheme). Light stays the default.
+ */
+function followTheme() {
+  const root = document.documentElement
+  if (INSIDE_CANOPY) return
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
+  const apply = () => root.classList.toggle('dark', !!(mq && mq.matches))
+  apply()
+  if (mq && mq.addEventListener) mq.addEventListener('change', apply)
+}
+
 function AppBar({ page, ctx }) {
+  if (INSIDE_CANOPY) return null
   const link = (slug, label, icon) => (
     <a href="#" class={'appbar-link' + (page === slug || (slug === 'programs' && page === 'program') ? ' on' : '')}
       aria-current={page === slug ? 'page' : undefined}
@@ -29,12 +46,6 @@ function AppBar({ page, ctx }) {
           {link('programs', 'Programs', 'layout-grid')}
           {link('library', 'Library', 'library')}
         </nav>
-        <div class="appbar-right">
-          {ctx.libraryVersion ? <span class="appbar-meta">Library {ctx.libraryVersion}</span> : null}
-          <span class={'role-pill' + (ctx.isEditor ? ' editor' : '')} title={ctx.isEditor ? 'You can change the library and programs.' : 'You can read everything and try choices; only editors save them.'}>
-            <Icon name={ctx.isEditor ? 'pencil' : 'eye'} size={12} />{ctx.isEditor ? 'Editor' : 'Viewer'}
-          </span>
-        </div>
       </div>
     </header>
   )
@@ -123,7 +134,7 @@ function App({ canopy }) {
 
   if (loadError) {
     return (
-      <div class="shell">
+      <div class={'shell' + (INSIDE_CANOPY ? ' no-appbar' : '')}>
         <AppBar page={page} ctx={ctx} />
         <main class="page page-narrow">
           <Callout tone="error" title="The library did not load" action={<Button icon="history" onClick={load}>Try Again</Button>}>{loadError}</Callout>
@@ -132,14 +143,14 @@ function App({ canopy }) {
       </div>
     )
   }
-  if (!lib) return <div class="shell"><AppBar page={page} ctx={ctx} /><Loading progress={progress} /></div>
+  if (!lib) return <div class={'shell' + (INSIDE_CANOPY ? ' no-appbar' : '')}><AppBar page={page} ctx={ctx} /><Loading progress={progress} /></div>
 
   let screen
   if (page === 'library') screen = <LibraryScreen ctx={ctx} />
   else if (page === 'program') screen = params.view === 'preview' ? <PreviewScreen ctx={ctx} /> : <BuilderScreen ctx={ctx} />
   else screen = <HomeScreen ctx={ctx} />
   return (
-    <div class="shell">
+    <div class={'shell' + (INSIDE_CANOPY ? ' no-appbar' : '')}>
       <AppBar page={page} ctx={ctx} />
       {screen}
       <Toasts />
@@ -148,6 +159,7 @@ function App({ canopy }) {
 }
 
 function boot() {
+  followTheme()
   const root = document.getElementById('app')
   const canopy = window.canopy
   if (!canopy) {

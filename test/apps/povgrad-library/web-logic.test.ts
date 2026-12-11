@@ -196,3 +196,46 @@ describe('saver', () => {
     vi.useRealTimers();
   });
 });
+
+describe('round 2: build actions, card chips, the summary lead', () => {
+  it('on canopy (no host) the primary action downloads the pack and "How builds start" explains; framed, Start Build Run is primary', () => {
+    const off = L.buildActions(false);
+    expect(off.primary.id).toBe('download-pack');
+    expect(off.primary.label).toBe('Download Build Pack');
+    expect(off.secondary.id).toBe('how-builds-start');
+    expect(JSON.stringify(off)).not.toContain('Start Build Run');
+    const on = L.buildActions(true);
+    expect(on.primary).toMatchObject({ id: 'start-run', label: 'Start Build Run' });
+    expect(on.secondary.id).toBe('download-pack');
+    expect(L.HOW_BUILDS_START).toMatch(/Program Design tab in ace-web/);
+    expect(L.HOW_BUILDS_START.split(/(?<=\.)\s/)).toHaveLength(1);
+  });
+
+  it('a card\'s chips count its open questions, wording to confirm and changes, and its drawer lists exactly those', () => {
+    const f = L.componentFlags(lib, records, 'smallholder-seasonal-v07', 'household-id');
+    expect(f.counts).toEqual({ questions: f.questions.length, toConfirm: f.toConfirm.length, changes: f.changes.length });
+    const qs = L.questionsByComponent(lib, 'smallholder-seasonal-v07').byComponent['household-id'];
+    expect(f.questions.map((q: any) => q.key)).toEqual(qs.map((q: any) => q.key));
+    expect(f.counts.questions).toBeGreaterThan(0);
+    expect(f.counts.changes).toBe((records.program_changes as any[]).filter((c) => c.program === 'smallholder-seasonal-v07'
+      && L.changeComponents(lib, c).includes('household-id')).length);
+    for (const b of f.toConfirm) expect(b.status).toMatch(/^reconstructed/);
+    // a baseline has no changes and nothing picked to confirm
+    const base = L.componentFlags(lib, records, 'smallholder-seasonal', 'household-id');
+    expect(base.counts.changes).toBe(0);
+    expect(base.counts.toConfirm).toBe(0);
+    expect(L.plural(1, 'open question')).toBe('1 open question');
+    expect(L.plural(2, 'open question')).toBe('2 open questions');
+  });
+
+  it('the one-page summary leads with what the program is; where the version comes from is last, with no change ids', () => {
+    const sum = G.generateSummary(records, 'smallholder-seasonal-v07');
+    const paras = sum.split('\n\n');
+    expect(paras[1]).toMatch(/^Smallholder Seasonal is a graduation program/);
+    expect(paras[1]).not.toMatch(/applied|reconstructed/);
+    const heads = paras.filter((p) => p.startsWith('## '));
+    expect(heads.at(-1)).toBe('## Where this version comes from');
+    expect(sum.slice(sum.indexOf('## Where this version comes from'))).toMatch(/48 applied/);
+    expect(sum).not.toMatch(/\[[A-Z]-[A-Za-z0-9-]+\]|\bC-S11\b/);
+  });
+});

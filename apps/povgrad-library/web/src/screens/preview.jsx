@@ -3,18 +3,18 @@
 import { h, Fragment } from 'preact'
 import { useMemo, useState, useEffect, useRef } from 'preact/hooks'
 import { zipSync, strToU8 } from 'fflate'
-import { Button, Badge, Icon, Tabs, Modal, Callout, toast } from '../ui.jsx'
+import { Button, Icon, Tabs, Callout, toast } from '../ui.jsx'
 import { Markdown, parseMarkdown, outline } from '../markdown.jsx'
 import { ProgramHeader, pickProgram } from './builder.jsx'
-import { packFiles, programStats, startBuildRun, errorSentence, slugify } from '../logic.js'
+import { packFiles, programStats, startBuildRun, errorSentence, slugify, buildActions, HOW_BUILDS_START, plural } from '../logic.js'
 
 const DOC_TABS = [
   { value: 'summary', kind: 'summary', label: 'One-page Summary', icon: 'scroll-text' },
   { value: 'pdd', kind: 'pdd', label: 'Design Doc', icon: 'file-text' },
-  { value: 'common', kind: 'common', label: 'Common Build Doc', icon: 'file-stack' },
+  { value: 'common', kind: 'common', label: 'Shared Standards', icon: 'file-stack' },
   { value: 'learn', kind: 'learn', label: 'Learn', icon: 'graduation-cap' },
   { value: 'curriculum', kind: 'curriculum', label: 'Curriculum', icon: 'book-marked' },
-  { value: 'json', kind: 'program-json', label: 'program.json', icon: 'braces' },
+  { value: 'json', kind: 'program-json', label: 'For ACE (program.json)', icon: 'braces', muted: true },
 ]
 
 function Toc({ items, scroller }) {
@@ -59,26 +59,10 @@ function JsonView({ text }) {
   return <pre class="json-view"><code dangerouslySetInnerHTML={{ __html: html }} /></pre>
 }
 
-function RunPanel({ ctx, open, onClose, onZip, program }) {
-  const hint = ctx.runFromHint || 'A build run starts from the opportunity\'s Program design tab in ace-web, where this page opens framed. Open the opportunity there and press Start Build Run.'
-  return (
-    <Modal open={open} onClose={onClose} title="Start this build from ace-web" width="560px"
-      footer={<><span /><div class="row-gap"><Button variant="ghost" onClick={onClose}>Close</Button><Button variant="primary" icon="download" onClick={onZip}>Download Build Pack</Button></div></>}>
-      <p class="modal-lede">{hint}</p>
-      <ol class="steps">
-        <li><span class="step-n">1</span><div><strong>Open the opportunity in ace-web</strong><span>Its Program design tab shows this page, framed.</span></div></li>
-        <li><span class="step-n">2</span><div><strong>Pick {program.name} {program.version}</strong><span>The first time, choose this program for the opportunity.</span></div></li>
-        <li><span class="step-n">3</span><div><strong>Press Start Build Run there</strong><span>ace-web checks who may run, saves the documents to the opportunity's inputs and starts ACE.</span></div></li>
-      </ol>
-      <Callout tone="info">The build pack holds the same documents the run receives: the design doc, the common build document, the summary, the Learn text, the curriculum and program.json.</Callout>
-    </Modal>
-  )
-}
-
 export function PreviewScreen({ ctx }) {
   const { lib, records, params, G } = ctx
   const program = pickProgram(ctx)
-  const [panel, setPanel] = useState(false)
+  const [how, setHow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [menu, setMenu] = useState(false)
   const pkey = program ? program.key : ''
@@ -93,6 +77,7 @@ export function PreviewScreen({ ctx }) {
   const blocks = useMemo(() => (file && tab.kind !== 'program-json' ? parseMarkdown(file.text) : []), [file])
   const toc = useMemo(() => outline(blocks, 3), [blocks])
   const hostAvailable = !!(ctx.canopy.host && ctx.canopy.host.available)
+  const actions = buildActions(hostAvailable)
 
   if (pack.error) {
     return <div class="builder"><ProgramHeader ctx={ctx} program={program} view="preview" /><main class="page page-narrow"><Callout tone="error" title="The documents could not be written">{pack.error}</Callout></main></div>
@@ -113,7 +98,7 @@ export function PreviewScreen({ ctx }) {
     try { await ctx.canopy.download(name, 'application/zip', zipBytes()) } catch (e) { toast(errorSentence(e, 'download the build pack')) }
   }
   async function startRun() {
-    if (!hostAvailable) { setPanel(true); return }
+    if (!hostAvailable) { setHow(true); return }
     setBusy(true)
     try {
       await startBuildRun(G, ctx.canopy, records, program.key, { programId: program.key, libraryVersion: ctx.libraryVersion })
@@ -129,20 +114,22 @@ export function PreviewScreen({ ctx }) {
   return (
     <div class="builder">
       <ProgramHeader ctx={ctx} program={program} view="preview" />
-      {params.build ? (
-        <div class="page-band">
-          <div class="ready">
-            <div class="ready-text">
-              <div class="ready-title"><Icon name="circle-check" size={20} />Ready to build {program.name} {program.version}</div>
-              <div class="ready-sub">{stats.componentsOn} components, {stats.forms.length} forms, {stats.lessons.length} Learn lessons, {stats.roles.length} roles. {und.length ? und.length + ' items still to decide travel with the build, each marked for ACE to flag.' : 'Nothing left to decide.'}</div>
-            </div>
-            <div class="row-gap">
-              <Button icon="download" onClick={downloadZip}>Download Build Pack</Button>
-              <Button variant="primary" size="lg" icon="rocket" busy={busy} onClick={startRun}>Start Build Run</Button>
-            </div>
+      <div class="page-band">
+        <div class="ready">
+          <div class="ready-text">
+            <div class="ready-title"><Icon name="circle-check" size={20} />Review and build {program.name} {program.version}</div>
+            <div class="ready-sub">{plural(stats.componentsOn, 'component')}, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}. {und.length ? plural(und.length, 'item') + ' still to decide go with the build, each marked for ACE to flag.' : 'Nothing left to decide.'}</div>
+            {how ? <div class="how-line" role="note"><Icon name="info" size={14} />{HOW_BUILDS_START}</div> : null}
+          </div>
+          <div class="row-gap ready-actions">
+            {[actions.secondary, actions.primary].map((a, i) => (
+              <Button key={a.id} variant={i ? 'primary' : (a.id === 'how-builds-start' ? 'ghost' : 'secondary')} size={i ? 'lg' : 'md'} icon={a.icon}
+                busy={a.id === 'start-run' && busy} aria-expanded={a.id === 'how-builds-start' ? (how ? 'true' : 'false') : undefined}
+                onClick={a.id === 'start-run' ? startRun : a.id === 'download-pack' ? downloadZip : () => setHow(!how)}>{a.label}</Button>
+            ))}
           </div>
         </div>
-      ) : null}
+      </div>
       <div class="doc-toolbar">
         <div class="doc-toolbar-inner">
           <Tabs label="Documents" value={tab && tab.value} onChange={setDoc} tabs={available} />
@@ -156,7 +143,6 @@ export function PreviewScreen({ ctx }) {
                 </div>
               ) : null}
             </div>
-            {!params.build ? <Button variant="primary" icon="rocket" busy={busy} onClick={startRun}>Start Build Run</Button> : null}
           </div>
         </div>
       </div>
@@ -170,7 +156,6 @@ export function PreviewScreen({ ctx }) {
           {tab.kind === 'program-json' ? <JsonView text={file.text} /> : <Markdown blocks={blocks} class="doc" />}
         </article>
       </div>
-      <RunPanel ctx={ctx} open={panel} onClose={() => setPanel(false)} onZip={downloadZip} program={program} />
     </div>
   )
 }

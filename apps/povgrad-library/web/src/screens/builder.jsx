@@ -1,12 +1,12 @@
-// Program Builder: phases as sections, each component a card (switch, variant, typed choices),
-// what changed since the baseline and what is still to decide inline, and the "Your Program" rail.
+// Program Builder: phases as sections, each component a card (switch, how it runs, its settings), quiet
+// chips for open questions, wording to confirm and changes (details in a drawer), and the "Your Program" rail.
 import { h, Fragment } from 'preact'
 import { useMemo, useState, useEffect } from 'preact/hooks'
-import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, TextInput, Callout, Empty, formatDate } from '../ui.jsx'
+import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, TextInput, Callout, Empty, Drawer, PageMeta } from '../ui.jsx'
 import { Markdown } from '../markdown.jsx'
 import {
   programStats, changesByComponent, questionsByComponent, reconstructedByComponent, toggleComponent, selectVariant,
-  setChoiceValue, choiceText, isPlaceholder,
+  setChoiceValue, choiceText, isPlaceholder, plural,
 } from '../logic.js'
 
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
@@ -33,13 +33,14 @@ export function ProgramHeader({ ctx, program, view }) {
             <h1 class="program-title">{program.name}</h1>
             <span class="version version-lg">{program.version}</span>
             <Badge tone={program.status === 'published' ? 'success' : 'info'}>{program.status === 'published' ? 'Published' : 'Draft'}</Badge>
-            {base ? <span class="muted-sm">Based on {base.name} {base.version}</span> : null}
+            {base ? <span class="muted-sm hide-narrow">Based on {base.name} {base.version}</span> : null}
           </div>
+          <PageMeta ctx={ctx} />
         </div>
         <div class="program-header-right">
           {saved}
-          <Segmented label="View" value={view} onChange={(v) => ctx.setParams(Object.assign({}, ctx.params, { view: v === 'build' ? '' : v, doc: v === 'preview' ? ctx.params.doc || 'summary' : '' }))}
-            options={[{ value: 'build', label: 'Build', icon: 'sliders-horizontal' }, { value: 'preview', label: 'Preview', icon: 'file-text' }]} />
+          <Segmented label="View" value={view} onChange={(v) => ctx.setParams(Object.assign({}, ctx.params, { view: v === 'build' ? '' : v, doc: v === 'preview' ? ctx.params.doc || 'summary' : '', build: '' }))}
+            options={[{ value: 'build', label: 'Design', icon: 'sliders-horizontal' }, { value: 'preview', label: 'Documents', icon: 'file-text' }]} />
         </div>
       </div>
     </div>
@@ -122,68 +123,83 @@ function ChoiceField({ ctx, choice, entry, onValue }) {
   )
 }
 
-function ChangeList({ changes, baseVersion }) {
+
+const CONFIRM_TIP = 'Rebuilt from Sophie Feintuch\'s emails; confirm the wording with her.'
+
+/** The details behind a card's chips: open questions, wording to confirm, changes since the baseline. */
+export function ComponentDetailsDrawer({ ctx, program, component, questions, toConfirm, changes, baseVersion, section, onClose }) {
+  useEffect(() => {
+    if (!section) return
+    const el = document.getElementById('cd-' + section)
+    if (el) el.scrollIntoView({ block: 'start' })
+  }, [section])
   return (
-    <ul class="change-list">
-      {changes.map((c) => (
-        <li class="change" key={c.delta_id}>
-          <div class="change-head">
-            <span class={'md-change md-change-' + (c.change === 'add' ? 'added' : c.change === 'remove' ? 'removed' : 'changed')}>
-              {c.change === 'add' ? 'Added' : c.change === 'remove' ? 'Removed' : 'Changed'} since {baseVersion}
-            </span>
-            <code class="change-id">{c.delta_id}</code>
-            {c.result === 'reconstructed' ? <Badge tone="warning">Reconstructed, confirm with Sophie</Badge> : null}
-            {c.result === 'skipped' ? <Badge tone="error">Not applied</Badge> : null}
-          </div>
-          <div class="change-target">{c.target}</div>
-          {c.after ? <p class="change-after">{c.after}</p> : null}
-          {c.result === 'skipped' && c.reason ? <p class="change-reason">Why not: {c.reason}</p> : null}
-          <div class="change-source"><Icon name="history" size={12} />{c.source}</div>
-        </li>
-      ))}
-    </ul>
+    <Drawer open onClose={onClose} width="min(640px, 94vw)" title={component ? component.name : 'Across the program'}
+      subtitle={<><Icon name={component ? component.icon : 'circle-help'} size={14} />{program.name} {program.version}</>}>
+      {questions.length ? (
+        <section class="detail-section" id="cd-questions">
+          <div class="detail-label">{plural(questions.length, 'open question')}</div>
+          <ul class="plain-list">
+            {questions.map((q) => (
+              <li class="plain-item" key={q.key}>
+                <div class="plain-title">{q.title.replace(/[:\s]+$/, '')}</div>
+                <Markdown text={q.body} />
+                <div class="ref">Reference {q.key}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {toConfirm.length ? (
+        <section class="detail-section" id="cd-confirm">
+          <div class="detail-label">Wording to confirm</div>
+          <p class="muted-sm">{CONFIRM_TIP}</p>
+          <ul class="plain-list">
+            {toConfirm.map((b) => (
+              <li class="plain-item" key={b.key}><div class="plain-title">{b.title}</div>{b.summary ? <p class="muted">{b.summary}</p> : null}<div class="ref">Reference {b.key}</div></li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {changes.length ? (
+        <section class="detail-section" id="cd-changes">
+          <div class="detail-label">{plural(changes.length, 'change')} since {baseVersion}</div>
+          <ul class="change-list">
+            {changes.map((c) => (
+              <li class="change" key={c.delta_id}>
+                <div class="change-head">
+                  <span class={'md-change md-change-' + (c.change === 'add' ? 'added' : c.change === 'remove' ? 'removed' : 'changed')}>{c.change === 'add' ? 'Added' : c.change === 'remove' ? 'Removed' : 'Changed'}</span>
+                  {c.result === 'reconstructed' ? <Badge tone="neutral" title={CONFIRM_TIP}>To confirm</Badge> : null}
+                  {c.result === 'skipped' ? <Badge tone="error">Not applied</Badge> : null}
+                </div>
+                <div class="change-target">{c.target}</div>
+                {c.after ? <p class="change-after">{c.after}</p> : null}
+                {c.result === 'skipped' && c.reason ? <p class="change-reason">Why not: {c.reason}</p> : null}
+                <div class="change-source"><Icon name="history" size={12} />{c.source}</div>
+                <div class="ref">Reference {c.delta_id}</div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </Drawer>
   )
 }
 
-function Undecided({ questions, reconstructed }) {
-  const [openQ, setOpenQ] = useState(null)
-  if (!questions.length && !reconstructed.length) return null
-  return (
-    <div class="undecided">
-      <div class="undecided-title"><Icon name="circle-help" size={16} />Still to decide</div>
-      <ul class="undecided-list">
-        {questions.map((q) => (
-          <li key={q.key}>
-            <button type="button" class="undecided-q" aria-expanded={openQ === q.key ? 'true' : 'false'} onClick={() => setOpenQ(openQ === q.key ? null : q.key)}>
-              <code>{q.key}</code><span>{q.title}</span><Icon name={openQ === q.key ? 'chevron-down' : 'chevron-right'} size={14} />
-            </button>
-            {openQ === q.key ? <div class="undecided-body"><Markdown text={q.body} /></div> : null}
-          </li>
-        ))}
-        {reconstructed.map((b) => (
-          <li key={b.key} class="undecided-rec"><Badge tone="warning" icon="triangle-alert">Reconstructed</Badge><span>{b.title}: confirm the wording with Sophie</span></li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function ComponentCard({ ctx, program, component, changes, questions, reconstructed, baseVersion }) {
+function ComponentCard({ ctx, program, component, changes, questions, reconstructed, baseVersion, onDetails }) {
   const { lib, G } = ctx
   const pc = program.components[component.key] || { program: program.key, component: component.key, enabled: false, variant: component.variants[0] || '', values: {} }
   const on = !!(pc.enabled && pc.variant)
   const variant = lib.byKey.variants[pc.variant]
   const [why, setWhy] = useState(false)
-  const [showChoices, setShowChoices] = useState(false)
-  const [showChanges, setShowChanges] = useState(false)
   const choices = variant ? variant.choices.map((k) => lib.byKey.choices[k]) : []
   const setCount = choices.filter((c) => pc.values[c.key]).length
   const required = !!component.required
   const update = (next) => ctx.updateProgramComponent(Object.assign({}, next, { program: program.key, component: component.key }))
-
-  const summaryChips = choices.filter((c) => pc.values[c.key]).slice(0, 6).map((c) => (
-    <span class="kv" key={c.key}><span class="kv-k">{c.label}</span><span class="kv-v">{choiceText(G, c, pc.values[c.key])}</span></span>
-  ))
+  const chips = []
+  if (questions.length) chips.push(<button type="button" class="flag flag-q" onClick={() => onDetails('questions')}><Icon name="circle-help" size={12} />{plural(questions.length, 'open question')}</button>)
+  if (reconstructed.length) chips.push(<button type="button" class="flag" title={CONFIRM_TIP} onClick={() => onDetails('confirm')}><Icon name="clock" size={12} />To confirm</button>)
+  if (changes.length) chips.push(<button type="button" class="flag flag-c" onClick={() => onDetails('changes')}><Icon name="git-compare" size={12} />{plural(changes.length, 'change')} since {baseVersion}</button>)
 
   return (
     <article class={'comp-card' + (on ? ' on' : ' off')} id={'comp-' + component.key}>
@@ -192,22 +208,9 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
         <div class="comp-titles">
           <div class="comp-name-row">
             <h3 class="comp-name">{component.name}</h3>
-            <span class="comp-code">{component.code}</span>
             {required ? <Badge tone="neutral" icon="lock">Always on</Badge> : null}
           </div>
           <p class="comp-purpose">{component.purpose}</p>
-          {changes.length || reconstructed.length || questions.length ? (
-            <div class="comp-flags">
-              {changes.length ? <Badge tone="info" icon="git-compare">{changes.length} change{changes.length === 1 ? '' : 's'} since {baseVersion}</Badge> : null}
-              {reconstructed.length ? <Badge tone="warning" icon="triangle-alert">Reconstructed, confirm with Sophie</Badge> : null}
-              {questions.length ? <Badge tone="marigold" icon="circle-help">{questions.length} still to decide</Badge> : null}
-            </div>
-          ) : null}
-          {component.required_basis ? (
-            <button type="button" class="link-btn" aria-expanded={why ? 'true' : 'false'} onClick={() => setWhy(!why)}>
-              {required ? 'Why is it always on?' : component.required_confirmed ? 'Can it be switched off?' : 'Can it be switched off? (to confirm)'}
-            </button>
-          ) : null}
           {why ? <p class="comp-why">{component.required_basis}</p> : null}
         </div>
         <div class="comp-switch">
@@ -221,76 +224,64 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
         <div class="comp-body">
           {component.variants.length > 1 ? (
             <div class="comp-section">
-              <div class="comp-section-label">Variant</div>
-              <OptionCards label={component.name + ' variant'} value={pc.variant} columns={component.variants.length > 2 ? 2 : component.variants.length}
+              <div class="comp-section-label">How it runs</div>
+              <OptionCards label={component.name + ': how it runs'} value={pc.variant} columns={component.variants.length > 2 ? 2 : component.variants.length}
                 onChange={(k) => update(selectVariant(pc, k))}
                 options={component.variants.map((k) => {
                   const v = lib.byKey.variants[k]
                   const adds = v.adds || {}
                   const bits = []
-                  if ((adds.forms || []).length) bits.push(adds.forms.length + ' form' + (adds.forms.length === 1 ? '' : 's'))
-                  if ((adds.lessons || []).length) bits.push(adds.lessons.length + ' lesson' + (adds.lessons.length === 1 ? '' : 's'))
+                  if ((adds.forms || []).length) bits.push(plural(adds.forms.length, 'form'))
+                  if ((adds.lessons || []).length) bits.push(plural(adds.lessons.length, 'lesson'))
                   if ((adds.roles || []).length) bits.push(adds.roles.join(', '))
                   return {
                     value: k, label: v.name, description: v.when_to_choose, meta: bits.join(' · '),
-                    badge: /named only/.test(v.status) ? <Badge tone="neutral" title="No PDD specifies it yet">Named only</Badge> : null,
+                    badge: /named only/.test(v.status) ? <Badge tone="neutral" title="No design document specifies it yet">Not yet specified</Badge> : null,
                   }
                 })} />
             </div>
           ) : variant ? (
             <div class="comp-variant-single">
-              <span class="comp-section-label">Variant</span>
+              <span class="comp-section-label">How it runs</span>
               <span class="comp-variant-name">{variant.name}</span>
-              <span class="muted-sm">{variant.when_to_choose}</span>
             </div>
           ) : null}
 
           {choices.length ? (
             <div class="comp-section">
-              <div class="comp-section-row">
-                <div class="comp-section-label">Choices <span class="muted-sm">{setCount} of {choices.length} set</span></div>
-                <Button variant="ghost" size="sm" iconRight={showChoices ? 'chevron-down' : 'chevron-right'} aria-expanded={showChoices ? 'true' : 'false'}
-                  onClick={() => setShowChoices(!showChoices)}>{showChoices ? 'Hide Choices' : 'Edit Choices'}</Button>
+              <div class="comp-section-label">Settings <span class="muted-sm">{setCount} of {choices.length} set</span></div>
+              <div class="choice-grid">
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} choice={c} entry={pc.values[c.key]}
+                  onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
               </div>
-              {showChoices ? (
-                <div class="choice-grid">
-                  {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} choice={c} entry={pc.values[c.key]}
-                    onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
-                </div>
-              ) : (
-                <div class="kv-row">{summaryChips.length ? summaryChips : <span class="muted-sm">None set yet.</span>}
-                  {setCount > 6 ? <span class="muted-sm">and {setCount - 6} more</span> : null}</div>
-              )}
             </div>
           ) : null}
-
-          {changes.length ? (
-            <div class="comp-section">
-              <button type="button" class="disclosure" aria-expanded={showChanges ? 'true' : 'false'} onClick={() => setShowChanges(!showChanges)}>
-                <Icon name={showChanges ? 'chevron-down' : 'chevron-right'} size={14} />
-                What changed since {baseVersion} <span class="muted-sm">({changes.length})</span>
-              </button>
-              {showChanges ? <ChangeList changes={changes} baseVersion={baseVersion} /> : null}
-            </div>
-          ) : null}
-          <Undecided questions={questions} reconstructed={reconstructed} />
         </div>
       ) : (
         <div class="comp-off-note">
-          {variant ? <>Not in this program. Switching it on brings back <strong>{variant.name}</strong>{Object.keys(pc.values || {}).length ? ' with its choices' : ''}.</> : 'Not in this program.'}
+          {variant ? <>Not in this program. Switching it on brings back <strong>{variant.name}</strong>{Object.keys(pc.values || {}).length ? ' with its settings' : ''}.</> : 'Not in this program.'}
         </div>
       )}
+      {chips.length || component.required_basis ? (
+        <footer class="comp-foot">
+          <div class="comp-flags">{chips}</div>
+          {component.required_basis ? (
+            <button type="button" class="link-btn" aria-expanded={why ? 'true' : 'false'} onClick={() => setWhy(!why)}>
+              {required ? 'Why is it always on?' : 'Can it be switched off?'}
+            </button>
+          ) : null}
+        </footer>
+      ) : null}
     </article>
   )
 }
 
-function Rail({ ctx, program, stats, generalChanges, baseVersion }) {
+function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
   const [showForms, setShowForms] = useState(false)
   const produce = [
-    { icon: 'file-text', label: 'Design doc (PDD)', sub: 'Every choice, with the changes marked' },
-    { icon: 'package', label: 'Deliver app', sub: stats.forms.length + ' forms for ' + stats.roles.length + ' roles' },
-    { icon: 'graduation-cap', label: 'Learn app', sub: stats.lessons.length + ' lessons' },
-    { icon: 'file-json', label: 'program.json', sub: 'The configuration, for ACE' },
+    { icon: 'file-text', label: 'Design doc', sub: 'Every setting, with the changes marked' },
+    { icon: 'package', label: 'Deliver app', sub: plural(stats.forms.length, 'form') + ' for ' + plural(stats.roles.length, 'role') },
+    { icon: 'graduation-cap', label: 'Learn app', sub: plural(stats.lessons.length, 'lesson') },
   ]
   const cells = [
     ['Components', stats.componentsOn + '/' + stats.componentsTotal, 'layers'],
@@ -322,19 +313,16 @@ function Rail({ ctx, program, stats, generalChanges, baseVersion }) {
             <ul class="produce">
               {produce.map((p) => <li><span class="produce-icon"><Icon name={p.icon} size={15} /></span><span class="produce-text"><span class="produce-label">{p.label}</span><span class="produce-sub">{p.sub}</span></span></li>)}
             </ul>
-            <button type="button" class="link-btn" aria-expanded={showForms ? 'true' : 'false'} onClick={() => setShowForms(!showForms)}>{showForms ? 'Hide the forms' : 'Show the ' + stats.forms.length + ' forms'}</button>
+            <button type="button" class="link-btn" aria-expanded={showForms ? 'true' : 'false'} onClick={() => setShowForms(!showForms)}>{showForms ? 'Hide the forms' : 'Show the ' + plural(stats.forms.length, 'form')}</button>
             {showForms ? <ul class="rail-forms">{stats.forms.map((f) => <li>{f}</li>)}</ul> : null}
           </div>
-          {stats.unsetChoices || generalChanges.length ? (
-            <div class="rail-notes">
-              {stats.unsetChoices ? <div class="rail-note"><Icon name="info" size={14} />{stats.unsetChoices} choices are not set; the design doc marks each for ACE to flag.</div> : null}
-              {generalChanges.length ? <div class="rail-note"><Icon name="git-compare" size={14} />{generalChanges.length} library-wide changes since {baseVersion} (Standards, shared sections, wording) are marked in the documents.</div> : null}
-            </div>
+          {generalQuestions.length ? (
+            <button type="button" class="flag flag-q rail-flag" onClick={onGeneral}><Icon name="circle-help" size={12} />{plural(generalQuestions.length, 'open question')} about the whole program</button>
           ) : null}
         </div>
         <div class="rail-actions">
-          <Button variant="primary" size="lg" icon="hammer" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'summary', build: '1' })}>Build Program</Button>
-          <Button size="lg" icon="file-text" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'pdd' })}>Preview Design Doc</Button>
+          <Button variant="primary" size="lg" icon="file-text" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'summary', build: '1' })}>Review and Build</Button>
+          <p class="rail-hint">See the documents this program produces, then download them or start a build.</p>
         </div>
       </div>
     </aside>
@@ -395,6 +383,7 @@ export function BuilderScreen({ ctx }) {
   const { lib, records } = ctx
   const program = pickProgram(ctx)
   const pkey = program ? program.key : ''
+  const [details, setDetails] = useState(null)
   const stats = useMemo(() => (pkey ? programStats(ctx.G, lib, records, pkey) : null), [lib, records, pkey])
   const changes = useMemo(() => changesByComponent(lib, records, pkey), [lib, records, pkey])
   const questions = useMemo(() => questionsByComponent(lib, pkey), [lib, pkey])
@@ -402,11 +391,15 @@ export function BuilderScreen({ ctx }) {
   if (!program) return <main class="page"><Empty icon="layers" title="No programs yet">Create one from the Programs page.</Empty></main>
   const base = program.based_on ? lib.byKey.programs[program.based_on] : null
   const baseVersion = base ? base.version : ''
+  const open = details ? (details.component ? {
+    component: lib.byKey.components[details.component],
+    questions: questions.byComponent[details.component] || [], toConfirm: recon[details.component] || [], changes: changes.byComponent[details.component] || [],
+  } : { component: null, questions: questions.general, toConfirm: [], changes: [] }) : null
   return (
     <div class="builder">
       <ProgramHeader ctx={ctx} program={program} view="build" />
       {!ctx.isEditor ? (
-        <div class="page-band"><Callout tone="info" title="You are exploring">You can switch components and try choices; the documents follow. Only editors save changes to the program.</Callout></div>
+        <div class="page-band"><div class="band-note"><Icon name="eye" size={14} />You are exploring: switch components and try settings; only editors save them.</div></div>
       ) : null}
       <div class="builder-grid">
         <PhaseNav lib={lib} program={program} />
@@ -424,21 +417,17 @@ export function BuilderScreen({ ctx }) {
                 {ph.components.map((k) => {
                   const c = lib.byKey.components[k]
                   return <ComponentCard key={k} ctx={ctx} program={program} component={c} baseVersion={baseVersion}
-                    changes={changes.byComponent[k] || []} questions={questions.byComponent[k] || []} reconstructed={recon[k] || []} />
+                    changes={changes.byComponent[k] || []} questions={questions.byComponent[k] || []} reconstructed={recon[k] || []}
+                    onDetails={(section) => setDetails({ component: k, section })} />
                 })}
               </div>
             </section>
           ))}
-          {questions.general.length ? (
-            <section class="phase">
-              <header class="phase-head"><span class="phase-num phase-num-lg p-general"><Icon name="circle-help" size={16} /></span>
-                <div><h2 class="phase-title">Across the program</h2><p class="phase-desc">Open questions that concern the whole program rather than one component.</p></div></header>
-              <div class="comp-card on"><div class="comp-body"><Undecided questions={questions.general} reconstructed={[]} /></div></div>
-            </section>
-          ) : null}
         </div>
-        <Rail ctx={ctx} program={program} stats={stats} generalChanges={changes.general} baseVersion={baseVersion} />
+        <Rail ctx={ctx} program={program} stats={stats} generalQuestions={questions.general} onGeneral={() => setDetails({ component: null, section: 'questions' })} />
       </div>
+      {open ? <ComponentDetailsDrawer ctx={ctx} program={program} component={open.component} questions={open.questions} toConfirm={open.toConfirm}
+        changes={open.changes} baseVersion={baseVersion} section={details.section} onClose={() => setDetails(null)} /> : null}
     </div>
   )
 }

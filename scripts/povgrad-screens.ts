@@ -1,7 +1,8 @@
 #!/usr/bin/env npx tsx
 /**
  * Screenshot the PovGrad library bundle in headless Chromium through the dev harness
- * (apps/povgrad-library/dev/: a stub `window.canopy` over data/*.json), at 1440×900 and 1024×768.
+ * (apps/povgrad-library/dev/: a stub `window.canopy` over data/*.json), at 1440×900, 1024×768 and 390×844,
+ * light, and canopy's dark theme for the main screens (`-dark`).
  *
  *   npx tsx scripts/povgrad-build.ts          # build the bundle first
  *   npx tsx scripts/povgrad-screens.ts        # → apps/povgrad-library/dev/screenshots/*.png
@@ -35,34 +36,27 @@ export function serve(port = 0): Promise<{ url: string; close: () => void }> {
 
 interface Shot { name: string; query: string; wait: string; act?: (p: Page) => Promise<void>; full?: boolean }
 
+const scrollTo = (id: string) => async (p: Page) => {
+  await p.evaluate((x) => { const el = document.getElementById(x); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 140); }, id);
+  await p.waitForTimeout(300);
+};
+
 const SHOTS: Shot[] = [
   { name: 'home', query: 'page=programs', wait: '.program-card', full: true },
   { name: 'builder', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card' },
+  { name: 'builder-settings', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('comp-savings') },
   {
-    name: 'builder-choices', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card',
-    act: async (p) => {
-      await p.locator('#comp-savings').scrollIntoViewIfNeeded();
-      await p.locator('#comp-savings button:has-text("Edit Choices")').click();
-      await p.evaluate(() => { const el = document.getElementById('comp-savings'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 160); });
-      await p.waitForTimeout(300);
-    },
+    name: 'builder-details', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card',
+    act: async (p) => { await p.locator('#comp-household-id .flag').first().click(); await p.waitForSelector('.drawer'); await p.waitForTimeout(200); },
   },
+  { name: 'builder-viewer', query: 'page=program&program=kaduna-adjacent-v05&role=viewer', wait: '.comp-card' },
+  { name: 'preview', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=summary', wait: '.doc-paper' },
   {
-    name: 'builder-changes', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card',
-    act: async (p) => {
-      const card = p.locator('#comp-household-id');
-      await card.locator('button:has-text("What changed since")').click();
-      await p.evaluate(() => { const el = document.getElementById('comp-household-id'); if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 160); });
-      await p.waitForTimeout(300);
-    },
+    name: 'preview-how-builds-start', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=summary', wait: '.doc-paper',
+    act: async (p) => { await p.locator('button:has-text("How builds start")').click(); await p.waitForSelector('.how-line'); },
   },
-  { name: 'preview-build', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=summary&build=1', wait: '.doc-paper' },
-  { name: 'preview-pdd', query: 'page=program&program=kaduna-adjacent-v05&view=preview&doc=pdd', wait: '.doc-paper' },
+  { name: 'preview-framed', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=pdd&host=1', wait: '.doc-paper' },
   { name: 'preview-json', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=json', wait: '.doc-paper' },
-  {
-    name: 'start-run-panel', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=summary', wait: '.doc-paper',
-    act: async (p) => { await p.locator('button:has-text("Start Build Run")').first().click(); await p.waitForSelector('.modal'); },
-  },
   { name: 'library', query: 'page=library', wait: '.block-row' },
   {
     name: 'library-drawer', query: 'page=library', wait: '.block-row',
@@ -78,10 +72,13 @@ const SHOTS: Shot[] = [
     name: 'new-program', query: 'page=programs', wait: '.program-card',
     act: async (p) => { await p.locator('button:has-text("New Program")').first().click(); await p.waitForSelector('.modal'); },
   },
-  { name: 'builder-viewer', query: 'page=program&program=kaduna-adjacent-v05&role=viewer', wait: '.comp-card' },
+  { name: 'standalone', query: 'page=programs&standalone=1', wait: '.program-card' },
 ];
 
-const SIZES = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }];
+/** Dark (canopy's dark theme) for the main screens. */
+const DARK = ['home', 'builder', 'builder-details', 'preview', 'library', 'library-drawer'];
+
+const SIZES = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 390, h: 844 }];
 
 async function main() {
   const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : '';
@@ -91,17 +88,19 @@ async function main() {
   const errors: string[] = [];
   try {
     for (const size of SIZES) {
-      for (const s of SHOTS.filter((x) => !only || x.name === only)) {
+      const runs = SHOTS.flatMap((x) => [{ ...x, theme: '' }, ...(DARK.includes(x.name) ? [{ ...x, theme: 'dark' }] : [])]);
+      for (const s of runs.filter((x) => !only || x.name === only)) {
         const page = await browser.newPage({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: 1 });
-        page.on('pageerror', (e) => errors.push(`${s.name}@${size.w}: ${e.message}`));
-        page.on('console', (m) => { if (m.type() === 'error') errors.push(`${s.name}@${size.w}: ${m.text()}`); });
-        await page.goto(`${srv.url}/dev/index.html?${s.query}`);
+        const tag = `${s.name}${s.theme ? '-dark' : ''}@${size.w}`;
+        page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(`${tag}: ${m.text()}`); });
+        await page.goto(`${srv.url}/dev/index.html?${s.query}${s.theme ? '&theme=dark' : ''}`);
         await page.waitForSelector(s.wait, { timeout: 20000 });
         await page.evaluate(() => document.fonts.ready);
         if (s.act) await s.act(page);
         await page.waitForTimeout(150);
-        const file = join(OUT, `${s.name}-${size.w}.png`);
-        await page.screenshot({ path: file, fullPage: !!s.full });
+        const file = join(OUT, `${s.name}${s.theme ? '-dark' : ''}-${size.w}.png`);
+        await page.screenshot({ path: file, fullPage: !!s.full && size.w > 400 });
         console.log('wrote', file);
         await page.close();
       }
