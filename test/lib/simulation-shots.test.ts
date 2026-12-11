@@ -84,3 +84,12 @@ describe('canopyStillCommand', () => {
     expect(c).toContain('python -m scripts.walkthrough.still --shots "/s/shots.json" --report "/s/report.json"');
   });
 });
+
+describe('defaultForbidText on a Labs saved run', () => {
+  it('forbids the 200-status "not found" sentences for the workflow and run it names', () => {
+    const f = defaultForbidText('https://labs.connect.dimagi.com/labs/workflow/31632/run/?run_id=31634&program_id=380');
+    expect(f).toContain('Workflow definition 31632 not found');
+    expect(f).toContain('Workflow run 31634 not found');
+    expect(defaultForbidText('https://connect.dimagi.com/a/x/')).not.toContain('Workflow run 31634 not found');
+  });
+});

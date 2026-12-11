@@ -34,12 +34,24 @@ export const EMPTY_STATE_TEXT: Record<string, string[]> = {
   'connect.dimagi.com': ['Page not found', 'Server Error (500)'],
 };
 
+/** The host's empty states, plus, on a Labs workflow page, the exact "not found" sentences Labs
+ *  answers with HTTP 200 for the workflow and run the URL names (11 Dec 2026: "Workflow definition
+ *  99999999 not found under program 380.", "Workflow run 999999999 not found."). */
 export function defaultForbidText(url: string): string[] {
+  let u: URL;
   try {
-    return EMPTY_STATE_TEXT[new URL(url).host] ?? [];
+    u = new URL(url);
   } catch {
     return [];
   }
+  const out = [...(EMPTY_STATE_TEXT[u.host] ?? [])];
+  const wf = /^\/labs\/workflow\/(\d+)\//.exec(u.pathname);
+  if (u.host === 'labs.connect.dimagi.com' && wf) {
+    out.push(`Workflow definition ${wf[1]} not found`);
+    const run = u.searchParams.get('run_id');
+    if (run) out.push(`Workflow run ${run} not found`);
+  }
+  return out;
 }
 
 const LABS_WORKFLOW = /^https:\/\/labs\.connect\.dimagi\.com\/labs\/workflow\/\d+\//;
