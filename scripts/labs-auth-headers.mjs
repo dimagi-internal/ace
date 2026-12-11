@@ -28,7 +28,7 @@
  * can't drift.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -187,6 +187,20 @@ function main() {
   process.stdout.write(JSON.stringify(headers));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Compare filesystem paths, not URLs: on Windows import.meta.url is file:///C:/...
+// while argv[1] is C:\..., so a `file://${argv[1]}` comparison never matches there
+// and the helper exits without printing any headers.
+function invokedDirectly() {
+  if (!process.argv[1]) return false;
+  let argvPath = path.resolve(process.argv[1]);
+  try {
+    argvPath = realpathSync(argvPath);
+  } catch {
+    // keep the resolved path
+  }
+  return fileURLToPath(import.meta.url) === argvPath;
+}
+
+if (invokedDirectly()) {
   main();
 }

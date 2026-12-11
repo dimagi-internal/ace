@@ -26,7 +26,7 @@ The `connect-labs` entry is:
 "connect-labs": {
   "type": "http",
   "url": "https://labs.connect.dimagi.com/mcp/",
-  "headersHelper": "${CLAUDE_PLUGIN_ROOT}/scripts/labs-auth-headers.mjs"
+  "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/labs-auth-headers.mjs\""
 }
 ```
 
