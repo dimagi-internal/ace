@@ -83,6 +83,7 @@ const ALLOWLIST = new Set([
   // connect-labs MCP tools (connect-web, the worker app on the web), not ace-connect atoms (skills/test-worker-pool).
   'connect_web_checkout',
   'connect_web_workers',
+  'connect_web_start_learning',
   // Nova field kind carrying a Connect marker since voidcraft-labs/commcare-nova#949 (ace#3563) — a field kind, not an atom.
   'connect_activity',
   // labs `supply_chain_org_upsert` data field binding a LabsOrg to its Connect org (solicitation-create Step 5a, ace#3049) — a field, not an atom.
