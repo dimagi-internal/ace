@@ -5,11 +5,14 @@
  *
  *   ace-tsx scripts/simulation-check-links.ts --dir <local sim folder> [--write]
  *
- * Reads simulation.yaml's `links` registry and every frame's panel `links` and `snapshot`. Each
+ * Reads simulation.yaml's `links` registry and every frame's panel `links` and `snapshot`, its
+ * `manage_links` and its gallery pages. Each
  * unique URL is opened once in a real browser with the session for its host (labs:
  * ~/.ace/labs-session.json; Connect and CommCare HQ: ~/.ace/connect-session.json; anything else,
  * e.g. GitHub or Drive, with none: an anonymous visitor). `--write` stamps `status` and
- * `checked_at` back onto each link. Prints the URLs by status.
+ * `checked_at` back onto each link. Prints the URLs by status. A link that opens but shows a
+ * known empty state or error (lib/simulation-shots.ts EMPTY_STATE_TEXT, e.g. a Labs run without
+ * its program: "Please select an opportunity…") is `wrong_page`, not `ok`.
  *
  * ACE opening a link is NOT the reader opening it: a page ACE reaches through its own org
  * membership may be closed to the reader. Name who can open each link in its `access` note.
@@ -22,6 +25,7 @@ import { chromium } from 'playwright';
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
 import { classifyLanding, storageFor, type LinkStatus } from '../lib/simulation-links.js';
+import { defaultForbidText } from '../lib/simulation-shots.js';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -40,6 +44,8 @@ interface Holder {
 
 function collect(doc: Doc, out: Holder[]) {
   for (const l of (doc.links as Holder[] | undefined) ?? []) out.push(l);
+  for (const l of (doc.manage_links as Holder[] | undefined) ?? []) out.push(l);
+  for (const g of (doc.gallery as Partial<Holder>[] | undefined) ?? []) if (g.url) out.push(g as Holder);
   for (const p of (doc.panels as Doc[] | undefined) ?? []) {
     for (const l of (p.links as Holder[] | undefined) ?? []) out.push(l);
     if (p.snapshot) out.push(p.snapshot as Holder);
@@ -79,6 +85,18 @@ async function main() {
         const resp = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
         landed = page.url();
         status = classifyLanding(resp ? resp.status() : null, landed);
+        if (status === 'ok') {
+          const forbid = defaultForbidText(url);
+          if (forbid.length) {
+            await page.waitForTimeout(1500);
+            const text = await page.evaluate(() => document.body?.innerText ?? '').catch(() => '');
+            const hit = forbid.find((t) => text.includes(t));
+            if (hit) {
+              status = 'wrong_page';
+              landed = `${landed} (shows "${hit}")`;
+            }
+          }
+        }
       } catch (e) {
         landed = e instanceof Error ? e.message.split('\n')[0] : String(e);
         // A file link (a CSV) answers with a download, not a page: that is the link working.

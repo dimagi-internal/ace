@@ -18,6 +18,18 @@ ace-web `docs/specs/2026-12-08-time-based-simulation-design.md`). A run or repla
 how a thing was *built*; a DDD video narrates a *demo*; a simulation shows how the thing
 *behaves over time once it runs*.
 
+**How it relates to canopy's DDD.** Both are a script of steps, each captured as a signed-in
+person sees it, checked by judges, and published. They share the capture layer: every screen
+here is taken by canopy's still-capture (`python -m scripts.walkthrough.still`, the same sign-in,
+blank-page and frame guards as DDD's recorder; lib/simulation-shots.ts), and the judge is
+`canopy:visual-judge`. They differ on purpose. DDD walks a person through a product at one
+moment to find and build what is missing, and renders a narrated video. A simulation walks a
+programme through calendar time, freezes the data at each step as a Labs saved run, and is read
+by scrubbing through still screens. A DDD scene's `before:` hook (a command between scenes) is
+this skill's "advance"; a simulation's frozen runs can back a DDD story about change over time.
+Do not write a simulation as a DDD spec (it would need personas, concept claims and a why-brief
+it has no use for), and do not hand-roll capture code here: fix a guard in canopy's still.
+
 **A simulation is a sequence of discrete steps, one per frame** (Jon, 2026-12-09): build the
 call, publish it, receive responses, score them, award, issue a batch, train, fieldwork week by
 week, draw back checks, review. Each step has a day ("Day 8"), a short verb-first title (no ";",
@@ -32,6 +44,18 @@ or a phone gets one plain line, `ran_for_real: "Ran for real on 5 Dec: a test ph
 through Connect."`, shown in that step's details. Steps with nothing real get nothing. Never
 relabel today's page as an earlier step: capture each page when the simulation reaches its step.
 (`provenance` stays in the YAML for the link checker; the reader never sees it.)
+
+**Every screen says what it is, whose it is, and when it was captured** (10 Dec 2026: Connect Web
+screens captioned "Maryam's phone", captured that day and shown under Day 1, 16 and 30, read as
+phone screens from those days). Per panel, shown under its image in ace-web:
+- `shown_on: device | browser`. Connect Web at phone width is `browser`; only the Connect app on
+  a phone or emulator is `device`. Never title or caption a browser capture as a phone.
+- `screen` (what it is: "Connect Web", "Labs report"), `signed_in_as` ("ACE Test 5 (test worker)").
+- `played_by` on any real exchange: who played which side ("ACE played the worker; the coach is
+  the live AI coach"). A step with `ran_for_real` must name it, or the capture refuses the frame.
+- `captured_on: YYYY-MM-DD` on a panel copied from a file (`image:`/`phone_image:`); a URL
+  capture is stamped with the real time automatically. The simulated day is never the capture
+  date, and the reader is shown both.
 
 **Every step that issues, assigns or watches work links where a person does it** (Jon,
 2026-12-09: "there needs to be clear links to the MGMT pages of the works areas and progress in
@@ -82,9 +106,9 @@ linked to the live object, and labelled. Never date-filter a page to fake an ear
   access, status, checked_at}`).
 - `…/frames/<NN>-<slug>/frame.yaml`: `as_of` ("Day N"), label (the step title), summary (one
   sentence), `ran_for_real` (only where a real system ran), `manage_links` (the management pages
-  for this step: `{label, url, access}`), `taken_at`, `numbers`, panels
-  (`surface, title, provenance, capture_note, snapshot, links`; no phone-width copies of desktop
-  pages, only real phone screens).
+  for this step: `{label, url, access, status}`), `taken_at`, `numbers`, panels
+  (`surface, title, provenance, shown_on, screen, signed_in_as, played_by, captured_at,
+  capture_note, snapshot, links`; no phone-width copies of desktop pages).
   `snapshot` is `{url, kind: workflow_run, label, taken_at}`, a Labs saved run only.
 - `…/frames/<NN>-<slug>/<surface>.png`, `<surface>.phone.png` (390px), `<surface>.json`.
 - A local plan file (`sim-plan.yaml`) that reproduces the captures; keep it beside the output.
@@ -111,6 +135,22 @@ Never write simulated records into a live study's state. On Labs:
 3. `workflow_create_from_template` with `template_key: followup_monitor` on the program, then
    `workflow_update_definition` to set `config.plan_id` (and `config.program_id`).
 
+**Any other programme** (no follow-up study: a coaching evaluation, a supply chain, a pilot)
+freezes its numbers in the generic simulation report instead of a study monitor. The model that
+steps the programme writes each step's numbers as a `SimState` (lib/simulation-state.ts: header
+tiles, then sections of text, tiles, line charts and tables), and one workflow per program draws
+them (templates/labs/simulation-state.jsx):
+
+```bash
+ace-tsx scripts/simulation-freeze.ts create --program <id> --opp <any opp of the program> --name "<title>"
+ace-tsx scripts/simulation-freeze.ts freeze --program <id> --workflow <id> --state <step.json> --name "Day 34: Code Round 1" --period <date>
+```
+
+`freeze` checks the state, saves the run and prints its page with the `program_id` it needs.
+Never write a program-specific report for a simulation; add a section kind to the template. The
+template is styled with `window.LabsReport` (playbook/integrations/connect-labs.md § "Style
+`render_code` with `window.LabsReport`"), so it looks like every other Labs report.
+
 ### 3. Step time forward, one frame at a time
 
 For each frame, in order:
@@ -126,9 +166,10 @@ For each frame, in order:
      the back-check visits made by then.
 2. **Freeze** the monitor: `workflow_create_run` (`program_id`, `initial_state: {plan_id}`,
    period = the frame's date), then `workflow_save_snapshot` with `snapshot_name` = the frame's
-   simulated time and label. The run's page is
-   `https://labs.connect.dimagi.com/labs/workflow/<def>/run/?run_id=<run>`; save the
-   `microplans_followup_monitor` JSON beside the plan as the panel's `data:`.
+   simulated time and label (or `simulation-freeze.ts freeze` for the generic report). The run's
+   page is `https://labs.connect.dimagi.com/labs/workflow/<def>/run/?run_id=<run>&program_id=<id>`
+   (without `program_id` it asks to "select an opportunity"; set the plan's `program_id` and the
+   capture adds it); save the `microplans_followup_monitor` JSON beside the plan as the panel's `data:`.
 3. **Capture** that frame only: `simulation-capture.ts --only <dir>`. The monitor and back-check
    panels capture the saved run's URL and carry it as `snapshot:`; the plan and call panels
    capture the live pages now, with a `capture_note` saying so.
@@ -138,20 +179,36 @@ type. Per panel: `selector` captures one element (e.g. `section[aria-label="Back
 `full_page: false` + `height` keeps a long page to its top, `width` widens the desktop capture,
 `click` dismisses an overlay first (Labs pages open their menu flyout:
 `button[aria-label="Hide menu"]`), and `storage_state` swaps the session (Connect pages:
-`~/.ace/connect-session.json`). `{name}` placeholders come from `vars` (put each frame's run id
-there). Device screens or Connect pages captured earlier go in as `image:`/`phone_image:` with
-a `capture_note` saying when and what state. Every panel lists `links` to the live objects it
-shows, each with its provenance and an `access` note (who can open it).
+`~/.ace/connect-session.json`). `expect_text` lists text that must be on the page and
+`forbid_text` text that must not (added to each host's known empty states). `clip: {from_text,
+to_text}` cuts one span out of a long page: one conversation out of a Connect Web chat page,
+from the coach's opening line to its last. `{name}` placeholders come from `vars` (put each
+frame's run id there). Device screens or pages captured earlier go in as `image:`/`phone_image:`
+with `shown_on`, `captured_on` and a `capture_note` saying what state. YAML anchors and `<<:`
+merge keys work. Every panel lists `links` to the live objects it shows, each with its
+provenance and an `access` note (who can open it).
+
+A shot that lands on a sign-in page, an HTTP error, a blank page, a known empty state or misses
+its `expect_text` stops the frame: nothing is written for it. Fix the cause (refresh the session
+with `/ace:labs-login`, add `program_id`), never loosen the guard. The capture runs canopy's
+still from its installed runtime; if it reports no `scripts/walkthrough/still.py`, run
+`/canopy:update`.
 
 ```bash
 ace-tsx scripts/simulation-capture.ts --plan sim-plan.yaml --out <local dir> --only <frame dir>
 ace-tsx scripts/simulation-check-links.ts --dir <local dir>/<sim-id> --write
-ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws>
+ace-tsx scripts/simulation-check.ts --dir <local dir>/<sim-id>
+ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws> --prune
 ```
 
-The capture uses `~/.ace/labs-session.json` (ace@ on Labs) and fails loudly on a login page.
-`simulation-check-links.ts` opens every link once, with the labs session for Labs and the
-Connect session for Connect and CommCare HQ, and stamps `status` + `checked_at`. ACE reaching
+`simulation-check-links.ts` opens every link once (panel links, saved runs, `manage_links`,
+gallery pages), with the labs session for Labs and the Connect session for Connect and CommCare
+HQ, and stamps `status` + `checked_at`; a link that opens on a known empty state is
+`wrong_page`. `simulation-check.ts` refuses a simulation that would mislead: steps out of order
+or after today, a screen that does not say `shown_on` or when it was captured, a browser
+capture captioned as a phone, a real step that does not say who played whom, a missing capture,
+a wrong-page link; it warns on a capture repeated across steps (a stale page). `--prune` on
+upload removes Drive files the local copy no longer has. ACE reaching
 a page is not the reader reaching it: say in `access` who can (e.g. "members of ACE's Connect
 PM org"), and list anything the reader cannot open in the report. The upload mirrors the folder
 into `ACE/<opp>/simulations/<sim-id>/` (YAML as text, never a Google Doc; a re-upload replaces
@@ -159,16 +216,29 @@ files in place), then asks ace-web to copy it into its own storage (Postgres row
 object storage; ace-web `docs/specs/2026-12-09-simulation-first-class-storage.md`). The
 workbench reads that copy, never Drive, so an upload with `--no-sync` shows the old simulation.
 
-### 4. Check it in the workbench, as the reader will
+### 4. Judge each step, then check it in the workbench, as the reader will
+
+Judge each step's main panel with `canopy:visual-judge` (`screenshot_path` = the panel's
+capture, `page_text` = the `<surface>.png.txt` still wrote beside it, `context` = the step's
+label and summary). Rubric: *does this screen show what the step's summary says happened, on
+the page it claims to be (not an empty state, not a later or earlier state), with the numbers the
+step's `numbers` quote?* Fix a step that scores below 3 before upload.
 
 Open `https://labs.connect.dimagi.com/ace/w/<ws>/opps/<opp>/simulations/<sim-id>` at 1280px
 and 390px:
-- every frame loads, every image renders, and every panel shows its provenance badge, its run
-  link (monitor panels) and its live links;
-- "what changed" matches the events, and nothing scrolls sideways at 390px;
-- the numbers only grow forward in time (an earlier frame showing a later state means a step
-  ran out of order).
+- every frame loads, every image renders, and each screen's line says where it was captured,
+  signed in as whom, and when; a real step says who played whom; its run link (monitor panels)
+  and live links are there;
+- "what changed" matches the events and the numbers compared with the step before, and nothing
+  scrolls sideways at 390px;
+- the numbers move forward in time (an earlier frame showing a later state means a step ran
+  out of order).
 Open each saved run link yourself. Only then send the link (`skills/_verify-before-send.md`).
+
+**Sharing outside the workspace.** ace-web can make a read-only link for one simulation (the
+workbench's Share control). Anyone with it sees every screen, including test workers'
+conversations, so create one only on the requester's explicit yes, name who it is for, and turn
+it off when they are done.
 
 ## MCP Tools Used
 
@@ -176,12 +246,16 @@ Open each saved run link yourself. Only then send the link (`skills/_verify-befo
   `microplans_followup_dataset`, `microplans_followup_simulate_visits`,
   `microplans_followup_draw_backchecks`, `microplans_followup_issue_batch`,
   `microplans_followup_monitor`, `workflow_create_from_template`, `workflow_update_definition`,
-  `workflow_create_run`, `workflow_save_snapshot`, `get_solicitation`
+  `workflow_create_run`, `workflow_save_snapshot`, `get_solicitation` (the generic report through
+  `scripts/simulation-freeze.ts`: `workflow_create`, `workflow_create_run`,
+  `workflow_save_snapshot`, `workflow_update_render_code`)
+- canopy: `scripts.walkthrough.still` (capture, via lib/simulation-shots.ts) and `canopy:visual-judge`
 - Drive (via `scripts/simulation-upload.ts`, ace@'s token): folder find-or-create, file upload
 - ace-connect (read-only, for Connect panels): `connect_get_opportunity`
 
 ## Mode Behavior
 
-- **Auto:** build, capture, upload and check the simulation; report the workbench link with
-  what is real, synthetic and simulated, and any link the reader cannot open.
+- **Auto:** build, capture, check, judge, upload and open the simulation; report the workbench
+  link with what ran for real (and who played whom), what is modelled, and any link the reader
+  cannot open. Never create a share link unasked.
 - **Review:** stop after step 1 with the frame table and calendar for approval, then run the rest.

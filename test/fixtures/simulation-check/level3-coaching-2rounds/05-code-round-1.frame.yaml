@@ -1,0 +1,31 @@
+as_of: Day 34
+label: Code Round 1
+summary: "33 of 56 Wave A workers answered: 89% remembered the advice and 62%
+  say they acted, but for 29% of those claims the visit data did not move."
+taken_at: 2026-12-10T20:27:53.714Z
+numbers:
+  - label: Answered
+    value: 33 of 56
+  - label: Visit data moved
+    value: 35 of 61 topics
+changes: []
+panels:
+  - surface: report
+    title: "Labs: Level 3 report at this step"
+    provenance: simulated
+    caption: ""
+    links:
+      - label: This step's saved run
+        url: https://labs.connect.dimagi.com/labs/workflow/31576/run/?run_id=31580&program_id=380
+        provenance: simulated
+        access: Dimagi staff with Labs access to program 380
+        status: ok
+        checked_at: 2026-12-10T20:29:38.433Z
+    captured_at: 2026-12-10T20:27:53.714Z
+    snapshot:
+      url: https://labs.connect.dimagi.com/labs/workflow/31576/run/?run_id=31580&program_id=380
+      kind: workflow_run
+      label: Saved run 31580
+      taken_at: 2026-12-10T20:27:53.714Z
+      status: ok
+      checked_at: 2026-12-10T20:29:38.433Z

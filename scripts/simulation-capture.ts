@@ -30,18 +30,37 @@
  * preview of the rows it held at this step (`csv_file:`, written by whoever stepped the
  * simulation). Never capture a page whose state has moved on since the step; leave it out.
  *
- * The browser uses a Playwright storage state (default ~/.ace/labs-session.json, signed in as
- * ace@). A page that lands on a login screen fails the capture loudly.
+ * Captures run through canopy's still-capture command (lib/simulation-shots.ts): the same guards
+ * as canopy's DDD recorder. A shot that lands on a sign-in page, an HTTP error, a blank page, a
+ * known empty state ("Please select an opportunity…") or misses its `expect_text` fails the frame
+ * and writes nothing. Labs workflow URLs get the plan's `program_id` added. The browser uses a
+ * Playwright storage state (default ~/.ace/labs-session.json, signed in as ace@).
+ *
+ * Every panel says what the reader is looking at (lib/simulation-shots.ts `screenLabel`):
+ * `shown_on: device | browser`, `screen`, `signed_in_as`, `played_by`, and when it was really
+ * captured. A panel copied from a file must give `shown_on` and `captured_on`.
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { chromium, type Browser } from 'playwright';
+import { execSync } from 'node:child_process';
+
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
 import { assertGalleryPlan, csvPreview, galleryImageName, type GalleryPlan } from '../lib/simulation-gallery.js';
 import { parseLinks, parseSnapshot } from '../lib/simulation-links.js';
+import {
+  assertRealStepNamesActors,
+  assertShotsOk,
+  buildShot,
+  canopyStillCommand,
+  expandHome,
+  screenLabel,
+  withProgram,
+  type CaptureOptions,
+  type Shot,
+} from '../lib/simulation-shots.js';
 import { assertProvenance, fillTemplate, simDate } from '../lib/simulation-time.js';
 
 interface PanelPlan {
@@ -69,6 +88,18 @@ interface PanelPlan {
   width?: number;
   /** Viewport height (with full_page: false, the capture is exactly this tall). */
   height?: number;
+  /** Crop a long page between two texts (one conversation out of a chat page). */
+  clip?: { from_text: string; to_text: string; pad?: number; last?: boolean };
+  /** Text that must be on the page, and text that must not (added to the host's empty states). */
+  expect_text?: string[];
+  forbid_text?: string[];
+  /** What the reader is looking at (lib/simulation-shots.ts). */
+  shown_on?: 'device' | 'browser';
+  screen?: string;
+  signed_in_as?: string;
+  played_by?: string;
+  /** For `image:`/`phone_image:` panels: the real date it was captured (YYYY-MM-DD). */
+  captured_on?: string;
   caption?: string;
   capture_note?: string;
   highlights?: string[];
@@ -105,6 +136,8 @@ interface SimPlan {
   opp: string;
   period: { start: string; weeks: number };
   calendar: { day1: string };
+  /** The Labs program: added to every Labs workflow URL that lacks a program/opportunity. */
+  program_id?: number;
   vars?: Record<string, string | number>;
   storage_state?: string;
   surfaces: string[];
@@ -114,74 +147,24 @@ interface SimPlan {
   events?: { at: string; surface: string; text: string; provenance: string; frame?: string }[];
 }
 
-// Labs signs in at /labs/login/ (seen 9 Dec: an expired labs session captured the sign-in page as a step).
-const LOGIN_MARKERS = [/\/accounts\/login/, /\/auth\/login/, /\/oauth\/authorize/, /\/labs\/login\//];
-
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-function expand(p: string): string {
-  return p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p;
-}
-
-async function capture(
-  browser: Browser,
-  storage: string,
-  url: string,
-  file: string,
-  width: number,
-  panel: PanelPlan,
-): Promise<string> {
-  const context = await browser.newContext({
-    storageState: storage,
-    viewport: { width, height: panel.height ? (width < 500 ? Math.round(panel.height * 1.6) : panel.height) : width < 500 ? 844 : 800 },
-    deviceScaleFactor: width < 500 ? 2 : 1,
-    isMobile: width < 500,
-    hasTouch: width < 500,
-  });
-  const page = await context.newPage();
+/** Runs canopy's still-capture for one frame's shots; throws naming any refused shot. */
+function runShots(shots: Shot[], dir: string): void {
+  if (!shots.length) return;
+  const shotsFile = path.join(dir, '.shots.json');
+  const reportFile = path.join(dir, '.shots-report.json');
+  fs.writeFileSync(shotsFile, JSON.stringify(shots, null, 2));
+  fs.rmSync(reportFile, { force: true });
   try {
-    const resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 90_000 });
-    const landed = page.url();
-    if (LOGIN_MARKERS.some((re) => re.test(landed))) {
-      throw new Error(`${url} landed on a login page (${landed}); refresh the storage state`);
-    }
-    if (resp && resp.status() >= 400) throw new Error(`${url} returned ${resp.status()}`);
-    // A Labs workflow page (a saved run) draws in a sandboxed iframe: look in every frame.
-    const inAnyFrame = async (sel: string) => {
-      for (const f of page.frames()) {
-        const el = await f.$(sel).catch(() => null);
-        if (el) return el;
-      }
-      return null;
-    };
-    if (panel.wait_for) {
-      const deadline = Date.now() + 60_000;
-      while (!(await inAnyFrame(panel.wait_for))) {
-        if (Date.now() > deadline) throw new Error(`${url}: ${panel.wait_for} never appeared`);
-        await page.waitForTimeout(500);
-      }
-    }
-    if (panel.click) {
-      const target = await page.$(panel.click);
-      if (target && (await target.isVisible())) await target.click();
-    }
-    // Park the pointer away from side rails: at (0,0) it hovers a nav rail and opens its flyout.
-    await page.mouse.move(width - 10, (width < 500 ? 844 : 800) - 10);
-    await page.waitForTimeout(panel.wait_ms ?? 1500);
-    if (panel.selector) {
-      const el = await inAnyFrame(panel.selector);
-      if (!el) throw new Error(`${url}: no element matches ${panel.selector}`);
-      await el.screenshot({ path: file });
-    } else {
-      await page.screenshot({ path: file, fullPage: panel.full_page ?? true });
-    }
-    return landed;
-  } finally {
-    await context.close();
+    execSync(canopyStillCommand(shotsFile, reportFile), { stdio: ['ignore', 'inherit', 'inherit'], shell: '/bin/bash' });
+  } catch (e) {
+    if (!fs.existsSync(reportFile)) throw new Error(`canopy still-capture failed before reporting: ${e instanceof Error ? e.message : e}`);
   }
+  assertShotsOk(JSON.parse(fs.readFileSync(reportFile, 'utf8')));
 }
 
 async function main() {
@@ -193,114 +176,124 @@ async function main() {
     process.exit(2);
   }
   const planDir = path.dirname(path.resolve(planPath));
-  const local = (p: string) => (path.isAbsolute(expand(p)) ? expand(p) : path.join(planDir, p));
-  const plan = parseYaml(fs.readFileSync(planPath, 'utf8')) as SimPlan;
+  const local = (p: string) => (path.isAbsolute(expandHome(p)) ? expandHome(p) : path.join(planDir, p));
+  // merge: true so a plan can reuse a panel with `<<: *anchor` (YAML 1.2 leaves `<<` a plain key).
+  const plan = parseYaml(fs.readFileSync(planPath, 'utf8'), { merge: true }) as SimPlan;
   const root = path.join(path.resolve(out), plan.id);
   fs.mkdirSync(path.join(root, 'frames'), { recursive: true });
-  const storage = expand(plan.storage_state ?? '~/.ace/labs-session.json');
+  const storage = expandHome(plan.storage_state ?? '~/.ace/labs-session.json');
+  const prog = (u: string) => withProgram(u, plan.program_id);
   if (!fs.existsSync(storage)) throw new Error(`no storage state at ${storage}`);
 
-  const browser = await chromium.launch();
   const report: Record<string, string[]> = {};
-  try {
-    for (const frame of plan.frames) {
-      if (only && frame.dir !== only) continue;
-      const date = simDate(frame.as_of, plan.calendar.day1);
-      const vars = { ...(plan.vars ?? {}), date };
-      const dir = path.join(root, 'frames', frame.dir);
-      fs.mkdirSync(dir, { recursive: true });
-      const takenAt = new Date().toISOString();
-      const panels = [];
-      report[frame.dir] = [];
-      for (const p of frame.panels) {
-        const where = `${frame.dir} / ${p.surface}`;
-        const provenance = assertProvenance(p.provenance, where);
-        const entry: Record<string, unknown> = {
-          surface: p.surface,
-          title: p.title,
-          provenance,
-          ...(p.provenance_note ? { provenance_note: p.provenance_note } : {}),
-          // Provenance in words, shown on the panel instead of a badge (ace-web#951).
-          ...(p.source ? { source: p.source } : {}),
-          caption: p.caption ? fillTemplate(p.caption, vars) : '',
-          ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
-          ...(p.highlights ? { highlights: p.highlights } : {}),
-          links: parseLinks(
-            (p.links ?? []).map((l) => ({ ...l, url: fillTemplate(l.url, vars) })),
-            where,
-          ),
-          captured_at: new Date().toISOString(),
-        };
-        const snapshot = parseSnapshot(
-          p.snapshot ? { ...p.snapshot, url: fillTemplate(p.snapshot.url, vars), taken_at: takenAt } : undefined,
+  for (const frame of plan.frames) {
+    if (only && frame.dir !== only) continue;
+    const date = simDate(frame.as_of, plan.calendar.day1);
+    const vars = { ...(plan.vars ?? {}), date };
+    const dir = path.join(root, 'frames', frame.dir);
+    fs.mkdirSync(dir, { recursive: true });
+    const takenAt = new Date().toISOString();
+    const panels: Record<string, unknown>[] = [];
+    const shots: Shot[] = [];
+    const copies: [string, string][] = [];
+    report[frame.dir] = [];
+
+    // 1. Check the whole frame first: nothing is captured for a frame that will not validate.
+    for (const p of frame.panels) {
+      const where = `${frame.dir} / ${p.surface}`;
+      const provenance = assertProvenance(p.provenance, where);
+      if (!p.url && !p.image && !p.phone_image) throw new Error(`${where}: a panel needs url or image`);
+      const entry: Record<string, unknown> = {
+        surface: p.surface,
+        title: p.title,
+        provenance,
+        ...(p.provenance_note ? { provenance_note: p.provenance_note } : {}),
+        // Provenance in words, shown on the panel instead of a badge (ace-web#951).
+        ...(p.source ? { source: p.source } : {}),
+        caption: p.caption ? fillTemplate(p.caption, vars) : '',
+        ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
+        ...(p.highlights ? { highlights: p.highlights } : {}),
+        ...screenLabel(p, where, takenAt),
+        links: parseLinks(
+          (p.links ?? []).map((l) => ({ ...l, url: prog(fillTemplate(l.url, vars)) })),
           where,
-        );
-        if (snapshot) entry.snapshot = snapshot;
-        if (p.url) {
-          const url = fillTemplate(p.url, vars);
-          const state = p.storage_state ? expand(p.storage_state) : storage;
-          await capture(browser, state, url, path.join(dir, `${p.surface}.png`), p.width ?? 1280, p);
-          report[frame.dir].push(`${p.surface}: ${url}`);
-          if (p.phone) await capture(browser, state, url, path.join(dir, `${p.surface}.phone.png`), 390, p);
-        }
-        if (p.image) fs.copyFileSync(local(p.image), path.join(dir, `${p.surface}.png`));
-        if (p.phone_image) fs.copyFileSync(local(p.phone_image), path.join(dir, `${p.surface}.phone.png`));
-        if (p.data) fs.copyFileSync(local(fillTemplate(p.data, vars)), path.join(dir, `${p.surface}.json`));
-        if (!p.url && !p.image && !p.phone_image) throw new Error(`${where}: a panel needs url or image`);
-        panels.push(entry);
-      }
-      const gallery = [];
-      for (const [i, g] of (frame.gallery ?? []).entries()) {
-        const where = `${frame.dir} gallery ${i + 1}`;
-        assertGalleryPlan(g, where);
-        const url = g.url ? fillTemplate(g.url, vars) : undefined;
-        const item: Record<string, unknown> = {
-          title: g.title,
-          kind: g.kind ?? 'page',
-          ...(url ? { url } : {}),
-          ...(g.note ? { note: fillTemplate(g.note, vars) } : {}),
-          ...(g.blocked ? { blocked: g.blocked } : {}),
-        };
-        if ((g.kind ?? 'page') === 'csv') {
-          item.preview = csvPreview(fs.readFileSync(local(fillTemplate(g.csv_file!, vars)), 'utf8'));
-        } else {
-          const name = galleryImageName(i);
-          if (g.image) {
-            fs.copyFileSync(local(g.image), path.join(dir, name));
-          } else {
-            const state = g.storage_state ? expand(g.storage_state) : storage;
-            await capture(browser, state, url!, path.join(dir, name), g.width ?? 1280, {
-              surface: name, title: g.title, provenance: 'simulated',
-              full_page: g.full_page ?? false, height: g.height ?? 1400,
-              click: g.click, wait_ms: g.wait_ms, wait_for: g.wait_for, selector: g.selector,
-            });
-            report[frame.dir].push(`gallery ${name}: ${url}`);
-          }
-          item.image = name;
-        }
-        gallery.push(item);
-      }
-      fs.writeFileSync(
-        path.join(dir, 'frame.yaml'),
-        toYaml({
-          as_of: frame.as_of,
-          label: frame.label,
-          summary: frame.summary ?? '',
-          taken_at: takenAt,
-          ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
-          ...(frame.manage_links?.length ? { manage_links: frame.manage_links } : {}),
-          ...(gallery.length ? { gallery } : {}),
-          numbers: frame.numbers ?? [],
-          changes: (frame.changes ?? []).map((c) => ({
-            ...c,
-            provenance: assertProvenance(c.provenance, `${frame.dir} change "${c.text}"`),
-          })),
-          panels,
-        }),
+        ),
+      };
+      const snapshot = parseSnapshot(
+        p.snapshot ? { ...p.snapshot, url: prog(fillTemplate(p.snapshot.url, vars)), taken_at: takenAt } : undefined,
+        where,
       );
+      if (snapshot) entry.snapshot = snapshot;
+      if (p.url) {
+        const url = prog(fillTemplate(p.url, vars));
+        const opts: CaptureOptions = { ...p, url };
+        shots.push(buildShot(where, opts, path.join(dir, `${p.surface}.png`),
+          p.phone ? path.join(dir, `${p.surface}.phone.png`) : undefined, storage));
+        report[frame.dir].push(`${p.surface}: ${url}`);
+      }
+      if (p.image) copies.push([local(p.image), path.join(dir, `${p.surface}.png`)]);
+      if (p.phone_image) copies.push([local(p.phone_image), path.join(dir, `${p.surface}.phone.png`)]);
+      if (p.data) copies.push([local(fillTemplate(p.data, vars)), path.join(dir, `${p.surface}.json`)]);
+      panels.push(entry);
     }
-  } finally {
-    await browser.close();
+    assertRealStepNamesActors({ ran_for_real: frame.ran_for_real, panels: panels as { played_by?: string; signed_in_as?: string }[] }, frame.dir);
+
+    const gallery: Record<string, unknown>[] = [];
+    for (const [i, g] of (frame.gallery ?? []).entries()) {
+      const where = `${frame.dir} gallery ${i + 1}`;
+      assertGalleryPlan(g, where);
+      const url = g.url ? prog(fillTemplate(g.url, vars)) : undefined;
+      const item: Record<string, unknown> = {
+        title: g.title,
+        kind: g.kind ?? 'page',
+        ...(url ? { url } : {}),
+        ...(g.note ? { note: fillTemplate(g.note, vars) } : {}),
+        ...(g.blocked ? { blocked: g.blocked } : {}),
+      };
+      if ((g.kind ?? 'page') === 'csv') {
+        item.preview = csvPreview(fs.readFileSync(local(fillTemplate(g.csv_file!, vars)), 'utf8'));
+      } else {
+        const name = galleryImageName(i);
+        if (g.image) {
+          copies.push([local(g.image), path.join(dir, name)]);
+        } else {
+          shots.push(buildShot(where, {
+            url: url!, storage_state: g.storage_state, width: g.width, height: g.height ?? 1400,
+            full_page: g.full_page ?? false, click: g.click, wait_ms: g.wait_ms, wait_for: g.wait_for,
+            selector: g.selector, expect_text: g.expect_text, forbid_text: g.forbid_text,
+          }, path.join(dir, name), undefined, storage));
+          report[frame.dir].push(`gallery ${name}: ${url}`);
+        }
+        item.image = name;
+      }
+      gallery.push(item);
+    }
+    for (const [from] of copies) if (!fs.existsSync(from)) throw new Error(`${frame.dir}: no file at ${from}`);
+
+    // 2. Capture (canopy still-capture), then copy files; a refused shot stops before frame.yaml.
+    runShots(shots, dir);
+    for (const [from, to] of copies) fs.copyFileSync(from, to);
+
+    fs.writeFileSync(
+      path.join(dir, 'frame.yaml'),
+      toYaml({
+        as_of: frame.as_of,
+        label: frame.label,
+        summary: frame.summary ?? '',
+        taken_at: takenAt,
+        ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
+        ...(frame.manage_links?.length
+          ? { manage_links: frame.manage_links.map((l) => ({ ...l, url: prog(fillTemplate(l.url, vars)) })) }
+          : {}),
+        ...(gallery.length ? { gallery } : {}),
+        numbers: frame.numbers ?? [],
+        changes: (frame.changes ?? []).map((c) => ({
+          ...c,
+          provenance: assertProvenance(c.provenance, `${frame.dir} change "${c.text}"`),
+        })),
+        panels,
+      }, { aliasDuplicateObjects: false }),
+    );
   }
 
   for (const ev of plan.events ?? []) assertProvenance(ev.provenance, `event "${ev.text}"`);
@@ -314,11 +307,14 @@ async function main() {
       summary: plan.summary ?? '',
       opp: plan.opp,
       period: plan.period,
+      // The real date of Day 1: lets scripts/simulation-check.ts refuse a step dated after today.
+      calendar: plan.calendar,
+      ...(plan.program_id ? { program_id: plan.program_id } : {}),
       surfaces: plan.surfaces,
-      links: parseLinks(plan.links, 'simulation.yaml', { group: true }),
+      links: parseLinks((plan.links ?? []).map((l) => ({ ...l, url: prog(l.url) })), 'simulation.yaml', { group: true }),
       frames: plan.frames.map((f) => ({ dir: f.dir, as_of: f.as_of, label: f.label })),
       events: plan.events ?? [],
-    }),
+    }, { aliasDuplicateObjects: false }),
   );
   console.log(JSON.stringify({ out: root, captured: report }, null, 2));
 }

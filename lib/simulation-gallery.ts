@@ -89,6 +89,9 @@ export interface GalleryPlan {
   wait_ms?: number;
   wait_for?: string;
   selector?: string;
+  /** page: text that must, or must not, be on it (lib/simulation-shots.ts). */
+  expect_text?: string[];
+  forbid_text?: string[];
   /** page: an existing local capture to use instead of capturing `url` (say when in `note`). */
   image?: string;
 }
