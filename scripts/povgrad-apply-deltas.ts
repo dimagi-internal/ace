@@ -254,6 +254,19 @@ export function h8Text(dir = LATEST_DIR): string {
 
 export interface ChangeRecord extends Rec { program: string; delta_id: string; result: 'applied' | 'reconstructed' | 'skipped' }
 
+/** The newest date a program's deltas cite in their sources ("22 Nov", "7 Dec"), as YYYY-MM-DD in DELTAS_AS_OF's year. */
+export function newestDeltaDate(deltas: Delta[]): string {
+  const months: Record<string, number> = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+  let best = '';
+  for (const d of deltas) {
+    for (const m of JSON.stringify((d as Rec).source ?? '').matchAll(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/g)) {
+      const iso = `${DELTAS_AS_OF.slice(0, 4)}-${String(months[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+      if (iso <= DELTAS_AS_OF && iso > best) best = iso;
+    }
+  }
+  return best;
+}
+
 /** Add the latest programs to a catalogue (mutates it) and return the change records. */
 export function applyLatest(cat: Lib, dir = LATEST_DIR): ChangeRecord[] {
   const changes: ChangeRecord[] = [];
@@ -263,7 +276,7 @@ export function applyLatest(cat: Lib, dir = LATEST_DIR): ChangeRecord[] {
     const base = cat.programs.find((p) => p.key === spec.base)!;
     const P = spec.key;
     // copy the baseline configuration
-    cat.programs.push({ ...base, key: P, version: spec.version, generated: spec.generated, replaces: spec.replaces,
+    cat.programs.push({ ...base, key: P, version: spec.version, generated: spec.generated, replaces: spec.replaces, changed_on: newestDeltaDate(file.deltas),
       status: 'draft', published: false, copied_from: spec.base, based_on: spec.base, curriculum: base.curriculum, block_revisions: {},
       summary: `${base.name} ${base.version} plus Sophie Feintuch's net changes to ${DELTAS_AS_OF} (source/sophie-latest/${spec.file}); not yet confirmed by her.` });
     for (const c of ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics'] as const) {

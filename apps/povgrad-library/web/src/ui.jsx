@@ -298,7 +298,8 @@ export function Toasts() {
 
 export function formatDate(iso) {
   if (!iso) return ''
-  const d = new Date(iso)
+  const day = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  const d = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }

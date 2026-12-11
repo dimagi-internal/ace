@@ -107,6 +107,12 @@ export function choiceText(G, choice, entry) {
   return entry ? G.pgValueText(choice, entry) : ''
 }
 
+/** Do a setting's printed words say something its typed value does not (ignoring case, spacing and punctuation)? */
+export function wordsDiffer(text, formatted) {
+  const norm = (x) => String(x == null ? '' : x).toLowerCase().replace(/[^a-z0-9]+/g, '')
+  return norm(text) !== norm(formatted)
+}
+
 /** True when the words read as a placeholder still to be set. */
 export function isPlaceholder(text) { return /placeholder|to be set|set before launch|tbd/i.test(String(text || '')) }
 
@@ -248,15 +254,31 @@ export function reconstructedByComponent(lib, programKey) {
   return out
 }
 
-/** The newest updated_at among a program's records ('' when none carry one). */
+/**
+ * When a program last changed: its own `changed_on` (the date of its source document, or of an editor's
+ * last save here), else the newest updated_at among its records ('' when neither is there). A reload
+ * stamps every record's updated_at, so that is only the fallback.
+ */
 export function lastChanged(records, programKey) {
-  let best = ''
   const p = (records.programs || []).find((x) => x.key === programKey)
-  if (p && p.updated_at) best = p.updated_at
+  if (p && p.changed_on) return String(p.changed_on)
+  let best = p && p.updated_at ? p.updated_at : ''
   PROGRAM_COLLECTIONS.forEach((c) => (records[c] || []).forEach((r) => {
     if (r.program === programKey && r.updated_at && r.updated_at > best) best = r.updated_at
   }))
   return best
+}
+
+/** Today as YYYY-MM-DD (local), for `programs.changed_on`. */
+export function today(now = new Date()) {
+  return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0')
+}
+
+/** The update an editor's save makes to the program's date, or null when it already reads today. */
+export function programDateUpdate(records, programKey, day) {
+  const p = (records.programs || []).find((x) => x.key === programKey)
+  if (!p || p.id == null || p.changed_on === day) return null
+  return { action: 'update_programs', record: p.id, input: { changed_on: day } }
 }
 
 // ---- New programs -----------------------------------------------------------------------------------
@@ -274,7 +296,7 @@ export function uniqueProgramKey(records, base) {
   for (let i = 2; ; i++) if (!taken.has(k + '-' + i)) return k + '-' + i
 }
 
-const PROGRAM_FIELDS = ['key', 'name', 'display_name', 'short_name', 'version', 'generated', 'replaces', 'prior_version', 'prior_apps',
+const PROGRAM_FIELDS = ['key', 'name', 'display_name', 'short_name', 'version', 'generated', 'replaces', 'prior_version', 'prior_apps', 'changed_on',
   'status', 'published', 'coach_display_name', 'group_display_name', 'curriculum_title', 'curriculum', 'copied_from', 'based_on',
   'block_revisions', 'summary', 'notes']
 
@@ -295,7 +317,7 @@ export function planNewProgram(G, records, lib, opts) {
     PROGRAM_FIELDS.forEach((f) => { if (src[f] !== undefined) program[f] = src[f] })
     Object.assign(program, {
       key, name, display_name: name, short_name: name.split(/\s+/)[0], version, status: 'draft', published: false,
-      generated: '', replaces: '', copied_from: src.key, based_on: src.based_on || src.key,
+      generated: '', replaces: '', changed_on: opts.today || today(), copied_from: src.key, based_on: src.based_on || src.key,
       curriculum: src.curriculum || src.key, block_revisions: G.pgJson ? G.pgJson(src.block_revisions, {}) : (src.block_revisions || {}),
       summary: name + ' ' + version + ', started from ' + src.name + ' ' + (src.version || '') + '.', notes: '',
     })
@@ -307,7 +329,7 @@ export function planNewProgram(G, records, lib, opts) {
   steps.push({
     action: 'create_programs', collection: 'programs',
     input: { key, name, display_name: name, short_name: name.split(/\s+/)[0], version, status: 'draft', published: false,
-      generated: '', replaces: '', prior_version: '', prior_apps: '', coach_display_name: 'Coach', group_display_name: '',
+      generated: '', replaces: '', changed_on: opts.today || today(), prior_version: '', prior_apps: '', coach_display_name: 'Coach', group_display_name: '',
       curriculum_title: '', curriculum: '', copied_from: '', based_on: '', block_revisions: {},
       summary: name + ' ' + version + ', started from scratch.', notes: '' },
   })

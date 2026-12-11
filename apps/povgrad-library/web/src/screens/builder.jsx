@@ -6,7 +6,7 @@ import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, Tex
 import { Markdown } from '../markdown.jsx'
 import {
   programStats, changesByComponent, questionsByComponent, reconstructedByComponent, toggleComponent, selectVariant,
-  setChoiceValue, choiceText, isPlaceholder, plural,
+  setChoiceValue, choiceText, isPlaceholder, plural, wordsDiffer,
 } from '../logic.js'
 
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
@@ -106,8 +106,12 @@ function ChoiceField({ ctx, choice, entry, onValue }) {
   const text = choiceText(ctx.G, choice, entry)
   const typedMissing = entry && (entry.value == null) && entry.text
   const placeholder = isPlaceholder(text)
+  // What the design doc prints is generator detail: in the card's tooltip, and shown on hover or focus.
+  const printsAs = !!(entry && text && choice.kind !== 'text' && !typedMissing)
+  // ...but always shown when the words say more than the value (they do not just restate it).
+  const printsDiffer = printsAs && wordsDiffer(text, ctx.G.pgFormatValue(choice, entry.value))
   return (
-    <div class={'choice' + (entry ? ' set' : '')}>
+    <div class={'choice' + (entry ? ' set' : '')} title={printsAs ? 'Prints as: ' + text : undefined}>
       <div class="choice-head">
         <label class="choice-label" for={'c-' + choice.key.replace(/[^a-zA-Z0-9]/g, '-')}>{choice.label}</label>
         {placeholder ? <Badge tone="warning" icon="triangle-alert">Placeholder</Badge> : null}
@@ -116,7 +120,7 @@ function ChoiceField({ ctx, choice, entry, onValue }) {
       </div>
       <ChoiceControl ctx={ctx} choice={choice} entry={entry} onValue={onValue} />
       {typedMissing ? <div class="choice-note"><Icon name="info" size={13} />The source words it as "{entry.text}". Pick a value to replace those words.</div> : null}
-      {entry && text && choice.kind !== 'text' && !typedMissing && text !== ctx.G.pgFormatValue(choice, entry.value) ? <div class="choice-prints">Prints as: "{text}"</div> : null}
+      {printsAs ? <div class={'choice-prints' + (printsDiffer ? ' show' : '')}>Prints as: "{text}"</div> : null}
       {choice.kind === 'text' && choice.typing_note ? <div class="choice-help">{choice.typing_note}</div> : null}
       {(choice.kind === 'number' || choice.kind === 'money') && choice.allowed_values && !/^an? (range|number|amount)\.?$/i.test(choice.allowed_values.trim()) ? <div class="choice-help">Allowed: {choice.allowed_values}</div> : null}
     </div>

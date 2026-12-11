@@ -59,6 +59,7 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
     display_name: t('Full name (header line)'), short_name: t('Short name (as in "<short> value")'),
     version: t('Version'), generated: t('Generated on'), replaces: t('Replaces'), prior_version: t('Prior build version'),
     prior_apps: t('Prior build apps'),
+    changed_on: { type: 'date', label: 'Last changed on', help: 'The date of the program\'s newest change (its source document, or an editor\'s save in the app).' },
     status: { type: 'enum', label: 'Status', options: ['draft', 'published', 'archived'], default: 'draft' },
     published: bool('Published'), coach_display_name: t('Coach role shown as'), group_display_name: t('Savings group shown as'),
     curriculum_title: t('Curriculum title'), curriculum: t('Curriculum (program key whose sessions it uses)'),

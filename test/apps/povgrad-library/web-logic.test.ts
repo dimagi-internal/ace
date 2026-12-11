@@ -239,3 +239,30 @@ describe('round 2: build actions, card chips, the summary lead', () => {
     expect(sum).not.toMatch(/\[[A-Z]-[A-Za-z0-9-]+\]|\bC-S11\b/);
   });
 });
+
+describe('2.2.1: last changed, printed words', () => {
+  it('"Last changed" reads the program\'s own date, not a reload\'s updated_at; baselines are 18 Nov, latest the newest delta date', () => {
+    const progs = Object.fromEntries((records.programs as any[]).map((p) => [p.key, p.changed_on]));
+    expect(progs).toEqual({ 'smallholder-seasonal': '2026-11-18', 'kaduna-adjacent': '2026-11-18', 'smallholder-seasonal-v07': '2026-11-22', 'kaduna-adjacent-v05': '2026-12-07' });
+    const reloaded: any = { ...records, programs: (records.programs as any[]).map((p) => ({ ...p, updated_at: '2026-12-11T09:00:00Z' })) };
+    expect(L.lastChanged(reloaded, 'smallholder-seasonal')).toBe('2026-11-18');
+    const noDate: any = { ...reloaded, programs: reloaded.programs.map((p: any) => ({ ...p, changed_on: '' })) };
+    expect(L.lastChanged(noDate, 'smallholder-seasonal')).toBe('2026-12-11T09:00:00Z');
+  });
+
+  it('an editor\'s save moves the date to today, once', () => {
+    const withIds: any = { ...records, programs: (records.programs as any[]).map((p, i) => ({ ...p, id: i + 1 })) };
+    expect(L.programDateUpdate(withIds, 'kaduna-adjacent-v05', '2026-12-11')).toEqual({ action: 'update_programs', record: 4, input: { changed_on: '2026-12-11' } });
+    const done: any = { ...withIds, programs: withIds.programs.map((p: any) => ({ ...p, changed_on: '2026-12-11' })) };
+    expect(L.programDateUpdate(done, 'kaduna-adjacent-v05', '2026-12-11')).toBeNull();
+    expect(L.today(new Date(2026, 11, 9))).toBe('2026-12-09');
+    const plan = L.planNewProgram(G, records, lib, { name: 'Dated', today: '2026-12-11' });
+    expect(plan.steps[0].input.changed_on).toBe('2026-12-11');
+  });
+
+  it('printed words stay visible only when they say more than the value', () => {
+    expect(L.wordsDiffer('farming', 'Farming')).toBe(false);
+    expect(L.wordsDiffer('15 to 25 members', '15 to 25 members')).toBe(false);
+    expect(L.wordsDiffer('on (feeds the survey coverage count);', 'On')).toBe(true);
+  });
+});

@@ -3,7 +3,7 @@
 import { h, render, Fragment } from 'preact'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks'
 import * as G from 'pg-generator'
-import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence } from './logic.js'
+import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today } from './logic.js'
 import { Icon, Toasts, toast, Spinner, Button, Callout } from './ui.jsx'
 import { HomeScreen } from './screens/home.jsx'
 import { BuilderScreen } from './screens/builder.jsx'
@@ -120,6 +120,15 @@ function App({ canopy }) {
         const id = made && (made.id != null ? made.id : made.record && made.record.id)
         if (id != null) setRecords((r) => replaceProgramComponent(r, Object.assign({}, (r.program_components || []).find((x) => x.program === pc.program && x.component === pc.component), { id })))
         return made
+      })
+      // The program's "last changed" date follows an editor's save (once a day).
+      saver.save('date/' + pc.program, async () => {
+        const day = today()
+        const u = programDateUpdate(recordsRef.current, pc.program, day)
+        if (!u) return null
+        await app.act(u.action, { record: u.record, input: u.input })
+        setRecords((r) => Object.assign({}, r, { programs: (r.programs || []).map((p) => (p.key === pc.program ? Object.assign({}, p, { changed_on: day }) : p)) }))
+        return null
       })
     },
     async act(action, opts) { return app.act(action, opts) },

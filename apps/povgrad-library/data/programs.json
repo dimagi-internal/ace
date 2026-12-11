@@ -19,6 +19,7 @@
   "based_on": "",
   "curriculum": "smallholder-seasonal",
   "block_revisions": {},
+  "changed_on": "2026-11-18",
   "summary": "Smallholder Seasonal v0.6, imported from Sophie Feintuch's option spec library v2 as generated on 18 November 2026."
  },
  {
@@ -41,6 +42,7 @@
   "based_on": "",
   "curriculum": "kaduna-adjacent",
   "block_revisions": {},
+  "changed_on": "2026-11-18",
   "summary": "Kaduna-adjacent v0.4, imported from Sophie Feintuch's option spec library v2 as generated on 18 November 2026."
  },
  {
@@ -76,6 +78,7 @@
    "shared.H4": "shared.H4@2026-12-10",
    "lesson.enum.checked-paid": "lesson.enum.checked-paid@2026-12-10-smallholder"
   },
+  "changed_on": "2026-11-22",
   "summary": "Smallholder Seasonal v0.6 plus Sophie Feintuch's net changes to 2026-12-10 (source/sophie-latest/deltas-smallholder.json); not yet confirmed by her."
  },
  {
@@ -110,6 +113,7 @@
    "standard.S5": "standard.S5@2026-12-10",
    "shared.H4": "shared.H4@2026-12-10"
   },
+  "changed_on": "2026-12-07",
   "summary": "Kaduna-adjacent v0.4 plus Sophie Feintuch's net changes to 2026-12-10 (source/sophie-latest/deltas-kaduna.json); not yet confirmed by her."
  }
 ]

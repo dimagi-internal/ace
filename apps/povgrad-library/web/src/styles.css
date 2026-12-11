@@ -660,3 +660,8 @@ button { font: inherit; color: inherit; }
   .doc-toolbar-inner .tabs { flex-basis: 100%; }
   .doc-toolbar-inner > .row-gap { padding-bottom: 8px; }
 }
+
+/* "Prints as" is shown only on hover or focus of its setting (the typed value and the words agree). */
+.choice .choice-prints { display: none; }
+.choice:hover .choice-prints, .choice:focus-within .choice-prints, .choice .choice-prints.show { display: block; }
+@media (hover: none) { .choice:focus-within .choice-prints { display: block; } }

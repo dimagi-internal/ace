@@ -48,6 +48,14 @@ function templatize(text: string, tokens: Tokens, only = TEMPLATE_TOKENS): strin
   return out;
 }
 
+/** "18 November 2026" → "2026-11-18" ('' when it does not read as a date). */
+export function isoDate(words: string): string {
+  const m = String(words).match(/(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})/);
+  if (!m) return '';
+  const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].indexOf(m[2]) + 1;
+  return `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+}
+
 export interface ParseResult { lib: Lib; flags: Rec[] }
 
 /**
@@ -703,7 +711,7 @@ export function buildCatalogue(src: Lib, flags: Rec[]): Catalogue {
 
   // ---- programs as saved configurations -------------------------------------------------------
   for (const p of src.programs) {
-    cat.programs.push({ ...p, based_on: '', curriculum: p.key, block_revisions: {},
+    cat.programs.push({ ...p, based_on: '', curriculum: p.key, block_revisions: {}, changed_on: isoDate(String(p.generated)),
       summary: `${p.name} ${p.version}, imported from Sophie Feintuch's option spec library v2 as generated on ${p.generated}.` });
     const choices = src.program_choices.filter((c) => c.program === p.key);
     for (const comp of cat.components) {
