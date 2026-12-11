@@ -207,3 +207,24 @@ only when the card states no figure.
 | `messaging.ts` | Playbooks, program context, seeds |
 | `clients.ts` | The ace-connect stdio client and the labs JSON-RPC client |
 | `make-photos.ts`, `photos/` | The demo's photos and their generator |
+
+## RUTF demo (Edesia, 14 Dec 2026): data review and launcher
+
+A separate, synthetic-only demo: no HQ app, Connect opportunity or test worker is touched.
+The launcher is <https://labs.connect.dimagi.com/labs/p/user/ace/rutf-demo/>.
+
+- `rutf-showcase.ts`: the four showcase children on synthetic opportunity 10243 (program
+  10242), all Worker 13, each one story (recovering; sachets not coming back; MUAC falling,
+  referred; a weight the scale photo contradicts). `photos` draws the JPEGs (the value is in
+  the blob id: `synth-rutf-scale-690` = 6.90 kg); `patch` prints the `synthetic_visits_patch`
+  payload (connect-labs#3645). The photos live in the labs stock-image folder's `rutf-full`,
+  `rutf-empty`, `rutf-scale` and `rutf-muac` subfolders.
+- `rutf-dashboard.jsx`: workflow 14086 (run 14088), programme → partner → worker → child,
+  `layout=phone|desk`; the child view is a visit review with each photo beside its number.
+- `rutf-launcher.jsx`: the launcher page. Its "Live phone walkthrough" group is for the
+  live-walkthrough session to fill.
+- `rutf-publish.ts patch|dashboard|launcher`: pushes each of the above to labs.
+
+A regeneration of program 10242 replaces its visits and drops the patch: run
+`rutf-publish.ts patch` again, then warm the cache (`workflow_ensure_visit_cache`
+definition 14086, `include_images: true`).
