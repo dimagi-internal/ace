@@ -1,0 +1,1211 @@
+PovGrad Learn lesson text
+Generated 22 November 2026 from the PovGrad Learn lesson text (Claude Doc). Do not edit this copy; it is replaced at each update.
+Nov 11, 2026 · @Sophie
+The full text of every Learn lesson in the option spec library, written by Dimagi and loaded by ACE as written (S11). One tab per lesson.
+How this doc works
+The option spec library's Learn tab says which lessons each role's app gets, and in what order. This doc holds what each lesson says. It is one tab so it exports to Google Docs in one step.
+What ACE does with it. [FIXED] Load every screen word for word. Fill each {setting} from the program PDD. Include a screen marked "Shown when" only if the program matches. Add a screenshot where a screen asks for one. Flag any screen that no longer matches the build; never reword it. Wherever a lesson says "coach" for the role, titles included, use the program's display name (`{coach}`), such as "mentor".
+How a lesson is laid out.
+A heading with the lesson name and its ID, then the role and the option tags that include it. Option IDs are proposed here and will match the library once its option IDs are added.
+Numbered screens, each with a title, one idea, and under about 55 words. A picture note in italics where a simple line drawing helps; pictures have no text.
+One practice question (none in the first lessons), right answer marked, with one line of feedback. The app shows "Right." or "Not quite. The right answer is: ..." before that line.
+An assessment bank of three questions, right answer marked. A wrong answer points the worker back to this lesson. ACE shuffles the options.
+A review note on what changed from the built apps. For Dimagi only; not loaded.
+Rules every lesson follows (S11). No "X of Y done" screens. Pay appears only in the last lesson, which has no questions. No practice question is reused in the assessment. The person the program serves is "the participant" the first time on each screen and in each question, and "she" after that. The worker taking the lesson is "you". The enumerator is never "she" or "he".
+The assessment. Pass mark 80%. Proposed: each attempt draws one question from each assessed lesson's bank, and a retake draws different ones. At the end, the app shows only the score and whether the worker passed. It does not go back over the questions, and it shows no answers, right or wrong. After a fail, it also lists the lessons to reread before a retake. The first lesson and the pay lesson are not assessed.
+Settings used in the text.
+In the text
+	From
+	Smallholder Seasonal
+	Kaduna-adjacent
+ 
+
+{coach}
+	Overview: Roles
+	coach
+	mentor
+
+{savings group}
+	Savings: group name in the app
+	farmer group
+	Business Savings Group
+
+{account}
+	Account and ID onboarding: account
+	mobile money account
+	bank account
+
+{routine schedule}
+	Coaching: routine schedule
+	every two weeks for 3 months after her group forms, then monthly
+	monthly, with an extra visit in month 1
+
+{track schedule}
+	Coaching: home-visit track
+	every two weeks for 6 months, then monthly
+	none (home versions at routine visits)
+
+{missed sessions}
+	Group session: missed sessions in a row
+	2
+	2
+
+{follow-up days}
+	Asset transfer: follow-up due within
+	14
+	14
+
+{harvest days}
+	Harvest visit: due within
+	14
+	not used
+
+{closure days}
+	Graduation: closure visit due within
+	14
+	30
+
+{come-back tries}
+	Household identification: come-back attempts
+	3
+	not used
+
+{survey cap}
+	Household identification: paid surveys per day
+	25
+	not used
+
+{baseline tries}
+	Outcome measurement: baseline tries
+	3
+	3
+
+{exit calls}, {exit days}
+	H6: calls and days before an exit
+	3 calls, 7 days
+	3 calls, 7 days
+
+{unscheduled cap}
+	Coaching: unscheduled visits paid per month
+	2 a month
+	2 a month
+
+{readiness month}
+	Coaching: readiness review
+	about month 21, three months before the final assessment
+	months 9 to 10
+
+{criteria}
+	Graduation: criteria, in plain words
+	program PDD
+	program PDD
+
+{organization}, {complaints number}, {safety contact}
+	Program PDD
+	to fill
+	to fill
+More settings used in the text.
+In the text
+	From
+	Smallholder Seasonal
+	Kaduna-adjacent
+ 
+
+{survey rounds}
+	Outcome measurement: rounds, in plain words
+	soon after she joins, after about a year, at the end of the program, six months later if she gets extra support, and about a year after her support ends
+	soon after she joins, at month 12, and about a year after her support ends
+
+{group size}
+	Savings: group size
+	15 to 25
+	up to 30
+
+{business group size}
+	Business group formation: size
+	not used
+	two or three
+
+{business visit schedule}
+	Business visit: visits
+	not used
+	about one month after the first payment, about three months after it, and about two months after the second payment
+
+{attendance share}
+	Group session: core-session attendance for a tranche
+	not used
+	75%
+
+{extension length}
+	Graduation: extension length
+	6
+	not used
+
+{transfer amount}, {transfer months}, {grant amount}
+	Consumption support and asset transfer (first lessons only)
+	not used
+	₦10,000; 10; ₦100,000 per member per payment, paid to the group account
+
+{off-menu deadline}
+	Livelihood planning: off-menu proposals close (weeks before the grant list)
+	placeholder
+	not used
+Option marks in lists. In the pay lessons, an option name in italics and brackets after an item means the item is shown only when the program uses that option.
+Lesson index
+In app order for each role. "Merged" means built from both apps; "Revised" means one app's text, updated to the library; "New" means written fresh and worth the closest review.
+Lesson
+	ID
+	Included when the program uses
+	Source
+	Status
+ 
+
+Coach
+	
+	
+	
+	
+
+The program and your role
+	coach.program
+	Always; program-specific
+	Smallholder Module 1; Kaduna Lesson 1
+	Revised; in the program-specific section
+
+Using the app
+	coach.using-the-app
+	Always
+	Kaduna Lesson 2; Smallholder Module 1 screen 6
+	Revised
+
+Being a coach
+	coach.being-a-coach
+	b13.home-visit
+	Smallholder Module 2; Kaduna Lessons 7 and 9
+	Merged
+
+Consent and privacy
+	coach.consent-privacy
+	Always
+	Smallholder Module 3; Kaduna Lesson 3
+	Merged; rewritten to S1, S2, S5
+
+The markets and services walk
+	coach.walk
+	b01.markets-services-walk
+	Smallholder Module 4; Kaduna Lesson 4
+	Merged
+
+Finding households
+	coach.finding-households
+	b02.area-enumeration
+	Smallholder Module 4
+	Revised
+
+The community meeting
+	coach.community-meeting
+	b04.community-validation
+	Smallholder Module 5; Kaduna Lesson 4
+	Merged
+
+The eligibility visit
+	coach.eligibility-visit
+	b02.registry-import
+	Kaduna Lesson 5
+	Revised
+
+Enrolling women
+	coach.enrolling
+	b05.enrollment-visit
+	Smallholder Module 6; Kaduna Lesson 6
+	Merged; man-enrolled screen new
+
+Setting up her phone and money
+	coach.phone-money
+	b06.onboarding-checklist
+	Smallholder Module 7; Kaduna Lesson 6
+	Merged
+
+Survey visits by an enumerator
+	coach.survey-visits
+	b15.outcome-survey
+	Smallholder Module 8
+	Revised to S3 and S7
+
+The savings group
+	coach.savings-group
+	b08.savings-group
+	Smallholder Module 9; Kaduna Lesson 7
+	Merged
+
+Running the weekly meeting
+	coach.weekly-meeting
+	b11.group-session
+	Smallholder Module 9; Kaduna Lesson 7
+	Merged
+
+Business groups and the business plan
+	coach.business-groups
+	b09.business-groups, b10.business-plan
+	Kaduna Lesson 8
+	Revised
+
+The farm plan
+	coach.farm-plan
+	b10.costed-menu-plan
+	Smallholder Modules 4 and 11
+	Revised; draft and off-menu screens new
+
+After the money arrives
+	coach.after-grant
+	b12.cash-grant
+	Smallholder Module 11; Kaduna Lesson 8
+	Merged
+
+Home visits
+	coach.home-visits
+	b13.home-visit
+	Smallholder Module 10; Kaduna Lesson 9
+	Merged
+
+Harvest visits
+	coach.harvest-visits
+	b14.harvest-visit
+	Smallholder Module 12
+	Revised
+
+Graduation and ending coaching
+	coach.graduation
+	b16.fixed-point or b16.extension
+	Smallholder Module 13; Kaduna Lesson 9
+	Merged; rewritten to S7
+
+When something is wrong
+	coach.something-wrong
+	Always
+	Smallholder Module 14; Kaduna Lesson 10
+	Merged; exit rewritten to S4
+
+How your work is checked and paid
+	coach.checked-paid
+	Always, last
+	Smallholder Module 15; Kaduna Lesson 1
+	Merged
+
+Enumerator
+	
+	
+	
+	
+
+The program and your role
+	enum.program
+	Always; program-specific
+	Smallholder enumerator Module 1; Kaduna enumerator Lesson 1
+	Revised; in the program-specific section
+
+Using the app
+	enum.using-the-app
+	Always
+	Kaduna enumerator Lesson 2
+	Revised
+
+Consent and privacy
+	enum.consent-privacy
+	Always
+	Smallholder enumerator Module 2; Kaduna enumerator Lesson 3
+	Merged
+
+Doing a survey round
+	enum.survey-round
+	b15.outcome-survey
+	Smallholder enumerator Module 3; Kaduna enumerator Lesson 4
+	Merged
+
+Business visits
+	enum.business-visits
+	b14.business-visit
+	Kaduna enumerator Lesson 5
+	Revised
+
+The graduation assessment
+	enum.graduation-assessment
+	b16.fixed-point or b16.extension
+	Kaduna enumerator Lesson 6
+	New, to S7
+
+How your work is checked and paid
+	enum.checked-paid
+	Always, last
+	Smallholder enumerator Module 4; Kaduna enumerator Lesson 1
+	Merged
+The man-enrolled screen, the draft and off-menu farm plan screens, and the graduation assessment lesson are new text. The coach's first lesson for each program is drafted at the end, for each program PDD.
+Coach lessons
+Using the app
+coach.using-the-app · Coach · Always, straight after the first lesson
+Screen 1. The work app. Once you pass this course, you can accept the work and download the work app. That is where you record every visit and meeting. The program sees your work only through what you record there, so this lesson shows how it works.
+Screen 2. Sync before you start. Before your first day of work, connect to the internet, open the work app and tap Sync. It loads your lists and everything the forms need. If a form says something is missing, sync again and try again.
+Screen 3. The menu. The work app lists your work in the order you do it. Open a step to see who is due.
+Screenshot: the work app menu.
+Screen 4. Lists of names. Pick the name you are visiting, then fill in the form. A name appears only when that visit is due, and leaves the list once it is done. An empty list usually means no one has reached that step yet.
+Screen 5. Record all attempted visits, even if they don't happen. If you arrive for a visit but it does not happen, still open the form. The first question asks what happened, such as nobody at home or would not take part. Answer it and the form ends. If you skip the form, the app cannot tell whether to send you back.
+Screen 6. Location. Each form records where the visit took place, so the program can confirm your work was done where it should be. The phone does this with one tap on the location question, without asking you for permission. On a visit to a household, tap it only after the participant agrees to the visit. If the form says it is still finding your location, move outside to an open spot and wait a minute.
+Screen 7. Photos. Take a photo only when a form asks for one, and only after asking. Never photograph people. Take it live with the app camera, never from the phone's gallery, so the photo shows this visit. If you cannot take the photo, because the person says no, the thing is not there or the camera does not work, choose the reason in the form. The visit still counts.
+Picture: a phone camera pointed at a sewing machine.
+Screen 8. No signal. Your work saves on the phone. When you have internet, open the work app and tap Sync on its home screen. This sends your work and gets updates. Do it at least once a day. Work that is not sent cannot be checked.
+Screenshot: the work app home screen, with the Sync button marked.
+Screen 9. Your work area. Your organization links your account to the area you work in, so the app shows the right households. If the app says your area is not set, some visits will not open. Tell your supervisor.
+Screen 10. Your own phone only. Use only your own phone and login. Never let anyone record for you, and never record for anyone else. Each record must show who really did the work.
+Practice question. You open a list, and it is empty. What does this most likely mean?
+The app is broken and must be installed again
+You must add the names yourself
+No one has reached this step yet (right)
+Feedback: A name appears only when its visit is due, so an empty list usually means no one has reached that step yet.
+Assessment bank.
+Nobody is at home when you arrive. What do you do with the form?
+Record "nobody at home" and save it without the rest (right)
+Fill in the rest from what you already know about her
+Do not submit a form
+Another worker is away for a week and asks you to do their visits and record them on their phone. What do you do?
+Do the visits and record them on their phone
+Say no, and tell your supervisor, who decides who covers the visits (right)
+Do the visits and tell them what to record when they are back
+A form asks for a photo, and the person you are visiting says no. What do you do?
+Take a photo of something else, so the form can be saved
+Do not take it; record that they said no, and carry on (right)
+Stop the visit, since the form needs a photo
+Review note: the "What graduation is" screens from Kaduna Lesson 2 move to the program's first lesson. Location reworded to H2 (never asks). Photo rules taught here once, with S5's "never photograph people". Sync screen from Smallholder Module 1.
+Being a coach
+coach.being-a-coach · Coach · b13.home-visit
+Screen 1. What a coach does. A coach helps a participant decide what she wants and work out how to get there. You ask; she decides. You do not give money or make choices for her. You listen, help her plan, and check back on how it went.
+Screen 2. Listen more than you talk. Ask open questions, such as "How did it go?", "What made it hard?" and "What could you try?" Wait for the participant's answer. Then say back what you heard, so she knows you understood.
+Picture: two women sitting together, one talking and one listening.
+Screen 3. Guides, not scripts. Your phone has a guide for each session and visit, with key messages, steps and questions. You can open the guides outside the forms, so read each one before you go. Use its questions to start the talk, then listen and follow what the participant says. Make sure the key messages come up, but in your own words. Only consent and meeting scripts are read word for word.
+Screen 4. The participant's choices are hers. She knows her life, her family and her time better than you do. When she makes a choice, such as what to sell or grow, do three things:
+Ask what she has thought about. For example: "Why this one? Who will buy it? What will it cost to start?"
+Share what you know, such as prices you saw at the market or what worked for other women. Say it as information, not as an order. Staying quiet does not help her.
+Let her decide, even if you would choose something else. People keep going with plans they made themselves.
+If her choice is not one the program can fund, explain why and help her choose again.
+Screen 5. Small steps. Big goals are reached one small step at a time. At every visit, ask about the participant's last step. Then decide together on her next step: something small enough that she can finish it before your next visit.
+Picture: a path of three stepping stones.
+Screen 6. When the participant is stuck. If she did not do her step, do not blame her. It is often money, time, health or someone at home. Ask what made it hard. Together, choose a smaller step for this week, ask who could help, and set a day to check in.
+Screen 7. The participant's family. Her husband and family can help her or hold her back. Be respectful, and explain to the household what your visits are for. Still make time at each visit to talk with her alone.
+Screen 8. Your conduct. Never borrow money from a participant or her group. Never accept money or gifts from anyone in the program. Never favor your relatives or promise anyone a place. These rules keep the program fair and keep her trust. If you are unsure, ask your supervisor.
+Screen 9. Where you learn the skills. You learn coaching skills at your in-person training and by watching other coaches. This app gives only the main steps.
+Practice question. At a home visit, the participant says she feels stuck with her plan and asks you to tell her what to do. What do you do?
+Tell her what to do, since she asked you
+Ask what made it hard, then decide together on one small step for this week (right)
+Leave it, and check again at your next visit
+Feedback: You ask; she decides. Find out what made it hard and decide together on one small step she can take now.
+Assessment bank.
+The participant wants to start selling cooked food, but you think goats would earn more. What do you do?
+Ask what she has thought about, share what you know, and respect her choice (right)
+Encourage her to choose goats, since they would earn more
+Say nothing about what you know, so you do not influence her
+A group member offers to lend you money until the end of the month. What do you do?
+Accept, and pay her back on time
+Accept, if the group agrees
+Politely refuse; never borrow from anyone in the program (right)
+A participant offers you some of her produce to thank you. What do you do?
+Accept it, since it is hers to give
+Thank her and refuse; you accept no gifts from anyone in the program (right)
+Accept it this once, and tell her not to do it again
+Review note: Smallholder Module 2, with Kaduna's "when she is stuck" steps (Lesson 9) and its in-person training line. Conduct screen now covers gifts from anyone, from Kaduna's practice question.
+Consent and privacy
+coach.consent-privacy · Coach · Always
+Screen 1. Read the script. You ask for consent before you ask a household any questions, and again when you enroll a participant. Each is separate. Read each script from your phone, word for word, so people know what they are agreeing to and that they can say no.
+Screen 2. The participant answers for herself. Only she can agree to take part, and only she answers her own questions. No one agrees or answers for her: not her husband, not an elder. She can agree with other people in the room.
+Screen 3. When someone says no. If someone says no, or wants to stop, answer any questions they have. Then thank them and record it. Do not argue or push: people find it hard to refuse someone who brings money, so a yes under pressure is not a real yes. Give her the complaints number.
+Screen 4. Three kinds of questions. Some questions are fine with others there: who lives here, food, belongings, the participant's farm or business. Some are better asked alone: her earnings, savings and debts. Some are only for when she is alone: who decides about her money, and her safety.
+Picture: three speech bubbles, one open, one half-shaded, one closed with a lock.
+Screen 5. The privacy question. Before the first private question, the form asks whether you can talk with the participant alone. For "better alone" questions, ask with as much privacy as you can, and record who was there.
+Screen 6. Questions about the participant's money. Questions about who decides on her money wait until she is alone. If you cannot talk alone, skip them and try at the next visit. After two tries, ask anyway and record who was there, so her answer is not lost.
+Screen 7. Questions about the participant's safety. Never ask about safety or violence with anyone else present, however many visits it takes. If you can never talk with her alone, keep the visit short and general. The private part waits.
+Screen 8. Keep it private. Never tell anyone what a participant tells you: not her family, her neighbors or other women in her group. The only exception is a concern you must pass on, which the lesson "When something is wrong" covers.
+Practice question. At your first home visit, you reach the questions about who decides on the participant's money. Her husband is in the room. You have politely asked for a few minutes alone with her, and he will not leave. What do you do?
+Ask the questions now, and record that he was there
+Ask her to answer by nodding, so he does not hear
+Skip those questions today and try again at your next visit (right)
+Feedback: Money questions wait until she is alone. Only after two visits without time alone do you ask them anyway and record who was there. This is your first try, so skip them today.
+Assessment bank.
+At enrollment, the husband says he will agree on behalf of both his wives. What do you do?
+Accept his agreement for both
+Thank him, then read the consent to each wife and let each decide (right)
+Enroll only the wife he names
+You arrive to enroll a participant. Her mother-in-law and two neighbors are in the room. What is right?
+She can agree with them there; private questions wait until she is alone (right)
+Do not ask for consent until everyone has left
+Ask the mother-in-law to agree for her, as the elder
+For the third visit in a row, the participant's mother-in-law has stayed in the room. What do you do about the money questions?
+Skip them again until she is alone
+Ask them anyway, and record who was there (right)
+Stop asking the money questions for the rest of the program
+Review note: rewritten to S1 (she answers for herself), S2's three levels and H4's two-tries rule. Photos moved to "Using the app". Smallholder's "ask the decision questions another time" kept for safety questions only.
+The markets and services walk
+coach.walk · Coach · b01.markets-services-walk
+Screen 1. Why you walk. Before any household work in a community, walk around it once. You record its market, services, phone signal and how people earn. Your later visits use what you record here.
+Screen 2. Fill it in as you go. Open the form when you start the walk and answer as you go. Save it before you leave the community. Never fill in a form for a walk that did not happen.
+Screen 3. The market. Start at the community's reference point, such as the main mosque or the chief's compound. Record the market people use, not just the nearest one, how long it takes to walk there, and whether it can be reached in the rainy season.
+Screen 4. Money services. Record the nearest mobile money agent or bank, and how long it takes to walk there. This shows how far women must go to take out their money.
+Screen 5. Test the phone signal. Make a short call at the reference point. Then call from the far edge of the community in two directions. Each time, record whether the call went through, there was signal but the call failed, or there was no signal. Ask which network works best.
+Screen 6. How people farm. Shown when the walk's focus is farming. Record the main crops, whether there is a dry-season crop and where, whether women can get land in the dry season, and how women here farm.
+Screen 7. How women earn. Shown when the walk's focus is trades and services. Tick the trades women from poor households run here, the trades that look crowded, and what people travel elsewhere to buy.
+Screen 8. Count the compounds. Shown when the compound count is on. Record about how many compounds there are. Your supervisor uses this to check that every home is visited later.
+Screen 9. The last question. The form ends by asking whether you walked all of it. Answer "yes", or "only part of it" and give the reason. An honest answer tells the program what is still to see.
+Practice question. Heavy rain starts and you can walk only half of the community. What do you record at the end?
+"Yes", since you walked most of it
+"Only part of it", with the rain as the reason (right)
+Nothing; delete the form and walk again tomorrow
+Feedback: Record what really happened. "Only part of it", with the reason, tells the program what is still to see.
+Assessment bank.
+The nearest market is 10 minutes away, but people here go to a bigger market an hour away. Which do you record?
+The nearest market
+The market people use (right)
+Both, as one answer
+At the far edge of the community, your phone shows signal but the call does not connect. What do you record?
+The call went through
+No signal
+Signal, but the call failed (right)
+You did not get to a community last week. Your supervisor asks for its walk form today. What do you do?
+Fill it in from what you know of nearby communities
+Do the walk first, then fill in the form as you go (right)
+Fill it in now and walk it later
+Review note: one lesson for both programs, with the focus screens switched by the setting. Named the markets and services walk on 11 November, since to Trickle Up a "community walk" means mapping households.
+Finding households
+coach.finding-households · Coach · b02.area-enumeration
+Screen 1. Every home. Visit every home in each community. This is how we make sure no poor household is missed. It is slower than asking leaders who should be on the list, but it is fairer.
+Screen 2. Who counts as a household. A household is the people who eat from the same pot. If two wives in one compound cook separately, each is her own household, with her own survey. Ask this first at every compound.
+Picture: one compound with two cooking pots, each with its own family around it.
+Screen 3. When no one is home. If no one answers, ask a neighbor whether someone lives there. If someone does, or the neighbor is not sure, the home goes on your Come back list. So does a home where no adult can answer. Return on a different day or at a different time. After {come-back tries} tries, it is recorded as not reached.
+Screen 4. Every door counts. Record every door you visit, even when the home is empty, no one is home or the household says no. Your supervisor checks your count and the map of your visits. A missed door can mean a poor family is left out.
+Screen 5. List everyone. Record every person who eats from the same pot: name, sex, age and relationship to the head. For each adult, ask the six short questions about difficulty seeing, hearing, walking, remembering, self-care and communicating. Take care: the app works out household size from this list.
+Screen 6. Read every question exactly. The poverty questions only work if every household hears the same words. Read each one exactly as written, in order. If someone does not understand, read it again. If they still do not, read the explanation under the question. Never use your own words.
+Screen 7. If they want to stop. If the person wants to stop partway, save what is done. The home goes on your Come back list; it is not a refusal. If they do not want to go on at all, record that they refused.
+Screen 8. The household ID. At the end of the survey, the app shows a short household ID, such as A07-014. You will see it again in your lists and at the community meeting.
+Screen 9. You will not see the score. The app works out a score but never shows it to you or the household. If someone asks whether they will be chosen, say: "I don't know. The program makes the list, and the community meeting will explain how."
+Screen 10. When the list is drawn up. Once the program draws up a community's list, the app lets you survey only the households the community meeting names as missed there. Other homes are closed for surveys.
+Practice question. No one answers at a home. A neighbor says a family lives there. What do you do?
+Ask the neighbor to answer the survey for them
+Leave it on the Come back list and return on a different day or time (right)
+Record it as empty and move on
+Feedback: Someone lives there, so the home stays on your Come back list. Never ask a neighbor to answer for a household.
+Assessment bank.
+Two groups in one compound each cook and eat from their own pot. How many surveys do you do?
+One, listing everyone in the compound
+Two, one for each group (right)
+One, with the older wife answering
+During the poverty questions, someone asks what you mean. You have read the question twice. What do you do?
+Explain it in your own words
+Read the explanation under the question on your phone (right)
+Skip it and come back at the end
+To finish more surveys in a day, another coach suggests filling in the belongings questions from what you can see. What do you do?
+Fill in what you can see, and ask only about the rest
+Fill them in from what you see, then ask the household to confirm
+Ask every question as written, even about things you can see (right)
+Review note: Smallholder Module 4 screens 6 to 13, plus a new screen for a survey stopped partway (H5: it goes on the Come back list, not counted as a refusal). Phone and ID questions moved out of the roster screen, since only some programs ask them here.
+The community meeting
+coach.community-meeting · Coach · b04.community-validation
+Screen 1. Why we hold it. The meeting checks the list: are these the right households, and has anyone been missed? It also helps people understand how households are chosen, so the choice is accepted.
+Screen 2. Your role. You host the meeting. Read each script on your phone aloud, word for word. The scripts explain how households were chosen, how many the program can support, and how to complain.
+Screen 3. Never read out details. Never read out any household's score, answers or other details. They are private.
+Screen 4. Record, do not judge. For each household on the list, record whether people agree or object, and why. Write down any household they say was missed, with enough detail to find it. Record what people say as they say it, without your own view.
+Screen 5. A separate time for women. After the main meeting, hold a separate discussion with women only, led by a woman, with men out of the space. Women often speak more freely there. Record what they raise in the same way, marked as raised in the women-only discussion.
+Picture: a small circle of women talking, with the main meeting in the distance.
+Screen 6. At the end. Count how many adult women and men came, and record whether the women-only discussion was held and how many took part.
+Screen 7. After the meeting. Households named as missed appear in your next list marked Missed. The implementing organization decides what to do about objections, by a rule it records before the program starts. You do not. The final list is decided after that. Then you hold a second, short meeting and read out only the names of the households chosen, using the script on your phone.
+Practice question. At the meeting, a man objects that a household on the list owns many goats. You think he is wrong. What do you do?
+Record it, with a note that you think he is wrong
+Record his objection as he said it, without your view (right)
+Do not record it, since you know that household well
+Feedback: You record objections as people say them. The implementing organization decides what to do; your view is not part of the record.
+Assessment bank.
+People name a household the survey missed. What do you do?
+Add it to the list yourself
+Record it with the head's name and how to find it (right)
+Tell them the list is closed
+In the main meeting, the women say almost nothing. What do you do?
+Ask the women by name to speak in front of everyone
+Make sure the women-only discussion, led by a woman, is held after the main meeting (right)
+Note that the women agreed, since no one objected
+Someone asks what score a household on the list got. What do you do?
+Say only whether the score was high or low
+Say that scores and answers are private and are never read out (right)
+Show the score only to that person
+Review note: merged. "Never just tick them" dropped, since the scripts are display-only with nothing to tick. The photo of the meeting is gone (S5: no photos of people). Who decides objections: the implementing organization, by a rule it records (decided); screen 7 says so.
+The eligibility visit
+coach.eligibility-visit · Coach · b02.registry-import
+Screen 1. Where the list comes from. The households on your list come from a government register. The community meeting checks the list first. Then you visit each household on it, and each household the meeting named as missed.
+Screen 2. What happened comes first. The form starts with what happened: completed, not found, or refused. A household that is not found or refuses is recorded as that, and the form ends.
+Screen 3. Consent, then who lives here. Read the consent script to the person answering. If they agree, list the people who eat from the same pot. Then go on to the questions.
+Screen 4. Read every question exactly. Read each question exactly as it is shown, in order. Do not change the words or hint at an answer. If they still do not understand after hearing it twice, read the explanation under the question. Never use your own words.
+Screen 5. Never share a score or a decision. The app works out a score but never shows it. Never tell a household that it is, or is not, likely to be chosen. The program makes the final choice, not you.
+Screen 6. Missed households. A household the community meeting named as missed appears in your list marked Missed. Visit it in the same way as every other household.
+Practice question. During the visit, a woman does not understand a question. What do you do first?
+Explain it using an example answer most people give
+Pick the answer you think fits her household best
+Read the question again, exactly as it is shown (right)
+Feedback: Read it again exactly as shown. Your own examples can push her toward an answer and change the result.
+Assessment bank.
+After the visit, the household head asks whether they will be chosen. What do you say?
+That they look likely to be chosen
+That you don't know; the program makes the final choice (right)
+That they look unlikely to be chosen, so they are not disappointed
+A household marked Missed is in your list, but it is not on the government register. What do you do?
+Skip it, since it is not on the register
+Visit it the same way as every other household (right)
+Ask the community leader whether to visit it
+You reach the address and neighbors say the family moved away last year. What do you record?
+Not found (right)
+Refused
+Completed, with a note
+Review note: Kaduna Lesson 5, adding where the list comes from (the registry import has no lesson of its own) and the official explanation rule from the scorecard section.
+Enrolling women
+coach.enrolling · Coach · b05.enrollment-visit
+Screen 1. Check it is the right household. Only chosen households appear in your list. Before you start, check that the household ID and the head's name match the family in front of you. If they do not, stop and call your supervisor.
+Screen 2. Replacements. Shown when the program has a waiting list. Some households are marked Replacement. They take the place of a household that did not join. Enroll them in the same way.
+Screen 3. Who joins. Shown when the program enrolls every adult woman. Every adult woman who eats from the household's pot can join, each in her own right: for example, two wives, or a mother and her adult daughter. Each decides for herself.
+Screen 3. Who joins. Shown when the program enrolls the named woman and co-wives. Enroll the woman the household names as responsible for its food and daily running. If her husband has more than one wife, each wife who eats from the same pot can also join. Each decides for herself.
+Picture: a cooking pot with two women beside it.
+Screen 4. A household with no adult woman. Shown when the program enrolls a man. If no adult woman eats from the pot, enroll the man.
+Screen 4. A household with no adult woman. Shown when the program does not enroll men. A household with no adult woman is not enrolled. Record it and move on.
+Screen 5. Consent first. Read the consent script to the women who can join. Then ask each one, by name, whether she agrees. Give each woman who joins the complaints number, and ask for a phone number the program can call her on to check visits happened.
+Screen 6. Then the whole household. Once each woman has agreed, read the short script to the whole household, including the husband. It says she chose to join, the money is hers to decide on, and you will talk with her alone at visits. No one is asked to approve.
+Screen 7. Can the participant come to the group? Ask whether she can attend group meetings. If she cannot, for example because she does not leave the home, has a disability, or cares for someone, record why. You will cover each group session with her at home instead.
+Screen 8. If the household has changed. If someone has left or died, or the household has split since it was chosen, phone your supervisor. Decide together, and record the decision and your supervisor's name. If you cannot reach your supervisor, record that and come back later.
+Screen 9. Government support. Ask whether the household gets government support, how much and how often, and whether it is arriving. Each woman decides whether these details can be shared with the government. Her answers never change whether she can join.
+Screen 10. Where a man is enrolled. Shown when the program enrolls a man. Where a man is enrolled, everything in this training applies to him: he agrees for himself, sets his own goals and has time alone with you at visits. He can join a {savings group} as a member; make sure the leadership roles are not all taken by men. Where a screen says "she", read it as "he".
+Screen 11. If you cannot find them. If no one is home, come back on a different day or at a different time. After 3 tries, the household is recorded as not enrolled.
+Practice question. You arrive to enroll a chosen household. The head's brother has died since the survey, and his widow now eats with them. What do you do?
+Enroll everyone as listed, and note the change
+Phone your supervisor, decide together, and record the decision (right)
+Leave the household off the list
+Feedback: When a household has changed, you and your supervisor decide together, and you record the decision and your supervisor's name.
+Assessment bank.
+You arrive to enroll a household on your list. The head of the household gives a different name from the one on your phone. What do you do?
+Enroll them, and note the different name
+Stop and call your supervisor (right)
+Change the name on your phone to the one he gives
+The participant's husband says she cannot come to group meetings, because she does not leave the home. What do you do?
+Ask her yourself; if she says she cannot come, record why, and cover the sessions with her at home (right)
+Do not enroll her, since she cannot attend
+Ask her husband to let her come, then record her as attending
+The household gets a government payment every month. What does this change about whether the participant can join?
+She cannot join
+She can join only if the payment stops
+Nothing; it never changes whether she can join (right)
+Review note: "Who joins" and the no-woman screens are switched by the settings. Screen 6 follows S8 (no question about who heard it). Screen 10 is new and replaces Smallholder's placeholder (open item 11); please review.
+Setting up her phone and money
+coach.phone-money · Coach · b06.onboarding-checklist
+Screen 1. Why it matters. All the money in this program goes to the participant's own {account}. It must be in her name, on a phone she can use, so the money reaches her and no one else.
+Screen 2. When it happens. Shown when accounts are opened at a registration day. Start the participant's checklist right after you enroll her. Most of the setup happens at a registration day in her community, where she can register for an ID, get a phone if she has none, register a SIM and open her account. Record the results at your next visit.
+Screen 2. When it happens. Shown when accounts are opened centrally. The program opens the participant's {account} for her. Start her checklist right after you enroll her, and help with anything still missing at your next visits.
+Screen 3. The checklist. For each item, record "she has it", "started, not finished" or "not started yet": her national ID, a phone, a SIM card in her own name, and an {account} in her own name.
+Picture: an ID card, a phone, a SIM card and a coin, each with a tick.
+Screen 4. Getting an ID. Many accounts cannot be opened without a national ID number. Before enrollment ends, the organization holds an ID registration day in the community. If the participant still has no ID after it, take her to register yourself, and record it on her checklist.
+Screen 5. The participant's own phone. If she has no phone of her own, she gets a program phone. Never use her husband's or anyone else's phone. The money must reach a phone she controls.
+Screen 6. Get the number right. Shown when the coach records the account number. Type the participant's account number twice. One wrong digit can send her money to a stranger. Then check that the name on the account matches her name on her ID.
+Screen 6. Check the name. Shown when account details are imported. You see only the last four digits of the participant's account. Check with her that the name on the account matches her name on her ID.
+Screen 7. Never take the participant's PIN. Her PIN protects her money. Never ask for it, type it or keep it, even to help her. Anyone who knows it can take her money.
+Picture: a woman covering her phone's keypad with her hand.
+Screen 8. The cash-out check. Before the participant's first payment, check that she knows how to take money out of her own account herself. Show her until she can do it alone.
+Screen 9. If a payment fails. If the app shows a payment to the participant failed, her checklist opens again. Check her account details with her and correct them. The payment is sent again in the next batch.
+Screen 10. If the participant says it did not arrive. Sometimes she says the money did not arrive, but the app shows it was sent. Record what she says at the visit, so the program team can check. Never promise a date, and never give her money yourself.
+Practice question. The participant offers you her PIN so you can take out cash for her. What do you do?
+Type it in while she watches
+Ask a relative to do it for her
+Refuse, and show her how to do it herself (right)
+Feedback: Her PIN is hers alone. Never ask for it or use it; show her how to take out cash herself.
+Assessment bank.
+Right after you enroll the participant, she says she has no phone but can borrow a neighbor's. What do you do?
+Record the neighbor's phone and move on
+Record that she needs a program phone (right)
+Record her husband's phone instead
+The participant's account is in her husband's name. What do you do?
+Accept it, since the money stays in the household
+Record that her account is not yet in her own name, and help her get one (right)
+Record his account, and ask him to pass the money on to her
+The app shows a payment to the participant failed. What do you do?
+Check her account details with her and correct them (right)
+Tell your supervisor, and wait for the next batch
+Help her open a new account
+Review note: one lesson for bank and mobile money, switched by settings. Checklist answers now match the form ("she has it", not "done"). The cash-out check comes from Kaduna Lesson 6.
+Survey visits by an enumerator
+coach.survey-visits · Coach · b15.outcome-survey
+Screen 1. The surveys. An enumerator visits each participant at set times and asks her the same questions. Comparing the answers shows how her life is changing. The surveys are part of the program she joined.
+Screen 2. When they happen. The surveys happen {survey rounds}. The enumerator's app shows who is due.
+Screen 3. The first survey comes first. The first survey comes soon after the participant joins, and in each area the first surveys are done before any group session or payment. A woman who does not want the first survey, or cannot be reached after {baseline tries} tries, cannot take part.
+Screen 4. Someone else asks. The enumerator is a trained person from outside your team, never you. This keeps the answers fair. The participant may find it easier to be honest with someone who is not her {coach}, and no one can say you shaped her answers.
+Screen 5. Prepare the participant. Before each survey, tell her a different person will come, and why: "These visits help the program see how you are doing and plan what comes next." Tell her that her answers are private. Help her find a good time.
+Screen 6. Step back. Do not sit in on the survey. Do not help the participant answer or tell her what to say. If she asks you, tell her there are no right answers, and to answer as truly as she can.
+Screen 7. What the questions are about. The surveys ask about food, spending and what the household owns. They ask the participant about her earnings, savings, who decides how money is used, and where she would go for help. These are the things the program hopes to change.
+Practice question. The enumerator has come for the participant's survey. She asks you to stay and help her answer. What do you do?
+Stay and help her give good answers
+Stay, but speak only if she asks you to
+Kindly explain that the enumerator asks her alone, and there are no right answers (right)
+Feedback: The surveys are fair only if you step back. Her answers are private, and there are no right answers.
+Assessment bank.
+Before her survey, the participant asks you how she should answer the questions. What do you tell her?
+To say things are hard, so the program sees she still needs help
+To answer as truly as she can; there are no right answers (right)
+To give the answers she thinks the program wants to hear
+Before the first survey, the participant says she wants the money but not the surveys. What do you tell her?
+That she can skip the surveys and still take part
+That the surveys are part of the program, and it is her choice whether to join (right)
+That she can start the surveys later, once the money arrives
+When do the first surveys in an area happen?
+Before any group session or payment there (right)
+After the first payment
+Whenever the enumerator has time
+Review note: rewritten to S3 (the first survey is part of joining) and S7 (nothing says a survey decides graduation or support). The rounds list moved to a setting, since the programs differ. {survey rounds} is in the settings table: Smallholder "soon after she joins, after about a year, at the end, six months later if she gets extra support, and about a year after her support ends"; Kaduna-adjacent "soon after she joins, at month 12, and about a year after her support ends".
+The savings group
+coach.savings-group · Coach · b08.savings-group
+Screen 1. The group. Each {savings group} has {group size} enrolled women. It elects a chair, a treasurer and a secretary, and chooses a day, place and time to meet each week.
+Screen 2. How it works. Members save together each week. They can borrow from what the group has saved and pay it back. At the end of each cycle, they share out the savings.
+Screen 3. The group is theirs. The group keeps its own cash box and its own record book. You never touch the money or the box, even to keep it safe. This way, no one can doubt where the money went.
+Picture: a locked cash box and a record book on a mat, with women around it.
+Screen 4. Forming the groups. You form the groups from the enrolled women in your area. Group women who live near each other, so getting to the meeting each week is easy. Listen to who they want to save with. If you are unsure how to divide them, ask your supervisor.
+Screen 5. Calling the first meeting. Visit or call each woman to invite her to the first meeting. Choose a day, time and place that most can manage. At that meeting, the women elect their leaders, decide the share value and set their weekly meeting day.
+Screen 6. Recording the group. Record the group's name, its members, the meeting day, place and time, the share value and the elected leaders. Only enrolled women in your area can be members.
+Screen 7. Recording savings. Shown when savings are recorded every session. At each meeting, copy from the group's book what each woman saved and any loan she took or repaid. The app adds up the totals; check them against the book. The group's book is the official record; yours is a copy.
+Screen 7. Recording savings. Shown when member savings are recorded each quarter. Once a month, copy the group's totals from its book. Each quarter, also copy what each woman has saved and any loans. The group's book is the official record; yours is a copy.
+Screen 8. Share-out. At the share-out, record the date, the total saved and the total shared out. The app shows a guide for each woman's share, but the group's own figures decide.
+Screen 9. A participant who cannot come. She stays a full member. A group member she chooses collects her savings or repayment and brings it to the meeting, where it goes into the group's book. At that meeting, check it was entered. At her next home visit, tell her her new balance. You never carry her money yourself.
+Practice question. During the savings meeting, the treasurer asks you to keep the cash box overnight. What do you do?
+Take it, to keep it safe
+Refuse; the group keeps its own money (right)
+Take it if the chair agrees
+Feedback: You never handle the group's money or box. That way, no one can doubt where the money went.
+Assessment bank.
+The total the app shows is different from the total in the group's book. Which is the official record?
+The app's total
+The group's book (right)
+Whichever is higher
+Who keeps the group's record book?
+You, so it is safe
+The group (right)
+Your supervisor
+At the share-out, the app's guide gives one woman a different share from the group's own figures. What decides?
+The app's guide
+The group's own figures (right)
+Your supervisor
+Review note: merged, using SILC terms. {group size} is in the settings table (Smallholder 15 to 25; Kaduna-adjacent up to 30). Screen 9 covers how a woman who cannot come to the group saves, following the Savings module (added 17 Nov).
+Running the weekly meeting
+coach.weekly-meeting · Coach · b11.group-session
+Screen 1. Each week. At each meeting: tick what is happening today and who is present. Lead today's session from its guide. Help the group run its savings meeting. At the end, note who needs a home visit.
+Screen 2. Prepare the night before. You can open each session guide outside the form. Read it before the meeting. Each guide has a goal, key messages, steps with their times, and discussion questions.
+Screen 3. Which session. The form suggests the next core session in order, skipping any already covered. Later, you can pick a topic that fits the season.
+Screen 4. Leading a session. Ask more than you tell, and let women answer each other. Use simple pictures. Keep it to about 30 minutes and end on time. People remember what they work out themselves.
+Picture: a coach sitting in a circle of women, one woman speaking.
+Screen 5. Training by someone else. Sometimes a trainer from another organization leads a session with the group. Record its topic, the trainer's name and organization, and how long it lasted.
+Screen 6. Attendance. Tick each member who came. If the meeting was not held, record why and save the form.
+Screen 7. Who needs a home visit. At the end, note anyone who needs a home visit, and why. If a participant misses {missed sessions} meetings in a row, the app adds a home visit within a week. A woman who cannot attend groups is never counted absent.
+Screen 8. If someone may have left. If you hear that a member may have left the program, flag it in the form. A meeting never records that she left. That is confirmed at a visit.
+Screen 9. Harvests. Shown when harvest ticks are on. Ask who finished bringing in all her crops this week, and tick each one. Her harvest visit then becomes due.
+Practice question. You ask the group a question and everyone goes quiet. What do you do?
+Give them the answer, so the session keeps moving
+Skip to the next key message to save time
+Ask the question another way, and give them time (right)
+Feedback: Silence is often thinking time. Ask in another way, wait, and let the women find their own answers.
+Assessment bank.
+In a session, one woman answers every question before anyone else can. What do you do?
+Thank her, then invite others by name to share their view (right)
+Call on her less often from now on, without saying why
+Let her answer, since she knows the most
+A participant who usually comes has missed {missed sessions} meetings in a row. What happens?
+Nothing until she misses another
+She leaves the group
+A home visit becomes due within a week (right)
+There is a funeral in the community and the group does not meet. What do you do with the form?
+Record that the meeting was not held, and why (right)
+Record it as held, with a short session
+Do nothing this week
+Review note: merged. The "anyone to follow up?" step is taught once, in "When something is wrong".
+Business groups and the business plan
+coach.business-groups · Coach · b09.business-groups, b10.business-plan
+Screen 1. Women choose their partners. Women choose their own partners: people they trust, who live near, with skills that go together. You help the talk and may ask questions, but you never assign partners. Each woman talks with her family first.
+Screen 2. Who can be in a group. A business group is {business group size} women from the same {savings group}. Each woman can be in only one business group.
+Screen 3. The cooking stones. Think of three cooking stones holding a pot. The stones do not need to be the same, but each must be strong and placed to work with the others. A business group is the same.
+Picture: three different stones holding up a cooking pot over a fire.
+Screen 4. Confirming the group. Record the group's short name and its members. A group is confirmed only when every member has agreed to join and has talked with her family.
+Screen 5. If a member leaves. If a member leaves, the group carries on with the others. Starting her own or a family business is a normal reason. Leaving a business group is not leaving the program.
+Screen 6. The options. Show the group the business options for your area. Each shows what it needs to start, a rough cost, how soon it earns, and how many groups nearby already chose it. Too many of one business can crowd the market.
+Screen 7. Comparing options. Help the group compare its options by demand, season, the members' skills, startup cost and expected profit. Ask questions. Do not choose for them.
+Screen 8. The plan. For each grant payment, list what they will buy and what each item costs. Then record who does what, where they will sell, and when they expect the first income.
+Screen 9. The group agreement. The agreement covers: roles; the work; who controls cash and stock; records; sharing and reinvesting profit; and what happens if a member stops working or leaves. Agreeing now prevents fights later.
+Screen 10. Approving the plan. Approve the plan only when it meets every market check in the form and the agreement covers every point. Otherwise, return it to the group with a reason.
+Practice question. Three women want to form a business group. Two are good at selling; one is good at keeping records. What does the cooking stones idea say?
+Different skills are fine if each woman is strong and they fit together (right)
+They should all have the same skills
+You should replace one with a stronger seller
+Feedback: The stones do not need to be the same. Each must be strong and placed to work with the others. The women choose.
+Assessment bank.
+A group wants to start tailoring, but the market already has many tailors. What do you do?
+Tell them to pick another business
+Help them compare customers and competition across options, then let them decide (right)
+Approve it at once, since the choice is theirs
+A member leaves her business group to start her own business. What does this mean?
+She has left the program
+She is still in the program; the group carries on with the others (right)
+The whole group must start again
+A plan is ready, but the agreement does not say who controls the cash. What do you do?
+Approve it and add that point later
+Return it to the group with the reason (right)
+Decide who controls the cash yourself
+Review note: Kaduna Lesson 8, split so grant conditions and the receipt visit move to "After the money arrives". The options count (decided 11 November) is new. {business group size} is in the settings table (Kaduna-adjacent: two or three).
+The farm plan
+coach.farm-plan · Coach · b10.costed-menu-plan
+Screen 1. Start with the participant's land. Before the main planting, sit with her at home to make her farm plan. First ask about the land she can farm, whose it is, whether she can farm it in the dry season, and who sells her produce. The visit also carries core sessions 10 Part B and 11, with their guides on your phone. Plan for about an hour, or finish at a second visit.
+Screen 2. The participant's plan, her choice. Then show her the packages for her area and talk them through. Each shows its cost and how many women nearby already chose it. She chooses.
+Screen 3. At least two ways to earn. The participant's plan must have at least two income activities, and at least one must not depend on the main rainy-season crop: a dry-season crop, animals or food processing. If the rains fail, that one still earns.
+Picture: a field of crops beside two goats.
+Screen 4. Within the limit. Each package has a set cost, based on market prices. The total must fit within the grant limit, and the plan cannot be saved until it does. Read every item and the total back to the participant before you save. The total is her grant.
+Screen 5. If the participant is not ready. If she is not ready to decide, save a draft with the packages she is considering. A draft does not set her grant. Your next farm plan visit opens with it.
+Screen 6. Something not on the menu. Shown when off-menu activities are allowed. If the participant wants an activity not on the menu, record what it is, why, and what she would need. Her plan waits while your supervisor decides. If it is approved, you finish her plan at the next visit. Proposals close {off-menu deadline} weeks before the grant list is drawn up.
+Screen 7. Co-wives. Each wife makes her own plan. If two wives run an activity together, record it in both plans, with each one's share.
+Screen 8. Changing the plan. The participant can change her plan until the grant list is drawn up. The latest saved plan sets her grant.
+Screen 9. The market check. Each market is checked by one coach, for all the communities that use it. Your phone lists the markets assigned to you. Go on market day: during targeting, before the main planting, and before each later lean season.
+Screen 10. What to record at the market. For each item on the menu, record its price in the unit sellers use, and whether it is easy to find, scarce or not for sale. Then record what sellers pay for crops on the menu, the prices of basic foods, and how many sellers are women.
+Screen 11. Get the prices right. Ask at least two or three sellers for each item. Write down the price you are told, in their unit. Never guess. These prices set what the participant's plan costs, so a wrong price can leave her short.
+Practice question. The participant's plan has only one activity: maize. What do you do?
+Save it
+Choose a second activity for her
+Talk through more options so she can choose a second one (right)
+Feedback: Her plan needs at least two ways to earn, and she chooses them. Talk through the options with her.
+Assessment bank.
+At the market check, the first seller you ask gives you a price for maize seed. What do you do?
+Record that price and move on
+Ask two or three sellers, then record the price in the unit they use (right)
+Record last season's price
+The participant wants to think about her plan with her husband before she decides. What do you do?
+Save a draft with what she is considering, and finish it at the next visit (right)
+Save the plan you think suits her best
+Wait until next season
+The packages the participant wants add up to more than the grant limit. What do you do?
+Save it anyway; the program will adjust it
+Talk through which packages she can change to fit the limit (right)
+Remove packages yourself until it fits
+Review note: Smallholder Module 11 screens 1 to 4 and the market check (Module 4 screens 3 to 5). The draft screen and off-menu screen are new, from the farm plan form.
+After the money arrives
+coach.after-grant · Coach · b12.cash-grant
+Screen 1. When to visit. Visit within {follow-up days} days of the date the grant was sent, once for each payment. If you are late, still go. The app marks it as late.
+Screen 2. Ask the amount first. Ask how much the participant received before you look at the amount sent. For a group, the members say it. The app compares the two and flags any difference, so you never have to judge it.
+Screen 3. Who controls the money. Ask privately who decides how the money is used. If someone has taken it or stopped the participant using it, raise a concern. Her husband deciding with her is not, by itself, a concern.
+Screen 4. A group's money. Shown when the grant goes to a business group. Ask each member privately, so each can answer freely. If someone outside the group controls the money, say so plainly in the form. The app raises it with the program team.
+Screen 5. Help the participant start. For each item in the plan for this payment, record whether it has been bought or started. If something has not started, ask what is holding her back. Decide together on her next step.
+Picture: a woman holding a phone, with a bag of seed beside her.
+Screen 6. The first payment. Shown when the grant goes to a business group. The first payment needs an approved plan and agreement, the group's account details, and each member at {attendance share} of core sessions. A participant who cannot attend groups is not held to attendance.
+Screen 7. The second payment. Shown when the grant goes to a business group. The second payment needs the first confirmed as received. Then the enumerator's deciding business visit must find the business running. If not, a visit about a month later can clear it.
+Screen 6. The first payment. Shown when the program uses the farm plan. The first payment needs the participant's farm plan saved and her account confirmed. It is sent before the main planting, for the first season's inputs and her second activity.
+Screen 7. The second payment. Shown when the program uses the farm plan. The second payment needs the first confirmed as received, and the participant's harvest visit after the first season recording that she carried out her plan for that season: she bought and used the inputs, or started the activity. A poor harvest never counts against her. It is sent before the next main planting.
+Practice question. You arrive for the follow-up visit. Before you ask anything, the participant asks to see how much the app says was sent. What do you do?
+Show her, so you can check it together
+Ask her first how much she received, then look (right)
+Tell her the amount from memory
+Feedback: She says the amount first. The app then compares it with the amount sent, so no one has to judge it.
+Assessment bank.
+At the follow-up visit, the participant says her brother-in-law took the grant. What do you do?
+Go to her brother-in-law and ask him to give it back
+Raise a concern, so the program can follow up (right)
+Leave it, since how a family uses its money is its own choice
+The participant says she and her husband decide together how to use the money. What does this mean?
+Raise a concern
+Record it; deciding together is not, by itself, a concern (right)
+Ask her husband to let her decide alone
+Who sends the grant to the participant's account?
+You, after the follow-up visit
+The program; you never send or carry it (right)
+The treasurer of her {savings group}
+Review note: Smallholder Module 11 screens 5 and 6 with Kaduna Lesson 8's receipt and tranche screens. {attendance share} is in the settings table (Kaduna-adjacent: 75%).
+Home visits
+coach.home-visits · Coach · b13.home-visit
+Screen 1. How often. Visit each participant at home {routine schedule}. The app shows when each visit is due and why. Visit sooner when the app shows she needs it. These visits are where most coaching happens: one to one, at her pace, about her own goals.
+Picture: a calendar with visit days circled.
+Screen 2. The first three visits. The first three visits after the participant's group forms each carry a session, with its guide on your phone:
+The coaching agreement: when you will meet, where she can talk privately, and what you will each do. Read it aloud. Tell her what she shares stays private, unless someone is in danger.
+Her goals: one or two, in her own words, made clear: what, how much and by when.
+Her action plan: up to three small steps for each goal, each one something she can start soon.
+Shown where the program uses business groups. A fourth visit comes once the participant's business group has its plan approved. It carries session 11, Planning for the grant: when each payment arrives, who will control the money, and what she will do if someone tries to take it. Have this talk with her alone.
+Screen 3. Every visit after. Ask how the participant is. Ask about her last step: did she do it, and if not, what made it hard? Decide together on her next step and when she will do it. Ask whether anything is worrying her. Her goals and steps are on screen; edit them, do not type them again. Once a month, mark each goal as on track, stuck, changed or reached.
+Screen 4. The participant's business or farm. At each visit, ask whether her business or farm is running, and about any problems. Where she is in a business group, ask how the members are working together. If her work has stopped, ask why and what would get it going again, and make that her next step.
+Screen 5. When a visit is due early. If the participant missed meetings, or you or someone else asked for a visit, find out privately why. It may be health, a problem at home, her business, money, too much work, or a move. Then decide together what to do: advice, a referral, or a concern.
+Screen 6. Time alone. The form asks whether you could talk with the participant alone. Spend part of every visit with her alone; that is when she can talk about her money and her worries. If someone stays, ask her to show you her farm or walk you out. If you still cannot talk alone, keep the visit short; the private questions wait for your next visit.
+Screen 7. Every three months. Every three months, the form adds a few questions: the participant's savings outside the group, whether the household sold things it needs in order to buy food, whether she took out cash herself, and which good practices she uses. Some programs also ask about the household's meals, and whether government support has started, stopped or changed. At these visits, also go through the graduation points with her in plain words, without any amounts, to see how she is doing. This check never decides graduation.
+Screen 8. Participants who cannot come to the group. At a participant's visits, cover the home version of each group session she missed: the key messages and one activity, about 10 to 15 minutes. Record it as covered. Where the home-visit track is on, visit her {track schedule}.
+Screen 9. Visits you did not plan. If you see the participant between due visits and coach her, record an unscheduled visit. Record her last step and decide together on her next one. A quick hello in passing is not a visit; record it only if you coached her.
+Screen 10. The readiness review. Shown when the readiness review is on. In {readiness month}, go through the graduation points with the participant in plain words. Note which ones she thinks she meets, and plan the last months around the gaps. This review does not decide graduation.
+Screen 11. Checking in by phone. Shown when phone check-ins are on. In an area your organization marks as unsafe, you may check in by phone instead of visiting. The app flags these calls for review.
+Practice question. The participant's goal is to buy two goats with her grant, which comes in a few months. What step do you decide together on before your next visit?
+Buy two goats
+A step she can do now, such as asking goat prices at the market (right)
+No step until the grant arrives
+Feedback: A step should be small enough to do before you come back, even when the goal is months away.
+Assessment bank.
+At the second visit, the participant says her goal is "a better life for my children". What do you do?
+Write it down as she said it
+Help her make it clear: what, how much and by when (right)
+Choose a clearer goal for her
+During a visit the participant starts talking about a worry that has nothing to do with her business. What do you do?
+Listen, ask what would help, and decide together on a next step or a referral if needed (right)
+Tell her it is outside the program
+Bring her back to her plan
+The participant has missed {missed sessions} group meetings in a row, so the app shows a home visit is due. What do you do at that visit?
+Remind her that meetings are required
+Find out privately why, and decide together what to do (right)
+Tell her she will lose her place if she misses another
+Review note: merged. The first three visits and the coaching agreement come from the Coaching form; readiness review from Kaduna Lesson 9; home versions of sessions from S10. Unscheduled visits added (paid, with a cap, in the last lesson).
+Harvest visits
+coach.harvest-visits · Coach · b14.harvest-visit
+Screen 1. When. When you tick the participant's harvest as finished at the weekly meeting, her harvest visit is due within {harvest days} days. It counts as her home visit that month.
+Screen 2. What to ask. For each crop, ask how much the participant harvested, how much she sold and for how much, how much she kept to eat or as seed, how much she gave away, and how much was lost, and why.
+Picture: a bag, a basin and a heap of grain.
+Screen 3. The participant's units. Use the units she uses, such as bags or basins; the app converts them. The app shows how much of the harvest is not yet accounted for, so nothing is missed.
+Screen 4. Animals and other work. For animals or processing, ask how many animals or how much stock the participant has, what she sold, and about any problems.
+Screen 5. The next season. End by coaching the participant on the next season: what she will grow or do, and how she will pay for it.
+Screen 6. Late visits. If you miss the {harvest days} days, still visit. The app marks it as late. An honest late visit is always better than a wrong date.
+Screen 7. The first harvest and the second payment. At the participant's visit after the first main-season harvest, the form asks whether she carried out her plan for that season: bought and used the inputs, or started the activity. That releases her second payment. A poor harvest never counts against her; tell her so if she worries.
+Practice question. The participant's harvest was ticked as finished 20 days ago and you have not visited. What do you do?
+Nothing; it is too late
+Visit, and the app marks it as late (right)
+Visit, and record an earlier date
+Feedback: Always visit, even late. The app marks it late, and an honest record is what counts.
+Assessment bank.
+The participant harvested 10 bags, sold 4 and kept 3 to eat. The app shows 3 bags not accounted for. What do you do?
+Record the 3 bags as sold
+Ask about seed, gifts and losses until it adds up (right)
+Record the 3 bags as eaten
+The participant measures her grain in a local basin you do not know well. What do you do?
+Convert it to bags yourself before recording
+Record it in her unit; the app converts it (right)
+Record it as "other", with no amount
+The participant's plan includes goats as well as crops. What do you ask about the goats?
+Nothing; harvest visits are for crops only
+How many she has, what she sold, and any problems (right)
+Only whether any goats died
+Review note: Smallholder Module 12, adding seed and gifts (from the form) and the coaching on next season.
+Graduation and ending coaching
+coach.graduation · Coach · b16.fixed-point or b16.extension
+Screen 1. What graduation means. At the final survey, once the survey questions are done, an enumerator checks whether the participant's household can keep going without the program's support. It looks at {criteria}.
+Picture: a woman standing at a gate, looking at a path ahead.
+Screen 2. How it is decided. The enumerator uses evidence wherever it exists: the participant's passbook or the group's savings book and what she owns. The app works out the result. You do not decide it, and no one records it by hand.
+Screen 3. Working toward it from the start. These points are not a surprise at the end. The participant's food, earnings, savings and plans are what you work on together at every visit. If she asks how she is doing, talk about her own goals and steps, not a result.
+Screen 4. If the participant does not graduate. Shown for graduation with extension. If she does not graduate, she gets {extension length} more months of support. Then an enumerator visits once more. Extra support is not a failure; it is time to finish what she started.
+Screen 4. If the participant does not graduate. Shown for fixed-point graduation. If she does not graduate, you refer her to services that can keep supporting her. She keeps her {savings group} and her account.
+Screen 5. Explain it kindly. When the participant's result is final, visit her within {closure days} days. Explain in simple words what it means and what happens next. Do not argue with it or promise to change it. If she disagrees, give her the complaints number.
+Screen 6. Closing your work together. At that visit, whether or not the participant graduated: look back at her goals and what she has done. Make a simple plan for the next year: her income, her savings, and what she will do in a bad season.
+Screen 7. What continues. Tell the participant what continues: her {savings group}, her {account}, and where to get help or complain. Then say goodbye. After this visit, your coaching ends.
+Screen 8. One more visit. Shown when the follow-up round is on. Tell the participant an enumerator will visit about a year later, to ask the same questions again.
+Screen 9. If you cannot reach the participant. If you cannot reach her after three tries, record that.
+Practice question. The participant has graduated. How do you end your time as her {coach}?
+Stop visiting once the result is final, since your work is done
+Hold a closing visit: look back together, plan the next year, and say where to get help (right)
+Tell her to call you whenever she needs you
+Feedback: Every woman gets a closing visit, so she leaves with a plan and knows what continues.
+Assessment bank.
+Who decides whether the participant graduates?
+You, from your visits
+The app, from the enumerator's graduation assessment (right)
+Her {savings group}
+The participant disagrees with her result. What do you do?
+Promise to ask for it to be changed
+Explain what it means, do not argue or promise, and give her the complaints number (right)
+Ask the enumerator to come back and assess her again
+The participant asks how she is doing, months before the end. What do you talk about?
+Her own goals and steps (right)
+Whether she will pass
+How other women are doing
+Review note: rewritten to S6 and S7: the graduation assessment decides, from evidence; it is asked in the same visit as the first, final and follow-up surveys, after the survey questions (decided 12 Nov), and the survey answers never decide. The criteria come from the program PDD. {extension length} is in the settings table (Smallholder: 6). The readiness review is in "Home visits".
+When something is wrong
+coach.something-wrong · Coach · Always
+Screen 1. What to pass on. Raise a concern if you see or hear about: violence, abuse or threats; someone else controlling the participant's money; serious illness or a death; fraud or misuse; conflict over the program; or anything else serious.
+Screen 2. Listen; do not investigate. If the participant tells you about violence or abuse, listen calmly. Do not question her, investigate or confront anyone, and do not promise to keep it secret. Pass it on, and record only what the contact needs.
+Picture: a woman talking and a coach listening, hands open.
+Screen 3. How to raise it. Near the end of every visit, the form asks whether anything needs a concern or a referral. Choose the type and how urgent it is. The app shows who to contact and how fast. You can fill this in after you leave the house.
+Screen 4. If someone is in danger now. If someone is in danger now, call the contact the app shows straight away. Do not wait until the end of the day.
+Screen 5. If others were there. If others were present when you learned of it, tick that box. The follow-up is then done when the participant is alone.
+Screen 6. Who you tell. Your supervisor works for {organization}. For keeping people safe, contact {safety contact}. The complaints number is {complaints number}.
+Screen 7. Referrals. If the participant needs help the program does not give, such as health care or farming advice, find a service near her in the app's list. Give her its location and contact.
+Screen 8. Following up. An open concern or referral shows at the top of the participant's next visit. Ask what happened, and whether a referral helped, and close it there. If no visit is due soon, she appears on your Concerns to follow up list.
+Screen 9. Outside a visit. If you learn something outside a visit, use the short concern form under the participant's name.
+Screen 10. When the participant has left. Record that she has left only when she tells you, in person or by phone; someone in her household says she has left for good; or her home is empty and she does not answer after {exit calls} calls over {exit days} days.
+Screen 11. Until it is confirmed. Until then, the participant is "away, not confirmed" and her support continues. Never record that she left on a neighbor's word or a rumor. If she comes back after leaving, tell your supervisor.
+Practice question. A neighbor says a participant moved away. At her home, her mother-in-law, who eats with the family, says she has left for good. What do you do?
+Record that she has left; a household member confirmed it (right)
+Do not record it, since only she can confirm it
+Ask the neighbor again first
+Feedback: A household member saying she has left for good confirms it. A neighbor's word alone does not.
+Assessment bank.
+A participant tells you privately that someone in her household hits her. What do you do?
+Listen, do not investigate or promise, and raise a concern (right)
+Speak to the person who hits her
+Promise to keep it secret
+A neighbor tells you the participant moved away. What do you do?
+Record that she has left
+Confirm it with her or her household, or by calling her, before recording (right)
+Wait until she misses the next meeting, then record that she has left
+The participant's home is empty, but she answers her phone. She is caring for her sick mother and will be back next month. What do you do?
+Record that she has left
+Record what she said; she has not left, and her support continues (right)
+Record that she is away, and stop her visits until she is back
+Review note: merged and rewritten to H7 and S4: she can confirm an exit by phone, the two-visit rule is gone, and "away, not confirmed" is new. Reversing an exit is possible but not built, so the text says only to tell the supervisor.
+How your work is checked and paid
+coach.checked-paid · Coach · Always, last · Not assessed
+Screen 1. Paid: finding and enrolling. You are paid for each completed: markets and services walk; household survey, up to {survey cap} a day, and each home with no survey at a smaller rate, paid once per home however many times you return (area enumeration); eligibility visit (registry import); community meeting; results meeting; woman who joins; and her phone and money checklist.
+Screen 2. Paid: groups and plans. You are paid for each: weekly meeting, one a day for each group, at a lower rate when someone else leads only a training; business plan, once, when first saved, where the program uses business groups; farm plan, once, when first saved (not a draft) (costed menu); and market check (costed menu).
+Screen 3. Paid: visits. You are paid for each: home visit that is due; unscheduled visit where you record a coaching step, up to {unscheduled cap} a month; grant follow-up visit, once per payment, even if late; harvest visit (harvest visits); and closing visit.
+Screen 4. Not paid separately. These are part of the job but not paid on their own: forming a group; raising a concern or referral; fixing a phone or account; changing a farm plan; a visit that did not happen, apart from doors with no survey; and the visit that records that the participant has left.
+Screen 5. How it is checked. Your phone records the time and place of each visit. Your supervisor watches some of your sessions and phones some households. A visit that is too short, in the wrong place, or recorded twice is flagged.
+Screen 6. Do it right, not fast. Quality matters more than numbers. A rushed survey or visit can cost a participant her place or her support. Your organization sets the rates.
+Review note: merged, with lines switched by the options each program uses. Decided: the business plan is paid once, when first saved; the checklist is paid when the visit is completed; the unscheduled visit cap is 2 a month. No questions, per S11.
+Enumerator lessons
+Using the app
+enum.using-the-app · Enumerator · Always, straight after the first lesson
+[FIXED] Load the coach lesson "Using the app" (coach.using-the-app) unchanged: the same screens, practice question and assessment bank. It is the same for every worker.
+Consent and privacy
+enum.consent-privacy · Enumerator · Always
+Screen 1. Ask every time. At every survey, say who you are and that you are separate from the participant's {coach}. Read the consent script from your phone, word for word. She can say no, or stop, at any time.
+Screen 2. The surveys are part of the program. The script reminds the participant that the surveys are part of the program she joined. A woman who says no to the first survey cannot take part. Never pressure her either way; record her answer.
+Screen 3. If the participant says no. If she says no, thank her and record it. Do not argue or try to change her mind.
+Screen 4. The participant answers for herself. Only she answers her own questions. Never ask a family member or a neighbor to answer for her, even if she is not home.
+Screen 5. Two parts. The household part can be done with others there. The participant's own part has private questions. Before them, the form asks whether you can talk with her alone.
+Picture: two speech bubbles, one open and one closed with a lock.
+Screen 6. If you cannot talk alone today. If the participant's own part cannot be asked privately today, ask her when and where she can talk alone, and come back then.
+Screen 7. Keep the participant's answers private. Never tell anyone what she said: not her family, her neighbors or her {coach}. Her answers go only into the app.
+Screen 8. If the participant tells you she is not safe. If she tells you someone is hurting or threatening her, listen calmly. Do not ask for details or confront anyone. Give her the contact shown on your phone, record a concern in the form, and tell your supervisor the same day.
+Practice question. The participant says she does not want the survey today. Her {coach} says it would help her. What do you do?
+Explain how the survey could help her, to change her mind
+Ask her {coach} to speak to her
+Ask whether another day would suit her; if she does not want it at all, thank her and record that (right)
+Feedback: It is her choice. Offer another day, but do not try to change her mind.
+Assessment bank.
+The participant's {coach} offers to sit with you during the survey to help. What do you do?
+Let the {coach} help
+Thank the {coach}, and survey her without the {coach} there (right)
+Let the {coach} stay, but ask them not to speak
+You find the participant at her shop with customers around. It is time for her own questions. What do you do?
+Ask her quietly so the customers cannot hear
+Skip her own part and end the survey
+Ask when she can talk alone, and come back then (right)
+During the survey the participant says her husband hits her. What do you do?
+Listen, give her the contact on your phone, record a concern, and tell your supervisor the same day (right)
+Finish the survey first, then tell her {coach}
+Ask her what happened, so your report is complete
+Review note: merged. Screen 2 is new, from S3.
+Doing a survey round
+enum.survey-round · Enumerator · b15.outcome-survey
+Screen 1. Find who is due. Your phone lists the women due a survey. When you arrive, check you have the right woman. If she is not the woman on your list, stop and tell your supervisor.
+Screen 2. If the participant is not home. Come back on a different day or at a different time. Never ask anyone else to answer for her. For the first survey, she cannot take part after {baseline tries} tries, so record each one. After the last try, the form records that she has left the program, and why.
+Screen 3. One survey, every round. Every round uses the same survey: ask the same questions, the same way, every time. The household part is asked once per household. The participant's own part is asked of each enrolled woman.
+Screen 4. Who is in the household. The household is the people who eat from the same pot. Record who lives here now, as the form asks. You never see the participant's earlier answers.
+Screen 5. Read every question exactly. Read each question exactly as written, in order. If the participant does not understand, read it again. Never explain in your own words or hint at an answer.
+Screen 6. The months question. Shown when the survey or the graduation points ask about months with enough food. When you ask which months the household did not have enough food, do not read the months out. Let the participant name them, and tick each one. You can remind her of the seasons to help her remember.
+Picture: a woman counting on her fingers.
+Screen 7. Amounts. Type the amount the participant tells you, as a number. If she does not know, choose "Does not know" and go on. Never guess or fill in an amount yourself.
+Screen 8. Time periods. Each question names a period, such as the last 30 days or the last 12 months. Ask about that period only.
+Screen 9. The participant asked to stop. She can stop at any time. If she asks to stop, save the form; the app keeps what is finished. Next time, a finished household part is skipped and her own part starts again from its first question. If she does not want to go on at all, record that she refused.
+Screen 10. Results. The app works out the results. You never see them. If the participant asks how she did, say: "These visits help the program see how you are doing and plan what comes next."
+Screen 11. If the participant may have left. If you hear that she may have left the program, flag it in the form for her {coach}. You never record that she left. The one exception is the first survey: when she says no to it or cannot be reached, the form itself records that she leaves (the screens "If she is not home" and "She asked to stop").
+Practice question. Halfway through the participant's own part, she says she is tired and wants to stop. What do you do?
+Stop, thank her, and record that she asked to stop (right)
+Fill in the rest from what she said earlier
+Ask her to finish quickly, since you are almost done
+Feedback: She can stop at any point. The app saves what is finished, and her own part starts again at the next visit.
+Assessment bank.
+The question asks about the last 30 days. The participant tells you what she earned at a big market two months ago. What do you do?
+Record that amount, since it is her real income
+Remind her of the period, and ask about that period only (right)
+Record it, and note that it was two months ago
+You ask which months the household did not have enough food. What do you do?
+Read out the list of months
+Tick the lean-season months yourself
+Let her name the months, and tick each one (right)
+The woman in front of you is not the woman on your list. What do you do?
+Survey her anyway
+Stop and tell your supervisor (right)
+Change the name on the form
+Review note: merged. Screen 10 follows S7. The months question is from Smallholder; time periods and "she asked to stop" from Kaduna.
+Business visits
+enum.business-visits · Enumerator · b14.business-visit
+Screen 1. Who and when. You visit business groups of {business group size} women. Visits are timed from when the group received its first grant payment, not from the calendar: {business visit schedule}. The app shows which group is due.
+Screen 2. The deciding visit. One visit decides whether the group is ready for its next payment. If it is not ready, a repeat visit follows about a month later.
+Screen 3. Before you start. The members agreed to these visits when they enrolled, so there is no consent question. Read them the short reminder about the visit. Then tick who is present; the app lists every member.
+Screen 4. If they say no today. The members can still say no that day. Choose "The members would not take part today". The group stays on your list, and the app flags it for your supervisor. At a deciding visit, it counts as not ready.
+Screen 5. Other outcomes. "I could not find the group" and "No member was there" are different outcomes. One member present is enough to do the visit. A business found closed is a completed visit.
+Screen 6. The questions. For each month since your last visit, up to three, ask whether the business was open and whether it made money, lost money or broke even. Then ask about last month's sales and costs, what the grant bought, and each member's part.
+Screen 7. Ready or not. From what you record, the app works out whether the group is ready for its next payment and puts the result on its {coach}'s list. You do not see it, and you never choose it.
+Screen 8. Treat every group the same. Do each visit when it is due, even if someone asks you to wait. Tell your supervisor if anyone pressures you.
+Screen 9. Photos. Ask the members first. If they agree, take a live photo of what the grant bought with the app camera. If they do not agree, or the items are not there, record why; the visit is still complete.
+Picture: a sewing machine on a table.
+Screen 10. Problems to flag. If someone outside the group controls the money, say so plainly in the form. If a member may have left the program, flag it for her {coach}. You never record that she left.
+Practice question. Only one member of the group is at the shop; the others are at the market. What do you do?
+Come back when all the members are there
+Do the visit with her and list who was present (right)
+Record that the group was not found
+Feedback: One member present is enough to do the visit. List who was present.
+Assessment bank.
+At a business visit, the members say they do not want to take part today. What do you do?
+Record it as a completed visit, since you went
+Record that you could not find the group
+Record that they would not take part today; the group stays listed and is flagged (right)
+The group's {coach} asks you to wait until next week for its deciding visit, because the group is not ready. What do you do?
+Do the visit when it is due, and tell your supervisor if you are pressured (right)
+Wait a week, since the {coach} knows the group best
+Record the group as not ready without a visit
+The sewing machine is in the shop. The members agree to a photo, and one member offers a photo of it from her phone. What do you do?
+Use her photo, since they agreed to a photo
+Take a live photo with the app camera (right)
+Ask her to send it to your phone
+Review note: Kaduna enumerator Lesson 5. The schedule moved to a setting; {business visit schedule} is in the settings table (Kaduna-adjacent: "about one month after the first payment, about three months after it, and about two months after the second payment").
+The graduation assessment
+enum.graduation-assessment · Enumerator · b16.fixed-point or b16.extension
+Screen 1. What the visit is for. At the first survey, the final survey and the follow-up survey, once the survey questions are done, you go through the program's graduation points with the participant in the same visit, one short screen for each. Only the result at the final survey decides whether she graduates.
+Screen 2. Evidence first. Where evidence exists, use it instead of the participant's word: her savings from her passbook or the group's book, which you ask to see and read yourself, and the things you can see she owns. Where the graduation points ask about her business, harvests or income activities, ask her and check what you can see. The app never shows you what her {coach} entered.
+Screen 3. What you ask the participant. Food, earnings, decisions and where she would go for help are asked of her. Ask the questions about decisions only when she is alone.
+Screen 4. If the participant is never alone. If you cannot ask the decision questions because she is never alone, record that. The app then counts that point neither for her nor against her.
+Screen 5. The same way every time. Ask every question the same way, for every woman. A fair result depends on it.
+Screen 6. The app works it out. The app works out the result. You do not choose it, and you cannot see it.
+Screen 7. Never tell or hint. Do not tell the participant, her group or anyone else the result, and do not hint. Her {coach} shares it with her at a closing visit.
+Screen 8. A second visit. Shown for graduation with extension. A participant given extra support is assessed again at the end of it, done in the same way.
+Practice question. At the end of the graduation assessment, the participant asks you hopefully whether she graduated. What do you do?
+Smile and tell her she did well
+Say you cannot see the result; her {coach} will share it with her (right)
+Look in the app and tell her what it says
+Feedback: You cannot see the result, and you never tell or hint. Her {coach} shares it at a closing visit.
+Assessment bank.
+After a graduation assessment, the participant's {coach} phones and asks you what the result was. What do you do?
+Tell the {coach}, since the {coach} will share it
+Say you cannot see the result (right)
+Tell the {coach} only whether it was close
+The participant says she owns three goats. You can see two. What do you record?
+Three, since she knows her own animals
+What you can see (right)
+Nothing, since the answers do not match
+Over three tries, the participant's mother-in-law never leaves the room. What do you do about the decision questions?
+Ask them anyway
+Record that she was never alone; the app counts that point neither way (right)
+Skip them, and try again next week
+Review note: new, to S7: a separate assessment that uses evidence first, and the "never alone" rule. Built on Kaduna enumerator Lesson 6. Decided 12 Nov: it is asked in the same visit as the first, final and follow-up surveys, after the survey questions.
+How your work is checked and paid
+enum.checked-paid · Enumerator · Always, last · Not assessed
+Screen 1. What is paid. You are paid for each survey round, once both parts are finished; each business visit that takes place (business visits); and each graduation assessment, once it is complete.
+Screen 2. What is not paid. A visit that does not happen is not paid: nobody at home, the participant refused, the group was not found, or no one would take part. A survey she stopped is paid once, when both parts are finished later.
+Screen 3. How it is checked. Your phone records the time and place of each visit. Your supervisor phones some women to check. A visit that is too short, in the wrong place, or recorded twice is flagged.
+Screen 4. Do it right. A guessed or rushed answer gives the program a wrong picture of the participant's life. Take the time each visit needs. Your organization sets the rates.
+Review note: merged. Smallholder's line that a rushed answer "can decide wrongly whether a woman graduates" is changed, since the survey no longer decides graduation (S7). No questions, per S11.
+Program-specific first lessons
+Each program's first lesson for each role belongs in that program's PDD, not the shared library. They are drafted here so all the lesson text is in one place; move each into its program PDD when that PDD is written. They use the program's own words ("mentor" in Kaduna-adjacent) and are not assessed.
+Smallholder Seasonal: the program and your role (coach)
+coach.program · Coach · Smallholder Seasonal
+Screen 1. What this program is for. Welcome, and thank you for joining as a coach. This program helps women in the poorest farming households earn a steady living. It lasts about two years. By the end, we want each household to have enough food all year, earn from more than one source, and have savings and animals or tools of its own.
+Screen 2. What each woman gets. Each woman gets money in the lean season, a farmer group where she saves, borrows and learns with other women, a cash grant for her farm plan, which can include crops, animals or food processing, and a coach. You are that coach.
+Screen 3. Why the parts go together. Lean-season money lets a participant eat without selling what her farm needs. Savings carry her through bad months. The grant pays for her farm plan. Coaching keeps her plan on track.
+Screen 4. Why a coach matters. Money alone often runs out. A participant who saves, plans and has someone on her side is more likely to keep earning after the program ends. That steady support is your job. You are the person in the program she sees most, and often the one she trusts most.
+Screen 5. Your work, part 1: choosing households. First, you help the program find the women who need it most.
+Walk each community to learn its markets and services, so later plans fit what is really there.
+Visit every home and ask the survey questions that help decide who can take part in the program. Visiting every home means no poor household is missed.
+Hold a community meeting to check the list, so the choice is fair.
+Screen 6. Your work, part 2: working with women. Then you help each chosen woman build a steady living.
+Enroll her and help her get a national ID, phone and money account if she does not already have them, so payments reach her.
+Form farmer groups, where women save and learn together, and help each woman make her farm plan for the grant.
+For about two years, meet each group weekly, sometimes to lead a coaching session or training and sometimes to support an outside trainer. Visit each woman at home too. Together, these keep her learning, saving and moving toward her own goals.
+End with a closing visit, so she leaves with a plan.
+Picture: a path with simple icons for each step.
+Screen 7. Your area. Your organization gives you an area, usually a few communities near each other. Where possible, you stay with the same communities to the end of the program, so each woman keeps the same coach.
+Screen 8. Who else is involved. Your organization trains, supports and pays you, chooses the households and sends the money. Your supervisor checks some of your work and helps with hard decisions. Enumerators, a separate team, do the surveys and the graduation assessments.
+Kaduna-adjacent: the program and your role (mentor)
+coach.program · Mentor · Kaduna-adjacent
+Screen 1. What this program is for. Welcome, and thank you for joining as a mentor. This program helps very poor women build a business and leave extreme poverty. It lasts 12 months. By the end, we want each woman to have a business that earns, enough food, savings, and a say in how her money is used.
+Screen 2. What each woman gets. Each woman gets a bank account in her own name, {transfer amount} a month for {transfer months} months, a Business Savings Group where she saves, borrows and learns with other women, a business group with a grant of {grant amount} in two payments, and a mentor. You are that mentor.
+Screen 3. Why the parts go together. Monthly money lets a participant eat without selling what her business needs. Savings carry her through bad months. The grant starts the business. Mentoring keeps her plan on track.
+Screen 4. Why a mentor matters. Money alone often runs out. A participant who saves, plans and has someone on her side is more likely to keep earning after the program ends. That steady support is your job. You are the person in the program she sees most, and often the one she trusts most.
+Screen 5. Your work, part 1: choosing households. First, you help the program find the women who need it most.
+Walk each community to learn its markets and services, so later plans fit what is really there.
+Hold a community meeting to check the list of poor households from the government's register: are these the right households, and was anyone missed? This keeps the choice fair.
+Visit each household on the list and ask the questions that help decide who can take part. The government makes the final choice.
+Screen 6. Your work, part 2: working with women. Then you help each chosen woman build a steady living.
+Enroll her and help her get a national ID, phone and bank account if she does not already have them, so payments reach her.
+Form Business Savings Groups, where women save and learn together.
+Help women form business groups and plan a business for the grant.
+For 12 months, meet each group weekly, sometimes to lead a session or training and sometimes to support an outside trainer. Visit each woman at home too.
+End with a closing visit, so she leaves with a plan.
+Picture: a path with simple icons for each step.
+Screen 7. Your area. Your organization gives you an area, usually a few communities near each other. Where possible, you stay with the same communities to the end of the program, so each woman keeps the same mentor.
+Screen 8. Who else is involved. {organization} trains, supports and pays you, and your supervisor checks some of your work. The program, through the bank, sends the money. Specialist trainers lead some business training. Enumerators, a separate team, do the surveys, the business visits and the graduation assessments.
+Smallholder Seasonal: the program and your role (enumerator)
+enum.program · Enumerator · Smallholder Seasonal
+Screen 1. What the program does. Welcome, and thank you for joining as an enumerator. The program helps women in the poorest farming households earn a steady living over about two years. Each woman gets money in the lean season, a farmer group where she saves, borrows and learns with other women, a cash grant for her farm plan, and a coach who visits her.
+Screen 2. Your role. You ask each enrolled woman the same questions at set times. You are not her coach, and you do not help or advise her. Because you are separate, her answers are fair, and no one can say her coach shaped them.
+Screen 3. Your visits. You do the surveys {survey rounds}. At the first, final and follow-up surveys, you also go through the graduation points with each participant, in the same visit.
+Screen 4. Who else is involved. Your organization trains, supports and pays you. Your supervisor phones some of the women you surveyed, to check. Each woman's coach visits her, but never sits in on your survey.
+Screen 5. Who to tell. Your supervisor works for {organization}. The complaints number is {complaints number}. For keeping people safe, contact {safety contact}. Tell your supervisor if anyone pressures you, or if you hear a woman is in danger.
+Kaduna-adjacent: the program and your role (enumerator)
+enum.program · Enumerator · Kaduna-adjacent
+Screen 1. Your job. Welcome, and thank you for joining as an enumerator. You measure how women and their businesses are doing, at the surveys and the business visits, and against the graduation points at three of the surveys. You work separately from the mentor.
+Screen 2. What graduation is. Graduation is a time-limited push. A household gets monthly money, a business grant, savings and mentoring. The aim is that it can leave extreme poverty and stay out.
+Screen 3. Separate from the mentor. The mentor coaches the women. You measure. You never coach, hint, or help a participant choose an answer. This keeps the results fair.
+Screen 4. Why it matters. Whether a group gets its second grant payment, and whether a participant graduates, depend on what you record at business visits and graduation assessments. That is why you measure, and never coach.
+Screen 5. Your visits. The first survey comes before any group session or payment in the participant's area. Business visits check each business group. The final survey is in month 12, and the graduation points asked right after it decide whether she graduates. A last survey comes about a year later.
+Screen 6. Who to tell. The program is run day to day by {organization}; your supervisor works for them. The complaints number is {complaints number}. For keeping people safe, contact {safety contact}. Tell your supervisor if anyone pressures you, or if you hear a woman is in danger.
+Review note: Kaduna Lessons 1 and 2 and enumerator Lesson 1, with pay moved to the last lesson and "the app works out the graduation result from the survey" removed (S7). Amounts are settings: {transfer amount}, {transfer months} and {grant amount} (Kaduna-adjacent: ₦10,000; 10; ₦100,000 per member per payment, paid to the group account).
+Open items in the lesson text
+Each of these waits on a decision; the text is written so it does not guess.
+What
+	Where it shows
+	Waits on
+ 
+
+How a woman who cannot come to the group saves
+	"The savings group" screen 9: a member she chooses brings her savings to the meeting; the coach never carries it
+	Decided: as the Savings module says (added 17 Nov)
+
+Whether the business plan is paid
+	"How your work is checked and paid", screen 4
+	Decided: paid once, when first saved
+
+When the phone and money checklist is paid
+	"How your work is checked and paid", screen 1 says only that it is paid
+	Decided: paid when the visit is completed
+
+The cap on paid unscheduled visits
+	Coach pay lesson, screen 3 ({unscheduled cap})
+	Decided: 2 a month
+
+How many tries before a woman who misses the first survey cannot take part
+	"Survey visits by an enumerator" screen 3; "Doing a survey round" screen 2 ({baseline tries})
+	Decided: 3
+
+Whether the first survey comes before enrollment
+	Resolved 12 Nov: the first survey comes after the enrollment visit and before any group session or payment. Screen 3 now says so.
+	Baseline and enrollment order (item 1)
+
+Who decides objections at the community meeting
+	"The community meeting" screen 7
+	Decided: the implementing organization, by a rule it records
+
+Where a man is enrolled
+	"Enrolling women" screen 10 is new. It now says he can join a {savings group} as a member (Trickle Up call, 12 Nov).
+	Man-enrolled screen (item 11)
+
+Which woman is "responsible" in Kaduna-adjacent
+	"Enrolling women" screen 3, Kaduna-adjacent version
+	Item 6
+
+The readiness review in Smallholder
+	"Home visits" screen 10 is shown only where the review is on
+	Decided 11 Nov: on, about month 21
+
+The graduation points in plain words
+	"Graduation and ending coaching" screen 1 ({criteria}); Smallholder's rule is provisional
+	Item 14, and each program PDD
+
+Whether the graduation assessment shares a visit with the survey
+	"The graduation assessment" screen 1 now says so
+	Decided 12 Nov: the same visit, after the survey
+
+How the assessment draws questions
+	Proposed: one question per assessed lesson per attempt; first lessons not assessed
+	Dimagi decision
+
+Hausa
+	All lessons
+	Translation and testing after the English is final (S11)
+

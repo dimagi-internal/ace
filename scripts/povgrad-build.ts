@@ -1,0 +1,167 @@
+#!/usr/bin/env npx tsx
+/**
+ * Build the PovGrad library app from its sources:
+ *
+ *   apps/povgrad-library/bundle/            = the bundle pages (web/src + src/generator.js, scripts/povgrad/bundle.ts)
+ *   apps/povgrad-library/manifest.json      = the manifest (bundle pages: programs, program, library)
+ *   apps/povgrad-library/fixtures.json, scenarios.json
+ *
+ *   npx tsx scripts/povgrad-build.ts                    # write the files above
+ *   npx tsx scripts/povgrad-build.ts --install out.json # also write the manifest install_workspace_app takes (fixtures and
+ *                                                       # scenarios inline) and out.files.json, its `files` (the bundle, base64)
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP_DIR, type Lib, type Rec, loadLib } from './povgrad/lib.js';
+import { BUNDLE_PAGES, uploadList, writeBundle } from './povgrad/bundle.js';
+import { COLLECTIONS, START_RUN_EVENT } from './povgrad/manifest-spec.js';
+
+export const APP_VERSION = '2.2.1';
+
+const FIXTURE_PROGRAM = 'smallholder-seasonal';
+const FIXTURE_COMPONENTS = ['community-entry', 'household-id', 'eligibility', 'graduation'];
+
+/** A small, real slice of the catalogue for a draft's test copy. */
+export function buildFixtures(lib: Lib): Record<string, Rec[]> {
+  const comps = (lib.components || []).filter((c) => FIXTURE_COMPONENTS.includes(String(c.key)));
+  const variants = (lib.variants || []).filter((v) => FIXTURE_COMPONENTS.includes(String(v.component)));
+  const vKeys = new Set(variants.map((v) => v.key));
+  const formKeys = new Set(variants.flatMap((v) => (v.sections as Rec[]).map((s) => s.block).filter(Boolean)));
+  const prog = (c: string) => (lib[c] || []).filter((r) => r.program === FIXTURE_PROGRAM);
+  return {
+    phases: (lib.phases || []).map((p) => ({ ...p })),
+    components: comps.map((c) => ({ _as: `comp_${c.key}`, ...c })),
+    variants: variants.map((v, i) => ({ _as: `var_${i}`, ...v })),
+    choices: (lib.choices || []).filter((c) => vKeys.has(c.variant)),
+    blocks: [
+      ...(lib.blocks || []).filter((b) => b.type === 'standard' && !b.revision_of).slice(0, 2).map((b, i) => ({ _as: `blk_${i}`, ...b })),
+      ...(lib.blocks || []).filter((b) => formKeys.has(b.key)),
+    ],
+    doc_texts: (lib.doc_texts || []).filter((t) => String(t.key).startsWith('pdd.')),
+    programs: (lib.programs || []).filter((p) => p.key === FIXTURE_PROGRAM).map((p) => ({ _as: 'prog_sh', ...p })),
+    program_components: prog('program_components').filter((c) => FIXTURE_COMPONENTS.includes(String(c.component)))
+      .map((c) => ({ _as: `pc_${c.component}`, ...c })),
+    program_overrides: prog('program_overrides').filter((t) => !String(t.key).startsWith('option:')),
+    criteria: prog('criteria'),
+    specifics: prog('specifics').slice(0, 4),
+    open_questions: (lib.open_questions || []).slice(0, 2).map((q, i) => ({ _as: `q_${i}`, ...q })),
+    import_flags: (lib.import_flags || []).slice(0, 2).map((f, i) => ({ _as: `flag_${i}`, ...f })),
+  };
+}
+
+export function buildScenarios(): Rec[] {
+  return [
+    {
+      name: 'An editor switches a component to another variant, and a program keeps one configuration per component',
+      steps: [
+        { act: 'update_program_components', as: 'editor', record: '@pc_household-id', input: { variant: 'household-id.registry', values: {} } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'household-id', variant: 'household-id.registry' }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'household-id' }, count: 1 } },
+      ],
+    },
+    {
+      name: 'An editor switches a component off',
+      steps: [
+        { act: 'update_program_components', as: 'editor', record: '@pc_community-entry', input: { enabled: false } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, component: 'community-entry', enabled: false }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: FIXTURE_PROGRAM, enabled: true }, count: FIXTURE_COMPONENTS.length - 1 } },
+      ],
+    },
+    {
+      name: 'An editor creates a program copied from another, with its first component',
+      steps: [
+        { act: 'create_programs', as: 'editor', save: 'newprog', input: { key: 'check-copy', name: 'Check copy', short_name: 'Check', version: 'v0.1', status: 'draft', copied_from: FIXTURE_PROGRAM, curriculum: FIXTURE_PROGRAM } },
+        { act: 'create_program_components', as: 'editor', input: { program: 'check-copy', component: 'community-entry', enabled: true, variant: 'community-entry.walk', values: { 'community-entry.walk#0/focus': { value: 'farming', text: 'farming' } } } },
+        { expect: { collection: 'programs', where: { key: 'check-copy', status: 'draft' }, count: 1 } },
+        { expect: { collection: 'program_components', where: { program: 'check-copy' }, count: 1 } },
+      ],
+    },
+    {
+      name: 'An editor rewords a building block',
+      steps: [
+        { act: 'update_blocks', as: 'editor', record: '@blk_0', input: { body: 'Edited in a check.' } },
+        { expect: { collection: 'blocks', where: { body: 'Edited in a check.' }, count: 1 } },
+      ],
+    },
+    {
+      name: 'An editor settles an open question and an import flag',
+      steps: [
+        { act: 'update_open_questions', as: 'editor', record: '@q_0', input: { status: 'settled' } },
+        { expect: { collection: 'open_questions', where: { status: 'settled' }, count: 1 } },
+        { act: 'update_import_flags', as: 'editor', record: '@flag_0', input: { status: 'settled' } },
+        { expect: { collection: 'import_flags', where: { status: 'settled' }, count: 1 } },
+      ],
+    },
+    {
+      name: 'A viewer reads the library but cannot change it',
+      steps: [
+        { expect: { collection: 'components', count: FIXTURE_COMPONENTS.length } },
+        { act: 'update_program_components', as: 'viewer', record: '@pc_household-id', input: { enabled: false }, expect_error: true },
+        { act: 'create_programs', as: 'viewer', input: { key: 'nope', name: 'Nope' }, expect_error: true },
+        { act: 'update_blocks', as: 'viewer', record: '@blk_0', input: { body: 'nope' }, expect_error: true },
+        { expect: { collection: 'programs', count: 1 } },
+      ],
+    },
+  ];
+}
+
+export function buildManifest(): Rec {
+  const collections: Rec = {};
+  const actions: Rec = {};
+  for (const [name, spec] of Object.entries(COLLECTIONS)) {
+    collections[name] = { label: spec.label, title_field: spec.title_field, read: 'viewer', fields: spec.fields };
+    const inputs = Object.keys(spec.fields);
+    actions[`create_${name}`] = { label: `Add to ${spec.label}`, role: 'editor', op: 'create', collection: name, input: inputs };
+    actions[`update_${name}`] = { label: `Change ${spec.label}`, role: 'editor', op: 'update', collection: name, input: inputs };
+  }
+  // Every collection can lose a record: an editor removes a program, a lesson or a wrong flag, and a
+  // reload (`povgrad-load.ts --replace`) clears what an earlier version left behind.
+  for (const name of Object.keys(COLLECTIONS)) {
+    actions[`delete_${name}`] = { label: `Remove from ${COLLECTIONS[name].label}`, role: 'editor', op: 'delete', collection: name };
+  }
+  return {
+    key: 'povgrad-library',
+    name: 'PovGrad content library',
+    version: APP_VERSION,
+    description: 'The PovGrad (poverty graduation) component library: the components a graduation program is built from, grouped in plain phases, each with its variants and typed choices; the reusable building blocks (forms, Learn lessons, scripts, coaching sessions, instruments, Standards, shared sections); and the programs saved as configurations of them. A program page switches components on and off, picks variants and choices, previews the generated PDD, summary and program.json, and starts an ACE build run when framed in ace-web.',
+    changelog: '2.2.1: a setting\'s printed words show on hover or focus only (always when they say more than its value); programs.changed_on (a new date field: the source document\'s date, then an editor\'s last save) drives "Last changed". 2.2.0: plainer and calmer after the first live look: on canopy the primary build action is Download Build Pack (Start Build Run only when ace-web frames the page) and the builder\'s button is Review and Build; each component card leads with its settings, with open questions, wording to confirm and changes as small chips that open a drawer; no second top bar inside canopy; no internal codes or keys on cards and lists (References in drawers); plain names (How it runs, Settings, Shared Standards, For ACE); the one-page summary leads with what the program is; a dark theme that follows canopy\'s; a compact phone header and a scrolling phase list. 2.1.1: delete actions for every collection (a reload can replace a version\'s records). 2.1.0: the app is a designed product in bundle pages (Programs, Program builder, Library): component cards with on/off switches, variant cards and typed choice controls, changes since the baseline and what is still to decide inline, a live "Your Program" rail, typeset document previews with downloads and a zipped build pack, and a searchable building-block library editors can edit in place. 2.0.0: the component catalogue (phases, components, variants, typed choices, building blocks, programs as configurations), Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5 (Sophie\'s latest changes), open questions, program.json in the start-run payload. 1.0.0: first version, imported from the PovGrad option spec library v2 (Smallholder Seasonal v0.6, Kaduna-adjacent v0.4).',
+    roles: {
+      editor: { capability: 'content.write', description: 'Changes the library and programs: options, settings, wording, new programs. Workspace editors hold it; grant it to others by name.' },
+      viewer: { capability: 'read', description: 'Reads the library and every program, previews and downloads documents, and starts a run from ace-web.' },
+    },
+    settings: {
+      library_version: { type: 'text', label: 'Library version', default: 'v2+2026-12-10', help: 'Sent with every start-run as library_version and written into program.json.' },
+      run_from_hint: { type: 'longtext', label: 'What "Start a build run" says on canopy', default: 'A build run starts from the opportunity\'s Program design tab in ace-web, where this page opens framed. Open the opportunity there and press Start a build run.' },
+    },
+    host_events: [START_RUN_EVENT],
+    collections,
+    actions,
+    menu: { primary: BUNDLE_PAGES.filter((p) => p.nav).map((p) => p.slug) },
+    pages: BUNDLE_PAGES.map((p) => ({
+      slug: p.slug, title: p.title, audience: 'member', role: 'viewer', kind: 'bundle', entry: p.entry, nav: p.nav,
+    })),
+  };
+}
+
+function main() {
+  const lib = loadLib();
+  const files = writeBundle();
+  const manifest = buildManifest();
+  const fixtures = buildFixtures(lib);
+  const scenarios = buildScenarios();
+  writeFileSync(join(APP_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 1)}\n`);
+  writeFileSync(join(APP_DIR, 'fixtures.json'), `${JSON.stringify(fixtures, null, 1)}\n`);
+  writeFileSync(join(APP_DIR, 'scenarios.json'), `${JSON.stringify(scenarios, null, 1)}\n`);
+  const size = files.reduce((n, f) => n + f.bytes.length, 0);
+  console.log(`built the bundle (${files.length} files, ${(size / 1024).toFixed(0)} kB), manifest.json, fixtures.json, scenarios.json`);
+  const i = process.argv.indexOf('--install');
+  if (i >= 0) {
+    const out = process.argv[i + 1];
+    writeFileSync(out, JSON.stringify({ ...manifest, fixtures, scenarios }));
+    const filesOut = out.replace(/\.json$/, '') + '.files.json';
+    writeFileSync(filesOut, JSON.stringify(uploadList(files)));
+    console.log(`wrote the install manifest to ${out} and its files to ${filesOut}`);
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();

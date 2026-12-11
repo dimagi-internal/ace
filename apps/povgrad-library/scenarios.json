@@ -1,0 +1,230 @@
+[
+ {
+  "name": "An editor switches a component to another variant, and a program keeps one configuration per component",
+  "steps": [
+   {
+    "act": "update_program_components",
+    "as": "editor",
+    "record": "@pc_household-id",
+    "input": {
+     "variant": "household-id.registry",
+     "values": {}
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_components",
+     "where": {
+      "program": "smallholder-seasonal",
+      "component": "household-id",
+      "variant": "household-id.registry"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_components",
+     "where": {
+      "program": "smallholder-seasonal",
+      "component": "household-id"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor switches a component off",
+  "steps": [
+   {
+    "act": "update_program_components",
+    "as": "editor",
+    "record": "@pc_community-entry",
+    "input": {
+     "enabled": false
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_components",
+     "where": {
+      "program": "smallholder-seasonal",
+      "component": "community-entry",
+      "enabled": false
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_components",
+     "where": {
+      "program": "smallholder-seasonal",
+      "enabled": true
+     },
+     "count": 3
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor creates a program copied from another, with its first component",
+  "steps": [
+   {
+    "act": "create_programs",
+    "as": "editor",
+    "save": "newprog",
+    "input": {
+     "key": "check-copy",
+     "name": "Check copy",
+     "short_name": "Check",
+     "version": "v0.1",
+     "status": "draft",
+     "copied_from": "smallholder-seasonal",
+     "curriculum": "smallholder-seasonal"
+    }
+   },
+   {
+    "act": "create_program_components",
+    "as": "editor",
+    "input": {
+     "program": "check-copy",
+     "component": "community-entry",
+     "enabled": true,
+     "variant": "community-entry.walk",
+     "values": {
+      "community-entry.walk#0/focus": {
+       "value": "farming",
+       "text": "farming"
+      }
+     }
+    }
+   },
+   {
+    "expect": {
+     "collection": "programs",
+     "where": {
+      "key": "check-copy",
+      "status": "draft"
+     },
+     "count": 1
+    }
+   },
+   {
+    "expect": {
+     "collection": "program_components",
+     "where": {
+      "program": "check-copy"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor rewords a building block",
+  "steps": [
+   {
+    "act": "update_blocks",
+    "as": "editor",
+    "record": "@blk_0",
+    "input": {
+     "body": "Edited in a check."
+    }
+   },
+   {
+    "expect": {
+     "collection": "blocks",
+     "where": {
+      "body": "Edited in a check."
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "An editor settles an open question and an import flag",
+  "steps": [
+   {
+    "act": "update_open_questions",
+    "as": "editor",
+    "record": "@q_0",
+    "input": {
+     "status": "settled"
+    }
+   },
+   {
+    "expect": {
+     "collection": "open_questions",
+     "where": {
+      "status": "settled"
+     },
+     "count": 1
+    }
+   },
+   {
+    "act": "update_import_flags",
+    "as": "editor",
+    "record": "@flag_0",
+    "input": {
+     "status": "settled"
+    }
+   },
+   {
+    "expect": {
+     "collection": "import_flags",
+     "where": {
+      "status": "settled"
+     },
+     "count": 1
+    }
+   }
+  ]
+ },
+ {
+  "name": "A viewer reads the library but cannot change it",
+  "steps": [
+   {
+    "expect": {
+     "collection": "components",
+     "count": 4
+    }
+   },
+   {
+    "act": "update_program_components",
+    "as": "viewer",
+    "record": "@pc_household-id",
+    "input": {
+     "enabled": false
+    },
+    "expect_error": true
+   },
+   {
+    "act": "create_programs",
+    "as": "viewer",
+    "input": {
+     "key": "nope",
+     "name": "Nope"
+    },
+    "expect_error": true
+   },
+   {
+    "act": "update_blocks",
+    "as": "viewer",
+    "record": "@blk_0",
+    "input": {
+     "body": "nope"
+    },
+    "expect_error": true
+   },
+   {
+    "expect": {
+     "collection": "programs",
+     "count": 1
+    }
+   }
+  ]
+ }
+]
