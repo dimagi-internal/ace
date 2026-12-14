@@ -404,10 +404,11 @@ effect. Treat a missing value as "never validated", not as "valid".
    > `pass` while the device read `Daily Visits 0/5` / `last synced: never`).
    > Judge attended runs by it; don't let the loop's parking take it with it.
    >
-   > For whenever this is unparked: web preflights on its own (the bednet web
-   > dispatch was refused in ~2s with `409 nova_auth_invalid`, naming the
-   > credential and the fix), and the two runners are **not interchangeable at
-   > a given moment** — local Nova auth was valid while web's was not.
+   > For whenever this is unparked: ace-web no longer holds its own Nova
+   > credential (no Nova sign-in, no Nova preflight, no `nova_auth_invalid`
+   > 409). A web-dispatched run executes on a canopy runner, which reaches
+   > Nova with ACE's own `NOVA_API_KEY` from ACE's canopy vault, so Nova auth
+   > is the same key either way; check it with `/ace:doctor` (`nova_auth`).
 5. **Judge** (client-side interpretation of the standard verdicts):
    - **clean** iff `classifyPhaseWriteBack(run_state, 'commcare-setup') == 'ok'`
      AND `classifyPhaseWriteBack(run_state, 'qa-and-training') == 'ok'` AND the
