@@ -73,6 +73,7 @@ import shutil
 import subprocess
 import sys
 import time
+from email.utils import getaddresses
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -317,14 +318,23 @@ def _check_labs_workflow_urls(argv):
 
 
 def _recipients_from_argv(argv):
-    """Every address this send will reach, from --to/--cc/--bcc (repeatable, = or space)."""
-    out = []
+    """Every address this send will reach, from --to/--cc/--bcc (repeatable, = or space).
+
+    Each flag may hold several, comma-separated ("a@x,b@y"), so each is returned on its own
+    (ace#3684). A value that does not parse is returned whole: the coverage check then
+    refuses it, where dropping it would let an unverified address through.
+    """
+    values = []
     for i, arg in enumerate(argv):
         for flag in ("--to", "--cc", "--bcc"):
             if arg == flag and i + 1 < len(argv):
-                out.append(argv[i + 1])
+                values.append(argv[i + 1])
             elif arg.startswith(flag + "="):
-                out.append(arg.split("=", 1)[1])
+                values.append(arg.split("=", 1)[1])
+    out = []
+    for value in values:
+        addresses = [address for _name, address in getaddresses([value])]
+        out.extend(addresses if addresses and all("@" in a for a in addresses) else [value])
     return out
 
 
