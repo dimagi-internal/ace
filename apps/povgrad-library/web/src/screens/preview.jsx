@@ -119,7 +119,7 @@ export function PreviewScreen({ ctx }) {
           <div class="ready-text">
             <div class="ready-title"><Icon name="circle-check" size={20} />Review and build {program.name} {program.version}</div>
             <div class="ready-sub">{plural(stats.componentsOn, 'component')}, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}. {und.length ? plural(und.length, 'item') + ' still to decide go with the build, each marked for ACE to flag.' : 'Nothing left to decide.'}</div>
-            {how ? <div class="how-line" role="note"><Icon name="info" size={14} />{HOW_BUILDS_START}</div> : null}
+            {how ? <div class="how-line" role="note"><Icon name="info" size={14} /><span>{HOW_BUILDS_START} <a href={ctx.aceWebUrl} target="_blank" rel="noopener noreferrer" class="how-link">Open ace-web<Icon name="external-link" size={12} /></a></span></div> : null}
           </div>
           <div class="row-gap ready-actions">
             {[actions.secondary, actions.primary].map((a, i) => (

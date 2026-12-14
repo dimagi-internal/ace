@@ -3,7 +3,7 @@
 import { h, render, Fragment } from 'preact'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks'
 import * as G from 'pg-generator'
-import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today } from './logic.js'
+import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today, writesPageParams, aceWebUrl } from './logic.js'
 import { Icon, Toasts, toast, Spinner, Button, Callout } from './ui.jsx'
 import { HomeScreen } from './screens/home.jsx'
 import { BuilderScreen } from './screens/builder.jsx'
@@ -100,6 +100,7 @@ function App({ canopy }) {
     canopy, app, G, page, params, records, lib, isEditor, saveState,
     libraryVersion: settings.library_version || '',
     runFromHint: settings.run_from_hint || '',
+    aceWebUrl: aceWebUrl(settings),
     go(slug, p) {
       if (slug === page) { setParams(p) ; window.scrollTo(0, 0); return }
       try { canopy.open(slug, p || {}) } catch (e) { toast(errorSentence(e, 'open that page')) }
@@ -138,7 +139,8 @@ function App({ canopy }) {
     const next = Object.assign({}, p || {})
     Object.keys(next).forEach((k) => { if (next[k] == null || next[k] === '') delete next[k] })
     setParamsState(next)
-    if (canopy.page && canopy.page.setParams) canopy.page.setParams(next).catch(() => {})
+    // Framed by a site (ace-web), the page keeps its state to itself: a params write there redraws the frame.
+    if (writesPageParams(canopy)) canopy.page.setParams(next).catch(() => {})
   }
 
   if (loadError) {

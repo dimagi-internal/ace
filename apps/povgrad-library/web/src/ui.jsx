@@ -306,7 +306,7 @@ export function formatDate(iso) {
 
 export { Fragment }
 
-/** A small muted line under a page's title: the viewer's role here, and the library version behind a tooltip. */
+/** A small muted line under a page's title: the viewer's role here, and the library version (what a build records). */
 export function PageMeta({ ctx }) {
   return (
     <div class="page-meta">
@@ -314,7 +314,7 @@ export function PageMeta({ ctx }) {
         <Icon name={ctx.isEditor ? 'pencil' : 'eye'} size={12} />{ctx.isEditor ? 'You can edit' : 'Read only'}
       </span>
       {ctx.libraryVersion ? <span class="page-meta-sep" aria-hidden="true">·</span> : null}
-      {ctx.libraryVersion ? <span title={'Library version ' + ctx.libraryVersion} tabIndex={0}>Library version</span> : null}
+      {ctx.libraryVersion ? <span title="The library version a build records">Library {ctx.libraryVersion}</span> : null}
     </div>
   )
 }

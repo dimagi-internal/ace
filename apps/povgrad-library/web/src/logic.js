@@ -259,6 +259,34 @@ export function reconstructedByComponent(lib, programKey) {
  * last save here), else the newest updated_at among its records ('' when neither is there). A reload
  * stamps every record's updated_at, so that is only the fallback.
  */
+/**
+ * Where a program came from, in words: a copy names the program it was copied from (not that program's own
+ * baseline), a revision names its baseline, an imported baseline says so, and a program started empty says
+ * that. `kind`: copy | revision | baseline | scratch.
+ */
+export function programOrigin(program, programsByKey) {
+  const by = programsByKey || {}
+  const name = (p) => (p.name + ' ' + (p.version || '')).trim()
+  // A copy of a baseline is that baseline's revision (copied_from = based_on); a copy of a revision is a copy.
+  const copied = program.copied_from && program.copied_from !== program.based_on ? program.copied_from : ''
+  const from = copied ? by[copied] : null
+  if (from) return { kind: 'copy', label: 'Started from ' + name(from), from }
+  if (copied) return { kind: 'copy', label: 'Started from another program', from: null }
+  const base = program.based_on ? by[program.based_on] : null
+  if (base) return { kind: 'revision', label: 'Based on ' + name(base), from: base }
+  if (program.status === 'published') return { kind: 'baseline', label: 'Baseline, as imported', from: null }
+  return { kind: 'scratch', label: 'Started from scratch', from: null }
+}
+
+/**
+ * Whether the page may write its params into the host page's address (canopy.page.setParams). Framed by a
+ * site (ace-web's Program design tab, `canopy.host.available`), it must not: the site's page owns its URL,
+ * and a params write there redraws the frame, which canopy then stops answering.
+ */
+export function writesPageParams(canopy) {
+  return !!(canopy && canopy.page && canopy.page.setParams) && !(canopy.host && canopy.host.available)
+}
+
 export function lastChanged(records, programKey) {
   const p = (records.programs || []).find((x) => x.key === programKey)
   if (p && p.changed_on) return String(p.changed_on)
@@ -436,6 +464,13 @@ export function buildActions(hostAvailable) {
 
 /** The one line "How builds start" shows. */
 export const HOW_BUILDS_START = 'A build run starts from the opportunity\'s Program Design tab in ace-web, which opens this program there.'
+
+/** Where "How builds start" sends a person: ace-web's opportunities (the `ace_web_url` setting). */
+export const ACE_WEB_URL = 'https://labs.connect.dimagi.com/ace/'
+export function aceWebUrl(settings) {
+  const u = String((settings && settings.ace_web_url) || '').trim()
+  return /^https:\/\//.test(u) ? u : ACE_WEB_URL
+}
 
 /**
  * The quiet chips a component card carries, and what its drawer lists: open questions, wording to
