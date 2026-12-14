@@ -11,10 +11,9 @@
  *     [--qa-result <path.yaml> --target pdd|apps --run <ws/opp/run-id>]
  *
  * Prints `{expectations, pdd, app, enrichment}` as JSON (also to --out). `pdd` and `app` are
- * `{findings, score}`, or null when that artifact was not given. With no `--catalogue`, an older
- * program.json (no `variant.adds`) is enriched from `apps/povgrad-library/data` when its
- * `library_version` matches `apps/povgrad-library/manifest.json`; otherwise the form and payment
- * checks report what they could not run.
+ * `{findings, score}`, or null when that artifact was not given. An older program.json (no
+ * `variant.adds`) is enriched from `--catalogue`, else `apps/povgrad-library/data`; a version gap
+ * between the two is reported under `enrichment.version_note`.
  */
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { stringify } from 'yaml';
@@ -60,13 +59,17 @@ export function run(): Record<string, unknown> {
     const dir = arg('catalogue') ?? join(APP, 'data');
     const manifestVersion = existsSync(join(APP, 'manifest.json')) ? JSON.parse(readFileSync(join(APP, 'manifest.json'), 'utf8')).version : null;
     const explicit = Boolean(arg('catalogue'));
-    if (explicit || manifestVersion === pj.library_version) {
-      const r = enrichProgramJson(pj, loadCatalogue(dir));
-      pj = r.pj;
-      Object.assign(enrichment, { from: dir, catalogue_version: explicit ? 'given' : manifestVersion, filled: r.filled });
-    } else {
-      Object.assign(enrichment, { skipped: `program.json is library ${pj.library_version}; the repo catalogue is ${manifestVersion}`, filled: [] });
-    }
+    // The option records (forms, roles, payments) a 2.2.1 program.json lacks are read from the
+    // catalogue by variant key. A version gap is reported, not a reason to skip: an option whose key
+    // is not in the catalogue simply gets no forms, and its form checks say so.
+    const r = enrichProgramJson(pj, loadCatalogue(dir));
+    pj = r.pj;
+    Object.assign(enrichment, {
+      from: dir,
+      catalogue_version: explicit ? 'given' : manifestVersion,
+      filled: r.filled,
+      ...(explicit || manifestVersion === pj.library_version ? {} : { version_note: `program.json is library ${pj.library_version}; the catalogue read is ${manifestVersion}` }),
+    });
   }
 
   const docs = { pdd: read(arg('library-pdd')), curriculum: read(arg('curriculum')), common: read(arg('common')) };

@@ -91,7 +91,8 @@ is `not_judged`, never passed.
    [--built-pdd …] [--app-snapshot …] --out <findings.json> --qa-result <result.yaml>
    --target pdd|apps --run <ws>/<opp>/<run-id>`.
    A program.json from before library 2.3.0 lacks each option's forms; the script fills them from
-   `apps/povgrad-library/data` when the versions match, and says so under `enrichment`.
+   `apps/povgrad-library/data` by option key and says so under `enrichment` (with a `version_note`
+   when the catalogue is a later library version).
 5. **Write** both products to the phase folder (`drive_create_file` for the YAML with
    `localFilePath`; `drive_upload_binary` for the JSON).
 6. **On fail**, return each failure with its evidence. A struck or not-used rule in the PDD is an
