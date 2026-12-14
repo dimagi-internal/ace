@@ -1,0 +1,178 @@
+// lib/library-fidelity.ts: the check that what ACE built matches what was picked in the PovGrad
+// library. Fixtures are the real build (dimagi-team/trickleup-povgrad run 20261214-1730); the
+// library documents are generated from apps/povgrad-library/data, as the run's inputs were.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  isLibraryProgramJson,
+  libraryExpectations,
+  checkPddFidelity,
+  checkAppFidelity,
+  scoreFidelity,
+  enrichProgramJson,
+  expectedForms,
+  fidelityQAOutcomes,
+  parseStruck,
+  parseOptionsNotUsed,
+  parseLessonTables,
+  parseCurriculum,
+  units,
+  type AppSnapshot,
+  type LibraryProgramJson,
+} from '../../lib/library-fidelity';
+import { loadGenerator, loadLib } from '../../scripts/povgrad/lib.js';
+
+const FIX = join(__dirname, '..', 'fixtures', 'library-fidelity');
+const gen = loadGenerator();
+const cat = loadLib();
+const pack = gen.buildInputPack(cat, 'smallholder-seasonal-v07', { libraryVersion: 'test' }) as Record<string, unknown>;
+const docs = { pdd: String(pack.pdd), curriculum: String(pack.curriculum), common: String(pack.common) };
+const pjNew = pack.program_json as unknown as LibraryProgramJson;
+const pjOld = JSON.parse(readFileSync(join(FIX, 'program-2.2.1.json'), 'utf8')) as LibraryProgramJson;
+const builtPdd = readFileSync(join(FIX, 'trickleup-povgrad-20261214-1730-idea-to-pdd.source.md'), 'utf8');
+
+describe('detecting a library program.json', () => {
+  it('accepts the 2.2.1 format and the 2.3.0 source marker; refuses anything else', () => {
+    expect(isLibraryProgramJson(pjOld)).toBe(true);
+    expect(isLibraryProgramJson(pjNew)).toBe(true);
+    expect(pjNew.source).toBe('povgrad-library');
+    expect(isLibraryProgramJson({ format: 'something-else/1', components: [] })).toBe(false);
+    expect(isLibraryProgramJson(null)).toBe(false);
+  });
+});
+
+describe('reading the library documents', () => {
+  it('finds the not-used options, the lesson tables, the curriculum and the struck wording', () => {
+    expect(parseOptionsNotUsed(docs.pdd)).toContain('Business group formation');
+    const lessons = parseLessonTables(docs.pdd);
+    expect(lessons.filter((l) => l.role === 'coach')).toHaveLength(19);
+    expect(lessons.filter((l) => l.role === 'enum')).toHaveLength(6);
+    const cur = parseCurriculum(docs.curriculum);
+    expect(cur.sessions.filter((s) => s.kind === 'core')).toHaveLength(12);
+    expect(parseStruck(docs.pdd).some((t) => t.startsWith('a Door not completed saved within 15 m'))).toBe(true);
+  });
+
+  it('matches within a sentence or a table cell, never across a paragraph', () => {
+    expect(units('One. Two three; four\n| five | Six. Seven eight |')).toEqual(['One.', 'Two three', 'four', 'five', 'Six.', 'Seven eight']);
+  });
+});
+
+describe('expectations', () => {
+  it('cover every chosen option, set choice, criterion, lesson, session, display name, Standard range and struck passage', () => {
+    const ex = libraryExpectations(pjNew, docs);
+    const n = (c: string) => ex.filter((e) => e.category === c).length;
+    expect(n('module_option')).toBe(16);
+    expect(n('criterion')).toBe(7);
+    expect(n('learn_lesson')).toBe(25);
+    expect(n('display_name')).toBe(2);
+    expect(n('curriculum')).toBe(16); // the title + 12 core + 3 financial education
+    expect(n('standard')).toBe(1);
+    expect(n('shared_section')).toBe(1);
+    expect(n('struck_absent')).toBeGreaterThan(15);
+    expect(n('setting_value') + n('placeholder_kept')).toBeGreaterThan(70);
+    expect(ex.find((e) => e.id === 'shared:range')!.match.phrases).toEqual(['H1 to H8']);
+  });
+
+  it('read the same from the 2.2.1 program.json plus its documents as from the 2.3.0 one', () => {
+    const ids = (pj: LibraryProgramJson) => libraryExpectations(pj, docs).map((e) => e.id).filter((i) => !i.startsWith('token:')).sort();
+    expect(ids(pjOld)).toEqual(ids(pjNew));
+  });
+});
+
+describe('the PDD Phase 1 wrote (run 20261214-1730)', () => {
+  const findings = checkPddFidelity(libraryExpectations(pjOld, docs), builtPdd);
+  const score = scoreFidelity(findings);
+
+  it('carries or delegates everything, except the one struck rule it states as live (ace#3691)', () => {
+    const drift = findings.filter((f) => f.status === 'conflict' || f.status === 'leaked');
+    expect(drift.map((f) => f.id)).toEqual([expect.stringMatching(/^struck:door-completed-saved-within-15/)]);
+    expect(drift[0].evidence[0]).toContain('and a Door not completed saved within 15 m of a survey saved the same day');
+    expect(findings.filter((f) => f.status === 'missing')).toEqual([]);
+    expect(score.score).toBeGreaterThan(9.5);
+    expect(score.score).toBeLessThan(10);
+  });
+
+  it('finds every chosen option and both display names stated, not just pointed at', () => {
+    for (const f of findings.filter((x) => x.category === 'module_option' || x.category === 'display_name')) expect(f.status, f.id).toBe('carried');
+  });
+
+  it('catches a changed value, a renamed group, and a not-used option built', () => {
+    const edited = builtPdd
+      .replace('15 to 25 members', '10 to 20 members')
+      .replace(/farmer group/g, 'savings club')
+      .replace('## 4. Entity Lifecycle', 'The coach also runs the Business group formation form each month.\n\n## 4. Entity Lifecycle');
+    const f = checkPddFidelity(libraryExpectations(pjOld, docs), edited);
+    const by = (id: string) => f.find((x) => x.id === id)!;
+    expect(by('setting:savings.vsla#0/group-size').status).toBe('conflict');
+    expect(by('display:group').status).toBe('missing');
+    expect(by('not-used:Business group formation').status).toBe('leaked');
+  });
+});
+
+describe('enriching a 2.2.1 program.json from the catalogue', () => {
+  it('adds each option\'s forms and payments and the options not used, without touching what it states', () => {
+    const { pj, filled } = enrichProgramJson(pjOld, cat);
+    expect(filled).toEqual(['components[].variant.adds', 'components[].options_not_used']);
+    const hh = pj.components.find((c) => c.key === 'household-id')!;
+    expect(hh.variant!.adds!.forms).toEqual(['Household survey', 'Door not completed']);
+    expect(hh.choices).toEqual(pjOld.components.find((c) => c.key === 'household-id')!.choices);
+    expect(expectedForms(pj).map((f) => f.form)).toEqual(expectedForms(pjNew).map((f) => f.form));
+  });
+});
+
+describe('the built apps', () => {
+  const ex = libraryExpectations(pjNew, docs);
+  const forms = expectedForms(pjNew);
+  const session = { label: 'Which session', options: pjNew.curriculum!.sessions.filter((s) => s.kind === 'core').map((s) => s.title) };
+  const lessonMods = (role: string) => pjNew.lessons!.filter((l) => l.role === role).map((l) => ({ name: l.title, forms: [] }));
+  const full = (): AppSnapshot => ({
+    apps: [
+      { name: 'Smallholder Seasonal — Coach Learn app', kind: 'learn', role: 'coach', modules: lessonMods('coach') },
+      { name: 'Smallholder Seasonal — Enumerator Learn app', kind: 'learn', role: 'enumerator', modules: lessonMods('enum') },
+      {
+        name: 'Smallholder Seasonal — Coach Deliver app',
+        kind: 'deliver',
+        role: 'coach',
+        modules: [{ name: 'My farmer group', forms: forms.filter((f) => !f.section).map((f) => ({ name: f.form, fields: f.form === 'Group session' ? [session] : [{ label: 'Coach name' }] })) }],
+      },
+    ],
+    payment_units: forms.filter((f) => f.paid && !f.section).map((f) => ({ name: f.form, amount: 2000 })),
+  });
+
+  it('a build with every form, lesson, session and payment unit is fully faithful', () => {
+    const f = checkAppFidelity(pjNew, ex, full());
+    const bad = f.filter((x) => !['carried', 'delegated'].includes(x.status));
+    // section-only adds (the scorecard section) are searched among fields; the synthetic build has none
+    expect(bad.map((x) => x.id).filter((id) => !/Scorecard/.test(id))).toEqual([]);
+  });
+
+  it('reports a missing form, lessons out of order, an extra payment unit, and pending apps as pending', () => {
+    const s = full();
+    s.apps[2].modules[0].forms = s.apps[2].modules[0].forms.filter((x) => x.name !== 'Harvest visit');
+    const coachMods = s.apps[0].modules;
+    [coachMods[4], coachMods[5]] = [coachMods[5], coachMods[4]];
+    s.payment_units!.push({ name: 'Business visit', amount: 2000 });
+    s.apps.splice(1, 1);
+    s.pending = [{ kind: 'learn', role: 'enumerator' }];
+    const f = checkAppFidelity(pjNew, ex, s);
+    const by = (id: string) => f.find((x) => x.id === id)!;
+    expect(by('form:monitoring:Harvest visit').status).toBe('missing');
+    expect(f.filter((x) => x.category === 'learn_lesson' && x.status === 'conflict')).toHaveLength(1);
+    expect(by('payment-extra:Business visit').status).toBe('leaked');
+    expect(f.filter((x) => x.id.startsWith('lesson:enum:')).every((x) => x.status === 'pending')).toBe(true);
+    expect(scoreFidelity(f).counts.pending).toBe(6);
+  });
+});
+
+describe('the QA gate', () => {
+  it('fails the run\'s PDD on the struck rule alone, and never judges what is pending', () => {
+    const f = checkPddFidelity(libraryExpectations(pjOld, docs), builtPdd);
+    const out = fidelityQAOutcomes(f, 'pdd');
+    expect(out.filter((o) => o.result && !o.result.pass).map((o) => o.check)).toEqual(['no_struck_wording_live']);
+    const apps = checkAppFidelity(pjNew, libraryExpectations(pjNew, docs), { apps: [], pending: [{ kind: 'learn', role: 'coach' }, { kind: 'learn', role: 'enumerator' }, { kind: 'deliver', role: 'coach' }, { kind: 'deliver', role: 'enumerator' }] });
+    const appOut = fidelityQAOutcomes(apps, 'apps');
+    expect(appOut.find((o) => o.check === 'lessons_in_order')!.not_judged).toMatch(/pending/);
+    expect(appOut.find((o) => o.check === 'forms_present')!.not_judged).toMatch(/pending/);
+  });
+});

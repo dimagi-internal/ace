@@ -547,8 +547,14 @@ UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts
    `.ccz`, the filename extension — its mime is often a generic
    `application/zip` / `application/octet-stream`):
 
-   - **Text-extractable** — Google Docs
-     (`application/vnd.google-apps.document`), PDF (`application/pdf`),
+   - **Google Docs** (`application/vnd.google-apps.document`) →
+     `drive_read_file(file_id=<id>, exportAs: 'text/markdown')`. The
+     default `text/plain` export drops strikethrough, so wording the author
+     **struck out** reads as live text (ace#3691: a removed paid-marker rule
+     came back in a PDD). Read `~~…~~` (and `[Removed: ~~…~~]`) as removed:
+     never carry it as a requirement. Input docs are prose, so the markdown
+     export's escaping costs nothing here.
+   - **Text-extractable** — PDF (`application/pdf`),
      `text/*` (markdown, plain text), CSV / JSON / YAML / XML, and most
      Word (`.docx`) formats → `drive_read_file(file_id=<id>)`.
    - **Google Forms** (`application/vnd.google-apps.form`) →

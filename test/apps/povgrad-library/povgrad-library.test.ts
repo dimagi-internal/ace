@@ -266,7 +266,9 @@ describe('latest programs: Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5', 
           for (const hunk of diffHunks(String(base[doc]), String(latest[doc]))) {
             const text = hunk.join('\n');
             const versionLine = hunk.every((l) => /^(\(removed\) )?(# .*PDD v\d|Program: .*Version: v\d|$)/.test(l));
-            const marked = ids.some((id) => text.includes(id)) || /~~/.test(text) || /RECONSTRUCTED/.test(text) || /^### H8\. /.test(text) || /^- \d+\. /m.test(text);
+            const marked = ids.some((id) => text.includes(id)) || /~~/.test(text) || /RECONSTRUCTED/.test(text) || /^### H8\. /.test(text) || /^- \d+\. /m.test(text)
+              // the PDD header names the shared-section range the program uses (H1 to H8 once H8 is in)
+              || /shared sections H1 to H\d+/.test(text);
             expect(versionLine || marked, `${doc}: unexplained change:\n${text.slice(0, 400)}`).toBe(true);
           }
         }
@@ -495,4 +497,66 @@ describe('manifest', () => {
     expect(js).not.toMatch(/\beval\(|new Function\(/);
   });
 
+});
+
+// ACE checks a build against the library (lib/library-fidelity.ts, skills/library-fidelity-qa). These
+// pin what the generator owes that check: documents no plain-text read can misread, and a program.json
+// that says everything the build must carry.
+describe('build fidelity: what the generator owes ACE', () => {
+  it('frames every struck passage in words, so a plain-text read (which drops strikethrough) cannot take it for live (ace#3691)', () => {
+    const pack = gen.buildInputPack(lib, 'smallholder-seasonal-v07') as Rec;
+    for (const doc of ['pdd', 'common', 'learn', 'curriculum', 'program_summary']) {
+      const md = String(pack[doc]);
+      const struck = md.match(/~~[^~\n]+?~~/g) ?? [];
+      const framed = md.match(/\[Removed: ~~[^~\n]+?~~\]/g) ?? [];
+      expect(framed.length, doc).toBe(struck.length);
+    }
+    const pdd = String(pack.pdd);
+    expect(pdd).toContain('[Removed: ~~a Door not completed saved within 15 m of a survey saved the same day is refused~~]');
+    // as Google's text/plain export reads it: the strikethrough is gone, the words still say removed
+    expect(pdd.replace(/~~/g, '')).toContain('[Removed: a Door not completed saved within 15 m');
+    // idempotent, and the baselines carry no struck text at all
+    expect(gen.generatePdd(lib, 'smallholder-seasonal-v07')).not.toContain('[Removed: [Removed:');
+    for (const base of ['smallholder-seasonal', 'kaduna-adjacent']) expect(gen.generatePdd(lib, base)).not.toContain('~~');
+  });
+
+  it('names the shared-section range the program uses in the PDD header (H8 is new in the latest programs)', () => {
+    expect(gen.generatePdd(lib, 'smallholder-seasonal-v07')).toContain('shared sections H1 to H8');
+    expect(gen.generatePdd(lib, 'kaduna-adjacent-v05')).toContain('shared sections H1 to H8');
+    expect(gen.generatePdd(lib, 'smallholder-seasonal')).toContain('shared sections H1 to H7');
+  });
+
+  it('program.json says what each option adds, which options are not used, and the lessons, curriculum, Standards and shared sections', () => {
+    const j = gen.buildProgramJson(lib, 'smallholder-seasonal-v07', { libraryVersion: 't' }) as Rec;
+    expect(j.source).toBe('povgrad-library');
+    const comps = j.components as Rec[];
+    const hh = comps.find((c) => c.key === 'household-id') as Rec;
+    expect((hh.variant as Rec).adds).toMatchObject({ forms: ['Household survey', 'Door not completed'] });
+    expect(hh.options_not_used).toEqual([{ key: 'household-id.registry', name: 'Registry import and its eligibility visit form', forms: expect.any(Array) }]);
+    const off = comps.find((c) => c.key === 'business-groups') as Rec;
+    expect(off.enabled).toBe(false);
+    expect((off.options_not_used as Rec[]).length).toBeGreaterThan(0);
+    const lessons = j.lessons as Rec[];
+    expect(lessons.filter((l) => l.role === 'coach')).toHaveLength(19);
+    expect(lessons.filter((l) => l.role === 'enum').map((l) => l.title)).toEqual(['The program and your role', 'Using the app', 'Consent and privacy', 'Doing a survey round', 'The graduation assessment', 'How your work is checked and paid']);
+    const cur = j.curriculum as { title: string; sessions: Rec[] };
+    expect(cur.title).toBe('Smallholder Seasonal core coaching sessions 1 to 12 (draft)');
+    expect(cur.sessions.filter((s) => s.kind === 'core').map((s) => s.title).slice(0, 2)).toEqual(['Getting started', 'Coaching agreement']);
+    expect(cur.sessions.filter((s) => s.kind === 'core')).toHaveLength(12);
+    expect((j.standards as Rec[]).map((s) => s.code)).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12']);
+    expect((j.standards as Rec[]).every((s) => s.locked === true)).toBe(true);
+    expect((j.shared_sections as Rec[]).map((s) => s.code)).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'H7', 'H8']);
+  });
+
+  it('binds each {brace word} only on literal evidence, and leaves the rest null (flag, never fill)', () => {
+    const j = gen.buildProgramJson(lib, 'smallholder-seasonal-v07') as Rec;
+    const bw = Object.fromEntries((j.brace_words as Array<{ word: string; source: string | null }>).map((b) => [b.word, b.source]));
+    expect(bw.coach).toBe('program.coach_display_name');
+    expect(bw['savings group']).toBe('program.group_display_name');
+    expect(bw['grant ceiling']).toBe('choice:livelihood.costed-menu#0/grant-ceiling-per-participant');
+    expect(bw['off-menu deadline']).toBe('choice:livelihood.costed-menu#0/off-menu-proposal-deadline');
+    expect(bw['organization name']).toMatch(/^specifics:/);
+    // the library has no record for these: ACE must list them, not invent values
+    for (const w of ['criterion savings', 'criterion assets', 'transfer amount', 'program months']) expect(bw[w], w).toBeNull();
+  });
 });

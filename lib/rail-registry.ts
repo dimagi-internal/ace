@@ -265,6 +265,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/skills/gate-brief-removal-complete.test.ts': { issues: ['ace#1805', 'ace#1880', 'ace#1884'] },
   'test/skills/hq-settings-backstop.test.ts': { issues: ['ace#1009', 'ace#867', 'ace#971', 'ace#994'] },
   'test/skills/idea-to-pdd-input-doc-comments.test.ts': { issues: ['ace#2372'] },
+  'test/skills/idea-to-pdd-reads-inputs-as-markdown.test.ts': { issues: ['ace#3691'], observed: 'trickleup-povgrad/20261214-1730' },
   'test/skills/idea-to-pdd-qa-longitudinal-taxonomy.test.ts': { issues: ['ace#1783', 'ace#1564'], observed: 'bednet-check-2-visit/20260828-0629' },
   'test/skills/idea-to-pdd-qa/required-sections-producible.test.ts': { issues: ['ace#1770', 'ace#1286'], observed: 'bednet-check-2-visit/20260828-0629' },
   'test/skills/idea-to-pdd-qa/program-parameters-provenance.test.ts': { issues: ['ace#2364'], observed: 'poverty-graduation/20260908-0510' },
