@@ -2300,6 +2300,62 @@ export const ARTIFACT_MANIFEST: readonly ArtifactEntry[] = [
     description: 'Phase 9 (execution-manager) end-of-phase summary written by the execution-manager subagent. Captures activation status, monitoring config, and gate disposition handed back to the orchestrator.',
   },
 
+  // [library-fidelity] PovGrad library runs: the build checked against the picks (optional).
+  {
+    path: '1-design/library-fidelity_findings.json',
+    producedBy: 'library-fidelity-qa',
+    role: 'record',
+    consumedBy: ['library-fidelity-eval'],
+    phase: 'design',
+    required: false,
+    description: 'Library runs only (inputs carry a PovGrad library program.json): every expectation the library picks imply, checked against the Phase 1 PDD (lib/library-fidelity.ts), with status carried / delegated / missing / conflict / leaked / pending and the evidence lines.',
+  },
+  {
+    path: '1-design/library-fidelity-qa_result.yaml',
+    producedBy: 'library-fidelity-qa',
+    role: 'qa-result',
+    consumedBy: ['library-fidelity-eval'],
+    phase: 'design',
+    required: false,
+    description: 'Library runs only: binary gate on the Phase 1 PDD against the library picks (chosen options named, no struck or not-used content live, display names, forms present, lessons in order), plus the fidelity score.',
+  },
+  {
+    path: '1-design/library-fidelity-eval_verdict.yaml',
+    producedBy: 'library-fidelity-eval',
+    role: 'verdict',
+    consumedBy: ['opp-eval'],
+    phase: 'design',
+    required: false,
+    description: 'Library runs only: graded fidelity of the Phase 1 PDD to the library picks; confirms or clears each conflict and leak, reads the additions, classifies each drift (generator, ACE skill, library).',
+  },
+  {
+    path: '3-commcare/library-fidelity_findings.json',
+    producedBy: 'library-fidelity-qa',
+    role: 'record',
+    consumedBy: ['library-fidelity-eval'],
+    phase: 'commcare',
+    required: false,
+    description: 'Library runs only (inputs carry a PovGrad library program.json): every expectation the library picks imply, checked against the Phase 3 Learn and Deliver apps (lib/library-fidelity.ts), with status carried / delegated / missing / conflict / leaked / pending and the evidence lines.',
+  },
+  {
+    path: '3-commcare/library-fidelity-qa_result.yaml',
+    producedBy: 'library-fidelity-qa',
+    role: 'qa-result',
+    consumedBy: ['library-fidelity-eval'],
+    phase: 'commcare',
+    required: false,
+    description: 'Library runs only: binary gate on the Phase 3 Learn and Deliver apps against the library picks (chosen options named, no struck or not-used content live, display names, forms present, lessons in order), plus the fidelity score.',
+  },
+  {
+    path: '3-commcare/library-fidelity-eval_verdict.yaml',
+    producedBy: 'library-fidelity-eval',
+    role: 'verdict',
+    consumedBy: ['opp-eval'],
+    phase: 'commcare',
+    required: false,
+    description: 'Library runs only: graded fidelity of the Phase 3 Learn and Deliver apps to the library picks; confirms or clears each conflict and leak, reads the additions, classifies each drift (generator, ACE skill, library).',
+  },
+
   // ── Optional track, Phase 9 `mode: simulated` (spec 2026-10-18 § F, G) ──
   // Same rule as the Phase 8 block above: required: false, one anchor per PR.
   // [optional-track:PR6 supply-chain-setup]

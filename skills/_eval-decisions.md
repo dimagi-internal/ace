@@ -53,6 +53,7 @@ Most ACE evals are companion `-eval` skills today. `inline self-eval` is rare bu
 | Producer | Eval status | Eval skill / rationale |
 |---|---|---|
 | `idea-to-pdd` | **has eval + inline self-eval** | Companion `idea-to-pdd-eval` (slimmed to quality-only in PR #149). Plus inline 5-question stress-test rubric in producer's `## Process` step 6. The inline check fires during dispatch (gate-brief input); the companion eval re-grades independently. Both shapes valid here because they serve different roles — inline = producer self-aware halt, companion = independent grader. |
+| `library-fidelity` (cross-phase, PovGrad library runs) | **has eval** | `library-fidelity-eval`. 5 dimensions: option_fidelity (0.25), value_fidelity (0.25), exclusion_fidelity (0.20), learn_and_curriculum (0.15), flagging_honesty (0.15). Confirms or clears the QA's conflict and leak candidates and reads the build's additions. Provisional (one run). |
 
 ### Phase 2 — scenarios-and-acceptance
 

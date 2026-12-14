@@ -46,6 +46,25 @@ function pgFill(text, tokens) {
   })
 }
 
+// Wording a change removed is struck (`~~…~~`). Strikethrough is formatting only: a plain-text
+// read of the Google Doc (the default export) drops it and the removed rule reads as live
+// (dimagi-internal/ace#3691). Frame each struck run in words that survive any export.
+function pgFrameStruck(md) {
+  return String(md).replace(/(\[Removed: )?~~([^~\n]+?)~~(\])?/g, function (m, open, text, close) {
+    return open && close ? m : '[Removed: ~~' + text + '~~]'
+  })
+}
+
+// "shared sections H1 to H7" in the PDD header: the range this program actually uses.
+function pgSharedRange(text, sections) {
+  var nums = pgArr(sections).map(function (h) { return Number(String(h.code || '').replace(/^H/, '')) }).filter(function (n) { return n > 0 })
+  if (!nums.length) return text
+  var lo = Math.min.apply(null, nums), hi = Math.max.apply(null, nums)
+  return String(text).replace(/shared sections H(\d+) to H(\d+)/g, function (m, a, b) {
+    return Number(a) === lo && Number(b) === hi ? m : 'shared sections H' + lo + ' to H' + hi
+  })
+}
+
 function pgTokens(p) {
   return {
     program: p.name || '', display_name: p.display_name || p.name || '', short: p.short_name || p.name || '',
@@ -166,7 +185,7 @@ function generatePdd(lib, programKey) {
   var out = []
   var para = function (s) { if (s != null && String(s).trim() !== '') out.push(String(s).trim()) }
   out.push('# ' + pgText(ix, v, 'pdd.title'))
-  for (var i = 1; i <= 5; i++) para(pgText(ix, v, 'pdd.header.' + i))
+  for (var i = 1; i <= 5; i++) para(pgSharedRange(pgText(ix, v, 'pdd.header.' + i), lib.shared_sections))
 
   out.push('## 1. Instructions to ACE')
   para(pgText(ix, v, 'pdd.instructions'))
@@ -227,7 +246,7 @@ function generatePdd(lib, programKey) {
   rows = [['Item', 'Value']]
   v.specifics.forEach(function (s) { rows.push([s.item, s.value]) })
   out.push(pgTable(rows))
-  return out.join('\n\n') + '\n'
+  return pgFrameStruck(out.join('\n\n') + '\n')
 }
 
 // ---- The common build document -------------------------------------------------------------------
@@ -252,7 +271,7 @@ function generateCommon(lib, programKey) {
   pgArr(lib.shared_sections).slice().sort(pgByOrder).forEach(function (h) {
     out.push('### ' + h.code + '. ' + h.title); para(h.text)
   })
-  return out.join('\n\n') + '\n'
+  return pgFrameStruck(out.join('\n\n') + '\n')
 }
 
 // ---- The Learn lesson text -----------------------------------------------------------------------
@@ -270,7 +289,7 @@ function generateLearn(lib, programKey) {
     para(l.text)
   })
   para(ix.libTexts['learn.back'])
-  return out.join('\n\n') + '\n'
+  return pgFrameStruck(out.join('\n\n') + '\n')
 }
 
 // ---- A program's curriculum ------------------------------------------------------------------------
@@ -283,7 +302,7 @@ function generateCurriculum(lib, programKey) {
     if (s.kind !== 'front') out.push('### ' + s.title)
     if (s.text && s.text.trim()) out.push(s.text.trim())
   })
-  return out.join('\n\n') + '\n'
+  return pgFrameStruck(out.join('\n\n') + '\n')
 }
 
 // ---- The catalogue → document projection -------------------------------------------------------
@@ -515,7 +534,7 @@ function generateSummary(cat, programKey) {
   } else {
     out.push('Imported from the PovGrad option spec library v2' + (p.generated ? ' as generated on ' + p.generated : '') + '.')
   }
-  return out.join('\n\n') + '\n'
+  return pgFrameStruck(out.join('\n\n') + '\n')
 }
 
 // ---- program.json: the machine-readable build input ------------------------------------------------
@@ -539,9 +558,12 @@ function buildProgramJson(cat, programKey, opts) {
       pgArr(pgJson(v.sections, [])).forEach(function (s) { use(s.block) })
       pgArr(cat.blocks).filter(function (b) { return b.type === 'instrument' && pgArr(pgJson(b.used_by, [])).indexOf(v.key) >= 0 }).forEach(function (b) { use(b.key) })
     }
+    var others = pgArr(cat.variants).filter(function (x) { return x.component === c.key && (!v || x.key !== v.key) }).sort(pgByOrder)
+      .map(function (x) { return { key: x.key, name: x.not_used_label || x.name, forms: pgArr(pgJson(x.adds, {}).forms) } })
     return {
       key: c.key, name: c.name, phase: c.phase, enabled: !!v,
-      variant: v ? { key: v.key, name: v.name } : null,
+      variant: v ? { key: v.key, name: v.name, adds: pgVariantAdds(v) } : null,
+      options_not_used: others,
       choices: v ? choices.filter(function (ch) { return ch.variant === v.key && (!ch.only_if_set || vals[ch.key]) }).sort(function (a, b) { return (a.table - b.table) || pgByOrder(a, b) })
         .map(function (ch) {
           var val = vals[ch.key]
@@ -559,8 +581,11 @@ function buildProgramJson(cat, programKey, opts) {
   })
   pgArr(cat.blocks).filter(function (b) { var m = pgJson(b.meta, {}); return (b.type === 'coaching_session' || b.type === 'curriculum_intro') && m.curriculum === (p.curriculum || p.key) })
     .forEach(function (b) { use(b.key) })
+  var lessonRows = pgArr(doc.program_lessons).filter(function (l) { return l.program === programKey }).sort(function (a, b) { return a.role < b.role ? -1 : a.role > b.role ? 1 : pgByOrder(a, b) })
+  var sessions = pgArr(cat.blocks).filter(function (b) { var m = pgJson(b.meta, {}); return b.type === 'coaching_session' && m.curriculum === (p.curriculum || p.key) }).sort(pgByOrder)
   return {
     format: 'povgrad-program/1',
+    source: 'povgrad-library',
     library_version: opts.libraryVersion || '',
     program: { key: p.key, name: p.name, version: p.version || '', status: p.status || '', based_on: p.based_on || '',
       generated: p.generated || '', replaces: p.replaces || '', coach_role: p.coach_display_name || 'Coach', savings_group_name: p.group_display_name || '',
@@ -572,7 +597,51 @@ function buildProgramJson(cat, programKey, opts) {
     changes: pgArr(cat.program_changes).filter(function (c) { return c.program === programKey }).sort(pgByOrder)
       .map(function (c) { return { id: c.delta_id, result: c.result, change: c.change, target: c.target, location: c.location, source: c.source } }),
     undecided: pgUndecided(cat, programKey),
+    // What a reader of program.json alone needs to check a build against the library (library 2.3.0).
+    lessons: lessonRows.map(function (l) { return { role: l.role, order: Number(l.order), title: l.title, lesson: l.lesson || '' } }),
+    curriculum: { title: p.curriculum_title || '', sessions: sessions.map(function (b) { var m = pgJson(b.meta, {}); return { kind: m.kind, number: m.number, title: b.title.replace(/^(Session|Financial education) \d+\.\s*/, '') } }) },
+    standards: pgEffectiveBlocks(cat, 'standard', programKey).map(function (b) { var m = pgJson(b.meta, {}); return { code: m.code, title: m.title, locked: !!m.locked, decided: !!m.decided } }),
+    shared_sections: pgEffectiveBlocks(cat, 'shared_section', programKey).map(function (b) { var m = pgJson(b.meta, {}); return { code: m.code, title: m.title } }),
+    brace_words: pgBraceWords(cat, programKey),
   }
+}
+
+// What a variant adds (forms, roles, payments, lessons), as program.json carries it.
+function pgVariantAdds(v) {
+  var a = pgJson(v.adds, {})
+  return { forms: pgArr(a.forms), roles: pgArr(a.roles), payments: pgArr(a.payments), lessons: pgArr(a.lessons) }
+}
+
+// The {words} the program's PDD leaves for the build to fill ("Words in {braces} come from the
+// Settings table"), each with the library record that supplies it, or null where no record names
+// it. Bound only on literal evidence: a choice that prints the {word}, a choice label or a section 5
+// item that contains the words, or the program's display names. Never guessed: null means ACE
+// flags it and lists it, it does not fill it.
+function pgBraceWords(cat, programKey) {
+  var p = pgProgram(cat, programKey)
+  var pdd = generatePdd(cat, programKey)
+  var seen = {}
+  var re = /(^|[^{])\{([a-z][a-z \-]{1,40})\}(?!\})/g
+  var m
+  while ((m = re.exec(pdd))) { if (m[2] !== 'braces') seen[m[2]] = true }
+  var lc = function (x) { return String(x || '').toLowerCase() }
+  var pcs = pgArr(cat.program_components).filter(function (c) { return c.program === programKey && c.enabled })
+  var myVariants = pcs.map(function (c) { return c.variant })
+  var choices = pgArr(cat.choices).filter(function (c) { return myVariants.indexOf(c.variant) >= 0 })
+  var valueText = {}
+  pcs.forEach(function (pc) { var vals = pgJson(pc.values, {}); Object.keys(vals).forEach(function (k) { valueText[k] = (vals[k] || {}).text || '' }) })
+  var specifics = pgArr(cat.specifics).filter(function (s) { return s.program === programKey })
+  return Object.keys(seen).sort().map(function (w) {
+    if (w === 'coach') return { word: w, source: 'program.coach_display_name' }
+    if (w === 'savings group' && p.group_display_name) return { word: w, source: 'program.group_display_name' }
+    var c = choices.filter(function (ch) {
+      return [ch.allowed_values, ch.typing_note, ch.help, valueText[ch.key]].some(function (t) { return lc(t).indexOf('{' + w + '}') >= 0 }) || lc(ch.label).indexOf(w) >= 0
+    })[0]
+    if (c) return { word: w, source: 'choice:' + c.key }
+    var s = specifics.filter(function (x) { return lc(x.item).indexOf(w) >= 0 })[0]
+    if (s) return { word: w, source: 'specifics:' + s.item }
+    return { word: w, source: null }
+  })
 }
 
 // ---- The build input pack: everything ACE needs for one program ------------------------------------

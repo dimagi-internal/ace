@@ -174,15 +174,25 @@ export interface UndecidedItem { kind: 'open-question' | 'reconstructed' | 'plac
 
 export interface ProgramJson {
   format: 'povgrad-program/1';
+  source: 'povgrad-library';  // how ACE recognises a library program.json among a run's inputs
   library_version: string;
   program: { key: string; name: string; version: string; status: string; based_on: string; generated: string; replaces: string;
     coach_role: string; savings_group_name: string; block_revisions: Record<string, string> };
-  components: { key: string; name: string; phase: string; enabled: boolean; variant: { key: string; name: string } | null;
+  components: { key: string; name: string; phase: string; enabled: boolean;
+    variant: { key: string; name: string; adds: { forms: string[]; roles: string[]; payments: string[]; lessons: string[] } } | null;
+    options_not_used: { key: string; name: string; forms: string[] }[];  // the component's other variants (all of them when it is off)
     choices: { key: string; label: string; kind: ChoiceKind; unit: string; value: unknown; text: string; set: boolean }[] }[];
   blocks: string[];          // every block key the program's documents use
   criteria: { number: number; criterion: string; required: boolean; alone_only: boolean }[];
   changes: { id: string; result: string; change: string; target: string; location: string; source: string }[];
   undecided: UndecidedItem[];
+  // Added in 2.3.0 so a build can be checked against program.json alone (ACE's library-fidelity-qa):
+  lessons: { role: 'coach' | 'enum'; order: number; title: string; lesson: string }[];   // PDD section 4, in order per role
+  curriculum: { title: string; sessions: { kind: string; number: number; title: string }[] };
+  standards: { code: string; title: string; locked: boolean; decided: boolean }[];
+  shared_sections: { code: string; title: string }[];
+  // {words} the PDD leaves to the Settings table, with the record that supplies each; null = no record names it (flag, never fill)
+  brace_words: { word: string; source: string | null }[];
 }
 
 export interface InputDocument { kind: 'pdd' | 'common' | 'summary' | 'learn' | 'curriculum' | 'program-json'; title: string; markdown: string }

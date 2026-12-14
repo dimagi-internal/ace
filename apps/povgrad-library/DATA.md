@@ -161,7 +161,8 @@ lib.byKey.components['savings']   // and byKey.phases / variants / choices / blo
 
 ## Build output: `buildInputPack(records, programKey, {libraryVersion})`
 
-Deterministic (no clock, no network, no model). `records` is the catalogue (all collections, or the
+Deterministic (no clock, no network, no model). Struck wording (`~~…~~`, a change that removed it) is printed as
+`[Removed: ~~…~~]` in every document, so a plain-text read (which drops strikethrough) cannot take it for a live rule. `records` is the catalogue (all collections, or the
 library ones plus that program's). Returns `InputPack`:
 
 | Field | What |
@@ -171,7 +172,7 @@ library ones plus that program's). Returns `InputPack`:
 | common | The common build document, with the program's block revisions (latest: revised S5/S11/S12/H4, reconstructed H1–H3/H5–H7 and the new H8) |
 | learn | The Learn lesson text, with the program's lesson revisions |
 | curriculum | The program's curriculum (its `curriculum` program's sessions) |
-| program_json | `ProgramJson`: program meta, every component (enabled, variant, typed choice values with their words), every block key the documents use, criteria, changes, undecided items |
+| program_json | `ProgramJson` (`source: povgrad-library`): program meta, every component (enabled, variant with what it adds: forms, roles, payments, lessons; the options not used; typed choice values with their words), every block key the documents use, criteria, changes, undecided items, and (2.3.0) the Learn lessons per role in order, the curriculum's sessions, the Standards (locked or not), the shared sections, and each `{brace word}` with the record that supplies it (`null` = none: flag it, never fill it). ACE's `library-fidelity-qa` checks a build against it |
 | undecided | Open questions that concern the program, reconstructed blocks it uses, placeholder values, section 5 placeholders, changes not applied |
 | documents | `[{kind, title, markdown}]` for kinds `pdd`, `common`, `summary`, `learn`, `curriculum`, `program-json` (the JSON text): the `start-run` payload's documents |
 
