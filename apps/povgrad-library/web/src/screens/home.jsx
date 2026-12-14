@@ -2,7 +2,7 @@
 import { h, Fragment } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Button, Badge, Icon, Modal, OptionCards, TextInput, Callout, PageMeta, formatDate, toast } from '../ui.jsx'
-import { enabledComponents, lastChanged, planNewProgram, questionsByComponent, uniqueProgramKey, errorSentence } from '../logic.js'
+import { enabledComponents, lastChanged, planNewProgram, questionsByComponent, uniqueProgramKey, errorSentence, programOrigin } from '../logic.js'
 
 function familyOf(p, byKey) {
   let k = p.key
@@ -35,7 +35,9 @@ function ProgramCard({ ctx, program, latest }) {
   const { lib, records } = ctx
   const on = enabledComponents(lib, program.key).length
   const changes = (records.program_changes || []).filter((c) => c.program === program.key).length
-  const base = program.based_on ? lib.byKey.programs[program.based_on] : null
+  const origin = programOrigin(program, lib.byKey.programs)
+  // Changes are counted against the baseline a revision names; a copy or a new program has none of its own yet.
+  const base = origin.kind === 'revision' ? origin.from : null
   const questions = openQuestionCount(lib, program.key)
   const changed = lastChanged(records, program.key)
   const isDraft = program.status !== 'published'
@@ -50,7 +52,7 @@ function ProgramCard({ ctx, program, latest }) {
           <div class="program-card-sub">
             {latest ? <Badge tone="brand" icon="sparkle">Latest</Badge> : null}
             <Badge tone={isDraft ? 'info' : 'success'}>{isDraft ? 'Draft' : 'Published'}</Badge>
-            {base ? <span class="muted-sm">Based on {base.name} {base.version}</span> : <span class="muted-sm">Baseline, as imported</span>}
+            <span class="muted-sm">{origin.label}</span>
           </div>
         </div>
       </header>
@@ -60,7 +62,7 @@ function ProgramCard({ ctx, program, latest }) {
       </div>
       <dl class="program-card-stats">
         <div><dt>Still to decide</dt><dd class={questions ? 'warn' : ''}>{questions} open question{questions === 1 ? '' : 's'}</dd></div>
-        <div><dt>{base ? 'Changes since ' + base.version : 'Changes'}</dt><dd>{base ? changes : 'None, baseline'}</dd></div>
+        <div><dt>{base ? 'Changes since ' + base.version : 'Changes'}</dt><dd>{base ? changes : origin.kind === 'baseline' ? 'None, baseline' : 'None yet'}</dd></div>
         <div><dt>Last changed</dt><dd>{changed ? formatDate(changed) : program.generated || 'Not recorded'}</dd></div>
       </dl>
       <footer class="program-card-foot">
@@ -109,7 +111,7 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
     <Modal open={open} onClose={busy ? () => {} : onClose} title="New Program" width="640px"
       footer={
         <>
-          <span class="muted-sm">{key ? <>Key <code>{key}</code></> : 'The key is made from the name.'}</span>
+          <span class="muted-sm">{from ? 'Copies every component, setting and wording of the program you start from.' : 'Starts with only the always-on components switched on.'}</span>
           <div class="row-gap">
             <Button variant="ghost" onClick={onClose} disabled={!!busy}>Cancel</Button>
             <Button variant="primary" icon="plus" busy={!!busy} onClick={create} disabled={!ctx.isEditor}>{busy ? `Creating ${busy.done} of ${busy.total}` : 'Create Program'}</Button>

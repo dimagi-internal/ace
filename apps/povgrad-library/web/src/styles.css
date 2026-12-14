@@ -603,7 +603,8 @@ button { font: inherit; color: inherit; }
 .flag:hover { border-color: var(--border-hover); color: var(--text); }
 .flag-q { color: var(--marigold-text); border-color: transparent; background: var(--marigold-bg); }
 .flag-c { color: var(--info); border-color: transparent; background: var(--info-bg); }
-.rail-flag { align-self: flex-start; }
+.rail-flag { align-self: flex-start; height: auto; min-height: 24px; padding: 4px 10px; text-align: left; line-height: 1.35; border-radius: 12px; }
+.how-link { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .rail-hint { margin: 0; font-size: 12px; color: var(--text-3); text-align: center; }
 .plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .plain-item { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--r-xl); display: flex; flex-direction: column; gap: 6px; }

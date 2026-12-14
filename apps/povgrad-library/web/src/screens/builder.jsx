@@ -6,14 +6,14 @@ import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, Tex
 import { Markdown } from '../markdown.jsx'
 import {
   programStats, changesByComponent, questionsByComponent, reconstructedByComponent, toggleComponent, selectVariant,
-  setChoiceValue, choiceText, isPlaceholder, plural, wordsDiffer,
+  setChoiceValue, choiceText, isPlaceholder, plural, wordsDiffer, programOrigin,
 } from '../logic.js'
 
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
 const CURRENCIES = ['NGN', 'USD', 'UGX', 'KES', 'ETB', 'GHS', 'TZS', 'RWF']
 
 export function ProgramHeader({ ctx, program, view }) {
-  const base = program.based_on ? ctx.lib.byKey.programs[program.based_on] : null
+  const origin = programOrigin(program, ctx.lib.byKey.programs)
   const s = ctx.saveState
   let saved = null
   if (!ctx.isEditor) saved = <span class="save-state" title="Only editors save changes"><Icon name="eye" size={14} />Exploring, not saved</span>
@@ -33,7 +33,7 @@ export function ProgramHeader({ ctx, program, view }) {
             <h1 class="program-title">{program.name}</h1>
             <span class="version version-lg">{program.version}</span>
             <Badge tone={program.status === 'published' ? 'success' : 'info'}>{program.status === 'published' ? 'Published' : 'Draft'}</Badge>
-            {base ? <span class="muted-sm hide-narrow">Based on {base.name} {base.version}</span> : null}
+            {origin.kind !== 'baseline' ? <span class="muted-sm hide-narrow">{origin.label}</span> : null}
           </div>
           <PageMeta ctx={ctx} />
         </div>

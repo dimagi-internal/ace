@@ -266,3 +266,33 @@ describe('2.2.1: last changed, printed words', () => {
     expect(L.wordsDiffer('on (feeds the survey coverage count);', 'On')).toBe(true);
   });
 });
+
+describe('the first-use journey walk (2.3.1, 2.3.2)', () => {
+  const byKey = lib.byKey.programs;
+  it('a copy names the program it was started from, not that program\'s baseline', () => {
+    const plan = L.planNewProgram(G, records, lib, { name: 'Walk copy', version: 'v0.1', fromKey: 'kaduna-adjacent-v05', today: '2026-12-14' });
+    const made = plan.steps[0].input;
+    const o = L.programOrigin(made, byKey);
+    expect(o.kind).toBe('copy');
+    expect(o.label).toBe('Started from Kaduna-adjacent v0.5');
+  });
+  it('a revision names its baseline, an imported baseline says so, and a new program says it started from scratch', () => {
+    expect(L.programOrigin(byKey['smallholder-seasonal-v07'], byKey).label).toBe('Based on Smallholder Seasonal v0.6');
+    const baseline = Object.values(byKey).find((p: any) => !p.based_on && p.status === 'published');
+    expect(L.programOrigin(baseline, byKey)).toMatchObject({ kind: 'baseline', label: 'Baseline, as imported' });
+    const scratch = L.planNewProgram(G, records, lib, { name: 'Empty', version: 'v0.1', fromKey: null, today: '2026-12-14' }).steps[0].input;
+    expect(L.programOrigin(scratch, byKey)).toMatchObject({ kind: 'scratch', label: 'Started from scratch' });
+  });
+  it('framed by a site, the page never writes its params into the host page (that redraws the frame)', () => {
+    const page = { setParams: () => Promise.resolve({}) };
+    expect(L.writesPageParams({ page })).toBe(true);
+    expect(L.writesPageParams({ page, host: { available: false } })).toBe(true);
+    expect(L.writesPageParams({ page, host: { available: true } })).toBe(false);
+    expect(L.writesPageParams({})).toBe(false);
+  });
+  it('"How builds start" links to ace-web: the setting when it is an https address, else the default', () => {
+    expect(L.aceWebUrl({})).toBe('https://labs.connect.dimagi.com/ace/');
+    expect(L.aceWebUrl({ ace_web_url: 'https://example.org/ace/' })).toBe('https://example.org/ace/');
+    expect(L.aceWebUrl({ ace_web_url: 'javascript:alert(1)' })).toBe('https://labs.connect.dimagi.com/ace/');
+  });
+});
