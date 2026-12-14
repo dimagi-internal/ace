@@ -102,7 +102,7 @@ Pages:
 - Endpoint (modelled on `seed_run_for_opp`):
   1. check the caller may run this opp (same rule as `seeded-run`);
   2. write each document into `ACE/<opp>/inputs/` as a Google Doc (`<program> <kind> (library <version>, <date>)`), moving earlier library-generated docs to `inputs/superseded/`;
-  3. `preflight_run_actor`, `nova_preflight`;
+  3. `preflight_run_actor` (ace-web has no Nova preflight: the run executes on a canopy runner with ACE's vault Nova key);
   4. create the Session with `/ace:run {ws}/{slug}` and a pending assistant message, `start_turn`;
   5. return 202 `{session_id, run_url}`.
 - Register the ace-web host site for the app embed (frame origins `https://labs.connect.dimagi.com`, localhost for dev). The token endpoint reuses the chat widget's.
