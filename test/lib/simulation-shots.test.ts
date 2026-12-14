@@ -6,6 +6,7 @@ import {
   buildShot,
   canopyStillCommand,
   defaultForbidText,
+  frameTakenAt,
   screenLabel,
   withProgram,
 } from '../../lib/simulation-shots.js';
@@ -91,5 +92,12 @@ describe('defaultForbidText on a Labs saved run', () => {
     expect(f).toContain('Workflow definition 31632 not found');
     expect(f).toContain('Workflow run 31634 not found');
     expect(defaultForbidText('https://connect.dimagi.com/a/x/')).not.toContain('Workflow run 31634 not found');
+  });
+});
+
+describe('frameTakenAt', () => {
+  it('is the latest screen capture, not the rebuild time', () => {
+    expect(frameTakenAt(['2026-12-10T00:00:00.000Z', '2026-12-09T00:00:00.000Z'], '2026-12-14T12:00:00.000Z')).toBe('2026-12-10T00:00:00.000Z');
+    expect(frameTakenAt([undefined, 'x'], '2026-12-14T12:00:00.000Z')).toBe('2026-12-14T12:00:00.000Z');
   });
 });
