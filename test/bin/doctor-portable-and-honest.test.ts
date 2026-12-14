@@ -86,6 +86,13 @@ describe('ace-doctor reports its own failures', () => {
     }
   });
 
+  it('a required probe reports on every branch, including "no Connect session file"', () => {
+    // A runner with no ~/.ace/connect-session.json skipped cchq_auth with a bare `:`, so
+    // doctor_coverage FAILed and the verdict read BROKEN on a machine whose turns worked.
+    expect(doctor).not.toMatch(/^\s*: # already warned above under connect_auth/m);
+    expect(doctor).toMatch(/info "cchq_auth: skipped — no Connect session file/);
+  });
+
   it('never mutates the needs-auth cache on the strength of a probe that did not run', () => {
     expect(doctor).toMatch(/NOVA_HDR_MISSING" = "1" \] \|\| \[ "\$\{NOVA_HDR_RC:-0\}" != "0"/);
   });

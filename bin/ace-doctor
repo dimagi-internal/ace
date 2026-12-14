@@ -2253,7 +2253,7 @@ if [ -f "$CONNECT_SESS" ]; then
     info "cchq_auth: no commcarehq cookies in $CONNECT_SESS (only Connect cookies — commcare_* atoms unavailable until /ace:connect-login runs the OAuth-via-CCHQ flow)"
   fi
 else
-  : # already warned above under connect_auth
+  info "cchq_auth: skipped — no Connect session file at $CONNECT_SESS (see connect_auth above; /ace:connect-login creates it)"
 fi
 
 # 5. ace-connect (CCHQ REST API key) — separate auth mechanism from
