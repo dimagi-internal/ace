@@ -54,6 +54,7 @@ import {
   assertRealStepNamesActors,
   assertShotsOk,
   buildShot,
+  frameTakenAt,
   canopyStillCommand,
   expandHome,
   screenLabel,
@@ -280,7 +281,9 @@ async function main() {
         as_of: frame.as_of,
         label: frame.label,
         summary: frame.summary ?? '',
-        taken_at: takenAt,
+        // When the step's screens were captured: the latest panel's captured_at, not when this
+        // frame was rebuilt (a step of copied 10 Dec screens rebuilt on 14 Dec read "captured 14 Dec").
+        taken_at: frameTakenAt(panels.map((p) => p.captured_at), takenAt),
         ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
         ...(frame.manage_links?.length
           ? { manage_links: frame.manage_links.map((l) => ({ ...l, url: prog(fillTemplate(l.url, vars)) })) }

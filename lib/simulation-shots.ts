@@ -223,3 +223,9 @@ export function canopyStillCommand(shotsFile: string, reportFile: string): strin
     `cd "$CANOPY_RT" && uv run --extra browser python -m scripts.walkthrough.still --shots ${JSON.stringify(shotsFile)} --report ${JSON.stringify(reportFile)}`,
   ].join(' && ');
 }
+
+/** A frame's `taken_at`: the latest of its screens' capture times, else `fallback`. */
+export function frameTakenAt(capturedAt: unknown[], fallback: string): string {
+  const times = capturedAt.filter((t): t is string => typeof t === 'string' && !Number.isNaN(Date.parse(t)));
+  return times.length ? times.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a)) : fallback;
+}
