@@ -549,6 +549,25 @@ describe('email shims over the canopy engine', () => {
       expect(sent).toBe(true);
     });
 
+    // `--to "a@x,b@y"` is the form canopy documents; each address is checked on its own (ace#3684).
+    it('reads comma-separated --to / --cc as separate recipients', () => {
+      const body = `Open ${GOOD}\n`;
+      recordLinkVerification(body, ['a@dimagi.com', 'b@dimagi.com', 'c@dimagi.com', 'd@dimagi.com']);
+      const { r, sent } = send(body, ['--cc=c@dimagi.com, d@dimagi.com'], 'a@dimagi.com,"B, Person" <b@dimagi.com>');
+      expect(r.stderr).not.toContain('REFUSED');
+      expect(r.status).toBe(0);
+      expect(sent).toBe(true);
+    });
+
+    it('still refuses the one address of a comma-separated list nobody verified for', () => {
+      const body = `Open ${GOOD}\n\nTwo of three.\n`;
+      recordLinkVerification(body, ['a@dimagi.com', 'b@dimagi.com']);
+      const { r, sent } = send(body, [], 'a@dimagi.com,b@dimagi.com,missing@dimagi.com');
+      expect(r.status).toBe(3);
+      expect(r.stderr).toContain('did not cover missing@dimagi.com —');
+      expect(sent).toBe(false);
+    });
+
     it('editing the body invalidates the receipt, by design', () => {
       const body = `Open ${GOOD}\n`;
       recordLinkVerification(body, ['x@y.z']);
