@@ -1,0 +1,2050 @@
+[
+ {
+  "program": "smallholder-seasonal",
+  "component": "community-entry",
+  "enabled": true,
+  "variant": "community-entry.walk",
+  "values": {
+   "community-entry.walk#0/focus": {
+    "value": "farming",
+    "text": "farming"
+   },
+   "community-entry.walk#0/compound-count": {
+    "value": true,
+    "text": "on (feeds the survey coverage count);"
+   },
+   "community-entry.walk#0/health-facilities": {
+    "value": true,
+    "text": "On only where staff use it to build the services directory"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "household-id",
+  "enabled": true,
+  "variant": "household-id.enumeration",
+  "values": {
+   "household-id.enumeration#0/come-back-attempts": {
+    "value": 3,
+    "text": "3"
+   },
+   "household-id.enumeration#0/paid-surveys-per-coach-per-day": {
+    "value": 25,
+    "text": "25"
+   },
+   "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "eligibility",
+  "enabled": true,
+  "variant": "eligibility.scorecard",
+  "values": {
+   "eligibility.scorecard#0/question-set": {
+    "value": null,
+    "text": "Nigeria 2018 PPI as published"
+   },
+   "eligibility.scorecard#0/regional-questions-slot": {
+    "value": true,
+    "text": "on, scored separately and never mixed into the PPI score"
+   },
+   "eligibility.scorecard#0/categorical-flags": {
+    "value": true,
+    "text": "on (female-headed, widowed head, a member with a disability, displaced, many dependents)"
+   }
+  },
+  "table_label": "eligibility.scorecard inside the household survey",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "validation",
+  "enabled": true,
+  "variant": "validation.meeting",
+  "values": {
+   "validation.meeting#0/list-source": {
+    "value": "provisional-list-from-the-scorecard-ranking",
+    "text": "provisional list"
+   },
+   "validation.meeting#0/objection-reasons": {
+    "value": [
+     "not-poor-enough",
+     "does-not-exist-or-has-moved",
+     "listed-twice",
+     "other"
+    ],
+    "text": "not poor enough; does not exist or has moved; listed twice; other, with a note"
+   },
+   "validation.meeting#0/final-selection": {
+    "value": null,
+    "text": "program staff, with replacements from a hidden waiting list"
+   },
+   "validation.meeting#0/separate-discussion-for-another-group": {
+    "value": false,
+    "text": "off until the context assessment says otherwise (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "enrollment",
+  "enabled": true,
+  "variant": "enrollment.visit",
+  "values": {
+   "enrollment.visit#0/who-is-enrolled": {
+    "value": "every-adult-woman-who-eats-from-the-pot",
+    "text": "every adult woman"
+   },
+   "enrollment.visit#0/a-man-where-there-is-no-adult-woman": {
+    "value": "enrolled",
+    "text": "enrolled"
+   },
+   "enrollment.visit#0/phone-and-id-questions": {
+    "value": null,
+    "text": "at the survey"
+   },
+   "enrollment.visit#0/dwelling-photo": {
+    "value": "shown-from-the-survey",
+    "text": "shown from the survey"
+   },
+   "enrollment.visit#0/not-found-attempts": {
+    "value": 3,
+    "text": "3"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "onboarding",
+  "enabled": true,
+  "variant": "onboarding.checklist",
+  "values": {
+   "onboarding.checklist#0/account": {
+    "value": null,
+    "text": "wallet"
+   },
+   "onboarding.checklist#0/opened-by": {
+    "value": null,
+    "text": "registration day, or the coach at a later visit"
+   },
+   "onboarding.checklist#0/account-details-recorded-by": {
+    "value": "the-coach",
+    "text": "the coach"
+   },
+   "onboarding.checklist#0/paid-when": {
+    "value": null,
+    "text": "visit completed (decided 11 Nov; a visit is paid for being done, never for what is recorded)"
+   },
+   "onboarding.checklist#0/program-phone": {
+    "value": null,
+    "text": "given, with lost, broken or taken phones logged and replaced case by case off-platform"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "consumption",
+  "enabled": true,
+  "variant": "consumption.flat-transfer",
+  "values": {
+   "consumption.flat-transfer#0/amount": {
+    "value": null,
+    "text": "placeholder, set from a market check before each lean season"
+   },
+   "consumption.flat-transfer#0/schedule": {
+    "value": null,
+    "text": "from about two months before the first grant payment to the end of the Year 1 lean season (about months 5 to 11); none in the Year 2 lean season, so graduation is judged on a lean season without support"
+   },
+   "consumption.flat-transfer#0/skip-months": {
+    "value": "none",
+    "text": "none (decided 12 Nov for Kaduna-adjacent: the 10 transfers run in months 1 to 10 without a break, which keeps the same total and ends support two months before the graduation assessment)"
+   },
+   "consumption.flat-transfer#0/extra-cycle-on-extension": {
+    "value": false,
+    "text": "off (decided 17 Nov: the six months after month 24 fall in the harvest and dry season, so there is no lean season to cover, and a transfer paid before the reassessment would blur it; Trickle Up asked for a cycle)"
+   },
+   "consumption.flat-transfer#0/co-wives": {
+    "value": true,
+    "text": "Yes"
+   },
+   "consumption.flat-transfer#0/government-support": {
+    "value": "top-up-rule",
+    "text": "top-up rule, decided off-platform and imported; until then, the full amount"
+   },
+   "consumption.flat-transfer#0/rail": {
+    "value": "mobile-money",
+    "text": "mobile money"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "savings",
+  "enabled": true,
+  "variant": "savings.vsla",
+  "values": {
+   "savings.vsla#0/group-name-in-the-app": {
+    "value": "\"farmer group\"",
+    "text": "\"farmer group\""
+   },
+   "savings.vsla#0/formed": {
+    "value": null,
+    "text": "about a month after enrollment"
+   },
+   "savings.vsla#0/group-size": {
+    "value": {
+     "min": 15,
+     "max": 25
+    },
+    "text": "15 to 25 (standard VSLA practice)"
+   },
+   "savings.vsla#0/per-member-record": {
+    "value": "every-session",
+    "text": "every session"
+   },
+   "savings.vsla#0/cycle-and-share-out": {
+    "value": null,
+    "text": "before a main planting (which one is open: a first cycle ending before the Year 1 planting is only about 6 months)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "business-groups",
+  "enabled": false,
+  "variant": "",
+  "values": {},
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "livelihood",
+  "enabled": true,
+  "variant": "livelihood.costed-menu",
+  "values": {
+   "livelihood.costed-menu#0/diversification": {
+    "value": null,
+    "text": "at least two, and at least one not dependent on the main rainy-season crop (a dry-season crop, animals or processing), so the plan can meet graduation criterion 2 (decided 17 Nov)"
+   },
+   "livelihood.costed-menu#0/grant-ceiling-per-participant": {
+    "value": null,
+    "text": "placeholder"
+   },
+   "livelihood.costed-menu#0/off-menu-activities": {
+    "value": "allowed",
+    "text": "allowed (decided 11 November)"
+   },
+   "livelihood.costed-menu#0/off-menu-proposal-deadline": {
+    "value": null,
+    "text": "placeholder (added 17 Nov; the Learn text shows it as {off-menu deadline})"
+   },
+   "livelihood.costed-menu#0/over-more-than-one-visit": {
+    "value": "allowed",
+    "text": "allowed"
+   },
+   "livelihood.costed-menu#0/count-per-package": {
+    "value": "shown",
+    "text": "shown"
+   },
+   "livelihood.costed-menu#0/hard-cap-per-package-per-area": {
+    "value": false,
+    "text": "Off by default"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "sessions",
+  "enabled": true,
+  "variant": "sessions.group",
+  "values": {
+   "sessions.group#0/frequency": {
+    "value": "weekly-with-more-around-planting-and-harvest",
+    "text": "weekly with more around planting and harvest"
+   },
+   "sessions.group#0/what-can-happen-today": {
+    "value": null,
+    "text": "all except harvest ticks; harvest ticks Smallholder only"
+   },
+   "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit": {
+    "value": 2,
+    "text": "2"
+   },
+   "sessions.group#0/core-session-attendance-for-a-grant-tranche": {
+    "value": "none",
+    "text": "none"
+   },
+   "sessions.group#0/rates": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "asset-transfer",
+  "enabled": true,
+  "variant": "asset-transfer.cash-grant",
+  "values": {
+   "asset-transfer.cash-grant#0/recipient": {
+    "value": "participant",
+    "text": "participant"
+   },
+   "asset-transfer.cash-grant#0/amount": {
+    "value": null,
+    "text": "the farm plan's total, up to the grant ceiling, in two parts: the first for the first season's inputs and the second activity, the second for the next season (split set per program)"
+   },
+   "asset-transfer.cash-grant#0/tranches": {
+    "value": "two",
+    "text": "two"
+   },
+   "asset-transfer.cash-grant#0/timing": {
+    "value": null,
+    "text": "before the Year 1 main planting (first) and the Year 2 main planting (second)"
+   },
+   "asset-transfer.cash-grant#0/conditions": {
+    "value": null,
+    "text": "first on enrolled, account confirmed, plan saved, not exited, window open; second on the first confirmed and the harvest visit recording that her first-season plan was carried out (not a profit test), not exited, window open"
+   },
+   "asset-transfer.cash-grant#0/follow-up-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "asset-transfer.cash-grant#0/form": {
+    "value": "cash",
+    "text": "cash; in kind or mixed in an area where markets are weak or inputs cannot be bought locally, set per area (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "coaching",
+  "enabled": true,
+  "variant": "coaching.home-visit",
+  "values": {
+   "coaching.home-visit#0/group-sessions-alongside": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/routine-schedule": {
+    "value": null,
+    "text": "extended support: monthly home visits for the 6 months, with the action plan set at the first (decided 17 Nov)"
+   },
+   "coaching.home-visit#0/home-visit-track": {
+    "value": null,
+    "text": "every two weeks for 6 months, then monthly"
+   },
+   "coaching.home-visit#0/readiness-review": {
+    "value": null,
+    "text": "about month 21, three months before the final assessment at about month 24 (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/unscheduled-visits": {
+    "value": 2,
+    "text": "2 per woman per month (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/other-visits-count-as-the-month-s-visit": {
+    "value": null,
+    "text": "on"
+   },
+   "coaching.home-visit#0/phone-check-in-in-insecure-areas": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/food-check": {
+    "value": "quarterly",
+    "text": "quarterly"
+   },
+   "coaching.home-visit#0/transfer-arrived-check": {
+    "value": true,
+    "text": "on a sample (decided 12 Nov)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "monitoring",
+  "enabled": true,
+  "variant": "monitoring.harvest-visit",
+  "values": {
+   "monitoring.harvest-visit#0/due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "monitoring.harvest-visit#0/non-crop-check-in": {
+    "value": true,
+    "text": "on"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "outcomes",
+  "enabled": true,
+  "variant": "outcomes.survey",
+  "values": {
+   "outcomes.survey#0/rounds": {
+    "value": [
+     "baseline",
+     "midline",
+     "endline",
+     "reassessment-for-women-given-extended-support",
+     "follow-up"
+    ],
+    "text": "baseline (after the enrollment visit), midline (Year 1), endline (Year 2, after a lean season without support), follow-up, all at the end of a lean season (decided 12 Nov); the reassessment for women given extended support comes about month 30, in the dry season, when savings and stock are seasonally high, so its results are compared with the month 24 results with care (decided 17 Nov); the reassessment asks the full survey (without the HDDS) and the criteria form in the same visit, as at endline (decided 17 Nov)"
+   },
+   "outcomes.survey#0/follow-up-round": {
+    "value": true,
+    "text": "on, 12 months, for every woman whose support ended, not only graduates"
+   },
+   "outcomes.survey#0/baseline-tries-before-she-leaves-the-program": {
+    "value": 3,
+    "text": "3 (decided 11 Nov)"
+   },
+   "outcomes.survey#0/program-specific-questions": {
+    "value": "income by activity, including dry-season crops",
+    "text": "income by activity, including dry-season crops"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "graduation",
+  "enabled": true,
+  "variant": "graduation.extension",
+  "values": {
+   "graduation.extension#0/criteria": {
+    "value": "seven (below)",
+    "text": "seven (below)"
+   },
+   "graduation.extension#0/rule": {
+    "value": 4,
+    "text": "food plus 4 of the other 6 (provisional)"
+   },
+   "graduation.extension#0/thresholds": {
+    "value": null,
+    "text": "Placeholder amounts in the criteria below, kept in a lookup table so they can change after baseline"
+   },
+   "graduation.extension#0/timing": {
+    "value": null,
+    "text": "after the Year 2 lean season, which has no lean-season money, about month 24"
+   },
+   "graduation.extension#0/extension": {
+    "value": 6,
+    "text": "6 months, no extra transfer cycle (decided 17 Nov)"
+   },
+   "graduation.extension#0/closure-visit-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "graduation.extension#0/coach-pay-per-graduate": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal",
+  "component": "supervision",
+  "enabled": true,
+  "variant": "supervision.off-platform",
+  "values": {},
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "community-entry",
+  "enabled": true,
+  "variant": "community-entry.walk",
+  "values": {
+   "community-entry.walk#0/focus": {
+    "value": "trades-and-services",
+    "text": "trades and services"
+   },
+   "community-entry.walk#0/compound-count": {
+    "value": false,
+    "text": "off"
+   },
+   "community-entry.walk#0/health-facilities": {
+    "value": true,
+    "text": "On only where staff use it to build the services directory"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "household-id",
+  "enabled": true,
+  "variant": "household-id.registry",
+  "values": {
+   "household-id.registry#0/source": {
+    "value": "a state social register",
+    "text": "a state social register"
+   },
+   "household-id.registry#0/loaded": {
+    "value": "before-community-validation",
+    "text": "before"
+   },
+   "household-id.registry#0/fields-loaded": {
+    "value": null,
+    "text": "placeholder until the register's field list is known"
+   }
+  },
+  "table_label": "",
+  "intro": "How the program finds the households it will assess. {{program}} starts from a government register. The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "eligibility",
+  "enabled": true,
+  "variant": "eligibility.scorecard",
+  "values": {
+   "eligibility.scorecard#0/question-set": {
+    "value": null,
+    "text": "a government eligibility tool (placeholder until shared)"
+   },
+   "eligibility.scorecard#0/regional-questions-slot": {
+    "value": false,
+    "text": "off (it uses the government tool)"
+   },
+   "eligibility.scorecard#0/categorical-flags": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "eligibility.scorecard with the eligibility visit form",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "validation",
+  "enabled": true,
+  "variant": "validation.meeting",
+  "values": {
+   "validation.meeting#0/list-source": {
+    "value": "register-extract",
+    "text": "register extract"
+   },
+   "validation.meeting#0/objection-reasons": {
+    "value": [
+     "not-poor-enough",
+     "does-not-exist-or-has-moved",
+     "listed-twice",
+     "other"
+    ],
+    "text": "not poor enough; does not exist or has moved; listed twice; other, with a note"
+   },
+   "validation.meeting#0/final-selection": {
+    "value": "government",
+    "text": "government"
+   },
+   "validation.meeting#0/separate-discussion-for-another-group": {
+    "value": false,
+    "text": "off until the context assessment says otherwise (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "enrollment",
+  "enabled": true,
+  "variant": "enrollment.visit",
+  "values": {
+   "enrollment.visit#0/who-is-enrolled": {
+    "value": null,
+    "text": "the named woman plus co-wives"
+   },
+   "enrollment.visit#0/a-man-where-there-is-no-adult-woman": {
+    "value": null,
+    "text": "not enrolled"
+   },
+   "enrollment.visit#0/phone-and-id-questions": {
+    "value": null,
+    "text": "here"
+   },
+   "enrollment.visit#0/dwelling-photo": {
+    "value": "taken-here",
+    "text": "taken here"
+   },
+   "enrollment.visit#0/not-found-attempts": {
+    "value": 3,
+    "text": "3"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "onboarding",
+  "enabled": true,
+  "variant": "onboarding.checklist",
+  "values": {
+   "onboarding.checklist#0/account": {
+    "value": "bank-account",
+    "text": "bank account"
+   },
+   "onboarding.checklist#0/opened-by": {
+    "value": "centrally-by-the-provider",
+    "text": "centrally by the provider"
+   },
+   "onboarding.checklist#0/account-details-recorded-by": {
+    "value": "import",
+    "text": "import, last four digits only, with the full number and BVN kept off phones"
+   },
+   "onboarding.checklist#0/paid-when": {
+    "value": null,
+    "text": "visit completed (decided 11 Nov; a visit is paid for being done, never for what is recorded)"
+   },
+   "onboarding.checklist#0/program-phone": {
+    "value": null,
+    "text": "given, with lost, broken or taken phones logged and replaced case by case off-platform"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "consumption",
+  "enabled": true,
+  "variant": "consumption.flat-transfer",
+  "values": {
+   "consumption.flat-transfer#0/amount": {
+    "value": {
+     "amount": 10000,
+     "currency": "NGN"
+    },
+    "text": "₦10,000"
+   },
+   "consumption.flat-transfer#0/schedule": {
+    "value": null,
+    "text": "monthly in months 1 to 10"
+   },
+   "consumption.flat-transfer#0/skip-months": {
+    "value": "none",
+    "text": "none (decided 12 Nov for Kaduna-adjacent: the 10 transfers run in months 1 to 10 without a break, which keeps the same total and ends support two months before the graduation assessment)"
+   },
+   "consumption.flat-transfer#0/extra-cycle-on-extension": {
+    "value": false,
+    "text": "off (no extension)"
+   },
+   "consumption.flat-transfer#0/co-wives": {
+    "value": true,
+    "text": "Yes"
+   },
+   "consumption.flat-transfer#0/government-support": {
+    "value": "top-up-rule",
+    "text": "top-up rule, decided off-platform and imported; until then, the full amount"
+   },
+   "consumption.flat-transfer#0/rail": {
+    "value": "bank",
+    "text": "bank"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "savings",
+  "enabled": true,
+  "variant": "savings.vsla",
+  "values": {
+   "savings.vsla#0/group-name-in-the-app": {
+    "value": "\"Business Savings Group\"",
+    "text": "\"Business Savings Group\""
+   },
+   "savings.vsla#0/formed": {
+    "value": "right-after-enrollment",
+    "text": "right after enrollment"
+   },
+   "savings.vsla#0/group-size": {
+    "value": {
+     "min": null,
+     "max": 30
+    },
+    "text": "up to 30"
+   },
+   "savings.vsla#0/per-member-record": {
+    "value": "each-quarter",
+    "text": "each quarter, with group totals monthly"
+   },
+   "savings.vsla#0/cycle-and-share-out": {
+    "value": null,
+    "text": "month 12"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "business-groups",
+  "enabled": true,
+  "variant": "business-groups.formation",
+  "values": {
+   "business-groups.formation#0/size": {
+    "value": "two-or-three",
+    "text": "two or three"
+   },
+   "business-groups.formation#0/selection": {
+    "value": true,
+    "text": "Yes"
+   },
+   "business-groups.formation#0/group-account": {
+    "value": null,
+    "text": "opened centrally, details by import"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "livelihood",
+  "enabled": true,
+  "variant": "livelihood.business-plan",
+  "values": {
+   "livelihood.business-plan#0/unit": {
+    "value": "business-group",
+    "text": "business group"
+   },
+   "livelihood.business-plan#0/choice": {
+    "value": true,
+    "text": "Yes"
+   },
+   "livelihood.business-plan#0/approval": {
+    "value": "coach-against-the-market-criteria",
+    "text": "coach"
+   },
+   "livelihood.business-plan#0/options-shown-with-a-count": {
+    "value": true,
+    "text": "on (decided 11 November)"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses the business plan option.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "sessions",
+  "enabled": true,
+  "variant": "sessions.group",
+  "values": {
+   "sessions.group#0/frequency": {
+    "value": "weekly",
+    "text": "weekly"
+   },
+   "sessions.group#0/what-can-happen-today": {
+    "value": null,
+    "text": "all except harvest ticks; harvest ticks Smallholder only"
+   },
+   "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit": {
+    "value": 2,
+    "text": "2"
+   },
+   "sessions.group#0/core-session-attendance-for-a-grant-tranche": {
+    "value": null,
+    "text": "75%"
+   },
+   "sessions.group#0/rates": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "asset-transfer",
+  "enabled": true,
+  "variant": "asset-transfer.cash-grant",
+  "values": {
+   "asset-transfer.cash-grant#0/recipient": {
+    "value": "business-group-account",
+    "text": "business group"
+   },
+   "asset-transfer.cash-grant#0/amount": {
+    "value": null,
+    "text": "₦100,000 per member per grant payment, paid to the group account (₦200,000 for a group of two, ₦300,000 for three; decided 12 Nov)"
+   },
+   "asset-transfer.cash-grant#0/tranches": {
+    "value": "two",
+    "text": "two"
+   },
+   "asset-transfer.cash-grant#0/timing": {
+    "value": null,
+    "text": "when conditions are met (expected around months 4 and 8)"
+   },
+   "asset-transfer.cash-grant#0/conditions": {
+    "value": [
+     "account-details-present"
+    ],
+    "text": "first tranche on an approved plan and agreement, 75% core attendance by each remaining member (attendance-exempt women excepted) and account details present; second on the first confirmed and the deciding business visit clearing the group"
+   },
+   "asset-transfer.cash-grant#0/follow-up-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "asset-transfer.cash-grant#0/form": {
+    "value": "cash",
+    "text": "cash; in kind or mixed in an area where markets are weak or inputs cannot be bought locally, set per area (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "coaching",
+  "enabled": true,
+  "variant": "coaching.home-visit",
+  "values": {
+   "coaching.home-visit#0/group-sessions-alongside": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/routine-schedule": {
+    "value": "monthly",
+    "text": "monthly, with an extra visit in month 1"
+   },
+   "coaching.home-visit#0/home-visit-track": {
+    "value": false,
+    "text": "no separate schedule, but women who cannot attend still get the home versions of group sessions (S10)"
+   },
+   "coaching.home-visit#0/readiness-review": {
+    "value": null,
+    "text": "months 9 to 10"
+   },
+   "coaching.home-visit#0/unscheduled-visits": {
+    "value": 2,
+    "text": "2 per woman per month (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/other-visits-count-as-the-month-s-visit": {
+    "value": [
+     "grant-follow-up"
+    ],
+    "text": "the grant follow-up counts as that month's visit"
+   },
+   "coaching.home-visit#0/phone-check-in-in-insecure-areas": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/food-check": {
+    "value": "each-visit",
+    "text": "each visit"
+   },
+   "coaching.home-visit#0/transfer-arrived-check": {
+    "value": true,
+    "text": "on a sample (decided 12 Nov)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "monitoring",
+  "enabled": true,
+  "variant": "monitoring.business-visit",
+  "values": {
+   "monitoring.business-visit#0/visits": {
+    "value": 1,
+    "text": "visit 1 about one month after the first tranche; visit 2 about three months after (deciding); visit 3 about two months after the second tranche"
+   },
+   "monitoring.business-visit#0/decides-a-tranche": {
+    "value": true,
+    "text": "yes, at visit 2"
+   },
+   "monitoring.business-visit#0/repeat-deciding-visit": {
+    "value": null,
+    "text": "visit 2b about one month later; if not cleared, no second tranche and no visit 3"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses the business visit by the enumerator.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "outcomes",
+  "enabled": true,
+  "variant": "outcomes.survey",
+  "values": {
+   "outcomes.survey#0/rounds": {
+    "value": [
+     "baseline",
+     "endline",
+     "follow-up"
+    ],
+    "text": "baseline, endline (month 12), follow-up"
+   },
+   "outcomes.survey#0/follow-up-round": {
+    "value": true,
+    "text": "on, 12 months, for every woman whose support ended, not only graduates"
+   },
+   "outcomes.survey#0/baseline-tries-before-she-leaves-the-program": {
+    "value": 3,
+    "text": "3 (decided 11 Nov)"
+   },
+   "outcomes.survey#0/program-specific-questions": {
+    "value": "business operating and profit by month",
+    "text": "business operating and profit by month"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "graduation",
+  "enabled": true,
+  "variant": "graduation.fixed-point",
+  "values": {
+   "graduation.fixed-point#0/criteria": {
+    "value": "nine (below)",
+    "text": "nine (below)"
+   },
+   "graduation.fixed-point#0/rule": {
+    "value": 1,
+    "text": "criteria 1, 2 and 3 plus 4 of the other 6"
+   },
+   "graduation.fixed-point#0/thresholds": {
+    "value": null,
+    "text": "Placeholder amounts in the criteria below, kept in a lookup table so they can change after baseline"
+   },
+   "graduation.fixed-point#0/timing": {
+    "value": null,
+    "text": "month 12"
+   },
+   "graduation.fixed-point#0/extension": {
+    "value": null,
+    "text": "not used (fixed-point graduation)"
+   },
+   "graduation.fixed-point#0/closure-visit-due-within": {
+    "value": 30,
+    "text": "30"
+   },
+   "graduation.fixed-point#0/coach-pay-per-graduate": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses fixed-point graduation, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6).",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent",
+  "component": "supervision",
+  "enabled": true,
+  "variant": "supervision.off-platform",
+  "values": {},
+  "table_label": "",
+  "intro": "A module in the design (function 12 in Trickle Up's menu of services). {{program}} uses off-platform supervision.",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "community-entry",
+  "enabled": true,
+  "variant": "community-entry.walk",
+  "values": {
+   "community-entry.walk#0/focus": {
+    "value": "farming",
+    "text": "farming"
+   },
+   "community-entry.walk#0/compound-count": {
+    "value": true,
+    "text": "on (feeds the survey coverage count);"
+   },
+   "community-entry.walk#0/health-facilities": {
+    "value": true,
+    "text": "On only where staff use it to build the services directory"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "household-id",
+  "enabled": true,
+  "variant": "household-id.enumeration",
+  "values": {
+   "household-id.enumeration#0/come-back-attempts": {
+    "value": 3,
+    "text": "3"
+   },
+   "household-id.enumeration#0/paid-surveys-per-coach-per-day": {
+    "value": 25,
+    "text": "25"
+   },
+   "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "eligibility",
+  "enabled": true,
+  "variant": "eligibility.scorecard",
+  "values": {
+   "eligibility.scorecard#0/question-set": {
+    "value": null,
+    "text": "Nigeria 2018 PPI as published"
+   },
+   "eligibility.scorecard#0/regional-questions-slot": {
+    "value": true,
+    "text": "on, scored separately and never mixed into the PPI score"
+   },
+   "eligibility.scorecard#0/categorical-flags": {
+    "value": true,
+    "text": "on (female-headed, widowed head, a member with a disability, displaced, many dependents)"
+   }
+  },
+  "table_label": "eligibility.scorecard inside the household survey",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "validation",
+  "enabled": true,
+  "variant": "validation.meeting",
+  "values": {
+   "validation.meeting#0/list-source": {
+    "value": "provisional-list-from-the-scorecard-ranking",
+    "text": "provisional list"
+   },
+   "validation.meeting#0/objection-reasons": {
+    "value": [
+     "not-poor-enough",
+     "does-not-exist-or-has-moved",
+     "listed-twice",
+     "other"
+    ],
+    "text": "not poor enough; does not exist or has moved; listed twice; other, with a note"
+   },
+   "validation.meeting#0/final-selection": {
+    "value": null,
+    "text": "program staff, with replacements from a hidden waiting list"
+   },
+   "validation.meeting#0/separate-discussion-for-another-group": {
+    "value": false,
+    "text": "off until the context assessment says otherwise (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "enrollment",
+  "enabled": true,
+  "variant": "enrollment.visit",
+  "values": {
+   "enrollment.visit#0/who-is-enrolled": {
+    "value": "every-adult-woman-who-eats-from-the-pot",
+    "text": "every adult woman"
+   },
+   "enrollment.visit#0/a-man-where-there-is-no-adult-woman": {
+    "value": "enrolled",
+    "text": "enrolled"
+   },
+   "enrollment.visit#0/phone-and-id-questions": {
+    "value": null,
+    "text": "at the survey"
+   },
+   "enrollment.visit#0/dwelling-photo": {
+    "value": "shown-from-the-survey",
+    "text": "shown from the survey"
+   },
+   "enrollment.visit#0/not-found-attempts": {
+    "value": 3,
+    "text": "3"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "onboarding",
+  "enabled": true,
+  "variant": "onboarding.checklist",
+  "values": {
+   "onboarding.checklist#0/account": {
+    "value": null,
+    "text": "wallet"
+   },
+   "onboarding.checklist#0/opened-by": {
+    "value": null,
+    "text": "registration day, or the coach at a later visit"
+   },
+   "onboarding.checklist#0/account-details-recorded-by": {
+    "value": "the-coach",
+    "text": "the coach"
+   },
+   "onboarding.checklist#0/paid-when": {
+    "value": null,
+    "text": "visit completed (decided 11 Nov; a visit is paid for being done, never for what is recorded)"
+   },
+   "onboarding.checklist#0/program-phone": {
+    "value": null,
+    "text": "given, with lost, broken or taken phones logged and replaced case by case off-platform"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "consumption",
+  "enabled": true,
+  "variant": "consumption.flat-transfer",
+  "values": {
+   "consumption.flat-transfer#0/amount": {
+    "value": null,
+    "text": "placeholder, set from a market check before each lean season"
+   },
+   "consumption.flat-transfer#0/schedule": {
+    "value": null,
+    "text": "from about two months before the first grant payment to the end of the Year 1 lean season (about months 5 to 11); none in the Year 2 lean season, so graduation is judged on a lean season without support"
+   },
+   "consumption.flat-transfer#0/skip-months": {
+    "value": "none",
+    "text": "none (decided 12 Nov for Kaduna-adjacent: the 10 transfers run in months 1 to 10 without a break, which keeps the same total and ends support two months before the graduation assessment)"
+   },
+   "consumption.flat-transfer#0/extra-cycle-on-extension": {
+    "value": false,
+    "text": "off (decided 17 Nov: the six months after month 24 fall in the harvest and dry season, so there is no lean season to cover, and a transfer paid before the reassessment would blur it; Trickle Up asked for a cycle)"
+   },
+   "consumption.flat-transfer#0/co-wives": {
+    "value": true,
+    "text": "Yes"
+   },
+   "consumption.flat-transfer#0/government-support": {
+    "value": "top-up-rule",
+    "text": "top-up rule, decided off-platform and imported; until then, the full amount"
+   },
+   "consumption.flat-transfer#0/rail": {
+    "value": "mobile-money",
+    "text": "mobile money"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "savings",
+  "enabled": true,
+  "variant": "savings.vsla",
+  "values": {
+   "savings.vsla#0/group-name-in-the-app": {
+    "value": "\"farmer group\"",
+    "text": "\"farmer group\""
+   },
+   "savings.vsla#0/formed": {
+    "value": null,
+    "text": "about a month after enrollment"
+   },
+   "savings.vsla#0/group-size": {
+    "value": {
+     "min": 15,
+     "max": 25
+    },
+    "text": "15 to 25 (standard VSLA practice)"
+   },
+   "savings.vsla#0/per-member-record": {
+    "value": "every-session",
+    "text": "every session"
+   },
+   "savings.vsla#0/cycle-and-share-out": {
+    "value": null,
+    "text": "before a main planting (which one is open: a first cycle ending before the Year 1 planting is only about 6 months)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "business-groups",
+  "enabled": false,
+  "variant": "",
+  "values": {},
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "livelihood",
+  "enabled": true,
+  "variant": "livelihood.costed-menu",
+  "values": {
+   "livelihood.costed-menu#0/diversification": {
+    "value": null,
+    "text": "at least two, and at least one not dependent on the main rainy-season crop (a dry-season crop, animals or processing), so the plan can meet graduation criterion 2 (decided 17 Nov)"
+   },
+   "livelihood.costed-menu#0/grant-ceiling-per-participant": {
+    "value": null,
+    "text": "placeholder"
+   },
+   "livelihood.costed-menu#0/off-menu-activities": {
+    "value": "allowed",
+    "text": "allowed (decided 11 November)"
+   },
+   "livelihood.costed-menu#0/off-menu-proposal-deadline": {
+    "value": null,
+    "text": "placeholder (added 17 Nov; the Learn text shows it as {off-menu deadline})"
+   },
+   "livelihood.costed-menu#0/over-more-than-one-visit": {
+    "value": "allowed",
+    "text": "allowed"
+   },
+   "livelihood.costed-menu#0/count-per-package": {
+    "value": "shown",
+    "text": "shown"
+   },
+   "livelihood.costed-menu#0/hard-cap-per-package-per-area": {
+    "value": false,
+    "text": "Off by default"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "sessions",
+  "enabled": true,
+  "variant": "sessions.group",
+  "values": {
+   "sessions.group#0/frequency": {
+    "value": "weekly-with-more-around-planting-and-harvest",
+    "text": "weekly with more around planting and harvest"
+   },
+   "sessions.group#0/what-can-happen-today": {
+    "value": null,
+    "text": "all except harvest ticks; harvest ticks Smallholder only"
+   },
+   "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit": {
+    "value": 2,
+    "text": "2"
+   },
+   "sessions.group#0/core-session-attendance-for-a-grant-tranche": {
+    "value": "none",
+    "text": "none"
+   },
+   "sessions.group#0/rates": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "asset-transfer",
+  "enabled": true,
+  "variant": "asset-transfer.cash-grant",
+  "values": {
+   "asset-transfer.cash-grant#0/recipient": {
+    "value": "participant",
+    "text": "participant"
+   },
+   "asset-transfer.cash-grant#0/amount": {
+    "value": null,
+    "text": "the farm plan's total, up to the grant ceiling, in two parts: the first for the first season's inputs and the second activity, the second for the next season (split set per program)"
+   },
+   "asset-transfer.cash-grant#0/tranches": {
+    "value": "two",
+    "text": "two"
+   },
+   "asset-transfer.cash-grant#0/timing": {
+    "value": null,
+    "text": "before the Year 1 main planting (first) and the Year 2 main planting (second)"
+   },
+   "asset-transfer.cash-grant#0/conditions": {
+    "value": null,
+    "text": "first on enrolled, account confirmed, plan saved, not exited, window open; second on the first confirmed and the harvest visit recording that her first-season plan was carried out (not a profit test), not exited, window open"
+   },
+   "asset-transfer.cash-grant#0/follow-up-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "asset-transfer.cash-grant#0/form": {
+    "value": "cash",
+    "text": "cash; in kind or mixed in an area where markets are weak or inputs cannot be bought locally, set per area (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "coaching",
+  "enabled": true,
+  "variant": "coaching.home-visit",
+  "values": {
+   "coaching.home-visit#0/group-sessions-alongside": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/routine-schedule": {
+    "value": null,
+    "text": "extended support: monthly home visits for the 6 months, with the action plan set at the first (decided 17 Nov)"
+   },
+   "coaching.home-visit#0/home-visit-track": {
+    "value": null,
+    "text": "every two weeks for 6 months, then monthly"
+   },
+   "coaching.home-visit#0/readiness-review": {
+    "value": null,
+    "text": "about month 21, three months before the final assessment at about month 24 (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/unscheduled-visits": {
+    "value": 2,
+    "text": "2 per woman per month (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/other-visits-count-as-the-month-s-visit": {
+    "value": null,
+    "text": "on"
+   },
+   "coaching.home-visit#0/phone-check-in-in-insecure-areas": {
+    "value": true,
+    "text": "on; the call counts as that month's paid visit, with GPS waived. Please flag it so it can be back-checked. [SH-3.12-phone-checkin]"
+   },
+   "coaching.home-visit#0/food-check": {
+    "value": "quarterly",
+    "text": "quarterly"
+   },
+   "coaching.home-visit#0/transfer-arrived-check": {
+    "value": true,
+    "text": "on a sample (decided 12 Nov)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "monitoring",
+  "enabled": true,
+  "variant": "monitoring.harvest-visit",
+  "values": {
+   "monitoring.harvest-visit#0/due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "monitoring.harvest-visit#0/non-crop-check-in": {
+    "value": true,
+    "text": "on"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "outcomes",
+  "enabled": true,
+  "variant": "outcomes.survey",
+  "values": {
+   "outcomes.survey#0/rounds": {
+    "value": [
+     "baseline",
+     "midline",
+     "endline",
+     "reassessment-for-women-given-extended-support",
+     "follow-up"
+    ],
+    "text": "baseline (after the enrollment visit), midline (Year 1), endline (Year 2, after a lean season without support), follow-up, all at the end of a lean season (decided 12 Nov); the reassessment for women given extended support comes about month 30, in the dry season, when savings and stock are seasonally high, so its results are compared with the month 24 results with care (decided 17 Nov); the reassessment asks the full survey (without the HDDS) and the criteria form in the same visit, as at endline (decided 17 Nov)"
+   },
+   "outcomes.survey#0/follow-up-round": {
+    "value": true,
+    "text": "on, 12 months, for every woman whose support ended, not only graduates"
+   },
+   "outcomes.survey#0/baseline-tries-before-she-leaves-the-program": {
+    "value": 3,
+    "text": "3 (decided 11 Nov)"
+   },
+   "outcomes.survey#0/program-specific-questions": {
+    "value": "income by activity, including dry-season crops",
+    "text": "income by activity, including dry-season crops"
+   },
+   "outcomes.survey#0/hdds-local-foods": {
+    "value": "tuwo, masa, pap (koko or ogi)",
+    "text": "tuwo, masa, pap (koko or ogi) (ACE's proposal, not yet confirmed by Sophie) [SH-3.14-hdds]"
+   },
+   "outcomes.survey#0/hdds-local-grain": {
+    "value": "acha",
+    "text": "acha (ACE's proposal, not yet confirmed by Sophie) [SH-3.14-hdds]"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "graduation",
+  "enabled": true,
+  "variant": "graduation.extension",
+  "values": {
+   "graduation.extension#0/criteria": {
+    "value": "seven (below)",
+    "text": "seven (below)"
+   },
+   "graduation.extension#0/rule": {
+    "value": 4,
+    "text": "food plus 4 of the other 6 (provisional)"
+   },
+   "graduation.extension#0/thresholds": {
+    "value": null,
+    "text": "Placeholder amounts in the criteria below, kept in a lookup table so they can change after baseline"
+   },
+   "graduation.extension#0/timing": {
+    "value": null,
+    "text": "after the Year 2 lean season, which has no lean-season money, about month 24"
+   },
+   "graduation.extension#0/extension": {
+    "value": 6,
+    "text": "6 months, no extra transfer cycle (decided 17 Nov)"
+   },
+   "graduation.extension#0/closure-visit-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "graduation.extension#0/coach-pay-per-graduate": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "component": "supervision",
+  "enabled": true,
+  "variant": "supervision.off-platform",
+  "values": {},
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "community-entry",
+  "enabled": true,
+  "variant": "community-entry.walk",
+  "values": {
+   "community-entry.walk#0/focus": {
+    "value": "trades-and-services",
+    "text": "trades and services"
+   },
+   "community-entry.walk#0/compound-count": {
+    "value": false,
+    "text": "off"
+   },
+   "community-entry.walk#0/health-facilities": {
+    "value": true,
+    "text": "On only where staff use it to build the services directory"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "household-id",
+  "enabled": true,
+  "variant": "household-id.registry",
+  "values": {
+   "household-id.registry#0/source": {
+    "value": "a state social register",
+    "text": "a state social register"
+   },
+   "household-id.registry#0/loaded": {
+    "value": "before-community-validation",
+    "text": "before"
+   },
+   "household-id.registry#0/fields-loaded": {
+    "value": null,
+    "text": "placeholder until the register's field list is known"
+   }
+  },
+  "table_label": "",
+  "intro": "How the program finds the households it will assess. {{program}} starts from a government register. The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "eligibility",
+  "enabled": true,
+  "variant": "eligibility.scorecard",
+  "values": {
+   "eligibility.scorecard#0/question-set": {
+    "value": null,
+    "text": "a government eligibility tool (placeholder until shared)"
+   },
+   "eligibility.scorecard#0/regional-questions-slot": {
+    "value": false,
+    "text": "off (it uses the government tool)"
+   },
+   "eligibility.scorecard#0/categorical-flags": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "eligibility.scorecard with the eligibility visit form",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "validation",
+  "enabled": true,
+  "variant": "validation.meeting",
+  "values": {
+   "validation.meeting#0/list-source": {
+    "value": "register-extract",
+    "text": "register extract"
+   },
+   "validation.meeting#0/objection-reasons": {
+    "value": [
+     "not-poor-enough",
+     "does-not-exist-or-has-moved",
+     "listed-twice",
+     "other"
+    ],
+    "text": "not poor enough; does not exist or has moved; listed twice; other, with a note"
+   },
+   "validation.meeting#0/final-selection": {
+    "value": "government",
+    "text": "government"
+   },
+   "validation.meeting#0/separate-discussion-for-another-group": {
+    "value": false,
+    "text": "off until the context assessment says otherwise (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "enrollment",
+  "enabled": true,
+  "variant": "enrollment.visit",
+  "values": {
+   "enrollment.visit#0/who-is-enrolled": {
+    "value": null,
+    "text": "the named woman plus co-wives"
+   },
+   "enrollment.visit#0/a-man-where-there-is-no-adult-woman": {
+    "value": null,
+    "text": "not enrolled"
+   },
+   "enrollment.visit#0/phone-and-id-questions": {
+    "value": null,
+    "text": "here"
+   },
+   "enrollment.visit#0/dwelling-photo": {
+    "value": "taken-here",
+    "text": "taken here"
+   },
+   "enrollment.visit#0/not-found-attempts": {
+    "value": 3,
+    "text": "3"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "onboarding",
+  "enabled": true,
+  "variant": "onboarding.checklist",
+  "values": {
+   "onboarding.checklist#0/account": {
+    "value": "bank-account",
+    "text": "bank account"
+   },
+   "onboarding.checklist#0/opened-by": {
+    "value": "centrally-by-the-provider",
+    "text": "centrally by the provider"
+   },
+   "onboarding.checklist#0/account-details-recorded-by": {
+    "value": "import",
+    "text": "import, last four digits only, with the full number and BVN kept off phones"
+   },
+   "onboarding.checklist#0/paid-when": {
+    "value": null,
+    "text": "visit completed (decided 11 Nov; a visit is paid for being done, never for what is recorded)"
+   },
+   "onboarding.checklist#0/program-phone": {
+    "value": null,
+    "text": "given, with lost, broken or taken phones logged and replaced case by case off-platform"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "consumption",
+  "enabled": true,
+  "variant": "consumption.flat-transfer",
+  "values": {
+   "consumption.flat-transfer#0/amount": {
+    "value": {
+     "amount": 10000,
+     "currency": "NGN"
+    },
+    "text": "₦10,000"
+   },
+   "consumption.flat-transfer#0/schedule": {
+    "value": null,
+    "text": "monthly in months 1 to 10"
+   },
+   "consumption.flat-transfer#0/skip-months": {
+    "value": "none",
+    "text": "none (decided 12 Nov for Kaduna-adjacent: the 10 transfers run in months 1 to 10 without a break, which keeps the same total and ends support two months before the graduation assessment)"
+   },
+   "consumption.flat-transfer#0/extra-cycle-on-extension": {
+    "value": false,
+    "text": "off (no extension)"
+   },
+   "consumption.flat-transfer#0/co-wives": {
+    "value": true,
+    "text": "Yes"
+   },
+   "consumption.flat-transfer#0/government-support": {
+    "value": "top-up-rule",
+    "text": "top-up rule, decided off-platform and imported; until then, the full amount"
+   },
+   "consumption.flat-transfer#0/rail": {
+    "value": "bank",
+    "text": "bank"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "savings",
+  "enabled": true,
+  "variant": "savings.vsla",
+  "values": {
+   "savings.vsla#0/group-name-in-the-app": {
+    "value": "\"Business Savings Group\"",
+    "text": "\"Business Savings Group\""
+   },
+   "savings.vsla#0/formed": {
+    "value": "right-after-enrollment",
+    "text": "right after enrollment"
+   },
+   "savings.vsla#0/group-size": {
+    "value": {
+     "min": null,
+     "max": 30
+    },
+    "text": "up to 30"
+   },
+   "savings.vsla#0/per-member-record": {
+    "value": "each-quarter",
+    "text": "each quarter, with group totals monthly"
+   },
+   "savings.vsla#0/cycle-and-share-out": {
+    "value": null,
+    "text": "month 12"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "business-groups",
+  "enabled": true,
+  "variant": "business-groups.formation",
+  "values": {
+   "business-groups.formation#0/size": {
+    "value": "two-or-three",
+    "text": "two or three"
+   },
+   "business-groups.formation#0/selection": {
+    "value": true,
+    "text": "Yes"
+   },
+   "business-groups.formation#0/group-account": {
+    "value": null,
+    "text": "opened centrally, details by import"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "livelihood",
+  "enabled": true,
+  "variant": "livelihood.business-plan",
+  "values": {
+   "livelihood.business-plan#0/unit": {
+    "value": "business-group",
+    "text": "business group"
+   },
+   "livelihood.business-plan#0/choice": {
+    "value": true,
+    "text": "Yes"
+   },
+   "livelihood.business-plan#0/approval": {
+    "value": "coach-against-the-market-criteria",
+    "text": "coach"
+   },
+   "livelihood.business-plan#0/options-shown-with-a-count": {
+    "value": true,
+    "text": "on (decided 11 November)"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses the business plan option.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "sessions",
+  "enabled": true,
+  "variant": "sessions.group",
+  "values": {
+   "sessions.group#0/frequency": {
+    "value": "weekly",
+    "text": "weekly"
+   },
+   "sessions.group#0/what-can-happen-today": {
+    "value": null,
+    "text": "all except harvest ticks; harvest ticks Smallholder only"
+   },
+   "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit": {
+    "value": 2,
+    "text": "2"
+   },
+   "sessions.group#0/core-session-attendance-for-a-grant-tranche": {
+    "value": null,
+    "text": "75%"
+   },
+   "sessions.group#0/rates": {
+    "value": null,
+    "text": "placeholders"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "asset-transfer",
+  "enabled": true,
+  "variant": "asset-transfer.cash-grant",
+  "values": {
+   "asset-transfer.cash-grant#0/recipient": {
+    "value": "business-group-account",
+    "text": "business group"
+   },
+   "asset-transfer.cash-grant#0/amount": {
+    "value": null,
+    "text": "₦100,000 per member per grant payment, paid to the group account (₦200,000 for a group of two, ₦300,000 for three; decided 12 Nov)"
+   },
+   "asset-transfer.cash-grant#0/tranches": {
+    "value": "two",
+    "text": "two"
+   },
+   "asset-transfer.cash-grant#0/timing": {
+    "value": null,
+    "text": "when conditions are met (expected around months 4 and 8)"
+   },
+   "asset-transfer.cash-grant#0/conditions": {
+    "value": [
+     "account-details-present"
+    ],
+    "text": "first tranche on an approved plan and agreement, 75% core attendance by each remaining member (attendance-exempt women excepted) and account details present; second on the first confirmed and the deciding business visit clearing the group"
+   },
+   "asset-transfer.cash-grant#0/follow-up-due-within": {
+    "value": 14,
+    "text": "14"
+   },
+   "asset-transfer.cash-grant#0/form": {
+    "value": "cash",
+    "text": "cash; in kind or mixed in an area where markets are weak or inputs cannot be bought locally, set per area (Trickle Up Round 3)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "coaching",
+  "enabled": true,
+  "variant": "coaching.home-visit",
+  "values": {
+   "coaching.home-visit#0/group-sessions-alongside": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/routine-schedule": {
+    "value": "monthly",
+    "text": "monthly, with an extra visit in month 1"
+   },
+   "coaching.home-visit#0/home-visit-track": {
+    "value": false,
+    "text": "no separate schedule, but women who cannot attend still get the home versions of group sessions (S10)"
+   },
+   "coaching.home-visit#0/readiness-review": {
+    "value": null,
+    "text": "months 9 to 10"
+   },
+   "coaching.home-visit#0/unscheduled-visits": {
+    "value": 2,
+    "text": "2 per woman per month (decided 11 Nov)"
+   },
+   "coaching.home-visit#0/other-visits-count-as-the-month-s-visit": {
+    "value": [
+     "grant-follow-up"
+    ],
+    "text": "the grant follow-up counts as that month's visit"
+   },
+   "coaching.home-visit#0/phone-check-in-in-insecure-areas": {
+    "value": true,
+    "text": "on"
+   },
+   "coaching.home-visit#0/food-check": {
+    "value": "quarterly",
+    "text": "quarterly [KA-3.13-monitoring-quarterly]"
+   },
+   "coaching.home-visit#0/transfer-arrived-check": {
+    "value": true,
+    "text": "on a sample (decided 12 Nov)"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "monitoring",
+  "enabled": true,
+  "variant": "monitoring.business-visit",
+  "values": {
+   "monitoring.business-visit#0/visits": {
+    "value": 1,
+    "text": "visit 1 about one month after the first tranche; visit 2 about three months after (deciding); visit 3 about two months after the second tranche"
+   },
+   "monitoring.business-visit#0/decides-a-tranche": {
+    "value": true,
+    "text": "yes, at visit 2"
+   },
+   "monitoring.business-visit#0/repeat-deciding-visit": {
+    "value": null,
+    "text": "visit 2b about one month later; if not cleared, no second tranche and no visit 3"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses the business visit by the enumerator.",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "outcomes",
+  "enabled": true,
+  "variant": "outcomes.survey",
+  "values": {
+   "outcomes.survey#0/rounds": {
+    "value": [
+     "baseline",
+     "endline",
+     "follow-up"
+    ],
+    "text": "baseline, endline (month 12), follow-up"
+   },
+   "outcomes.survey#0/follow-up-round": {
+    "value": true,
+    "text": "on, 12 months, for every woman whose support ended, not only graduates"
+   },
+   "outcomes.survey#0/baseline-tries-before-she-leaves-the-program": {
+    "value": 3,
+    "text": "3 (decided 11 Nov)"
+   },
+   "outcomes.survey#0/program-specific-questions": {
+    "value": "business operating and profit by month",
+    "text": "business operating and profit by month"
+   },
+   "outcomes.survey#0/hdds-local-foods": {
+    "value": "tuwo, masa, pap (koko or ogi)",
+    "text": "tuwo, masa, pap (koko or ogi) (ACE's proposal, not yet confirmed by Sophie) [KA-3.15-hdds-staples]"
+   },
+   "outcomes.survey#0/hdds-local-grain": {
+    "value": "acha",
+    "text": "acha (ACE's proposal, not yet confirmed by Sophie) [KA-3.15-hdds-staples]"
+   }
+  },
+  "table_label": "",
+  "intro": "",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "graduation",
+  "enabled": true,
+  "variant": "graduation.fixed-point",
+  "values": {
+   "graduation.fixed-point#0/criteria": {
+    "value": "nine (below)",
+    "text": "nine (below)"
+   },
+   "graduation.fixed-point#0/rule": {
+    "value": 1,
+    "text": "criteria 1, 2 and 3 plus 4 of the other 6"
+   },
+   "graduation.fixed-point#0/thresholds": {
+    "value": null,
+    "text": "Placeholder amounts in the criteria below, kept in a lookup table so they can change after baseline"
+   },
+   "graduation.fixed-point#0/timing": {
+    "value": null,
+    "text": "month 12"
+   },
+   "graduation.fixed-point#0/extension": {
+    "value": null,
+    "text": "not used (fixed-point graduation)"
+   },
+   "graduation.fixed-point#0/closure-visit-due-within": {
+    "value": 30,
+    "text": "30"
+   },
+   "graduation.fixed-point#0/coach-pay-per-graduate": {
+    "value": false,
+    "text": "off"
+   }
+  },
+  "table_label": "",
+  "intro": "{{program}} uses fixed-point graduation, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6).",
+  "note": ""
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "component": "supervision",
+  "enabled": true,
+  "variant": "supervision.off-platform",
+  "values": {},
+  "table_label": "",
+  "intro": "A module in the design (function 12 in Trickle Up's menu of services). {{program}} uses off-platform supervision.",
+  "note": ""
+ }
+]

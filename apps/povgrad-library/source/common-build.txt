@@ -1,0 +1,304 @@
+PovGrad common build document
+Generated 17 November 2026 from the PovGrad option spec library v2. Do not edit this copy; every fix goes into the library, and this copy is replaced.
+Generated 17 November 2026 from the PovGrad option spec library v2. The same for every program. Do not edit this document; every fix goes into the library, and this document is generated again. Each program PDD refers to it by ID (S1 to S12, H1 to H7).
+1. Platform facts
+Roles
+The library has two field roles, the coach and the enumerator, and is written in "coach" throughout. Each program sets the name its own apps show for the coach role, as a setting in its program PDD.
+Program
+	Coach role shown in the apps as
+ 
+
+Smallholder Seasonal
+	Coach
+
+Kaduna-adjacent
+	Mentor
+[FIXED] The coach and the mentor are one role, with one set of forms and Learn lessons. ACE builds a single coach role per program and uses that program's display name in every form, lesson and message. It never mixes the two names within one program's apps. References in this library to the Kaduna mentor apps mean the coach role.
+What Connect and CommCare can and cannot do
+[FIXED] Learned in earlier ACE builds. Build documents never ask for what this table says cannot be done; where a design needs it, the workaround here is the design.
+Area
+	Fact and workaround
+ 
+
+Roles
+	One opportunity, one Learn app and one work app per role. Two roles in one opportunity lock workers out of the work app.
+
+Record sharing
+	A second role sees a coach's records through place levels in CommCare HQ: a worker placed at an area sees every place under it. A first sync is empty until her place is set; a changed place needs a fresh restore. Shared coach records sit on the enumerator's phone, never shown. Concern records also reach it for the proof of concept (owned at the coach's place, H7); a record owned by a separate program-team account with no place reaches only that account (tested 17 Nov).
+
+Menus
+	A parent menu whose only item is a record list never shows its child menus. A parent with a form of its own plus child menus works, one level deep; flat tiles always work. One build tool refused a grouping menu, so check before building. A menu cannot appear by stage from case data; this library uses no stage setting, so every menu always shows.
+
+Lists
+	No custom message for an empty list: guidance goes in the menu label. A list cannot read the settings tables, so it cannot open on a program date; it opens on what is on the record, or after a staff import.
+
+Forms
+	A form cannot offer a repeat group from the same form as choices (pick by number from the list on screen). A choice list cannot be reordered on the day. Answer order cannot be shuffled per attempt; rotate a few fixed orders by when the form is opened. Location takes one tap by the worker. A form saved unfinished is not sent or paid until finished (to confirm).
+
+Payment
+	One payment unit per form; an outcome paid differently needs its own form (as Door not completed). Daily limits are set per unit and apply per worker. Connect pays per submission, so each woman or cooking group that is paid separately needs her own paid record. Each paid form carries a paid marker and a Connect rule pays only when it is yes; unpaid forms carry none. Repeat visits are told apart by a period or visit number in the key. Unpaid outcomes saved on a paid form count toward that form's daily limit, so limits leave room for them (decided 12 Nov).
+
+Verification
+	Connect can check duplicates, GPS, catchment, minimum visit time, missing photos and set answer values. It cannot check duplicated photos, score outliers or a GPS accuracy rule; those go to reports and phone back-checks.
+
+Photos, pictures, maps
+	Photos are limited by pixels (1024, camera only). Lookup-table rows cannot hold images. A household list cannot hold a map; the coverage map is a Labs report.
+
+Language
+	A language can be added to the app's own text without a rebuild, not to lookup-table text.
+
+Learn
+	Module times show in whole hours only; progress shows as one percentage, counted against every module the app has ever had; the phone's own Learn messages cannot be changed from the app (raised with the Connect team).
+
+Setup
+	The program type cannot be changed once created. Test phones need CommCare 2.65.0 or later. Selection reaches the app by CommCare HQ case import with selected and waiting_list_rank columns. Repeat group sessions are paid with one session record per session under the group.
+App structure
+[FIXED] unless marked. Each program PDD lists its own menus; these rules apply to all.
+Menus always show, in stage order, with numbered labels ("1. Find households"). There is no per-worker stage setting. Each list shows only what can be done now, and its label says when it fills ("3. Enroll households: opens after the validation meeting").
+Coach home screen pattern: find households, enroll households, my groups, visits due, all women, report a concern; Smallholder adds a market checks tile and a harvest visits tile, the second opened from the harvest record. A parent menu always has a form of its own.
+Visits due lists only visits due or overdue (due from 3 days before the date, a setting), opens only the forms due for that woman, and gives each reason in plain words.
+All women holds the unscheduled home visit (paid, at most 2 a month), a referral, payments received and the exit confirmation.
+Lists show only what can be done now: eligibility visits only after validation; onboarding only once account details arrive; finished visits hidden; receipt visits only for payments sent; business visits only for groups paid; cleared groups leave the list.
+Time windows a list cannot read are checked in the form: the household survey checks the area's enrollment end date; the farm plan checks the area's planting window.
+Enumerator app: one list of women due a survey across the area, from a round-due field on her own record; it never shows coaching data, earlier answers, goals, plans or asset counts.
+Shared tables
+[FIXED] Lookup tables staff edit in CommCare HQ without a rebuild; the single source for what they hold.
+Table
+	Holds
+ 
+
+Areas
+	ID, name, LGA, state, geopolitical zone, coaches (up to five areas per coach), app language, insecure flag, and the seasonal calendar dates (planting window, lean months, enrollment end date). An area is a group of communities in one LGA sharing one calendar and one menu. The walk shows each coach only her areas; the PPI zone is filled from it.
+
+Settings
+	Thresholds, short-visit minutes, due windows, limits, and the organization name, complaints number and safety contact read by forms and lessons.
+
+Scripts
+	Every script and guide, by area. The complaints number appears from here only.
+
+Menu (Smallholder)
+	Farm plan packages per area. Staff draft a package in a small separate app, one per form; Dimagi reviews it before the table changes.
+
+PPI points
+	The scorecard's points, read by the eligibility section.
+Short household ID: the coach's code plus a running number (A07-014), so coaches offline never create the same one; the long internal ID stays hidden. Each real coach needs a code before launch.
+Staff imports: selection and replacements from the waiting list; account details; transfer records and grant payments; harvest dates for plans with no crops.
+Each build seeds test records at every stage, with the import templates and a test login per role.
+Before launch: placeholder rates show on workers' Connect cards as if real, so real rates, limits, budgets and dates are set before anyone real is invited; each real coach has a coach code; real places and accounts are set up in CommCare HQ; test leftovers (throwaway apps, test workers, API keys) are removed.
+2. Standards
+Every program meets these, in every form.
+Every program meets these, whatever options it picks. They go into every assembled PDD whole. Decided 11 November unless marked.
+S1. She answers for herself
+[FIXED] Only the participant consents to taking part and answers her own questions. No one else agrees or answers for her. Consent can be given with others present.
+S2. Privacy for sensitive questions (levels to confirm with Trickle Up)
+Level
+	Examples
+	Rule
+ 
+
+Fine with others present
+	Who lives here, food, household belongings and spending, her business or farm activity
+	Ask normally
+
+Better alone, but can go ahead
+	Her own earnings, savings, money she owes
+	Ask in the most privacy available; record who was present
+
+Only alone
+	Who decides about her money and the grant, whether someone took it, safety, threats or violence
+	Money questions: try for privacy; after two tries, ask anyway and record who was present. Safety questions: never in front of others
+[FIXED] The privacy check shared section asks before the first question at the "better alone" or "only alone" level. A concern is always recorded, whoever is present; immediate danger means a call to the safeguarding contact that day.
+S3. Baseline required to take part
+[FIXED] The baseline is part of joining the program. Baselines in an area are done before its first group session or transfer. The participation consent says plainly that the surveys are part of the program; the baseline comes after the enrollment visit, so she has agreed to take part before anyone surveys her (decided 12 Nov; replaces the 11 Nov order). A participant who declines the baseline, or cannot be reached for it after the set number of tries, leaves the program before any session or transfer (exit reason: first survey declined, or first survey not reached; S4 does not apply), and where the program has a waiting list and the area's baselines are still open, the next household is offered the place. Baseline and endline cover every participant and no one else; there is no comparison group. This replaces Kaduna-adjacent's 10 November rule that transfers do not wait for the baseline.
+S4. Confirming an exit
+[FIXED] An exit is recorded only when she tells the coach (in person or by phone), a household member confirms she has left and is not coming back, or the home is empty and she cannot be reached by phone after the set number of calls. Someone else answering her phone counts as a household member. Until then she is "away, not confirmed" and her support continues. Details in the exit shared section.
+S5. Photos
+[FIXED] No photos of people. Photos of things only after asking: the outside of a home, a meeting venue, what the grant bought. Meetings are verified by GPS, time, attendance numbers and back-checks. A photo is never required to finish a form: every photo question also lets the worker record why there is no photo (the person said no; the thing is not there; the camera or phone did not work; other), and the visit still counts. A worker with many missing photos is flagged for the supervisor.
+S6. Graduation criteria
+[FIXED] Every graduation criterion is objective and the same for everyone; about her situation, not her taking part (no attendance or session criteria); and measured by the enumerator, never from the coach's records. Goals she sets herself and social connection are measured as outcomes, not criteria.
+S7. Deciding and explaining graduation (Trickle Up to confirm)
+[FIXED] Graduation is decided by a separate graduation assessment, not computed from the evaluation survey (Graduation and exit). The assessment uses verifiable evidence wherever it exists: her passbook or the group's savings book, read by the enumerator; assets the enumerator sees. Business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov). Nothing the coach records is used as evidence (decided 12 Nov). Women are told "these visits help the program see how you are doing and plan what comes next"; no one says a survey decides graduation or support. The enumerator measures the criteria at baseline, at endline and at follow-up, on their own form, so progress can be seen; the endline measurement is the graduation assessment. Coaches also go through the criteria with each woman every quarter as a progress check, which never decides graduation (decided 12 Nov).
+S8. Household orientation
+[FIXED] After her private consent, the coach reads a short script to the whole household: she chose to join; the money is in her name and hers to decide on; what the coach will do, including time alone with her; how the household can help; who to contact. Nothing asks anyone to approve her taking part or how the money is used. The app does not ask whether the husband was briefed.
+S9. Safeguarding
+[FIXED] Before launch, each program completes a safeguarding workbook with its implementing organization, adapted from the Connect-RUTF workbook: a risk register (domains reworked for adult women and money, plus a money domain), reporting routes for each group, vetting, and response times by urgency. The concern and referral shared section is set up from it. Female coaches are encouraged; the implementing organization decides and records the choice in the workbook.
+S10. Women who cannot attend groups
+[FIXED] Each group session has a short home version (key messages and one activity, about 10 to 15 minutes). A woman who cannot attend groups gets the home version of each session she misses at her home visits, and the visit records it as covered.
+S11. Learn
+[FIXED] Dimagi writes all lesson text, in PovGrad Learn lesson text; ACE loads it as written, adds screenshots, fills setting values and flags any screen that no longer matches the build. Lessons are organized by what the worker does and tagged with the options they depend on. Every app has the "Using the app" foundations lesson after the first lesson; every coach app has "Being a coach" when the program uses any coaching option. Pay is a short last lesson with no assessment questions. Pass mark 80%; a question bank of about three per lesson; no assessment question repeats a practice question or appears twice in one attempt; after a fail, show which were wrong and which lessons to reread, and draw different questions for the retake; after a pass, show the answers. Screens under about 55 words, one idea each, plain English, one line of why per rule, no design jargon, each rule taught once, the enumerator never "she" or "he", pictures as simple line drawings with no text. English first; Hausa planned and tested.
+S12. Form text (proposed 11 November)
+[FIXED] Who writes the words in the forms, and how. The aim is forms that read as plainly as the lessons and use the same words.
+Dimagi writes, ACE copies exactly: anything read aloud to a participant or household (consent, orientation, meeting and visit scripts); survey and scorecard questions, with their options and explanations (from the Excel survey spec and the scorecard); coaching session guides, from each program's curriculum doc; questions at the "better alone" or "only alone" level (S2); and any on-screen note that changes what the worker does or how she is paid (for example "Do not take a photo" or "This visit is not paid"). Each lives in the library's Scripts tab, under its key for the app's Scripts table, and is copied into the program PDD (decided 12 Nov); a missing one is flagged, never written by ACE.
+ACE writes everything else (question labels, hints, list names, summaries), following S11's writing rules: plain American English, short sentences, one idea per screen, no idioms or design jargon, and the terms below.
+ACE flags any label or hint it writes that states a rule (pay, a deadline, a lock, a flag, who decides), with the module it comes from, so Dimagi can check the Learn lesson teaches the same rule.
+Review: Dimagi reads the form summary export of each build against this standard before release.
+Screen rules [FIXED], learned in earlier builds:
+One question per screen, never two. A safety question has its own screen, asked only when she is alone.
+One screen per person for the six difficulty questions; one per poverty question; one per crop at a harvest visit; one per test spot on the walk; one savings screen per woman showing her balance, with amounts starting at 0 and the totals the app can work out.
+Scripts and guides are display-only, with no tick boxes; the one exception is the coaching agreement, ticked item by item. A guide shows on two short screens: the goal and key messages, then numbered steps with minutes. No "Source" lines.
+No placeholder text, design notes, partner names, internal session numbers or stored IDs on any worker screen. Missing content shows as a short neutral note outside any script.
+Every "No" has a way forward, and no form ends in a dead end.
+The visit outcome comes first ("I met her"; "Not home. I will come back.").
+Number keyboards for phone numbers; "If they do not know, estimate" for ages; "Does not know" for amounts and dates.
+"Not paid" is said once per form. Each form ends on a short screen saying what was saved and what comes next.
+Her name or "she", never "participant"; "naira" when read aloud.
+Shares of a joint activity as Half, One third, Two thirds or Other.
+In a pick list, "Not in the list: add it" is the last option, not a question asked first.
+Location is one button, shown only after she agrees.
+Learn sections open straight to their content, with no one-item menu first.
+Scripts Dimagi writes, with these points [FIXED]: the survey consent script says someone from the implementing organization may phone to check the visit, just before it asks if she has any questions; the grievance script says anonymous complaints are accepted and that anonymity limits the feedback she can get; the organization name, complaints number and safety contact come from the settings table.
+Shared terms. Forms and lessons use these words, and only these, for these things. Program names for a role or group come from settings.
+Use
+	Not
+	Meaning
+ 
+
+{coach}
+	Mentor, facilitator (except as the program's display name)
+	The worker who coaches; "mentor" in Kaduna-adjacent
+
+Enumerator
+	Surveyor, data collector
+	The separate worker who does surveys, business visits and the graduation assessment
+
+Work app
+	Deliver app
+	The app where visits are recorded
+
+Sync
+	Upload, submit
+	Sending work and getting updates
+
+Work area
+	Place, location, cluster
+	The area the organization links a worker's account to
+
+Household
+	Cooking unit, compound
+	The people who eat from the same pot
+
+Household ID
+	Case ID
+	The short ID shown at the end of the household survey
+
+Come back list
+	Pending, revisit
+	Homes to try again
+
+Not reached
+	Lost, failed
+	A home or woman not found after the set number of tries
+
+Missed
+	Added, late entry
+	A household the community meeting named as left out
+
+Replacement
+	Waitlist household
+	A household that takes the place of one that did not join
+
+Not enrolled
+	Rejected, dropped
+	A household or woman who did not join
+
+Away, not confirmed
+	Absent, inactive
+	She seems to be gone, but no one has confirmed it
+
+Left the program
+	Exited, dropout
+	Confirmed as S4 allows
+
+{savings group}
+	VSLA, SILC
+	The women's savings group
+
+Business group
+	Enterprise group
+	The two or three women who run a business together
+
+Farm plan / business plan
+	Livelihood plan
+	Her plan for the grant, by program
+
+Grant, grant payment
+	Asset transfer, tranche
+	The money for her plan, and each part of it
+
+Lean season
+	Hungry season
+	The months before harvest when food is short
+
+First survey, final survey
+	Baseline, endline
+	Survey rounds, named for the worker
+
+Graduation assessment
+	Graduation visit
+	The enumerator's questions on the graduation points, asked after the first, final and follow-up surveys in the same visit; the one at the final survey decides graduation (decided 12 Nov)
+
+Home visit due
+	Flagged visit, trigger
+	A visit the app has made due early
+
+Concern, referral
+	Incident, case, escalation
+	The two kinds of follow-up in H7
+
+Concerns to follow up
+	Open items
+	The list of concerns with no visit due soon
+
+Complaints number
+	Hotline, GRM
+	The number she calls to complain
+
+Decide together on
+	Agree (as a verb with an object)
+	Setting a next step with her
+
+Made it hard
+	Got in the way
+	What stopped her doing a step
+Also never on a worker screen: core session (say session), participant record (her record), cleared (say ready for the second payment). The Kaduna-adjacent v0.3 build said "survey worker"; the library term is Enumerator, as above.
+Open: Trickle Up's own terms for the roles and groups, if they want them used; Hausa equivalents, chosen with the implementing organization during translation (S11).
+3. Shared sections
+Pieces most forms repeat, written once here. A program PDD names the sections each form includes; ACE builds each one inside that form as specified here.
+H1. Visit outcome first
+Included in: every visit and meeting form.
+[FIXED] The first question is what happened: for example done, nobody at home, would not take part, she has left the program (home visit forms), she asked to stop (surveys). If the visit did not happen, the form saves without the rest and is not paid.
+Settings: the outcome list for each form.
+H2. Location
+Included in: every visit and meeting form.
+[FIXED] Never asks permission to record location. On walks, meetings, group sessions and receipt or follow-up visits, the location is recorded at the start without a question. On household visits it is recorded only after she consents (the consent script says how the phone is used), and not at all if she does not.
+[ACE] The accuracy rule, and what the form says while waiting for a fix.
+H3. Consent
+Included in: household survey, eligibility visit, enrollment, every outcome survey round.
+[FIXED] The script is read word for word from the phone, to the person answering. She answers for herself (S1). Consent can happen with others present. A refusal is recorded without argument, and the complaints number is given.
+Settings: the script for each form.
+H4. Privacy check
+Included in: any form with questions at the "better alone" or "only alone" level (S2): enrollment, home visits, grant follow-up or receipt visit, outcome surveys.
+[FIXED] Before the first such question: "Can you talk with her alone now?" Then by level:
+Better alone: asked in the most privacy available; who was present is recorded.
+Only alone, money questions: asked when alone. If not, skipped and tried again at the next visit; after two tries, asked anyway and who was present is recorded.
+Only alone, safety questions: never asked with others present; skipped until she is alone.
+In a survey: if her part cannot be asked privately that day, the enumerator asks when and where she can talk alone and comes back; the round stays open and unpaid, the return visit asks only the private questions, and the survey is paid once, when complete.
+In a coaching visit: the visit goes ahead, kept short and general; the private part waits for the next visit.
+In a graduation assessment: the one exception to "asked anyway". A criterion she could not be asked about alone is set aside, and the rule counts it neither way (decided 11 Nov; Graduation and exit).
+H5. She asked to stop
+Included in: every outcome survey round and the household survey.
+[FIXED] At each section break: "Does she want to go on?" If she stops, completed sections are saved and the visit is unpaid. The next visit skips a finished household part and restarts her part from its first question; the survey is paid once, when complete. If she does not want to continue at all, it is recorded as a refusal. A household survey stopped partway goes on the "come back" list, not counted as a refusal.
+[ACE] Saved incomplete forms or saving by section, and how each works with Connect payments; say which was chosen.
+H6. Exit
+Included in: home visit, grant follow-up or receipt visit, harvest visit, closure visit. Group sessions and the enumerator can only flag a possible exit.
+[FIXED] The exit is recorded only as S4 allows. When the home is empty, the form asks "Did you call her?" If she answers, what she says decides it. If not, "away, not confirmed" is recorded and she stays due for follow-up; after the set number of calls over the set number of days, the exit can be recorded. It takes effect immediately; money already due is still sent; the visit that records it is not paid.
+Settings: calls and days before an exit can be recorded (default three calls over seven days).
+Decided 11 November, not yet built: reversing an exit. The coach records "she came back", the supervisor approves off-platform, and staff restore the record by upload.
+H7. Concern and referral
+Included in: every visit form, including the enumerator's (the concern part only; referrals are left to the coach), and the group session (as "anyone to follow up?"); also a small standalone form, listed under her name, for things learned outside a visit.
+[FIXED] Near the end: "Did anything come up that needs a concern or a referral?" If yes:
+A concern: its type and how urgent; the right contact and response time from the safeguarding workbook (S9) show straight after the type, and for immediate danger the app tells the coach to call now. For violence and money control, the description is optional and limited to "What help is needed, and by when? Do not write what happened or who did it." A tick records "others were present; follow up alone". The coach can fill this in after leaving the house.
+A referral: the service, from the program's local services list; she is given its location and contact. At a later visit, the coach records whether she reached the service, whether she got help, and any barriers (Trickle Up Round 3).
+A concern moves from open to passed on to closed through a small unpaid form. For the proof of concept, concern records (the coach's and the enumerator's) are owned at the coach's place, so the coach sees them at her next visit; they also sit on the area enumerator's phone, never shown in the app (decided 17 Nov; replaces the 12 Nov rule). Before real participants are enrolled, the build phase must keep concern details off the enumerator's phone (a program-team owner, tested 17 Nov, does this but hides them from the coach too).
+An open concern or referral shows at the top of her next visit for an update (for a referral: did she go, was it helpful), and is closed there. If it stays open past the set number of days with no visit due, she appears on a "Concerns to follow up" list in the menu. Raising a concern or referral is not paid separately.
+Settings: days before an open item goes on the follow-up list, by urgency; contacts and response times; the local services list.

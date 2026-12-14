@@ -1,0 +1,290 @@
+[
+ {
+  "program": "smallholder-seasonal",
+  "number": 1,
+  "criterion": "Enough food in at least 11 of the last 12 months (required)",
+  "question": "\"Think of the last 12 months. In which months did your household not have enough food?\" The enumerator ticks the months named; the months are never read out as a list.",
+  "evidence": "None",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 2,
+  "criterion": "Two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop",
+  "question": "\"In the last 12 months, what did you do that brought in money or food?\" The enumerator ticks each activity named.",
+  "evidence": "What the enumerator can see (crops in store, animals, equipment); never the coach's harvest visit records",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 3,
+  "criterion": "Savings of at least {criterion savings}",
+  "question": "\"How much do you have saved in your group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 4,
+  "criterion": "Productive assets she keeps using (animals, tools, equipment; not inputs that are used up), at baseline prices, more than at baseline by at least {criterion assets}",
+  "question": "Items counted by detailed type (Outcome measurement), then for joint items: \"What share of these belongs to you?\" (Half, One third, Two thirds, Other)",
+  "evidence": "Items the enumerator sees; livestock kept away from home counts where there is other proof",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 5,
+  "criterion": "Names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects",
+  "question": "\"What will you do next season to earn money or grow food? What will you need to start, and about how much will it cost? How will you pay for it?\" The enumerator ticks whether she names an activity, what it needs, and a way to pay from money she has or expects (her savings, or a harvest she has kept to sell).",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 6,
+  "criterion": "Decides alone or jointly how her income and savings are used (only alone)",
+  "question": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": true
+ },
+ {
+  "program": "smallholder-seasonal",
+  "number": 7,
+  "criterion": "Names where to get help",
+  "question": "\"If you needed help with your health, where would you go?\" Then the same for her farming, and for her safety. The enumerator ticks each answer that names a real place or service.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 1,
+  "criterion": "Business open each of the last 3 months (required)",
+  "question": "\"In each of the last three months, was your business open and working?\" Asked month by month, naming each month.",
+  "evidence": "Business visit records",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 2,
+  "criterion": "Made money in 2 of the last 3 months (required)",
+  "question": "For each of the same months: \"In (month), did the business make money, lose money, or about break even?\"",
+  "evidence": "Business visit records",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 3,
+  "criterion": "Two or more meals (required)",
+  "question": "\"In the last 30 days, on most days, how many meals did the adults in your household eat?\" Then: \"In the last 30 days, did anyone in your household go a whole day and night without eating?\"",
+  "evidence": "None",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 4,
+  "criterion": "Earnings of at least {criterion earnings} a month",
+  "question": "\"Think of the last three months. About how much money did you earn from your own work in each month?\" Asked month by month; the app averages.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 5,
+  "criterion": "Savings of at least {criterion savings}",
+  "question": "\"How much do you have saved in your savings group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 6,
+  "criterion": "Used her own account herself in the last 3 months",
+  "question": "\"In the last three months, have you yourself put money into or taken money out of your own bank account?\"",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 7,
+  "criterion": "Her share of business assets, including stock for trade, at least {criterion assets} at baseline prices and above baseline",
+  "question": "The business's items counted by detailed type, including stock for trade (Outcome measurement); her share is the total divided equally among the group's members, unless the group's records show another split",
+  "evidence": "Items the enumerator sees",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 8,
+  "criterion": "Decides on her income and savings (only alone)",
+  "question": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": true
+ },
+ {
+  "program": "kaduna-adjacent",
+  "number": 9,
+  "criterion": "Names where to get help",
+  "question": "\"If you needed help with your health, where would you go?\" Then the same for her business, and for her safety. The enumerator ticks each answer that names a real place or service, including a government service.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 1,
+  "criterion": "Enough food in at least 11 of the last 12 months (required)",
+  "question": "\"Think of the last 12 months. In which months did your household not have enough food?\" The enumerator ticks the months named; the months are never read out as a list.",
+  "evidence": "None",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 2,
+  "criterion": "Two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop",
+  "question": "\"In the last 12 months, what did you do that brought in money or food?\" The enumerator ticks each activity named.",
+  "evidence": "What the enumerator can see (crops in store, animals, equipment); never the coach's harvest visit records",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 3,
+  "criterion": "Savings of at least {criterion savings}",
+  "question": "\"How much do you have saved in your group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself **Added since v0.6 [SH-2.1.13-c3-passbook]:** When she shows her passbook or the group book, the enumerator types the amount from the book.",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 4,
+  "criterion": "Productive assets she keeps using (animals, tools, equipment; not inputs that are used up), at baseline prices, more than at baseline by at least {criterion assets}",
+  "question": "Items counted by detailed type (Outcome measurement), ~~then for joint items: \"What share of these belongs to you?\" (Half, One third, Two thirds, Other)~~ **Changed since v0.6 [SH-2.1.13-c4-share]:** Ask her share for each item she co-owns, not one share for all items.",
+  "evidence": "Items the enumerator sees; livestock kept away from home counts where there is other proof **Added since v0.6 [SH-2.1.13-c4-proof]:** Add a field for what the proof was when livestock kept away from home is counted.",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 5,
+  "criterion": "Names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects",
+  "question": "\"What will you do next season to earn money or grow food? What will you need to start, and about how much will it cost? How will you pay for it?\" The enumerator ticks whether she names an activity, what it needs, and a way to pay from money she has or expects (her savings, or a harvest she has kept to sell).",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 6,
+  "criterion": "Decides alone or jointly how her income and savings are used (only alone)",
+  "question": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": true
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "number": 7,
+  "criterion": "Names where to get help",
+  "question": "\"If you needed help with your health, where would you go?\" Then the same for her farming, and for her safety. The enumerator ticks each answer that names a real place or service.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 1,
+  "criterion": "Business open each of the last 3 months (required)",
+  "question": "\"In each of the last three months, was your business open and working?\" Asked month by month, naming each month.",
+  "evidence": "Business visit records",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 2,
+  "criterion": "Made money in 2 of the last 3 months (required)",
+  "question": "For each of the same months: \"In (month), did the business make money, lose money, or about break even?\"",
+  "evidence": "Business visit records",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 3,
+  "criterion": "Two or more meals (required)",
+  "question": "\"In the last 30 days, on most days, how many meals did the adults in your household eat?\" Then: ~~\"In the last 30 days, did anyone in your household go a whole day and night without eating?\"~~ **Changed since v0.4 [KA-2.1.9-c3-once]:** meals and \"a whole day and night without eating\" are asked again right after the survey asked the same thing in different words. Ask it once in that visit.",
+  "evidence": "None",
+  "required": true,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 4,
+  "criterion": "Earnings of at least {criterion earnings} a month",
+  "question": "\"Think of the last three months. About how much money did you earn from your own work in each month?\" Asked month by month; the app averages.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 5,
+  "criterion": "Savings of at least {criterion savings}",
+  "question": "\"How much do you have saved in your savings group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 6,
+  "criterion": "Used her own account herself in the last 3 months",
+  "question": "\"In the last three months, have you yourself put money into or taken money out of your own bank account?\"",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 7,
+  "criterion": "Her share of business assets, including stock for trade, at least {criterion assets} at baseline prices and above baseline",
+  "question": "The business's items counted by detailed type, including stock for trade (Outcome measurement); her share is the total divided equally among the group's members, unless the group's records show another split **Added since v0.4 [KA-2.1.9-c7-choices]:** criterion 7 uses an equal split; stock for trade is the value the enumerator enters.",
+  "evidence": "Items the enumerator sees",
+  "required": false,
+  "alone_only": false
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 8,
+  "criterion": "Decides on her income and savings (only alone)",
+  "question": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": true
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "number": 9,
+  "criterion": "Names where to get help",
+  "question": "\"If you needed help with your health, where would you go?\" Then the same for her business, and for her safety. The enumerator ticks each answer that names a real place or service, including a government service.",
+  "evidence": "None",
+  "required": false,
+  "alone_only": false
+ }
+]

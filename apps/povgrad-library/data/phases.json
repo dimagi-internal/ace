@@ -1,0 +1,30 @@
+[
+ {
+  "key": "find",
+  "order": 1,
+  "icon": "search",
+  "name": "Find and enroll households",
+  "description": "Get to know each community, find the poorest households, check the list with the community, enroll the women who agree and set up their phone and account."
+ },
+ {
+  "key": "support",
+  "order": 2,
+  "icon": "hand-heart",
+  "name": "Support households",
+  "description": "What each woman receives while she is in the program: money for food, a savings group, a plan and a grant for her livelihood, group sessions and coaching at home."
+ },
+ {
+  "key": "track",
+  "order": 3,
+  "icon": "trending-up",
+  "name": "Track and graduate",
+  "description": "Follow how her livelihood is going, measure what changed with independent surveys, and decide graduation against the program's criteria."
+ },
+ {
+  "key": "oversee",
+  "order": 4,
+  "icon": "eye",
+  "name": "Oversee",
+  "description": "How supervisors check and support the coaches' work."
+ }
+]
