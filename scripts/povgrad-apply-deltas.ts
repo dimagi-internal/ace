@@ -259,7 +259,7 @@ export function newestDeltaDate(deltas: Delta[]): string {
   const months: Record<string, number> = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   let best = '';
   for (const d of deltas) {
-    for (const m of JSON.stringify((d as Rec).source ?? '').matchAll(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/g)) {
+    for (const m of JSON.stringify((d as unknown as Rec).source ?? '').matchAll(/\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b/g)) {
       const iso = `${DELTAS_AS_OF.slice(0, 4)}-${String(months[m[2]]).padStart(2, '0')}-${m[1].padStart(2, '0')}`;
       if (iso <= DELTAS_AS_OF && iso > best) best = iso;
     }
