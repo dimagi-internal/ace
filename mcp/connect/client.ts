@@ -668,4 +668,24 @@ export interface ConnectClient {
     domain: string;                     // Connect org / project-space slug in the /a/<domain>/ path
     opportunity_id: string;             // opportunity UUID
   }): Promise<DeliverProgress>;
+
+  /**
+   * READ-ONLY: every accepted, non-suspended worker on an opportunity with
+   * their OpportunityAccess id — the id Connect's token
+   * `PATCH /export/opportunity/<id>/work_areas/bulk_update/` takes as
+   * `opportunity_access` to assign a work area. Read from the
+   * `assignees-data` json_script on the session-auth page
+   * `/a/<org>/microplanning/<opp uuid>/?assignment_mode=1` (no token route
+   * carries the map for every worker; see `lib/connect-microplanning-assignees.ts`).
+   * Needs opportunity admin and the `microplanning` flag; a non-200 or a page
+   * without the block throws rather than reading as "no workers".
+   */
+  listMicroplanningAssignees(args: {
+    organization_slug: string;          // org in the /a/<org>/ path (an org with admin on the opportunity)
+    opportunity_id: string;             // opportunity UUID (or int id)
+  }): Promise<{
+    organization_slug: string;
+    opportunity_id: string;
+    assignees: Array<{ access_id: number; username: string; name: string | null; user_id: string | null }>;
+  }>;
 }

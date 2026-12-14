@@ -607,7 +607,18 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    create returned `organizations: []`. So a miss right after create is
    expected, not a sign the program is missing. Re-run the lookup at the
    END of Phase 4 (after `connect-opp-setup`), and once more ~60 minutes
-   after the create if the phase is still going. Still unresolved: leave
+   after the create if the phase is still going.
+   **Fast path: clear ACE's cached view.** ACE's labs account is a labs
+   admin, and Labs Admin › Access cache (`/labs/admin/access-cache/`,
+   `forget_labs_context`) discards one person's cached org tree: POST
+   `who=ace` with the CSRF token, using the labs session
+   `bin/ace-labs-walkthrough-login` writes. The next `labs_context` asks
+   Connect again and returns the program. Observed 2026-12-10: program 537
+   was invisible 6 minutes after create, visible on the first lookup after
+   the clear. It only discards caches, so it is safe to run. A worker sync
+   still learns a NEW opportunity's program only at labs' hourly
+   `refresh_opportunities` (minute 17), so messaging a new opportunity's
+   workers waits for that either way. Still unresolved: leave
    `connect_int_id` unset, and record a residual naming the program name,
    the UUID, and the two commands that finish the job —
    the `labs_context` lookup and

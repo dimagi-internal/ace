@@ -135,6 +135,8 @@ export class CompositeBackend implements ConnectClient {
   getInvoice = (a: Parameters<ConnectClient['getInvoice']>[0]) => this.opts.playwright.getInvoice(a);
   getLearnProgress = (a: Parameters<ConnectClient['getLearnProgress']>[0]) => this.opts.playwright.getLearnProgress(a);
   getDeliverProgress = (a: Parameters<ConnectClient['getDeliverProgress']>[0]) => this.opts.playwright.getDeliverProgress(a);
+  listMicroplanningAssignees = (a: Parameters<ConnectClient['listMicroplanningAssignees']>[0]) =>
+    this.opts.playwright.listMicroplanningAssignees(a);
 
   /**
    * Try REST; on `HttpError(status=404)` fall back to Playwright. Any

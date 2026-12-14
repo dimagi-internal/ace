@@ -1,0 +1,6 @@
+Third-party files in this bundle
+
+Preact 10 (app.js): MIT licence, Copyright (c) 2015-present Jason Miller. web/vendor/preact/LICENSE.
+fflate (app.js, zip downloads): MIT licence, Copyright (c) 2023 Arjun Barrett.
+Lucide icons (app.js, inline SVG paths): ISC licence, Copyright (c) Lucide Contributors. web/vendor/LUCIDE-LICENSE.txt.
+Work Sans (fonts/*.woff2): SIL Open Font License 1.1, Copyright 2019 The Work Sans Project Authors. fonts/OFL.txt.

@@ -1,6 +1,6 @@
 {
   "name": "ace",
-  "version": "0.13.2585",
+  "version": "0.13.2597",
   "description": "AI Connect Engine \u2014 builds new Connect opportunities (idea through app building, Connect setup, LLO management, closeout) and maintains and supports live Connect programs",
   "author": {
     "name": "Jonathan Jackson",
@@ -73,7 +73,7 @@
     "connect-labs": {
       "type": "http",
       "url": "https://labs.connect.dimagi.com/mcp/",
-      "headersHelper": "${CLAUDE_PLUGIN_ROOT}/scripts/labs-auth-headers.mjs"
+      "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/labs-auth-headers.mjs\""
     }
   }
 }

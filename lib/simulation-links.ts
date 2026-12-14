@@ -27,7 +27,8 @@ export interface SimLink {
   blocked?: string;
 }
 
-export type LinkStatus = 'ok' | 'login_required' | 'not_found' | 'forbidden' | `http_${number}` | 'error';
+/** `wrong_page`: it opened, but on a known empty state or error page (scripts/simulation-check-links.ts). */
+export type LinkStatus = 'ok' | 'login_required' | 'not_found' | 'forbidden' | `http_${number}` | 'error' | 'wrong_page';
 
 export interface SimSnapshot {
   url: string;

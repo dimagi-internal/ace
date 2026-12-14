@@ -1,0 +1,26 @@
+as_of: Day 16
+label: Coach Wave A
+summary: The AI coach chats with each Wave A worker in Connect about one flagged practice, asks why, and agrees one step with a date; 82 of 100 topics end with a plan, 18 are disputes the program believes.
+taken_at: 2026-12-10 20:27:53.710000+00:00
+ran_for_real: 'Ran for real on 10 Dec: the live coach (canopy agent connect-coach, playbook coach-on-flags on program 380) coached ACE Test 5 on scale photos through Connect messaging, agreed a step and
+  recorded the outcome.'
+numbers:
+- label: Topics coached
+  value: '100'
+- label: Ended with a plan
+  value: '82'
+changes: []
+panels:
+- surface: phone
+  title: 'Maryam''s phone: the coaching chat'
+  provenance: real
+  caption: ''
+  capture_note: Thread 94, run live on 10 Dec. The coach's last message includes one line of its own narration ("I'll read the thread...") that should not have reached the worker.
+  links:
+  - label: Connect Web
+    url: https://labs.connect.dimagi.com/connect-web/
+    provenance: real
+    access: Dimagi staff with Labs access
+    status: ok
+    checked_at: 2026-12-10 20:29:38.433000+00:00
+  captured_at: 2026-12-10 20:27:53.710000+00:00

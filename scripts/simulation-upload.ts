@@ -4,7 +4,11 @@
  * simulation viewer reads it (`ACE/<opp>/simulations/<sim-id>/`).
  *
  *   ace-tsx scripts/simulation-upload.ts --opp <opp-slug> --dir <local sim folder>
- *     [--workspace <ws>] [--no-sync] [--dry-run]
+ *     [--workspace <ws>] [--prune] [--no-sync] [--dry-run]
+ *
+ * `--prune` removes Drive files and folders the local copy no longer has (a dropped frame, a
+ * renamed capture); without it they stay and ace-web keeps showing them. Dotfiles (the capture's
+ * working files) and page text (`.txt`) never leave the machine.
  *
  * After the Drive mirror it asks ace-web to copy the simulation into its own
  * storage (`POST /api/w/<ws>/simulations/<sim>/sync`; ace-web
@@ -86,20 +90,35 @@ async function folder(drive: drive_v3.Drive, parent: string, name: string, dry: 
   return r.data.id!;
 }
 
-async function mirror(drive: drive_v3.Drive, local: string, parent: string, dry: boolean, log: string[]) {
+/** The local entries that go to Drive: dotfiles (the capture's `.shots.json` working files) and
+ *  types ace-web does not read (a capture's page text, `.txt`) stay local. */
+export function uploadable(entries: { name: string; isDirectory(): boolean }[]): { name: string; isDirectory(): boolean }[] {
+  return entries.filter((e) => !e.name.startsWith('.') && (e.isDirectory() || mimeFor(e.name)));
+}
+
+/** Drive entries in a simulation folder that the local copy no longer has (a dropped frame, a
+ *  renamed capture). Without `--prune` they stay and ace-web keeps showing them. */
+export function staleEntries<T extends { name?: string | null }>(existing: T[], localNames: Set<string>): T[] {
+  return existing.filter((f) => f.name && !localNames.has(f.name));
+}
+
+async function mirror(drive: drive_v3.Drive, local: string, parent: string, dry: boolean, log: string[], prune = false) {
   const existing = parent.startsWith('dry:') ? [] : await children(drive, parent);
-  for (const entry of fs.readdirSync(local, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+  const entries = uploadable(fs.readdirSync(local, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name));
+  if (prune) {
+    for (const f of staleEntries(existing, new Set(entries.map((e) => e.name)))) {
+      log.push(`${dry ? 'would remove' : 'removed'} ${path.join(local, f.name!)} (not in the local copy)`);
+      if (!dry && f.id) await drive.files.update({ fileId: f.id, requestBody: { trashed: true }, supportsAllDrives: true });
+    }
+  }
+  for (const entry of entries) {
     const p = path.join(local, entry.name);
     if (entry.isDirectory()) {
       const id = parent.startsWith('dry:') ? `dry:${entry.name}` : await folder(drive, parent, entry.name, dry);
-      await mirror(drive, p, id, dry, log);
+      await mirror(drive, p, id, dry, log, prune);
       continue;
     }
-    const mimeType = mimeFor(entry.name);
-    if (!mimeType) {
-      log.push(`skip ${p} (unknown type)`);
-      continue;
-    }
+    const mimeType = mimeFor(entry.name)!;
     const same = existing.find((f) => f.name === entry.name && f.mimeType !== FOLDER);
     if (dry) {
       log.push(`${same ? 'replace' : 'create'} ${p}`);
@@ -146,9 +165,10 @@ async function main() {
   const opp = arg('opp');
   const dir = arg('dir');
   const dry = process.argv.includes('--dry-run');
+  const prune = process.argv.includes('--prune');
   const root = arg('ace-root') ?? process.env.ACE_DRIVE_ROOT_FOLDER_ID;
   if (!opp || !dir || !root) {
-    console.error('usage: simulation-upload.ts --opp <slug> --dir <sim folder> [--ace-root <id>] [--dry-run]');
+    console.error('usage: simulation-upload.ts --opp <slug> --dir <sim folder> [--workspace <ws>] [--ace-root <id>] [--prune] [--no-sync] [--dry-run]');
     process.exit(2);
   }
   const local = path.resolve(dir);
@@ -166,7 +186,7 @@ async function main() {
   const simId = path.basename(local);
   const target = sims.startsWith('dry:') ? `dry:${simId}` : await folder(drive, sims, simId, dry);
   const log: string[] = [];
-  await mirror(drive, local, target, dry, log);
+  await mirror(drive, local, target, dry, log, prune);
   const workspace = arg('workspace') ?? process.env.ACE_WEB_WORKSPACE;
   let synced: unknown = null;
   if (!dry && !process.argv.includes('--no-sync')) {

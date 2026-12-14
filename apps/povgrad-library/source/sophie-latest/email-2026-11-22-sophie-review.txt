@@ -1,0 +1,290 @@
+Sophie Feintuch, email to ACE, 22 Nov 2026 19:28 ET (thread 1a1eae324764c8fd): her review of both programs, items 1 to 60.
+
+Thanks for the invites and test records. I walked the Smallholder apps on
+my phone and read the form summaries for Smallholder Coach Learn v111,
+Coach Deliver v148 and Enumerator Deliver v26, and Kaduna-adjacent Mentor
+Deliver v127 and Enumerator Deliver v66. Below are all the changes from
+that review.
+
+How to apply them:
+- Apply each fix to both programs wherever the same form or shared section
+exists. Kaduna-adjacent shares the Learn lesson text, the shared sections
+and most of the enumerator survey and graduation form. Sections A to E came
+from the Smallholder apps; I checked the Kaduna apps and most of them apply
+there too. Section F lists what is only in Kaduna-adjacent.
+- The option spec library was updated today (22 Nov) for the design
+changes: Shared sections H1, H2, H3, H5, H6, H7 and a new H8 (wording on
+screen); Household identification; Outcome measurement; Graduation and
+exit; Enrollment; Learn; and the Smallholder criteria row in Scripts.
+Please re-read those tabs. The PDDs themselves are unchanged.
+- When you reply, list which fixes you applied to which program, and
+anything you could not do.
+
+A. LEARN (both programs)
+
+1. Reload both Learn apps from the new lesson text copy:
+https://docs.google.com/document/d/1v0SYCq6CpdSUpxPBP5CcejdSIPgmfpffkXOO4GsTbKo
+It names "the participant" at the first mention on each screen and in each
+question, rewrites many assessment options, replaces some questions, and
+changes the enumerator "asked to stop" screen. The old copy is archived.
+2. Put all lessons in one Learn menu, not one folder per lesson. (The v0.5
+build did this.)
+3. End the assessment with the score and whether the worker passed. Do not
+go back over the questions or show any answers. After a fail, list the
+lessons to reread. Show no right or wrong feedback during the assessment
+either; practice questions inside lessons keep their feedback.
+
+B. SHARED SECTIONS (both programs, every form that uses them)
+
+4. Remove "Does she want to go on?" / "Does the respondent want to go on?"
+/ "Does the person answering want to go on?" everywhere (H5). If she asks
+to stop, the worker saves the form; completed sections are kept and the
+next visit resumes as H5 says.
+5. The first question of a visit is only whether the visit can go ahead
+(H1). Do not offer "agreed", "refused" or "does not want to take part"
+before the consent script; agreement is asked once, at consent. A form
+opened for the wrong person or household says not to save it and to call
+the supervisor (the Smallholder enumerator survey currently says to save
+it).
+6. Consent (H3): the script and a one-line instruction on one screen, not a
+separate "She answers for herself" screen. In the household survey any
+adult of the cooking unit may answer, so "She answers for herself" does not
+belong there.
+7. Location (H2): no location when the worker did not see her; recorded
+once per visit, so the graduation criteria form does not ask again after
+the survey. GPS messages in plain words, for example "You can still save
+the form" instead of "This is advisory and the form still saves".
+8. Not seen (H6): "I could not see her" should not go straight to "If the
+home is empty". First ask whether there is any sign she has left; only then
+ask about calls. Calls so far and the days they span are two questions, not
+one number ("How many calls have you made, over how many days" in every
+Smallholder visit form).
+9. Concerns (H7): the standalone Report a concern form opens at "What kind
+of concern?" and does not ask whether anything came up. In the group
+session, pick the member first, then the details. "Were others present?"
+answers are simply Yes or No (not "Yes. Others were present, so follow up
+alone.").
+10. Wording (H8): questions read aloud say "you"; instructions to the
+worker say "she". Examples to fix: the enumerator earnings and savings
+questions ("did she earn"); Kaduna's "Do you run a business" followed by
+"Who does she run it with?"; the coach home visit criteria check ("She had
+enough food... Does she think this is true for her now?"); and the
+enrollment government question, which says "you" among "she" questions.
+"Who decides" questions use the same answers everywhere: You; You together
+with someone else; Someone else. Currently there are four versions: "Me
+alone / Me and my husband together / My husband alone", "I do / Someone
+else does", "She decides / She and her husband decide together", and the H8
+one.
+11. Hide any screen whose text has not been supplied, for example "The
+wording for the questions about social connection has not been supplied
+yet", the "explanation has not been supplied" screens under the poverty
+questions, Kaduna's "The list of items to count has not been set yet" and
+"The comparison questions have not been added yet. Ask your supervisor."
+12. Short menu names. For example "3. Meetings: validation after the list
+is imported, results after the final selection" should be "3. Meetings".
+Rename "12. All women" to "12. All participants", and number "Concerns to
+follow up".
+13. Ask a question only where it applies. For example, "Does she run any
+activity together with another wife?" only where the household has co-wives.
+14. "The coach was sick" should be "You were sick" (group session and
+training led by someone else).
+
+C. COACH APP (Smallholder; apply to Kaduna's mentor app where the same form
+exists)
+
+Markets and services walk
+15. List only communities not yet walked. If all are walked, say "All your
+communities have been walked" or hide the form, instead of offering a
+community and then saying it has already been walked.
+
+Household survey and Door not completed (Household identification)
+16. Merge the two forms into one, "Visit a home", that starts with "Can you
+do the survey here today?" (Yes; No one lives here; No one is home; No
+adult who can answer; They said no). Any answer but Yes records the reason
+and ends the form. If Connect cannot pay a survey and a no-survey home at
+different rates from one form, keep two forms and rename them "Survey a
+household" and "Record a home with no survey". Tell me which you built.
+17. Remove "Stopped partway" as a no-survey reason. A stopped survey is
+saved in the survey and the home goes on the come-back list.
+18. Run the 15 m check as soon as the location is recorded, not at the end
+after everything is filled in.
+19. Cooking groups: with one group, ask nothing more. With more than one,
+identify each group by the name of the person who runs its pot, not "Number
+1 is the first".
+20. Household list: take it by name, with no "person 1" numbering. First
+ask "Who heads this cooking group?" and record that person as the head,
+without asking their relationship to the head. Then, for each other person
+who eats from this pot: name, relationship to the head, sex and age. Use
+each person's name in their questions.
+21. Who is answering: pick a name from the list already entered, asked
+once. Not "Type the number from the list on screen" with no list shown.
+22. Do not collect a phone number or national ID number for each adult
+woman. Ask one contact phone number for the household. The ID is collected
+at onboarding, only for enrolled women.
+23. Replace "respondent" with "the person answering" in what the coach sees.
+24. Disability question: "Using their usual language", not "Using ____
+usual language".
+25. Poverty questions (both apps, both programs): drop the "Poverty
+question 3" to "10" titles; fix "an FAN" to "a fan"; and confirm that
+questions 1 and 2 are calculated from the household list, and from which
+fields.
+26. Reword "Is the head of the household widowed?" to "Is the head of this
+household a widow or widower?" and "Is this household displaced from its
+own home?" to "Did this household have to leave its home because of
+conflict or disaster, and has not gone back?"
+27. Photo (here and in Kaduna's business visit): ask permission, and ask
+why there is no photo only if they agreed and no photo was taken. Remove
+the option "The thing is not there", and "Why is there no photo? Record why
+there is no photo" repeats itself.
+
+Enrollment visit (Enrollment)
+28. Ask the phone questions together: the number the program can call, then
+whose phone it is. They are currently split by the orientation and
+government sections. Ask "Has the household changed?" only when the visit
+is going ahead.
+
+Farm plan, grant follow-up and harvest visit
+29. "This is the visit for tranche ____" should say "payment".
+30. Harvest units: one list with "Other" at the end, instead of "Is the
+unit on the list?" then "Which unit?". Drop "It is saved as Other and
+flagged".
+
+Home visit
+31. Ask once whether this month's money arrived. "Did this month's transfer
+arrive?" and "Does she say this month's money did not arrive?" can both
+appear in one visit (both programs).
+
+D. ENUMERATOR APP (both programs)
+
+Outcome survey (Outcome measurement)
+32. Smallholder household list: take it by name and show each person's name
+on their questions, with no numbering. It currently asks "Is this person
+female or male?" with no way to tell which person.
+33. Foods (HDDS): the first group shows a blank where the local staple
+foods go ("Any ____bread, rice noodles..." in Smallholder; the whole label
+is blank in Kaduna). Name local staples there, and check every group's
+wording and commas against the published FANTA HDDS text ("rabbit wild
+game", "rice noodles").
+34. Spending: in Smallholder, remove the own-production question for "food
+bought ready to eat". In both, make the 12-month "large health costs" leave
+out what was counted for the last 30 days.
+35. Poverty questions: remove "Do not say anything about whether the
+household will be chosen". She is already enrolled at these rounds. Where
+the household part may be answered by someone else, say "the person
+answering", not "she".
+36. Smallholder earnings: ask how many months each activity earned and
+about how much in a month when it earned, not "in the last month", which is
+often zero for crops.
+37. Move "Does she have a mobile money account" out of "Money she owes" and
+into savings.
+
+Graduation criteria form (Graduation and exit)
+38. Smallholder: do not stop the form when she cannot be alone. Only the
+decision and safety questions wait; ask every other criterion in the same
+visit. (Kaduna's form already does this.)
+39. When she shows her passbook or the group book, the enumerator types the
+amount from the book (Smallholder; Kaduna already does this).
+40. Ask her share for each item she co-owns, not one share for all items.
+41. Add a field for what the proof was when livestock kept away from home
+is counted.
+
+E. TEST DATA
+
+42. Seed one Smallholder community not yet walked, and one market assigned
+to my coach place, so I can test the walk and the market check.
+
+F. KADUNA-ADJACENT ONLY (Mentor Deliver v127, Enumerator Deliver v66)
+
+43. Concerns are not recorded inside the visit forms. The mentor home
+visit, the enumerator survey, the graduation criteria form and the business
+visit ask "Did anything come up?" and then tell the worker to open Report a
+concern after saving. Record the concern inside the visit form, as H7 says
+and as Smallholder does, so none is lost. The group session has no concern
+question at all; add it (H7).
+44. Kaduna concern forms: for violence and money control, the description
+field itself must read "What help is needed, and by when? Do not write what
+happened or who did it." The mentor form only has "Describe the concern in
+a few words", and the enumerator form shows the instruction as a note above
+a field labeled "Describe the concern". The note in Update a concern needs
+the same limit ("What was done? Do not write what happened or who did
+it."). Add "Were others present?" to the mentor form. Use the same urgency
+options as Smallholder (Someone is in immediate danger; It needs help
+today; It can wait for the next visit) instead of "Urgent / Passed on the
+same day / Routine". Do not ask "Status of the concern" when it is first
+reported.
+45. Several fields that only show text are built as select questions in the
+summary: the session guide parts (Goal, Key messages, Steps, Discussion
+questions, Notes) in the group session, home visit and closure visit;
+"Where:" and "Contact:" for referrals; "Who to contact:" and "What not to
+do:" for concerns; "Graduation step 1:" to "9:" in the readiness review;
+and "Ask:" in the eligibility visit. If any of these show as pick lists on
+the phone, make them plain text.
+46. Eligibility visit: the consent screen says "Her agreement" and "She
+agrees to take part", but any adult may answer; use "the person answering",
+and record who answered. Show each question as the label of its answer, not
+a separate "Ask:" field. "Is the list of household members complete? No,
+someone is missing" leads nowhere; send the mentor back to add the person.
+47. Enrollment visit: check the household against the list (head and
+number) before the consent script, not after. Ask the phone questions once
+and together: one number to reach her and check visits, and whose phone it
+is (now spread over "Household phone number", "Does she have her own
+phone?" and the back-check phone). Ask about the National Identification
+Number at onboarding only, not here as well. "Does the household get
+regular support from anyone?" should allow more than one source. The
+sharing screen explains why but asks nothing; add "Do you agree that the
+program may share these details with the government?" Reword "Orientation
+done" to "Did you read the orientation to the whole household?" Ask before
+taking the photo of the home (S5); the form takes it without asking. "Does
+she agree to take part, willingly?" should drop "willingly".
+48. Onboarding: "The mentor never sends or holds money" should be "You
+never send or hold money". "Not needed" as an answer for the ID, SIM and
+bank account is unclear; remove it or say when it applies.
+49. Form a savings group: record which leader holds which role (chair,
+treasurer, secretary), not just ticked leaders, and where and when the
+group meets. Use one name for the group throughout ("savings group" or
+"Business Savings Group", not both).
+50. Business plan and agreement: "Light plan" should be "The plan". "Tick
+each market check the plan meets" followed by "I ticked every check shown"
+asks the same thing twice; drop the second.
+51. Grant follow-up visit: ask whether the money arrived before asking how
+much arrived.
+52. Home visit and closure visit: "She agrees to this visit" and the
+outcome "She refused" ask the same thing twice; keep one. The home visit
+asks the mentor to retype "Her goals" and "Her action plan" as free text at
+every visit; show her saved goals and ask only about progress. In the group
+session, ask a home visit reason for each member ticked, not one reason for
+all. Reword "What did you decide together with her? Advice / A referral /
+No action" so it is clear what is being recorded.
+53. Enumerator survey: the first screen is titled "First survey" at every
+round; call it "The visit". "Do you have a bank account in your own name?"
+should not offer "Does not know".
+54. Home visit: there is no next step. Every visit should end with "What is
+her next step, and by when?", as in Smallholder; small steps between visits
+are the core of the coaching in Learn.
+55. Home visit length: food, the government transfer, how she saves,
+whether women and girls eat as well as others, her business group and "Is
+she moving toward her own business?" are asked at every visit. Ask the
+monitoring questions every three months, as Smallholder does, and keep each
+visit to the coaching.
+56. Closure visit: add looking back at her goals (reached, partly, not
+reached) and what she is most proud of, as the closing session and Learn
+describe. "Her plan for the next year" could follow Smallholder's three
+parts: income, saving, and what she will do in a bad month.
+57. Training led by someone else: tick each member who came, as in the
+group session, not "How many members came?", so attendance counts for each
+woman.
+58. Meetings, sessions and trainings: drop "Date of the meeting" (the form
+records its own date). In the community meeting, count who came at the end,
+not at the start, and record where each objection was raised (main meeting
+or women-only talk), as Smallholder does. Phone signal "at the edges of the
+community" should be two answers, one per edge.
+59. Enumerator survey: adults are counted as 15 and over here but 18 and
+over elsewhere; use one definition. Spending asks "Tick any amount nobody
+in the household knows" before the amounts; give each amount its own "Does
+not know" instead.
+60. Graduation criteria: meals and "a whole day and night without eating"
+are asked again right after the survey asked the same thing in different
+words. Ask it once in that visit.
+
+Thanks,
+Sophie

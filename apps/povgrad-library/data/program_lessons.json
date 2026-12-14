@@ -1,0 +1,902 @@
+[
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "coach.program",
+  "included_because": "Always (program-specific)",
+  "source": "Smallholder Module 1"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "coach.using-the-app",
+  "included_because": "Always",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 3,
+  "title": "Being a coach",
+  "lesson": "coach.being-a-coach",
+  "included_because": "Any coaching option",
+  "source": "Smallholder Module 2"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 4,
+  "title": "Consent and privacy",
+  "lesson": "coach.consent-privacy",
+  "included_because": "Always",
+  "source": "Smallholder Module 3; revised to S1 and S2"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 5,
+  "title": "The markets and services walk",
+  "lesson": "coach.walk",
+  "included_because": "Markets and services walk",
+  "source": "Smallholder Module 4"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 6,
+  "title": "Finding households",
+  "lesson": "coach.finding-households",
+  "included_because": "Area enumeration",
+  "source": "Smallholder Module 4"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 7,
+  "title": "The community meeting",
+  "lesson": "coach.community-meeting",
+  "included_because": "Community validation",
+  "source": "Smallholder Module 5"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 8,
+  "title": "Enrolling women",
+  "lesson": "coach.enrolling",
+  "included_because": "Enrollment visit",
+  "source": "Smallholder Module 6"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 9,
+  "title": "Setting up her phone and money",
+  "lesson": "coach.phone-money",
+  "included_because": "Onboarding checklist",
+  "source": "Smallholder Module 7"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 10,
+  "title": "Survey visits by an enumerator",
+  "lesson": "coach.survey-visits",
+  "included_because": "Outcome survey",
+  "source": "Smallholder Module 8"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 11,
+  "title": "The savings group",
+  "lesson": "coach.savings-group",
+  "included_because": "Savings group",
+  "source": "Smallholder Module 9"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 12,
+  "title": "Running the weekly meeting",
+  "lesson": "coach.weekly-meeting",
+  "included_because": "Group session",
+  "source": "Smallholder Module 9"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 13,
+  "title": "The farm plan",
+  "lesson": "coach.farm-plan",
+  "included_because": "Costed menu plan",
+  "source": "Smallholder Module 11 and Module 4 (market check)"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 14,
+  "title": "After the money arrives",
+  "lesson": "coach.after-grant",
+  "included_because": "Cash grant",
+  "source": "Smallholder Module 11"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 15,
+  "title": "Home visits",
+  "lesson": "coach.home-visits",
+  "included_because": "Home visit",
+  "source": "Smallholder Module 10"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 16,
+  "title": "Harvest visits",
+  "lesson": "coach.harvest-visits",
+  "included_because": "Harvest visit",
+  "source": "Smallholder Module 12"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 17,
+  "title": "Graduation and ending coaching",
+  "lesson": "coach.graduation",
+  "included_because": "Either graduation option",
+  "source": "Smallholder Module 13"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 18,
+  "title": "When something is wrong",
+  "lesson": "coach.something-wrong",
+  "included_because": "Always (concerns, referrals, exits)",
+  "source": "Smallholder Module 14"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "coach",
+  "order": 19,
+  "title": "How your work is checked and paid",
+  "lesson": "coach.checked-paid",
+  "included_because": "Always, last",
+  "source": "Smallholder Module 15"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "enum.program",
+  "included_because": "Always (program-specific)",
+  "source": "Smallholder enumerator Module 1"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "enum.using-the-app",
+  "included_because": "Always",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 3,
+  "title": "Consent and privacy",
+  "lesson": "enum.consent-privacy",
+  "included_because": "Always",
+  "source": "Smallholder enumerator Module 2; revised to S1 and S2"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 4,
+  "title": "Doing a survey round",
+  "lesson": "enum.survey-round",
+  "included_because": "Outcome survey",
+  "source": "Smallholder enumerator Module 3"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 5,
+  "title": "The graduation assessment",
+  "lesson": "enum.graduation-assessment",
+  "included_because": "Either graduation option",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal",
+  "role": "enum",
+  "order": 6,
+  "title": "How your work is checked and paid",
+  "lesson": "enum.checked-paid",
+  "included_because": "Always, last",
+  "source": "Smallholder enumerator Module 4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "coach.program",
+  "included_because": "Always (program-specific)",
+  "source": "Kaduna Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "coach.using-the-app",
+  "included_because": "Always",
+  "source": "Kaduna Lesson 2"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 3,
+  "title": "Being a coach",
+  "lesson": "coach.being-a-coach",
+  "included_because": "Any coaching option",
+  "source": "No v0.3 lesson; new in v0.4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 4,
+  "title": "Consent and privacy",
+  "lesson": "coach.consent-privacy",
+  "included_because": "Always",
+  "source": "Kaduna Lesson 3; revised to S1 and S2"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 5,
+  "title": "The markets and services walk",
+  "lesson": "coach.walk",
+  "included_because": "Markets and services walk",
+  "source": "Kaduna Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 6,
+  "title": "The community meeting",
+  "lesson": "coach.community-meeting",
+  "included_because": "Community validation",
+  "source": "Kaduna Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 7,
+  "title": "The eligibility visit",
+  "lesson": "coach.eligibility-visit",
+  "included_because": "Registry import",
+  "source": "Kaduna Lesson 5"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 8,
+  "title": "Enrolling women",
+  "lesson": "coach.enrolling",
+  "included_because": "Enrollment visit",
+  "source": "Kaduna Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 9,
+  "title": "Setting up her phone and money",
+  "lesson": "coach.phone-money",
+  "included_because": "Onboarding checklist",
+  "source": "Kaduna Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 10,
+  "title": "Survey visits by an enumerator",
+  "lesson": "coach.survey-visits",
+  "included_because": "Outcome survey",
+  "source": "No v0.3 lesson; new in v0.4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 11,
+  "title": "The savings group",
+  "lesson": "coach.savings-group",
+  "included_because": "Savings group",
+  "source": "Kaduna Lesson 7"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 12,
+  "title": "Running the weekly meeting",
+  "lesson": "coach.weekly-meeting",
+  "included_because": "Group session",
+  "source": "Kaduna Lesson 7"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 13,
+  "title": "Business groups and the business plan",
+  "lesson": "coach.business-groups",
+  "included_because": "Business group formation; business plan",
+  "source": "Kaduna Lesson 8"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 14,
+  "title": "After the money arrives",
+  "lesson": "coach.after-grant",
+  "included_because": "Cash grant",
+  "source": "Kaduna Lesson 8"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 15,
+  "title": "Home visits",
+  "lesson": "coach.home-visits",
+  "included_because": "Home visit",
+  "source": "Kaduna Lesson 9"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 16,
+  "title": "Graduation and ending coaching",
+  "lesson": "coach.graduation",
+  "included_because": "Either graduation option",
+  "source": "Kaduna Lesson 9"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 17,
+  "title": "When something is wrong",
+  "lesson": "coach.something-wrong",
+  "included_because": "Always (concerns, referrals, exits)",
+  "source": "Kaduna Lesson 10"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "coach",
+  "order": 18,
+  "title": "How your work is checked and paid",
+  "lesson": "coach.checked-paid",
+  "included_because": "Always, last",
+  "source": "Kaduna Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "enum.program",
+  "included_because": "Always (program-specific)",
+  "source": "Kaduna enumerator Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "enum.using-the-app",
+  "included_because": "Always",
+  "source": "Kaduna enumerator Lesson 2"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 3,
+  "title": "Consent and privacy",
+  "lesson": "enum.consent-privacy",
+  "included_because": "Always",
+  "source": "Kaduna enumerator Lesson 3; revised to S1 and S2"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 4,
+  "title": "Doing a survey round",
+  "lesson": "enum.survey-round",
+  "included_because": "Outcome survey",
+  "source": "Kaduna enumerator Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 5,
+  "title": "Business visits",
+  "lesson": "enum.business-visits",
+  "included_because": "Business visit",
+  "source": "Kaduna enumerator Lesson 5"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 6,
+  "title": "The graduation assessment",
+  "lesson": "enum.graduation-assessment",
+  "included_because": "Either graduation option",
+  "source": "Kaduna enumerator Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent",
+  "role": "enum",
+  "order": 7,
+  "title": "How your work is checked and paid",
+  "lesson": "enum.checked-paid",
+  "included_because": "Always, last",
+  "source": "Kaduna enumerator Lesson 1"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "coach.program",
+  "included_because": "Always (program-specific)",
+  "source": "Smallholder Module 1"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "coach.using-the-app",
+  "included_because": "Always",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 3,
+  "title": "Being a coach",
+  "lesson": "coach.being-a-coach",
+  "included_because": "Any coaching option",
+  "source": "Smallholder Module 2"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 4,
+  "title": "Consent and privacy",
+  "lesson": "coach.consent-privacy",
+  "included_because": "Always",
+  "source": "Smallholder Module 3; revised to S1 and S2"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 5,
+  "title": "The markets and services walk",
+  "lesson": "coach.walk",
+  "included_because": "Markets and services walk",
+  "source": "Smallholder Module 4"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 6,
+  "title": "Finding households",
+  "lesson": "coach.finding-households",
+  "included_because": "Area enumeration",
+  "source": "Smallholder Module 4"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 7,
+  "title": "The community meeting",
+  "lesson": "coach.community-meeting",
+  "included_because": "Community validation",
+  "source": "Smallholder Module 5"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 8,
+  "title": "Enrolling women",
+  "lesson": "coach.enrolling",
+  "included_because": "Enrollment visit",
+  "source": "Smallholder Module 6"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 9,
+  "title": "Setting up her phone and money",
+  "lesson": "coach.phone-money",
+  "included_because": "Onboarding checklist",
+  "source": "Smallholder Module 7"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 10,
+  "title": "Survey visits by an enumerator",
+  "lesson": "coach.survey-visits",
+  "included_because": "Outcome survey",
+  "source": "Smallholder Module 8"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 11,
+  "title": "The savings group",
+  "lesson": "coach.savings-group",
+  "included_because": "Savings group",
+  "source": "Smallholder Module 9"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 12,
+  "title": "Running the weekly meeting",
+  "lesson": "coach.weekly-meeting",
+  "included_because": "Group session",
+  "source": "Smallholder Module 9"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 13,
+  "title": "The farm plan",
+  "lesson": "coach.farm-plan",
+  "included_because": "Costed menu plan",
+  "source": "Smallholder Module 11 and Module 4 (market check)"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 14,
+  "title": "After the money arrives",
+  "lesson": "coach.after-grant",
+  "included_because": "Cash grant",
+  "source": "Smallholder Module 11"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 15,
+  "title": "Home visits",
+  "lesson": "coach.home-visits",
+  "included_because": "Home visit",
+  "source": "Smallholder Module 10"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 16,
+  "title": "Harvest visits",
+  "lesson": "coach.harvest-visits",
+  "included_because": "Harvest visit",
+  "source": "Smallholder Module 12"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 17,
+  "title": "Graduation and ending coaching",
+  "lesson": "coach.graduation",
+  "included_because": "Either graduation option",
+  "source": "Smallholder Module 13"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 18,
+  "title": "When something is wrong",
+  "lesson": "coach.something-wrong",
+  "included_because": "Always (concerns, referrals, exits)",
+  "source": "Smallholder Module 14"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "coach",
+  "order": 19,
+  "title": "How your work is checked and paid",
+  "lesson": "coach.checked-paid",
+  "included_because": "Always, last",
+  "source": "Smallholder Module 15"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "enum.program",
+  "included_because": "Always (program-specific)",
+  "source": "Smallholder enumerator Module 1"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "enum.using-the-app",
+  "included_because": "Always",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 3,
+  "title": "Consent and privacy",
+  "lesson": "enum.consent-privacy",
+  "included_because": "Always",
+  "source": "Smallholder enumerator Module 2; revised to S1 and S2"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 4,
+  "title": "Doing a survey round",
+  "lesson": "enum.survey-round",
+  "included_because": "Outcome survey",
+  "source": "Smallholder enumerator Module 3"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 5,
+  "title": "The graduation assessment",
+  "lesson": "enum.graduation-assessment",
+  "included_because": "Either graduation option",
+  "source": "No v0.5 lesson; new in v0.6"
+ },
+ {
+  "program": "smallholder-seasonal-v07",
+  "role": "enum",
+  "order": 6,
+  "title": "How your work is checked and paid",
+  "lesson": "enum.checked-paid",
+  "included_because": "Always, last",
+  "source": "Smallholder enumerator Module 4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "coach.program",
+  "included_because": "Always (program-specific)",
+  "source": "Kaduna Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "coach.using-the-app",
+  "included_because": "Always",
+  "source": "Kaduna Lesson 2"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 3,
+  "title": "Being a coach",
+  "lesson": "coach.being-a-coach",
+  "included_because": "Any coaching option",
+  "source": "No v0.3 lesson; new in v0.4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 4,
+  "title": "Consent and privacy",
+  "lesson": "coach.consent-privacy",
+  "included_because": "Always",
+  "source": "Kaduna Lesson 3; revised to S1 and S2"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 5,
+  "title": "The markets and services walk",
+  "lesson": "coach.walk",
+  "included_because": "Markets and services walk",
+  "source": "Kaduna Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 6,
+  "title": "The community meeting",
+  "lesson": "coach.community-meeting",
+  "included_because": "Community validation",
+  "source": "Kaduna Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 7,
+  "title": "The eligibility visit",
+  "lesson": "coach.eligibility-visit",
+  "included_because": "Registry import",
+  "source": "Kaduna Lesson 5"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 8,
+  "title": "Enrolling women",
+  "lesson": "coach.enrolling",
+  "included_because": "Enrollment visit",
+  "source": "Kaduna Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 9,
+  "title": "Setting up her phone and money",
+  "lesson": "coach.phone-money",
+  "included_because": "Onboarding checklist",
+  "source": "Kaduna Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 10,
+  "title": "Survey visits by an enumerator",
+  "lesson": "coach.survey-visits",
+  "included_because": "Outcome survey",
+  "source": "No v0.3 lesson; new in v0.4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 11,
+  "title": "The savings group",
+  "lesson": "coach.savings-group",
+  "included_because": "Savings group",
+  "source": "Kaduna Lesson 7"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 12,
+  "title": "Running the weekly meeting",
+  "lesson": "coach.weekly-meeting",
+  "included_because": "Group session",
+  "source": "Kaduna Lesson 7"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 13,
+  "title": "Business groups and the business plan",
+  "lesson": "coach.business-groups",
+  "included_because": "Business group formation; business plan",
+  "source": "Kaduna Lesson 8"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 14,
+  "title": "After the money arrives",
+  "lesson": "coach.after-grant",
+  "included_because": "Cash grant",
+  "source": "Kaduna Lesson 8"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 15,
+  "title": "Home visits",
+  "lesson": "coach.home-visits",
+  "included_because": "Home visit",
+  "source": "Kaduna Lesson 9"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 16,
+  "title": "Graduation and ending coaching",
+  "lesson": "coach.graduation",
+  "included_because": "Either graduation option",
+  "source": "Kaduna Lesson 9"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 17,
+  "title": "When something is wrong",
+  "lesson": "coach.something-wrong",
+  "included_because": "Always (concerns, referrals, exits)",
+  "source": "Kaduna Lesson 10"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "coach",
+  "order": 18,
+  "title": "How your work is checked and paid",
+  "lesson": "coach.checked-paid",
+  "included_because": "Always, last",
+  "source": "Kaduna Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 1,
+  "title": "The program and your role",
+  "lesson": "enum.program",
+  "included_because": "Always (program-specific)",
+  "source": "Kaduna enumerator Lesson 1"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 2,
+  "title": "Using the app",
+  "lesson": "enum.using-the-app",
+  "included_because": "Always",
+  "source": "Kaduna enumerator Lesson 2"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 3,
+  "title": "Consent and privacy",
+  "lesson": "enum.consent-privacy",
+  "included_because": "Always",
+  "source": "Kaduna enumerator Lesson 3; revised to S1 and S2"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 4,
+  "title": "Doing a survey round",
+  "lesson": "enum.survey-round",
+  "included_because": "Outcome survey",
+  "source": "Kaduna enumerator Lesson 4"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 5,
+  "title": "Business visits",
+  "lesson": "enum.business-visits",
+  "included_because": "Business visit",
+  "source": "Kaduna enumerator Lesson 5"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 6,
+  "title": "The graduation assessment",
+  "lesson": "enum.graduation-assessment",
+  "included_because": "Either graduation option",
+  "source": "Kaduna enumerator Lesson 6"
+ },
+ {
+  "program": "kaduna-adjacent-v05",
+  "role": "enum",
+  "order": 7,
+  "title": "How your work is checked and paid",
+  "lesson": "enum.checked-paid",
+  "included_because": "Always, last",
+  "source": "Kaduna enumerator Lesson 1"
+ }
+]

@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+
+import { checkSimulation, type FrameFacts } from '../../lib/simulation-check.js';
+
+const frame = (over: Partial<FrameFacts> = {}): FrameFacts => ({
+  dir: '01-a', as_of: 'Day 1', label: 'A',
+  panels: [{ surface: 'report', title: 'Labs report', shown_on: 'browser', captured_at: '2026-12-10T00:00:00Z', links: [{ label: 'run', url: 'https://x', status: 'ok' }] }],
+  files: ['report.png'], hashes: { 'report.png': 'h1' }, ...over,
+});
+const TODAY = new Date('2026-12-11T00:00:00Z');
+
+describe('checkSimulation', () => {
+  it('passes a clean simulation', () => {
+    const r = checkSimulation({ calendar: { day1: '2026-09-28' } }, [frame(), frame({ dir: '02-b', as_of: 'Day 8', hashes: { 'report.png': 'h2' } })], TODAY);
+    expect(r.ok).toBe(true);
+    expect(r).toEqual({ ok: true, errors: [], warnings: [] });
+  });
+  it('refuses steps out of order or after today', () => {
+    const r = checkSimulation({ calendar: { day1: '2026-12-01' } }, [frame({ as_of: 'Day 8' }), frame({ dir: '02-b', as_of: 'Day 5' }), frame({ dir: '03-c', as_of: 'Day 20' })], TODAY);
+    expect(r.errors.join('\n')).toMatch(/02-b: Day 5 is not after/);
+    expect(r.errors.join('\n')).toMatch(/03-c: Day 20 is 2026-12-20, after today/);
+  });
+  it('refuses a browser capture captioned as a phone, and a screen without its label', () => {
+    const r = checkSimulation({}, [frame({ panels: [
+      { surface: 'phone', title: "Maryam's phone: the coaching chat", shown_on: 'browser', captured_at: 'x' },
+      { surface: 'report', title: 'Report' },
+    ], files: ['phone.phone.png', 'report.png'] })], TODAY);
+    expect(r.errors.join('\n')).toMatch(/captioned as a phone/);
+    expect(r.errors.join('\n')).toMatch(/report: does not say shown_on/);
+    expect(r.errors.join('\n')).toMatch(/report: does not say when/);
+  });
+  it('refuses a real step that does not say who played whom', () => {
+    const r = checkSimulation({}, [frame({ ran_for_real: 'Ran for real on 10 Dec' })], TODAY);
+    expect(r.ok).toBe(false);
+    expect(r.errors[0]).toMatch(/who played whom/);
+  });
+  it('refuses a wrong-page link and warns on an unchecked one and a repeated capture', () => {
+    const r = checkSimulation({}, [
+      frame({ panels: [{ surface: 'report', shown_on: 'browser', captured_at: 'x', snapshot: { url: 'https://run', status: 'wrong_page' }, links: [{ label: 'live', url: 'https://y' }] }] }),
+      frame({ dir: '02-b', as_of: 'Day 2' }),
+    ], TODAY);
+    expect(r.errors.join('\n')).toMatch(/saved run" is wrong_page/);
+    expect(r.warnings.join('\n')).toMatch(/never checked/);
+    expect(r.warnings.join('\n')).toMatch(/02-b \/ report: report.png is identical to 01-a/);
+  });
+  it('refuses a missing capture file', () => {
+    expect(checkSimulation({}, [frame({ files: [] })], TODAY).errors[0]).toMatch(/no capture file/);
+  });
+});
+
+describe('checkSimulation on the real 10 Dec simulation (fixture)', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { parse } = await import('yaml');
+  const dir = path.join(__dirname, '..', 'fixtures', 'simulation-check', 'level3-coaching-2rounds');
+  const load = (name: string): FrameFacts => {
+    const doc = parse(fs.readFileSync(path.join(dir, `${name}.frame.yaml`), 'utf8'));
+    const files = doc.panels.map((p: { surface: string; phone_only?: boolean }) => `${p.surface}.png`);
+    return { dir: name, as_of: doc.as_of, label: doc.label, ran_for_real: doc.ran_for_real, panels: doc.panels,
+      manage_links: doc.manage_links, files, hashes: {} };
+  };
+  it('refuses it: the real step does not say who played whom, and no screen says where it was captured', () => {
+    const r = checkSimulation({}, [load('03-coach-wave-a'), load('05-code-round-1')], TODAY);
+    expect(r.ok).toBe(false);
+    expect(r.errors.join('\n')).toMatch(/03-coach-wave-a: ran for real but no screen says who played whom/);
+    expect(r.errors.join('\n')).toMatch(/05-code-round-1 \/ report: does not say shown_on/);
+  });
+  it('passes once each screen is labelled as the new capture labels it', () => {
+    const label = (f: FrameFacts): FrameFacts => ({ ...f, panels: f.panels.map((p) => ({ ...p,
+      title: p.surface === 'phone' ? 'Connect Web: the coaching chat' : p.title,
+      shown_on: 'browser', captured_at: '2026-12-10T18:00:00Z', signed_in_as: 'ACE Test 5 (test worker)',
+      links: (p.links ?? []).map((l) => ({ ...l, status: 'ok' })),
+      snapshot: p.snapshot ? { ...p.snapshot, status: 'ok' } : undefined })) });
+    const r = checkSimulation({}, [label(load('03-coach-wave-a')), label(load('05-code-round-1'))], TODAY);
+    expect(r.errors).toEqual([]);
+    expect(r.ok).toBe(true);
+  });
+});
