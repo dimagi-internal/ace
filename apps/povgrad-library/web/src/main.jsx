@@ -138,7 +138,11 @@ function App({ canopy }) {
   function setParams(p) {
     const next = Object.assign({}, p || {})
     Object.keys(next).forEach((k) => { if (next[k] == null || next[k] === '') delete next[k] })
+    const moved = (next.view || '') !== (params.view || '') || (next.build || '') !== (params.build || '')
     setParamsState(next)
+    // A new view starts at its top. Framed by a site, this also scrolls the site's frame box (the frame is as
+    // tall as its page), so Review and Build lands on its Start Build Run, not mid-document.
+    if (moved) requestAnimationFrame(() => { const top = document.getElementById('app'); if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start' }) })
     // Framed by a site (ace-web), the page keeps its state to itself: a params write there redraws the frame.
     if (writesPageParams(canopy)) canopy.page.setParams(next).catch(() => {})
   }

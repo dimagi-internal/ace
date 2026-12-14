@@ -267,7 +267,7 @@ describe('2.2.1: last changed, printed words', () => {
   });
 });
 
-describe('the first-use journey walk (2.3.1)', () => {
+describe('the first-use journey walk (2.3.1, 2.3.2)', () => {
   const byKey = lib.byKey.programs;
   it('a copy names the program it was started from, not that program\'s baseline', () => {
     const plan = L.planNewProgram(G, records, lib, { name: 'Walk copy', version: 'v0.1', fromKey: 'kaduna-adjacent-v05', today: '2026-12-14' });
