@@ -1,8 +1,8 @@
-#!/usr/bin/env npx tsx
+#!/usr/bin/env -S ace-tsx
 /**
  * Tap every link on a labs page, as a phone would, and say which ones labs refuses.
  *
- *   npx tsx scripts/tap-labs-page-links.ts https://labs.connect.dimagi.com/labs/p/user/ace/demo/
+ *   ace-tsx scripts/tap-labs-page-links.ts https://labs.connect.dimagi.com/labs/p/user/ace/demo/
  *
  * Run it after writing or changing a labs page's render code (`personal_page_update`,
  * the demo launcher), and before telling anyone to tap something on it. It exits 1 if

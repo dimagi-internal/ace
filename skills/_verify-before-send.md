@@ -59,7 +59,7 @@ sandboxed frame, and labs opens a tapped link only if the address is on its allo
 the list, the tap does nothing, while the same address fetched on its own loads fine, so
 `bin/ace-verify-links` passes it (ace#3680: "The cards are not clickable"). After writing or
 changing a page's render code, and before telling anyone to tap something on it, run
-`npx tsx scripts/tap-labs-page-links.ts <page url>`. It taps every link as a phone would and
+`ace-tsx scripts/tap-labs-page-links.ts <page url>`. It taps every link as a phone would and
 exits 1 if labs refused any. Fix the link, or the allowlist in connect-labs; never tell
 someone to tap a link that failed this check.
 
