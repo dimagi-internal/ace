@@ -36,6 +36,12 @@ Skipped when the run has no library program.json.
    whose `source` is null, a setting the library states only for part of the program) and decide
    whether the build marked each one `[PROPOSED]` / `[PLACEHOLDER]` / a decision row, or filled it
    silently.
+   **Residuals.** A form finding `delegated` with the note "a recorded residual" is a known gap:
+   list it under `auto_surfaced` `INFO`, never a drift. A form the library makes a separate HQ-only
+   app (its finding's `expected` says so) that is `missing` is a scoping drop: confirm it, and the
+   fix is to build the app or record it in `phases.commcare-setup.residuals`.
+   A curriculum finding `pending` because a lookup-backed select was not read (ace#3707) is not
+   judged: re-run the QA with the table's rows.
 4. Classify every confirmed drift: **(a)** the library document was ambiguous or incomplete (fix
    the generator, `apps/povgrad-library/src/generator.js`), **(b)** an ACE skill dropped or changed
    what the input stated (file an ACE issue with the quoted repro), **(c)** the library contradicts

@@ -246,13 +246,6 @@ button { font: inherit; color: inherit; }
 .steps li div { display: flex; flex-direction: column; }
 .steps li span:not(.step-n) { color: var(--text-3); font-size: 13px; }
 .step-n { width: 26px; height: 26px; border-radius: 50%; background: var(--indigo-50); color: var(--info); font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.menu-wrap { position: relative; }
-.menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; width: 280px; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); }
-.menu-item { display: flex; gap: 10px; align-items: flex-start; width: 100%; padding: 10px; border: 0; background: none; text-align: left; border-radius: var(--r-lg); cursor: pointer; }
-.menu-item:hover { background: var(--hover); }
-.menu-item span { display: flex; flex-direction: column; }
-.menu-item small { color: var(--text-3); font-size: 12px; }
-.menu-item .icon { margin-top: 2px; color: var(--text-3); }
 
 /* ---- Pages ---------------------------------------------------------------------------------------- */
 .page { max-width: 1240px; margin: 0 auto; padding: 40px 32px 80px; }

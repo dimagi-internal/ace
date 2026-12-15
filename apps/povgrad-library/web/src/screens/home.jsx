@@ -2,7 +2,7 @@
 import { h, Fragment } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Button, Badge, Icon, Modal, OptionCards, TextInput, Callout, PageMeta, formatDate, toast } from '../ui.jsx'
-import { enabledComponents, lastChanged, planNewProgram, questionsByComponent, uniqueProgramKey, errorSentence, programOrigin } from '../logic.js'
+import { enabledComponents, lastChanged, planNewProgram, runPlan, questionsByComponent, uniqueProgramKey, errorSentence, programOrigin } from '../logic.js'
 
 function familyOf(p, byKey) {
   let k = p.key
@@ -94,11 +94,8 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
     try { plan = planNewProgram(ctx.G, records, lib, { name, version, fromKey: from || null }) } catch (e) { setError(errorSentence(e)); return }
     setBusy({ done: 0, total: plan.steps.length })
     try {
-      for (let i = 0; i < plan.steps.length; i++) {
-        const s = plan.steps[i]
-        await ctx.act(s.action, { input: s.input })
-        setBusy({ done: i + 1, total: plan.steps.length })
-      }
+      await runPlan(plan.steps, (s) => ctx.act(s.action, { input: s.input }),
+        { onProgress: (done, total) => setBusy({ done, total }) })
       toast(name.trim() + ' is ready.', 'success')
       ctx.go('program', { program: plan.key })
     } catch (e) {

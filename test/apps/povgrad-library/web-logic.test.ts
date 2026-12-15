@@ -296,3 +296,53 @@ describe('the first-use journey walk (2.3.1, 2.3.2)', () => {
     expect(L.aceWebUrl({ ace_web_url: 'javascript:alert(1)' })).toBe('https://labs.connect.dimagi.com/ace/');
   });
 });
+
+describe('creating a program: overlapped writes (canopy has no batch create)', () => {
+  const plan = L.planNewProgram(G, records, lib, { name: 'Overlap', version: 'v0.1', fromKey: 'smallholder-seasonal-v07' });
+
+  it('writes the program record first and alone, then the rest at most 6 at a time, every one once', async () => {
+    const seen: string[] = [];
+    let inFlight = 0;
+    let peak = 0;
+    let firstDoneBeforeOthers = true;
+    const progress: number[] = [];
+    await L.runPlan(plan.steps, async (s: any) => {
+      if (s.action !== 'create_programs' && !seen.includes('create_programs')) firstDoneBeforeOthers = false;
+      inFlight++; peak = Math.max(peak, inFlight);
+      await new Promise((r) => setTimeout(r, 1));
+      inFlight--; seen.push(s.action);
+    }, { onProgress: (d: number) => progress.push(d) });
+    expect(firstDoneBeforeOthers).toBe(true);
+    expect(seen).toHaveLength(plan.steps.length);
+    expect(peak).toBeGreaterThan(1);
+    expect(peak).toBeLessThanOrEqual(6);
+    expect(progress[progress.length - 1]).toBe(plan.steps.length);
+  });
+
+  it('on a failure starts no more writes and throws that error', async () => {
+    let calls = 0;
+    await expect(L.runPlan(plan.steps, async () => { calls++; if (calls === 3) throw new Error('refused'); await new Promise((r) => setTimeout(r, 1)) }))
+      .rejects.toThrow('refused');
+    expect(calls).toBeLessThan(plan.steps.length);
+  });
+});
+
+describe('value words in the documents: tidy for programs, verbatim for the imported originals', () => {
+  const cc = choice('community-entry.walk#0/compound-count');
+  const fl = choice('household-id.registry#0/fields-loaded');
+  const prog = (k: string) => (records.programs as any[]).find((p) => p.key === k);
+
+  it('drops the stray ";" a source table cell ended with, except in the original it came from', () => {
+    const v = { value: true, text: 'on (feeds the survey coverage count);' };
+    expect(L.choiceText(G, cc, v, prog('smallholder-seasonal-v07'))).toBe('on (feeds the survey coverage count)');
+    expect(L.choiceText(G, cc, v, prog('smallholder-seasonal'))).toBe('on (feeds the survey coverage count);');
+  });
+
+  it('says a placeholder as what to set, and the undecided list still counts it', () => {
+    const v = { value: null, text: "placeholder until the register's field list is known" };
+    expect(L.choiceText(G, fl, v, prog('kaduna-adjacent-v05'))).toBe("To set before launch: the register's field list");
+    expect(L.isPlaceholder(L.choiceText(G, fl, v, prog('kaduna-adjacent-v05')))).toBe(true);
+    const und = G.pgUndecided(records, 'kaduna-adjacent-v05') as any[];
+    expect(und.find((u) => u.key === 'household-id.registry#0/fields-loaded').title).toBe("Fields loaded: To set before launch: the register's field list");
+  });
+});

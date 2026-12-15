@@ -61,11 +61,11 @@ The functions are `fidelityQAOutcomes` and `FIDELITY_QA_CHECKS` in `lib/library-
 | 2 | `no_struck_wording_live` | static | pdd | no wording the library struck (`~~…~~`, `[Removed: ~~…~~]`) is stated as live | delete the rule; the library removed it |
 | 3 | `no_not_used_option_built` | static | both | no option the program does not use is built or specified | remove it; the program does not use it |
 | 4 | `display_names_carried` | static | both | the coach and savings-group display names are the program's | use `program.coach_role` / `program.savings_group_name` |
-| 5 | `forms_present` | static | apps | every form a chosen option adds is in a Deliver app (by name, or by a purpose naming it after a program change renamed it) | build the form from its library section |
+| 5 | `forms_present` | static | apps | every form a chosen option adds is in a Deliver app (by name, or by a purpose naming it after a program change renamed it); a form the library makes a separate HQ-only app is in any app; a form named in a recorded residual is `delegated` | build the form from its library section, or record it in `phases.commcare-setup.residuals` |
 | 6 | `lessons_in_order` | static | apps | each Learn lesson is in its role's Learn app, in the library's order | add or reorder the lesson |
 
 Statuses per finding: `carried` (stated), `delegated` (a pointer PDD that names the governing
-library section and says the library wins), `missing`, `conflict` (a different value on a line
+library section and says the library wins; for apps, a form named in a recorded residual), `missing`, `conflict` (a different value on a line
 about the same subject; a candidate the eval confirms), `leaked` (struck or not-used content stated
 as live), `pending` (the build it needs is not there yet). A check whose findings are all pending
 is `not_judged`, never passed.
@@ -83,7 +83,15 @@ is `not_judged`, never passed.
    write `AppSnapshot` (`lib/library-fidelity.ts`): per app `{name, kind, role, building, modules:
    [{name, forms: [{name, purpose, fields}]}]}`. Learn lessons are forms in one Learn menu (S11).
    For the curriculum check, `get_form` the group-session form and pass its select fields with
-   their option labels. `payment_units` from Connect (`connect_list_payment_units`) once Phase 4
+   their option labels. A select whose options come from a lookup table (`optionsSource.kind:
+   'query'`) has no inline options: read the table (`get_lookup_table_rows`) and pass its rows'
+   `rowLabel` values as `options`, with `lookup: {table, label_column}` (ace#3707). A lookup field
+   passed without its rows makes the sessions `pending` (unreadable), never `missing`.
+   Pass the run's recorded residuals (`phases.commcare-setup.residuals`, each as text) as
+   `residuals`: a form named in one reads `delegated` (a known, recorded gap). A form the library
+   PDD calls a separate **HQ-only** app (Smallholder v0.7 § 3.9 Menu builder) is looked for in any
+   app (pass such an app with `kind: 'hq'`), never required in a Deliver app; unbuilt and not a
+   residual, it is `missing` with a note to build it or record it. `payment_units` from Connect (`connect_list_payment_units`) once Phase 4
    ran, else `phases.idea-to-design.products.pdd.program_parameters.payment_units`. List every
    planned app not built yet (`worker_roles` × learn/deliver) in `pending`.
 4. **Run**:

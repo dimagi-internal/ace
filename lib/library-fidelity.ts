@@ -685,20 +685,45 @@ export function checkPddFidelity(expectations: Expectation[], builtPdd: string):
 export interface AppSnapshot {
   apps: Array<{
     name: string;
-    kind: 'learn' | 'deliver';
+    /** `hq`: an app used only on CommCare HQ (staff tools the library keeps out of Connect). */
+    kind: 'learn' | 'deliver' | 'hq';
     role?: string;
     /** Still being built (Phase 3 in progress): what is not there yet reads `pending`, not `missing`. */
     building?: boolean;
     modules: Array<{
       name: string;
       /** Learn apps: each lesson is a form (one Learn menu, S11) or a module; both are read. */
-      forms: Array<{ name: string; purpose?: string; fields?: Array<{ label: string; options?: string[] }> }>;
+      forms: Array<{ name: string; purpose?: string; fields?: Array<AppField> }>;
     }>;
   }>;
+  /** The run's recorded residuals (`phases.commcare-setup.residuals`, as text): a form named in one
+   *  is a known, recorded gap (`delegated`), not a silent miss. */
+  residuals?: string[];
   /** Payment units as configured (Connect), else as planned (run_state program_parameters). */
   payment_units?: Array<{ name: string; role?: string; amount?: number }>;
   /** Apps the run plans but has not built yet (role + kind), so their checks read `pending`. */
   pending?: Array<{ kind: 'learn' | 'deliver'; role: string }>;
+}
+
+/** A form question. `lookup`: its options come from a lookup table (Nova `optionsSource.kind: 'query'`);
+ *  `options` then holds the table rows' labels, read by the QA skill (ace#3707). */
+export interface AppField {
+  label: string;
+  options?: string[];
+  lookup?: { table: string; label_column?: string };
+}
+
+/**
+ * Forms the library makes a separate HQ-only app (no Learn, no opportunity, no payment): the
+ * expected form names a paragraph of the library PDD calls "HQ-only" (struck wording ignored).
+ * Smallholder Seasonal v0.7 § 3.9: "A separate small HQ-only app, … Menu builder app: Dimagi staff only."
+ */
+export function parseHqOnlyForms(libraryPdd: string, formNames: string[]): string[] {
+  const paras = String(libraryPdd ?? '')
+    .replace(/~~[^~]*~~/g, '')
+    .split(/\n\s*\n/)
+    .filter((p) => /\bHQ[- ]only\b/i.test(p));
+  return [...new Set(formNames.filter((f) => paras.some((p) => norm(p).includes(norm(f)))))];
 }
 
 function roleOf(s: string | undefined): 'coach' | 'enum' | 'other' {
@@ -737,21 +762,58 @@ export function expectedForms(pj: LibraryProgramJson): Array<{ component: string
   return out;
 }
 
-/** Check the built apps against the expectations and the program's forms and payments. */
-export function checkAppFidelity(pj: LibraryProgramJson, expectations: Expectation[], snap: AppSnapshot): Finding[] {
+/**
+ * Check the built apps against the expectations and the program's forms and payments.
+ * `opts.libraryPdd` lets it read which forms the library makes a separate HQ-only app.
+ */
+export function checkAppFidelity(
+  pj: LibraryProgramJson,
+  expectations: Expectation[],
+  snap: AppSnapshot,
+  opts: { libraryPdd?: string } = {},
+): Finding[] {
   const out: Finding[] = [];
+  const hqOnly = new Set(opts.libraryPdd ? parseHqOnlyForms(opts.libraryPdd, expectedForms(pj).map((f) => f.form)).map(norm) : []);
+  const residualFor = (name: string) => (snap.residuals ?? []).find((r) => norm(r).includes(norm(name)));
   const isPending = (kind: 'learn' | 'deliver', role: string) =>
     (snap.pending ?? []).some((p) => p.kind === kind && roleOf(p.role) === roleOf(role)) ||
     snap.apps.some((a) => a.kind === kind && a.building && roleOf(a.role ?? a.name) === roleOf(role));
-  const appsOf = (kind: 'learn' | 'deliver', role?: string) =>
+  const appsOf = (kind: 'learn' | 'deliver' | 'hq', role?: string) =>
     snap.apps.filter((a) => a.kind === kind && (!role || roleOf(a.role ?? a.name) === roleOf(role)));
-  const formsOf = (kind: 'learn' | 'deliver', role?: string) =>
+  const formsOf = (kind: 'learn' | 'deliver' | 'hq', role?: string) =>
     appsOf(kind, role).flatMap((a) => a.modules.flatMap((m) => m.forms.map((f) => ({ app: a.name, module: m.name, ...f }))));
   const fieldsOf = (kind: 'learn' | 'deliver') => formsOf(kind).flatMap((f) => (f.fields ?? []).map((x) => ({ form: f.name, ...x })));
 
   // Forms each chosen option adds.
   for (const f of expectedForms(pj)) {
     const role = roleOf(f.roles[0]) === 'enum' ? 'enum' : 'coach';
+    const residual = residualFor(f.form);
+    if (hqOnly.has(norm(f.form))) {
+      // A separate HQ-only app: looked for in any app (by app or form name), never required in a Deliver app.
+      const hqBase = {
+        id: `form:${f.component}:${f.form}`,
+        category: 'form' as const,
+        component: f.component,
+        expected: `"${f.form}" as a separate HQ-only app (${f.component}; no Learn, opportunity or payment)`,
+        source: `program.json components[${f.component}].variant.adds.forms; library PDD (HQ-only)`,
+      };
+      const hits = snap.apps.flatMap((a) =>
+        sameName(a.name, f.form) || norm(a.name).includes(norm(f.form))
+          ? [a.name]
+          : a.modules.flatMap((m) => m.forms.filter((x) => sameName(x.name, f.form)).map((x) => `${a.name} › ${m.name} › ${x.name}`)),
+      );
+      if (hits.length) out.push({ ...hqBase, status: 'carried', evidence: hits.slice(0, 3), judge: false });
+      else if (residual) out.push({ ...hqBase, status: 'delegated', evidence: [residual], judge: false, note: 'not built; a recorded residual' });
+      else
+        out.push({
+          ...hqBase,
+          status: 'missing',
+          evidence: [],
+          judge: true,
+          note: 'not built and not a recorded residual: build the HQ-only app, or record it in phases.commcare-setup.residuals',
+        });
+      continue;
+    }
     const base = {
       id: `form:${f.component}:${f.form}`,
       category: 'form' as const,
@@ -771,6 +833,7 @@ export function checkAppFidelity(pj: LibraryProgramJson, expectations: Expectati
     );
     if (hit.length) out.push({ ...base, status: 'carried', evidence: hit.slice(0, 3).map((h) => `${h.app} › ${h.module} › ${h.name}`) });
     else if (isPending('deliver', role)) out.push({ ...base, status: 'pending', evidence: [], note: `the ${role} Deliver app is not built yet` });
+    else if (residual) out.push({ ...base, status: 'delegated', evidence: [residual], note: 'not built; a recorded residual' });
     else out.push({ ...base, status: 'missing', evidence: [], judge: true });
   }
 
@@ -856,17 +919,24 @@ export function checkAppFidelity(pj: LibraryProgramJson, expectations: Expectati
       .map((f) => ({ f, n: sessions.filter((s) => (f.options ?? []).some((o) => sameName(o, s.match.phrases?.[0] ?? ''))).length }))
       .sort((a, b) => b.n - a.n)[0];
     const pending = isPending('deliver', 'coach');
+    // A select whose options come from a lookup table the snapshot did not resolve cannot be read:
+    // the sessions may be its rows (ace#3707), so a miss there is unreadable, never `missing`.
+    const unread = fields.filter((f) => f.lookup && !(f.options ?? []).length);
     for (const s of sessions) {
       const title = s.match.phrases?.[0] ?? '';
       const hit = best && (best.f.options ?? []).find((o) => sameName(o, title));
+      const unreadable = !hit && !pending && unread.length > 0;
       out.push({
         id: s.id,
         category: 'curriculum',
         expected: s.expected,
-        status: hit ? 'carried' : pending ? 'pending' : 'missing',
-        evidence: hit ? [`${best!.f.form} › ${best!.f.label} › ${hit}`] : [],
-        judge: !hit && !pending,
+        status: hit ? 'carried' : pending || unreadable ? 'pending' : 'missing',
+        evidence: hit ? [`${best!.f.form} › ${best!.f.label}${best!.f.lookup ? ` (lookup ${best!.f.lookup.table})` : ''} › ${hit}`] : [],
+        judge: !hit && !pending && !unreadable,
         source: s.source,
+        ...(unreadable
+          ? { note: `options of ${unread.map((f) => `${f.form} › ${f.label}`).join(', ')} come from lookup table ${unread.map((f) => f.lookup!.table).join(', ')}, not read: pass its rows as options` }
+          : {}),
       });
     }
   }

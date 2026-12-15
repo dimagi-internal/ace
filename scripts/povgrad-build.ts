@@ -16,7 +16,7 @@ import { APP_DIR, type Lib, type Rec, loadLib } from './povgrad/lib.js';
 import { BUNDLE_PAGES, uploadList, writeBundle } from './povgrad/bundle.js';
 import { COLLECTIONS, START_RUN_EVENT } from './povgrad/manifest-spec.js';
 
-export const APP_VERSION = '2.3.2';
+export const APP_VERSION = '2.3.3';
 
 const FIXTURE_PROGRAM = 'smallholder-seasonal';
 const FIXTURE_COMPONENTS = ['community-entry', 'household-id', 'eligibility', 'graduation'];

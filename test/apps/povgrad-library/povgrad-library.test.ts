@@ -258,6 +258,13 @@ describe('latest programs: Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5', 
         for (const c of mine().filter((x) => x.result === 'skipped')) expect(all.includes(`[${c.delta_id}]`), String(c.delta_id)).toBe(false);
       });
 
+      const tidiedRows = (hunk: string[]) => {
+        const rm = hunk.filter((l) => l.startsWith('(removed) ')).map((l) => l.slice(10));
+        const add = hunk.filter((l) => !l.startsWith('(removed) ') && l !== '');
+        const tidyRow = (l: string) => l.replace(/\| ([^|]*) \|$/, (_m, v: string) => `| ${gen.pgTidyValueText(v)} |`);
+        return rm.length > 0 && rm.length === add.length && rm.every((l, i) => l !== add[i] && tidyRow(l) === add[i]);
+      };
+
       it('every line that differs from the baseline belongs to a change (or is the version line)', () => {
         const base = gen.buildInputPack(lib, spec.base) as Rec;
         const latest = gen.buildInputPack(lib, spec.key) as Rec;
@@ -268,7 +275,9 @@ describe('latest programs: Smallholder Seasonal v0.7 and Kaduna-adjacent v0.5', 
             const versionLine = hunk.every((l) => /^(\(removed\) )?(# .*PDD v\d|Program: .*Version: v\d|$)/.test(l));
             const marked = ids.some((id) => text.includes(id)) || /~~/.test(text) || /RECONSTRUCTED/.test(text) || /^### H8\. /.test(text) || /^- \d+\. /m.test(text)
               // the PDD header names the shared-section range the program uses (H1 to H8 once H8 is in)
-              || /shared sections H1 to H\d+/.test(text);
+              || /shared sections H1 to H\d+/.test(text)
+              // a settings row whose value words the generator tidied for a non-original program
+              || tidiedRows(hunk);
             expect(versionLine || marked, `${doc}: unexplained change:\n${text.slice(0, 400)}`).toBe(true);
           }
         }
