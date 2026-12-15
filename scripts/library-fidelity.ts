@@ -77,7 +77,7 @@ export function run(): Record<string, unknown> {
   const built = read(arg('built-pdd'));
   const pddFindings = built ? checkPddFidelity(expectations, built) : null;
   const snapPath = arg('app-snapshot');
-  const appFindings = snapPath ? checkAppFidelity(pj, expectations, JSON.parse(readFileSync(snapPath, 'utf8')) as AppSnapshot) : null;
+  const appFindings = snapPath ? checkAppFidelity(pj, expectations, JSON.parse(readFileSync(snapPath, 'utf8')) as AppSnapshot, { libraryPdd: docs.pdd }) : null;
   const result = {
     program: pj.program.key,
     library_version: pj.library_version,

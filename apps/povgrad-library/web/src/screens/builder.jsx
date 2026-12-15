@@ -102,8 +102,8 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
   }
 }
 
-function ChoiceField({ ctx, choice, entry, onValue }) {
-  const text = choiceText(ctx.G, choice, entry)
+function ChoiceField({ ctx, program, choice, entry, onValue }) {
+  const text = choiceText(ctx.G, choice, entry, program)
   const typedMissing = entry && (entry.value == null) && entry.text
   const placeholder = isPlaceholder(text)
   // What the design doc prints is generator detail: in the card's tooltip, and shown on hover or focus.
@@ -255,7 +255,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
             <div class="comp-section">
               <div class="comp-section-label">Settings <span class="muted-sm">{setCount} of {choices.length} set</span></div>
               <div class="choice-grid">
-                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} choice={c} entry={pc.values[c.key]}
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]}
                   onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
               </div>
             </div>

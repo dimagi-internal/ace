@@ -17,6 +17,7 @@ import {
   parseOptionsNotUsed,
   parseLessonTables,
   parseCurriculum,
+  parseHqOnlyForms,
   units,
   type AppSnapshot,
   type LibraryProgramJson,
@@ -162,6 +163,73 @@ describe('the built apps', () => {
     expect(by('payment-extra:Business visit').status).toBe('leaked');
     expect(f.filter((x) => x.id.startsWith('lesson:enum:')).every((x) => x.status === 'pending')).toBe(true);
     expect(scoreFidelity(f).counts.pending).toBe(6);
+  });
+});
+
+describe('forms the library makes a separate HQ-only app (§ 3.9 Menu builder)', () => {
+  const ex = libraryExpectations(pjNew, docs);
+  const forms = expectedForms(pjNew);
+  const snap = (): AppSnapshot => ({
+    apps: [{ name: 'Coach Deliver', kind: 'deliver', role: 'coach', modules: [{ name: 'Forms', forms: forms.filter((f) => !f.section && f.form !== 'Menu builder').map((f) => ({ name: f.form })) }] }],
+  });
+  const menu = (s: AppSnapshot, o = { libraryPdd: docs.pdd }) => checkAppFidelity(pjNew, ex, s, o).find((x) => x.id === 'form:livelihood:Menu builder')!;
+
+  it('reads Menu builder as HQ-only from the v0.7 library PDD, and nothing else', () => {
+    expect(parseHqOnlyForms(docs.pdd, forms.map((f) => f.form))).toEqual(['Menu builder']);
+  });
+
+  it('a build without it and without a residual is missing, and says to build it or record it', () => {
+    const f = menu(snap());
+    expect(f.status).toBe('missing');
+    expect(f.note).toMatch(/HQ-only app.*residuals/);
+    expect(f.expected).toMatch(/separate HQ-only app/);
+  });
+
+  it('a recorded Phase 3 residual reads as a known gap (delegated), quoting the residual', () => {
+    const s = snap();
+    s.residuals = ['Menu builder: the separate HQ-only staff app (SH-3.9-menu-builder) is not built; area menus are a placeholder table'];
+    const f = menu(s);
+    expect(f.status).toBe('delegated');
+    expect(f.evidence[0]).toMatch(/SH-3.9-menu-builder/);
+  });
+
+  it('an HQ app that holds it is carried; it is never required in a Deliver app', () => {
+    const s = snap();
+    s.apps.push({ name: 'Smallholder Seasonal — Menu builder app', kind: 'hq', modules: [] });
+    expect(menu(s).status).toBe('carried');
+  });
+
+  it('a residual also covers an ordinary form left out on purpose', () => {
+    const s = snap();
+    s.apps[0].modules[0].forms = s.apps[0].modules[0].forms.filter((x) => x.name !== 'Harvest visit');
+    s.residuals = ['Harvest visit deferred to the next release'];
+    expect(checkAppFidelity(pjNew, ex, s).find((x) => x.id === 'form:monitoring:Harvest visit')!.status).toBe('delegated');
+  });
+});
+
+describe('curriculum sessions offered from a lookup table (ace#3707)', () => {
+  const ex = libraryExpectations(pjNew, docs);
+  const titles = pjNew.curriculum!.sessions.filter((s) => s.kind === 'core').map((s) => s.title);
+  const snap = (field: AppSnapshot['apps'][number]['modules'][number]['forms'][number]['fields']): AppSnapshot => ({
+    apps: [{ name: 'Coach Deliver', kind: 'deliver', role: 'coach', modules: [{ name: 'Group', forms: [{ name: 'Group session', fields: field }] }] }],
+  });
+  const cur = (s: AppSnapshot) => checkAppFidelity(pjNew, ex, s).filter((x) => x.id.startsWith('curriculum:core:'));
+
+  it('an unread lookup-backed select makes the sessions unreadable (pending, not missing), naming the table', () => {
+    const f = cur(snap([{ label: 'Which session', lookup: { table: 'ss07_1730_guides', label_column: 'title' } }]));
+    expect(f.length).toBeGreaterThan(0);
+    expect(f.every((x) => x.status === 'pending' && !x.judge)).toBe(true);
+    expect(f[0].note).toMatch(/ss07_1730_guides/);
+  });
+
+  it('with the table rows passed as options, the sessions are carried, citing the table', () => {
+    const f = cur(snap([{ label: 'Which session', lookup: { table: 'ss07_1730_guides' }, options: titles }]));
+    expect(f.every((x) => x.status === 'carried')).toBe(true);
+    expect(f[0].evidence[0]).toMatch(/lookup ss07_1730_guides/);
+  });
+
+  it('with no lookup and no matching options the sessions are still missing', () => {
+    expect(cur(snap([{ label: 'Which session', options: ['Something else'] }])).every((x) => x.status === 'missing')).toBe(true);
   });
 });
 

@@ -344,10 +344,24 @@ function pgFormatValue(choice, value) {
   return String(value) + (c.kind === 'number' && c.unit ? ' ' + c.unit : '')
 }
 // What the PDD prints for a program's value: its own words if it has them, else the typed value.
-function pgValueText(choice, v) {
+// Given the program record, a program that is not one of the imported originals gets its words tidied
+// (pgTidyValueText); an imported original prints them exactly as its source document did.
+function pgValueText(choice, v, program) {
   if (!v) return ''
-  return v.text != null && v.text !== '' ? String(v.text) : pgFormatValue(choice, v.value)
+  var t = v.text != null && v.text !== '' ? String(v.text) : pgFormatValue(choice, v.value)
+  return program && !pgIsImportedOriginal(program) ? pgTidyValueText(t) : t
 }
+// An imported original: a published program copied from nothing (its documents round-trip byte for byte).
+function pgIsImportedOriginal(p) { return !!p && !p.based_on && !p.copied_from && (p.status === 'published' || p.published === true) }
+// Words carried over from a source table cell, made to read as a value: no trailing list punctuation,
+// and "placeholder until X is known" said as what to set ("To set before launch: X").
+function pgTidyValueText(t) {
+  var s = String(t || '').trim().replace(/\s*[;,]+$/, '')
+  var m = s.match(/^placeholder\s+until\s+(.+?)\s+(?:is|are)\s+known\.?$/i)
+  return m ? 'To set before launch: ' + m[1] : s
+}
+// Words that still need a value before launch.
+var PG_PLACEHOLDER_RE = /placeholder|to be set|set before launch/i
 
 // Project the catalogue onto the document layout the generators read, as `programKey` sees it.
 function pgDocLib(cat, programKey) {
@@ -356,6 +370,7 @@ function pgDocLib(cat, programKey) {
   var blockByKey = pgKeyed(cat.blocks)
   var choiceByKey = pgKeyed(cat.choices)
   var programs = pgArr(cat.programs)
+  var progByKey = pgKeyed(programs)
   var body = function (k) { return blockByKey[k] ? blockByKey[k].body : '' }
   var lib = {}
   lib.modules = comps.map(function (c) { return { code: c.code, name: c.name, order: c.library_order, intro: c.intro || '' } })
@@ -383,7 +398,7 @@ function pgDocLib(cat, programKey) {
   pcs.forEach(function (pc) {
     var vals = pgJson(pc.values, {})
     Object.keys(vals).forEach(function (k) {
-      lib.program_settings.push({ program: pc.program, setting: k, value: pgValueText(choiceByKey[k], vals[k]) })
+      lib.program_settings.push({ program: pc.program, setting: k, value: pgValueText(choiceByKey[k], vals[k], progByKey[pc.program]) })
     })
   })
   lib.program_texts = pgArr(cat.program_overrides)
@@ -451,11 +466,11 @@ function pgUndecided(cat, programKey) {
   pgArr(cat.program_components).filter(function (pc) { return pc.program === programKey && pc.enabled }).forEach(function (pc) {
     var vals = pgJson(pc.values, {})
     Object.keys(vals).forEach(function (k) {
-      var t = pgValueText(choiceByKey[k], vals[k])
-      if (/placeholder/i.test(t)) out.push({ kind: 'placeholder', key: k, title: ((choiceByKey[k] || {}).label || k) + ': ' + t })
+      var t = pgValueText(choiceByKey[k], vals[k], p)
+      if (PG_PLACEHOLDER_RE.test(t)) out.push({ kind: 'placeholder', key: k, title: ((choiceByKey[k] || {}).label || k) + ': ' + t })
     })
   })
-  pgArr(cat.specifics).filter(function (s) { return s.program === programKey && /placeholder|to be set|set before launch/i.test(String(s.value)) })
+  pgArr(cat.specifics).filter(function (s) { return s.program === programKey && PG_PLACEHOLDER_RE.test(String(s.value)) })
     .forEach(function (s) { out.push({ kind: 'placeholder', key: 'specifics:' + s.item, title: s.item }) })
   pgArr(cat.program_changes).filter(function (c) { return c.program === programKey && c.result === 'skipped' })
     .forEach(function (c) { out.push({ kind: 'not-applied', key: c.delta_id, title: c.delta_id + ' was not applied', detail: c.reason }) })
@@ -568,7 +583,7 @@ function buildProgramJson(cat, programKey, opts) {
         .map(function (ch) {
           var val = vals[ch.key]
           return { key: ch.key, label: ch.label, kind: ch.kind, unit: ch.unit || '', value: val ? (val.value === undefined ? null : val.value) : null,
-            text: val ? pgValueText(ch, val) : '', set: !!val }
+            text: val ? pgValueText(ch, val, p) : '', set: !!val }
         }) : [],
     }
   })

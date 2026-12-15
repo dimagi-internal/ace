@@ -68,7 +68,9 @@ detail drawers, labelled Reference.
 
 - **Programs** (`programs.html`): the library at a glance and each program as a card (components on, as a meter by phase;
   open questions; changes since the baseline; last changed), Open Builder / Preview Docs, and **New Program** (from any
-  program, copying its records with `planProgramCopy`, or from scratch with the always-on components on).
+  program, copying its records with `planProgramCopy`, or from scratch with the always-on components on). Canopy's
+  app API has no batch create (bulk actions refuse `create`), so `runPlan` writes the program record first, then the
+  rest six at a time.
 - **Program builder** (`program.html?program=<key>`): phases as sections (a scrolling strip on narrow screens); each
   component a card with its on/off switch (locked when always on, with why), "How it runs" cards with when to choose each,
   and its **Settings** as real controls (select or segmented, chips, number with unit or range, yes/no, money with
@@ -78,8 +80,8 @@ detail drawers, labelled Reference.
   An editor's edit saves itself (`update_program_components`, debounced per component, a saved indicator, an error toast);
   a viewer can explore without saving.
 - **Preview / Build** (`program.html?view=preview&doc=…`): the one-page summary, design doc, common build doc, Learn,
-  curriculum and program.json, typeset with a contents rail; Download one document or the zipped build pack
-  (`canopy.download`). Framed by ace-web (`canopy.host.available`), **Start Build Run** is the primary action and emits
+  curriculum and program.json, typeset with a contents rail; Download This Document in the toolbar, and the zipped build pack as
+  the page's build action (`canopy.download`). Framed by ace-web (`canopy.host.available`), **Start Build Run** is the primary action and emits
   `start-run`; on canopy the primary action is **Download Build Pack** and a quiet "How builds start" says runs start
   from the opportunity's Program Design tab in ace-web (`logic.js` `buildActions`).
 - **Library** (`library.html`): building blocks searchable and filterable by type and status, with where-used and a

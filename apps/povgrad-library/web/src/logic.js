@@ -102,9 +102,9 @@ export function setChoiceText(values, choice, text) {
   return out
 }
 
-/** The words a choice prints for a program (its own words, else its formatted value). */
-export function choiceText(G, choice, entry) {
-  return entry ? G.pgValueText(choice, entry) : ''
+/** The words a choice prints for a program (its own words, else its formatted value), as the PDD prints them. */
+export function choiceText(G, choice, entry, program) {
+  return entry ? G.pgValueText(choice, entry, program) : ''
 }
 
 /** Do a setting's printed words say something its typed value does not (ignoring case, spacing and punctuation)? */
@@ -366,6 +366,31 @@ export function planNewProgram(G, records, lib, opts) {
       input: { program: key, component: c.key, enabled: !!c.required, variant: c.variants[0] || '', values: {}, table_label: '', intro: '', note: '' } })
   })
   return { key, steps }
+}
+
+/**
+ * Run a plan's creates: the first step (the program record) alone, then the rest `concurrency` at a
+ * time. Canopy's app API has no batch create (its bulk actions refuse `create`), so this keeps the
+ * writes separate but overlaps them. On the first failure it starts no more, waits for those in
+ * flight, and throws that error. `onProgress(done, total)` after each write.
+ */
+export async function runPlan(steps, act, { concurrency = 6, onProgress = () => {} } = {}) {
+  const total = steps.length
+  let done = 0
+  if (!total) return
+  await act(steps[0])
+  onProgress(++done, total)
+  let next = 1
+  let failed = null
+  async function worker() {
+    while (!failed && next < total) {
+      const s = steps[next++]
+      try { await act(s) } catch (e) { if (!failed) failed = e; return }
+      onProgress(++done, total)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(concurrency, total - 1) }, worker))
+  if (failed) throw failed
 }
 
 // ---- Build: the start-run payload and the downloads ------------------------------------------------

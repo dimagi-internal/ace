@@ -93,7 +93,7 @@
     "supervisor"
    ],
    "payments": [
-    "Each completed survey, up to the daily cap, with each consenting cooking unit its own paid record (decided 12 Nov); each dwelling with no survey at a much smaller rate, paid once per dwelling however many tries it takes (tries are capped by the come-back attempts setting), with its own cap, so faile"
+    "Each completed survey, up to the daily cap, with each consenting cooking unit its own paid record (decided 12 Nov); each dwelling with no survey at a much smaller rate, paid once per dwelling however many tries it takes (tries are capped by the come-back attempts setting), with its own cap, so failed doors are recorded for the coverage count."
    ],
    "lessons": [
     "coach.finding-households"

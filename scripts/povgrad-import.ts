@@ -481,11 +481,15 @@ export const CATALOGUE_COLLECTIONS = [
   'open_questions', 'import_flags',
 ] as const;
 
-const firstSentence = (text: string) => {
+const firstSentence = (text: string, max: number | null = 300) => {
   const s = String(text || '').replace(/^\[FIXED\]\s*/, '').replace(/^(What it does|Form content|Who and when)\.\s*/, '')
     .replace(/^\[FIXED\]\s*/, '').split('\n').find((l) => l.trim() && !l.startsWith('|')) || '';
   const m = s.match(/^(.+?[.!?])(\s|$)/);
-  return (m ? m[1] : s).trim().slice(0, 300);
+  const first = (m ? m[1] : s).trim();
+  // A card summary is clipped at a word with an ellipsis, never mid-word; a payment summary is never
+  // clipped (it is what the fidelity check and the builder read as the payment unit).
+  if (max == null || first.length <= max) return first;
+  return first.slice(0, max).replace(/\s+\S*$/, '').replace(/[,;:]$/, '') + '…';
 };
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -630,7 +634,7 @@ export function buildCatalogue(src: Lib, flags: Rec[]): Catalogue {
     cat.variants.push({
       key: id, component: comp.key, name: o.name, order: o.order, when_to_choose: vm.when_to_choose,
       summary: firstSentence((segs.find((x) => x.key === 'what_it_does') || { text: '' }).text),
-      adds: { forms: vm.forms, roles: vm.roles, payments: pay ? [firstSentence(pay.text.replace(/^Payment and verification\.\s*/, ''))] : [], lessons: [] as string[] },
+      adds: { forms: vm.forms, roles: vm.roles, payments: pay ? [firstSentence(pay.text.replace(/^Payment and verification\.\s*/, ''), null)] : [], lessons: [] as string[] },
       sections, id_note: o.id_note, not_used_label: o.not_used_label,
       status: segs.length ? 'specified' : 'named only (no PDD specifies it)',
     });

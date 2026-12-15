@@ -64,7 +64,6 @@ export function PreviewScreen({ ctx }) {
   const program = pickProgram(ctx)
   const [how, setHow] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [menu, setMenu] = useState(false)
   const pkey = program ? program.key : ''
   const pack = useMemo(() => {
     try { return { pack: G.buildInputPack(records, pkey, { libraryVersion: ctx.libraryVersion }) } } catch (e) { return { error: errorSentence(e, 'write the documents') } }
@@ -84,7 +83,6 @@ export function PreviewScreen({ ctx }) {
   }
 
   async function downloadOne() {
-    setMenu(false)
     try { await ctx.canopy.download(file.name, file.mime, file.text) } catch (e) { toast(errorSentence(e, 'download ' + file.name)) }
   }
   function zipBytes() {
@@ -93,7 +91,6 @@ export function PreviewScreen({ ctx }) {
     return zipSync(entries, { level: 6, mtime: new Date('2026-01-01T00:00:00Z') })
   }
   async function downloadZip() {
-    setMenu(false)
     const name = slugify(program.name + ' ' + program.version) + '-build-pack.zip'
     try { await ctx.canopy.download(name, 'application/zip', zipBytes()) } catch (e) { toast(errorSentence(e, 'download the build pack')) }
   }
@@ -134,15 +131,8 @@ export function PreviewScreen({ ctx }) {
         <div class="doc-toolbar-inner">
           <Tabs label="Documents" value={tab && tab.value} onChange={setDoc} tabs={available} />
           <div class="row-gap">
-            <div class="menu-wrap">
-              <Button icon="download" iconRight="chevron-down" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} onClick={() => setMenu(!menu)}>Download</Button>
-              {menu ? (
-                <div class="menu" role="menu" onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
-                  <button type="button" role="menuitem" class="menu-item" onClick={downloadOne} data-autofocus><Icon name={tab.icon} size={15} /><span><strong>This document</strong><small>{file.name}</small></span></button>
-                  <button type="button" role="menuitem" class="menu-item" onClick={downloadZip}><Icon name="package" size={15} /><span><strong>Build pack (.zip)</strong><small>All {files.length} documents</small></span></button>
-                </div>
-              ) : null}
-            </div>
+            {/* The build pack is the action above; this toolbar downloads only the document on screen. */}
+            <Button icon="download" onClick={downloadOne} title={file.name}>Download This Document</Button>
           </div>
         </div>
       </div>
