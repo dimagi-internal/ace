@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { SessionExpiredError, ConnectLoginFailedError } from '../errors.js';
 import { hqOAuthLogin } from './hq-oauth-login.js';
-import { extractFormCsrfToken } from '../backends/html-scrape.js';
+import { extractFormCsrfToken, extractOrganizationSlugs } from '../backends/html-scrape.js';
 import {
   defaultStateDir,
   extractCsrfToken,
@@ -35,6 +35,51 @@ export interface SessionOptions {
   stateDir?: string;
   hqUsername?: string;
   hqPassword?: string;
+}
+
+/**
+ * Find the session-bound Connect CSRF token in rendered HTML.
+ *
+ * Connect runs `CSRF_USE_SESSIONS=True`, so one token serves every page of the
+ * session. Tries `/accounts/login/` then `/`; since 2026-12 an authenticated
+ * `/accounts/login/` lands on `/users/select_organization/` and `/` on
+ * `/public`, and neither renders a token (ace#3702). When a page offers the
+ * organization picker, fall back to an org page, which still carries
+ * `<body hx-headers>`: `preferredOrg` when the picker lists it, else the first
+ * org listed. Never throws for a page that fails to load; the caller reports
+ * `tried` and `lastStatus` when no token was found.
+ */
+export async function findConnectCsrfToken(
+  get: (url: string) => Promise<{ status: number; html: string }>,
+  preferredOrg?: string,
+): Promise<{ token?: string; tried: string[]; lastStatus?: number }> {
+  const tried: string[] = [];
+  let lastStatus: number | undefined;
+  const orgs: string[] = [];
+  const attempt = async (url: string): Promise<string | undefined> => {
+    tried.push(url);
+    let html: string;
+    try {
+      const r = await get(url);
+      lastStatus = r.status;
+      html = r.html;
+    } catch {
+      return undefined;
+    }
+    for (const o of extractOrganizationSlugs(html)) if (!orgs.includes(o)) orgs.push(o);
+    return extractFormCsrfToken(html);
+  };
+  for (const url of ['/accounts/login/', '/']) {
+    const token = await attempt(url);
+    if (token) return { token, tried, lastStatus };
+  }
+  const pref = preferredOrg?.trim();
+  const org = pref && orgs.includes(pref) ? pref : orgs[0];
+  if (org) {
+    const token = await attempt(`/a/${org}/opportunity/`);
+    if (token) return { token, tried, lastStatus };
+  }
+  return { tried, lastStatus };
 }
 
 export class PlaywrightSession {
@@ -168,23 +213,14 @@ export class PlaywrightSession {
     // hx-headers preferred. Hydration URLs unchanged: `/accounts/login/`
     // still works because following its 302 lands on a body that
     // carries `hx-headers`.
-    const hydrationUrls = ['/accounts/login/', '/'];
-    let lastStatus: number | undefined;
-    for (const url of hydrationUrls) {
-      let html: string | undefined;
-      try {
-        const resp = await this.context.request.get(url);
-        lastStatus = resp.status();
-        html = await resp.text();
-      } catch {
-        continue;
-      }
-      const t = extractFormCsrfToken(html);
-      if (t) {
-        this.csrfToken = t;
-        break;
-      }
-    }
+    const ctx = this.context;
+    const found = await findConnectCsrfToken(async (url) => {
+      const resp = await ctx.request.get(url);
+      return { status: resp.status(), html: await resp.text() };
+    }, process.env.ACE_CONNECT_PM_ORG);
+    const hydrationUrls = found.tried;
+    const lastStatus = found.lastStatus;
+    if (found.token) this.csrfToken = found.token;
 
     if (!this.csrfToken) {
       // None of the hydration GETs produced a parseable
@@ -251,22 +287,13 @@ export class PlaywrightSession {
     // refresh — the token is bound to the session and reading it from
     // the form's hidden input gives the current valid value for the
     // current session.
-    const hydrationUrls = ['/accounts/login/', '/'];
-    let t: string | undefined;
-    for (const url of hydrationUrls) {
-      let html: string | undefined;
-      try {
-        const resp = await this.context.request.get(url);
-        html = await resp.text();
-      } catch {
-        continue;
-      }
-      const found = extractFormCsrfToken(html);
-      if (found) {
-        t = found;
-        break;
-      }
-    }
+    const ctx = this.context;
+    const found = await findConnectCsrfToken(async (url) => {
+      const resp = await ctx.request.get(url);
+      return { status: resp.status(), html: await resp.text() };
+    }, process.env.ACE_CONNECT_PM_ORG);
+    const hydrationUrls = found.tried;
+    const t = found.token;
     if (!t) {
       const cookies = await this.context.cookies();
       const summary = cookies.map((c) => `${c.name}@${c.domain ?? '?'}`).join(', ');
