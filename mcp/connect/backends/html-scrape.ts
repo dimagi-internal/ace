@@ -45,6 +45,23 @@ export function extractFormCsrfToken(html: string): string | undefined {
 }
 
 /**
+ * The organization slugs offered by Connect's `/users/select_organization/`
+ * page (`<select name="organization">` options, the empty placeholder
+ * dropped). Since 2026-12 an authenticated `/accounts/login/` lands there,
+ * and that page carries no CSRF token (ace#3702).
+ */
+export function extractOrganizationSlugs(html: string): string[] {
+  const select = /<select\b[^>]*\bname=["']organization["'][^>]*>([\s\S]*?)<\/select>/i.exec(html);
+  if (!select) return [];
+  const out: string[] = [];
+  for (const m of select[1].matchAll(/<option\b[^>]*\bvalue=["']([^"']*)["']/gi)) {
+    const v = m[1].trim();
+    if (v && /^[A-Za-z0-9_-]+$/.test(v) && !out.includes(v)) out.push(v);
+  }
+  return out;
+}
+
+/**
  * The entity set Django's `escape()` emits, mapped back to the character it
  * escaped. Deliberately EXACTLY that set (plus `&#39;`, the apostrophe form
  * Django emitted before 3.0) — decoding anything wider would start rewriting
