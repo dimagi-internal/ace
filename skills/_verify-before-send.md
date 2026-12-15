@@ -54,6 +54,15 @@ checking for "does it load" or "is the title right" passes it. So:
   wrong id. Whatever the good one has that the control lacks is the actual content.
 - **A redirect is a failure.** `302` means the page you promised did not render.
 
+**A link ON a labs page must be tapped, not fetched.** A labs page (`/labs/p/...`) runs in a
+sandboxed frame, and labs opens a tapped link only if the address is on its allowlist. Off
+the list, the tap does nothing, while the same address fetched on its own loads fine, so
+`bin/ace-verify-links` passes it (ace#3680: "The cards are not clickable"). After writing or
+changing a page's render code, and before telling anyone to tap something on it, run
+`ace-tsx scripts/tap-labs-page-links.ts <page url>`. It taps every link as a phone would and
+exits 1 if labs refused any. Fix the link, or the allowlist in connect-labs; never tell
+someone to tap a link that failed this check.
+
 ## 2. Verify as the RECIPIENT, not as yourself
 
 This is the half that is routinely skipped, and it is why the 2026-11-13 links failed for a
