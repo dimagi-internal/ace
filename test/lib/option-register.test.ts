@@ -714,6 +714,13 @@ describe('findTablesOutsideRun (ace#3126)', () => {
     expect(findTablesOutsideRun({ runId: '20261101-0900', tables: [r1029] })).toHaveLength(1);
   });
 
+  it("the run id's separator does not matter (trickleup-povgrad/20261214-1730)", () => {
+    const mine = { tableId: 't5', name: 'ss07_20261214_1730_ Markets', tag: 'ss07_1730_markets' };
+    expect(findTablesOutsideRun({ runId: '20261214-1730', tables: [mine] })).toEqual([]);
+    expect(findTablesOutsideRun({ runId: '20261214-1731', tables: [mine] })).toHaveLength(1);
+    expect(findTablesOutsideRun({ runId: '20261214-1730', tables: [{ tableId: 't6', name: 'x 202612141730' }] })).toHaveLength(1);
+  });
+
   it('accepts <opp>/<run-id> and matches on the run id', () => {
     expect(findTablesOutsideRun({ runId: 'smallholder-seasonal/20261029-1243', tables: [r1029] })).toEqual([]);
   });

@@ -1001,8 +1001,14 @@ export function findTablesOutsideRun(input: {
 }): TableOutsideRun[] {
   const runId = input.runId.trim().split('/').filter(Boolean).pop() ?? '';
   if (!runId) throw new Error('findTablesOutsideRun: a run id is required (got an empty one)');
+  // The run id's separator is not load-bearing: a table built for run
+  // 20261214-1730 was named `ss07_20261214_1730_ Markets` and was reported as
+  // foreign (trickleup-povgrad/20261214-1730). Compare with `-`, `_`, space and
+  // `.` treated as one separator; the digits still have to match exactly.
+  const norm = (x: string) => x.replace(/[-_ .]+/g, '-');
+  const want = norm(runId);
   return input.tables
-    .filter((t) => !(t.name ?? '').includes(runId))
+    .filter((t) => !norm(t.name ?? '').includes(want))
     .map((t) => ({ tableId: t.tableId, name: t.name ?? '', tag: t.tag ?? '' }));
 }
 
