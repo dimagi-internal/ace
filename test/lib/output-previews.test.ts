@@ -135,6 +135,10 @@ describe('opportunity-list frames are never previews (ace#3030)', () => {
     expect(showsOtherOpportunities({ name: '01-connect-resume-opp-list-synced.png' })).toBe(true);
     expect(showsOtherOpportunities({ name: '07-claim-opp-new-tile.png' })).toBe(true);
     expect(showsOtherOpportunities({ step: 'connect-resume-opp-tile' })).toBe(true);
+    // ace#3712: both card frames are taken on the jobs LIST, before the tile tap
+    // (connect-claim-opp.yaml / connect-resume-opp.yaml, inside `when: visible: home-jobs-list`).
+    expect(showsOtherOpportunities({ step: 'claim-opp-card' })).toBe(true);
+    expect(showsOtherOpportunities({ name: '05-connect-resume-opp-card.png' })).toBe(true);
     // controls: this opportunity's own screens, and app frames
     expect(showsOtherOpportunities({ name: '02-claim-opp-detail.png' })).toBe(false);
     expect(showsOtherOpportunities({ step: 'connect-resume-opp-landed' })).toBe(false);

@@ -81,7 +81,7 @@ export const RUN_ID_TITLE_PREFIX = /\b\d{8}-\d{4}\s*·/;
 const TITLE_AT_TOP_STEP =
   /^(claim-opp|claim-opp-detail|claim-opp-intro|claim-opp-handoff-learn-home|learn-launch-home-tiles|deliver-launch-home|deliver-sync-(success|counter-unrefreshed|final))$|(^|-)deliver-home(-|$)/;
 /** Steps whose frame renders the title more than once, or in a list — not croppable. */
-const TITLE_REPEATED_STEP = /^(claim-opp-list.*|claim-opp-new-tile|connect-resume-.*|deliver-launch-opp-detail)$/;
+const TITLE_REPEATED_STEP = /^(claim-opp-list.*|claim-opp-new-tile|claim-opp-card|connect-resume-.*|deliver-launch-opp-detail)$/;
 /**
  * A `shows:` line that OPENS by naming the Learn/Deliver app home — the screen
  * whose job card carries the opportunity title under the app bar (ace#2879).
@@ -122,7 +122,7 @@ export function showsOppTitle(frame: { step: string; shows?: string }): boolean 
  * Graduation cards). A subset of `TITLE_REPEATED_STEP`: the detail / landed
  * frames repeat THIS opportunity's title but name no other program.
  */
-const OPP_LIST_STEP = /^(claim-opp-list.*|claim-opp-new-tile|connect-resume-opp-list.*|connect-resume-opp-tile)$/;
+const OPP_LIST_STEP = /^(claim-opp-list.*|claim-opp-new-tile|claim-opp-card|connect-resume-opp-list.*|connect-resume-opp-tile|connect-resume-opp-card)$/;
 
 /** `<NN>-<step>.<ext>` (`previewFileName`) → `<step>`; '' when the name is not that shape. */
 function stepFromPreviewName(name: string): string {
