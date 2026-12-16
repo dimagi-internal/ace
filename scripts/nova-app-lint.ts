@@ -33,6 +33,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { isNovaRateLimit, isNovaTransient, NOVA_RATE_LIMIT_MIN_BACKOFF_MS, novaCall } from '../lib/nova-rpc.js';
+import { classifyNovaFailure } from '../lib/nova-whole-app-stall.js';
 import { fetchNovaAppBundle, type NovaAppBundle, type NovaCall } from '../lib/nova-app-bundle.js';
 import { formatNovaAppLint, lintNovaApp, type AppType } from '../lib/nova-app-lint.js';
 import { readAppUpdatedAt, stampSnapshot } from '../lib/nova-app-snapshot.js';
@@ -64,9 +65,13 @@ export function withNovaRetry(
     let delay = 2000;
     let limitedDelay = NOVA_RATE_LIMIT_MIN_BACKOFF_MS;
     for (let attempt = 0; ; attempt++) {
+      const t0 = Date.now();
       try {
         return await call(tool, args);
       } catch (e) {
+        // A whole-app tool cut off after minutes is a stall, never a transient:
+        // route it through callNovaWholeApp's one-retry policy (ace#3717).
+        if (classifyNovaFailure({ tool, error: e, elapsedMs: Date.now() - t0 }).stall) throw e;
         const msg = (e as Error).message ?? '';
         const limited = isNovaRateLimit(msg);
         if (attempt >= 5 || !(limited || isNovaTransient(msg))) throw e;

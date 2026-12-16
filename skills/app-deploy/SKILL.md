@@ -189,6 +189,27 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
    /nova:upload_to_hq <learn_app_id> <ACE_HQ_DOMAIN>
    ```
 
+   **A whole-app call cut off after minutes is NOT transient (ace#3717).**
+   If `upload_app_to_hq`, `check_project_space_compatibility` or
+   `compile_app` dies with `terminated` / socket closed / a timeout after
+   more than ~4 minutes, do not re-call the bound tool. Retry it ONCE through
+   the stall policy:
+
+   ```
+   npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/nova-whole-app-call.ts" --tool upload_app_to_hq \
+     --args '{"app_id":"<nova_app_id>","domain":"<ACE_HQ_DOMAIN>"}'
+   ```
+
+   Exit 0 prints the same result the bound tool returns: branch on it as
+   below. Exit 3 is `NOVA_WHOLE_APP_STALL`: it has timed a small reference app
+   and printed which it is (an upstream regression, or Nova load) plus a ready
+   upstream issue body. **Halt** with `[BLOCKER] nova-whole-app-stall`, quote
+   the timings, and file upstream (voidcraft-labs/commcare-nova) for a
+   regression. Never loop: each attempt holds a Nova instance for ~10 minutes
+   and slows Nova for everyone (the 12-hour retry of
+   voidcraft-labs/commcare-nova#1010). `/ace:doctor`'s
+   `nova_whole_app_latency` says when it is healthy again.
+
    Capture from the response:
    - HQ application ID
    - HQ application URL (typically
