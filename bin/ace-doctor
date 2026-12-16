@@ -2551,6 +2551,19 @@ fi
 run_line_probe scripts/doctor-nova-scopes.ts --format=lines
 emit_line_probe nova_scopes
 
+# 7a-iii. nova_whole_app_latency — a latency canary for Nova's whole-app
+# analysis (dimagi-internal/ace#3717). voidcraft-labs/commcare-nova#1010 made
+# upload_app_to_hq / check_project_space_compatibility / compile_app quadratic
+# on apps with case selections + child links; every call on ACE's 22-form
+# Deliver app was cut off after 411-618 s and ACE retried for ~12 h while
+# nova_auth and nova_scopes stayed green. Times ONE read-only
+# check_project_space_compatibility on ACE_NOVA_LATENCY_APP_ID (WARN > 60 s,
+# FAIL > 180 s; healthy ~10 s). Unset → INFO "not checked", never a PASS.
+# Full doctor only (not --preflight): it can cost up to ~3 minutes when Nova
+# is sick, which is exactly when the reading matters.
+run_line_probe scripts/probe-nova-latency.ts --format=lines
+emit_line_probe nova_whole_app_latency
+
 # 7a2. gog_auth — GOG CLI (Google services) for the ACE Gmail identity.
 # email-communicator (Phase 8 LLO invites + training emails) and any Google
 # user-identity ops run through `gog` authenticated as ACE_GMAIL_ACCOUNT. We

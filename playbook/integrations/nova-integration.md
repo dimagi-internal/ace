@@ -588,6 +588,31 @@ registry's metadata. Locked by `test/scripts/ace-nova-check.test.ts`.
 
 ## Gotchas
 
+- **Whole-app stall: a whole-app call cut off after minutes is an upstream
+  regression until shown otherwise — do not retry it** (ace#3717).
+  *Symptom:* `upload_app_to_hq`, `check_project_space_compatibility` or
+  `compile_app` on one app dies with undici `terminated` (`other side
+  closed`) or a timeout after 4+ minutes, while small calls answer. Instance:
+  voidcraft-labs/commcare-nova#1010 (deployed 2026-12-14) made whole-app
+  analysis quadratic on apps with case selections and child links; ACE's
+  22-form Deliver app was cut off at 411–618 s and ACE retried for ~12 hours,
+  each attempt holding a Nova instance ~10 minutes. Fixed in #1017; the same
+  check took 10.2 s on 2026-12-16. *Regression vs load:* time the same
+  read-only `check_project_space_compatibility` on a SMALL app — fast (≤ 60 s)
+  means the slowness is this app's size (regression, file upstream with both
+  timings); slow too means Nova is loaded or down (wait, re-check).
+  *Enforced:* `lib/nova-whole-app-stall.ts` classifies it as
+  `NOVA_WHOLE_APP_STALL`, allows one retry, runs that discriminator and halts
+  with an issue body (`scripts/nova-whole-app-call.ts`; `withNovaRetry` never
+  retries it; `test/lib/nova-whole-app-stall.test.ts`). The canary is
+  `/ace:doctor`'s `nova_whole_app_latency` (`scripts/probe-nova-latency.ts`,
+  WARN > 60 s, FAIL > 180 s). Config, per-machine `.env` local-only block:
+  `ACE_NOVA_LATENCY_APP_ID` = a large app ACE can view with case selections +
+  child links (on ACE's own machines, the Coach Deliver app from the incident),
+  `ACE_NOVA_SMALL_REF_APP_ID` = a small app for the discriminator (unset →
+  `get_hq_connection` as a weaker baseline). Unset canary key → INFO "not
+  checked", never a PASS.
+
 - **The user-scope `nova` entry IS the key path — never remove it to "fix"
   auth.** Since plugin v2 the bundled connection is OAuth-only, so with no
   user-scope entry every Nova call answers as whoever signed in at a browser,
