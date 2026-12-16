@@ -149,7 +149,7 @@ describe('reading collections past the 2,000-row cap', () => {
 describe('programs', () => {
   it('stats for the rail come from the variants switched on', () => {
     const s = L.programStats(G, lib, records, 'smallholder-seasonal-v07');
-    expect(s.componentsTotal).toBe(17);
+    expect(s.componentsTotal).toBe(19);
     expect(s.componentsOn).toBe(L.enabledComponents(lib, 'smallholder-seasonal-v07').length);
     expect(s.forms.length).toBeGreaterThan(5);
     expect(s.undecided.length).toBe(G.pgUndecided(records, 'smallholder-seasonal-v07').length);
@@ -172,7 +172,7 @@ describe('programs', () => {
     const scratch = L.planNewProgram(G, records, lib, { name: 'Smallholder Seasonal' });
     expect(scratch.key).toBe('smallholder-seasonal-2');
     const pcs = scratch.steps.filter((s: any) => s.action === 'create_program_components').map((s: any) => s.input);
-    expect(pcs).toHaveLength(17);
+    expect(pcs).toHaveLength(19);
     expect(pcs.filter((p: any) => p.enabled).map((p: any) => p.component)).toEqual(lib.components.filter((c: any) => c.required).map((c: any) => c.key));
     // and the generator writes its documents
     const r2: any = { ...records, programs: [...records.programs, scratch.steps[0].input], program_components: [...records.program_components, ...pcs] };

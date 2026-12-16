@@ -44,7 +44,8 @@
    "required": true,
    "required_basis": "The PDDs say this option is \"used by every program\".",
    "required_confirmed": true,
-   "intro": "One option, the markets and services walk, used by every program. The market check, which prices the farm plan menu, is part of the costed menu plan option in Livelihood planning."
+   "intro": "One option, the markets and services walk, used by every program. The market check, which prices the farm plan menu, is part of the costed menu plan option in Livelihood planning.",
+   "pdd_name": "Community entry"
   },
   {
    "_as": "comp_household-id",
@@ -60,7 +61,8 @@
    "required": false,
    "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
    "required_confirmed": false,
-   "intro": "How the program finds the households it will assess. {{short}} visits every home (area enumeration). The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses."
+   "intro": "How the program finds the households it will assess. {{short}} visits every home (area enumeration). The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses.",
+   "pdd_name": "Household identification"
   },
   {
    "_as": "comp_eligibility",
@@ -76,7 +78,8 @@
    "required": false,
    "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
    "required_confirmed": false,
-   "intro": "One option, the scorecard survey, built as a section. Area enumeration includes it in the household survey; registry import includes it in an eligibility visit, which this module also defines."
+   "intro": "One option, the scorecard survey, built as a section. Area enumeration includes it in the household survey; registry import includes it in an eligibility visit, which this module also defines.",
+   "pdd_name": "Eligibility assessment"
   },
   {
    "_as": "comp_graduation",
@@ -92,7 +95,8 @@
    "required": false,
    "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
    "required_confirmed": false,
-   "intro": "{{short}} uses graduation with extension, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6)."
+   "intro": "{{short}} uses graduation with extension, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6).",
+   "pdd_name": "Graduation and exit"
   }
  ],
  "variants": [

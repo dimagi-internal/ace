@@ -55,6 +55,8 @@ export interface LibraryComponent {
   choices: LibraryChoice[];
   /** Added in library 2.3.0: the component's other options, which the program does not use. */
   options_not_used?: Array<{ key: string; name: string; forms?: string[] }>;
+  /** Added in library 2.4.0: false for a module with no PDD module of its own (Escalation and referral, Learn). */
+  pdd_module?: boolean;
 }
 export interface LibraryProgramJson {
   format: string;
@@ -340,6 +342,8 @@ export function libraryExpectations(pj: LibraryProgramJson, docs: LibraryDocs = 
   // Components: the option chosen, each set choice, each placeholder.
   for (const c of pj.components) {
     if (!c.enabled || !c.variant) continue;
+    // a module with no PDD module of its own (library 2.4.0) is covered by the shared sections and lessons it names
+    if (c.pdd_module === false) continue;
     const v = c.variant;
     out.push({
       id: `module:${c.key}`,

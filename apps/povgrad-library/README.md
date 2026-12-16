@@ -1,7 +1,7 @@
 # PovGrad component library (canopy workspace app `povgrad-library`)
 
-Sophie Feintuch's PovGrad option spec library v2 as a **component catalogue**: the 17 components a
-graduation program is built from, grouped in four plain phases (Find and enroll households; Support
+Sophie Feintuch's PovGrad option spec library v2 as a **component catalogue**: the 19 components a
+graduation program is built from (her 17 PDD modules, named as in her 15 Dec module list, plus Escalation and referral and Learn), grouped in four plain phases (Find and enroll households; Support
 households; Track and graduate; Oversee), each with its variants and their typed choices; the reusable
 building blocks (forms, Learn lessons, S12 scripts, coaching sessions, instruments, Standards S1–S12,
 shared sections H1–H8); and programs saved as configurations of them: Smallholder Seasonal v0.6 and
@@ -55,6 +55,11 @@ npm test -- test/apps/povgrad-library
   `reconstructed — confirm with Sophie`): shared sections H1–H3 and H5–H7 (her 22 Nov library tabs were
   never readable; rebuilt from her email wording), the new H8 (her email item 10, verbatim), and each
   program's approved end-of-form lines (from the 18 Nov approval document).
+- **Library rules** (`scripts/povgrad/promote.ts`, run by the import). A program started from scratch has only its
+  configuration; lessons, scripts, criteria, section 5, the current wording of Standards, shared sections and variant
+  sections, and its curriculum come from `library_rules`, keyed to the variants it uses and its focus (DATA.md § library_rules).
+  Built from scratch with v0.7's choices, a program's pack matches v0.7's structure
+  (`test/apps/povgrad-library/scratch-parity.test.ts`).
 - **Choices.** 87 of the 96 settings are typed (41 single select, 22 yes/no, 17 number, 5 multi select,
   2 money); 9 stay free text, each with its reason (`choices.typing_note`).
 
@@ -77,6 +82,9 @@ detail drawers, labelled Reference.
   currency, text) whose words are rewritten from the value (`pgFormatValue`). Open questions, wording to confirm and the
   changes since the baseline are small chips at the card's foot that open a drawer. The "Your Program" rail counts
   components, roles, forms, payment units, Learn lessons and undecided items, and holds **Review and Build**.
+  **Program Settings** at the top (coach role and savings group names, the focus, the coaching curriculum), **Graduation
+  Criteria** in the graduation card (which apply, required, thresholds) and **Program Specifics** (design doc section 5)
+  at the foot write the program record and its own criteria and specifics rows.
   An editor's edit saves itself (`update_program_components`, debounced per component, a saved indicator, an error toast);
   a viewer can explore without saving.
 - **Preview / Build** (`program.html?view=preview&doc=…`): the one-page summary, design doc, common build doc, Learn,
@@ -93,7 +101,7 @@ Data: each page reads every collection through `app.query` (`logic.js` `loadReco
 
 **Dev harness.** `npx tsx scripts/povgrad-screens.ts --serve` (or any static server over `apps/povgrad-library/`), then
 `dev/index.html?page=programs|program|library` with `&program=<key>`, `&view=preview&doc=pdd`, `&role=viewer`, `&host=1`
-(framed: emits recorded), `&pagesize=N` (exercise split reads), `&fail=act` (error toasts), `&theme=dark` (canopy's dark theme), `&standalone=1` (outside canopy: the app's own top bar). Calls land on `window.__canopyCalls`.
+(framed: emits recorded), `&scratch=1` (adds "Scratch demo", a program just made from scratch), `&pagesize=N` (exercise split reads), `&fail=act` (error toasts), `&theme=dark` (canopy's dark theme), `&standalone=1` (outside canopy: the app's own top bar). Calls land on `window.__canopyCalls`.
 
 ## Install on canopy (a workspace admin)
 
@@ -110,7 +118,9 @@ Data: each page reads every collection through `app.query` (`logic.js` `loadReco
    load the records into a fresh install. It starts enabled, not public. Grant
    `editor` to library editors beyond workspace editors.
 3. Load the records: `CANOPY_TOKEN=<an editor's PAT> npx tsx scripts/povgrad-load.ts --workspace connect --apply`
-   (881 records, one `create_<collection>` action each; a dry run without `--apply` prints the counts).
+   (about 1,050 records, one `create_<collection>` action each; a dry run without `--apply` prints the counts).
+   Over a live app whose programs must stay as they are, `scripts/povgrad-sync-library.ts` instead updates and creates
+   only the library's records (by key) and never touches a program's own records.
    One record by hand is `act_workspace_app(workspace="connect", key="povgrad-library", action="create_<collection>", input={...})`.
    `bulk_act_workspace_app` cannot load them: canopy's bulk runs only update/delete actions over existing records;
    use it afterwards for mass changes (for example an update over many `import_flags`).

@@ -1787,5 +1787,52 @@
   "id_note": "",
   "not_used_label": "",
   "status": "named only (no PDD specifies it)"
+ },
+ {
+  "key": "escalation.concern-referral",
+  "component": "escalation",
+  "name": "Concern and referral at every visit",
+  "order": 1,
+  "when_to_choose": "Every program: it is part of every visit form.",
+  "summary": "Shared section H7 in every visit form, and the coach lesson \"When something is wrong\".",
+  "adds": {
+   "forms": [],
+   "roles": [
+    "coach"
+   ],
+   "payments": [],
+   "lessons": [
+    "coach.something-wrong"
+   ]
+  },
+  "sections": [],
+  "id_note": "",
+  "not_used_label": "",
+  "status": "covered by shared section H7 (no module of its own in the PDD)"
+ },
+ {
+  "key": "learn.lessons",
+  "component": "learn",
+  "name": "Learn lessons for each role (S11)",
+  "order": 1,
+  "when_to_choose": "Every program: each role learns its work before it starts.",
+  "summary": "The lessons each role takes, in order, chosen by the options the program uses.",
+  "adds": {
+   "forms": [],
+   "roles": [],
+   "payments": [],
+   "lessons": [
+    "coach.using-the-app",
+    "coach.consent-privacy",
+    "coach.checked-paid",
+    "enum.using-the-app",
+    "enum.consent-privacy",
+    "enum.checked-paid"
+   ]
+  },
+  "sections": [],
+  "id_note": "",
+  "not_used_label": "",
+  "status": "covered by Standard S11 and the Learn lessons (no module of its own in the PDD)"
  }
 ]

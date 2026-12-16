@@ -70,7 +70,7 @@ function pgTokens(p) {
     program: p.name || '', display_name: p.display_name || p.name || '', short: p.short_name || p.name || '',
     version: p.version || '', generated: p.generated || '', replaces: p.replaces || '',
     prior_version: p.prior_version || '', prior_apps: p.prior_apps || '',
-    coach: p.coach_display_name || 'Coach', group: p.group_display_name || '',
+    coach: p.coach_display_name || 'Coach', group: p.group_display_name || '', curriculum_title: p.curriculum_title || '',
   }
 }
 
@@ -168,6 +168,7 @@ function pgProgramScripts(ix, v) {
   var keys = pgJson(v.texts['scripts.order'], [])
   var chain = []
   for (var p = v.program; p && chain.indexOf(p.key) < 0; p = ix.programs[p.copied_from || '']) chain.push(p.key)
+  pgArr(v.program.__wording).forEach(function (k) { if (chain.indexOf(k) < 0) chain.push(k) })
   return keys.map(function (k) {
     var pick = function (prog) { return ix.scripts.filter(function (s) { return s.key === k && (s.program || '') === prog })[0] }
     var hit = pick(v.program.key) || pick('')
@@ -199,7 +200,9 @@ function generatePdd(lib, programKey) {
   para(pgText(ix, v, 'pdd.scripts.text_intro'))
   pgProgramScripts(ix, v).forEach(function (s, n) {
     out.push('#### 2.1.' + (n + 1) + ' ' + s.heading)
-    para(pgFill(s.text, t).replace(/\{\{criteria\}\}/g, pgCriteriaTable(v)))
+    // a script read from the program's wording family carries that program's change marks; a new program has no v0.6
+    var text = s.program && pgArr(v.program.__wording).indexOf(s.program) >= 0 ? pgUnlineage(s.text) : s.text
+    para(pgFill(text, t).replace(/\{\{criteria\}\}/g, pgCriteriaTable(v)))
   })
 
   out.push('## 3. Modules')
@@ -233,18 +236,20 @@ function generatePdd(lib, programKey) {
   para(pgText(ix, v, 'pdd.learn.intro'))
   ;[['coach', pgText(ix, v, 'pdd.learn.coach_heading')], ['enum', 'Enumerator lessons, in order']].forEach(function (r, k) {
     out.push('### 4.' + (k + 1) + ' ' + r[1])
-    var tr = [['#', 'Lesson', 'Included because the program uses', 'Source in the ' + t.prior_version + ' build']]
+    var tr = [['#', 'Lesson', 'Included because the program uses', t.prior_version ? 'Source in the ' + t.prior_version + ' build' : 'Lesson ID']]
     v.lessons.filter(function (l) { return l.role === r[0] }).forEach(function (l, j) {
-      tr.push([String(j + 1), l.title, l.included_because, l.source])
+      tr.push([String(j + 1), l.title, l.included_because, t.prior_version ? l.source : l.lesson])
     })
     out.push(pgTable(tr))
   })
-  out.push('### 4.3 What changes from the ' + t.prior_version + ' build')
-  para(pgText(ix, v, 'pdd.learn.changes'))
+  if (t.prior_version) {
+    out.push('### 4.3 What changes from the ' + t.prior_version + ' build')
+    para(pgText(ix, v, 'pdd.learn.changes'))
+  }
 
   out.push('## 5. ' + t.short + ' specifics and placeholders')
   rows = [['Item', 'Value']]
-  v.specifics.forEach(function (s) { rows.push([s.item, s.value]) })
+  v.specifics.forEach(function (s) { var val = pgFill(s.value, t); rows.push([s.item, String(s.value).indexOf('{{') >= 0 && !val.trim() ? 'Not set' : val]) })
   out.push(pgTable(rows))
   return pgFrameStruck(out.join('\n\n') + '\n')
 }
@@ -307,7 +312,7 @@ function generateCurriculum(lib, programKey) {
 
 // ---- The catalogue → document projection -------------------------------------------------------
 function pgIsCatalogue(lib) { return !!(lib && Array.isArray(lib.components)) }
-function pgAsDoc(lib, programKey) { return pgIsCatalogue(lib) ? pgDocLib(lib, programKey) : lib }
+function pgAsDoc(lib, programKey) { return pgIsCatalogue(lib) ? pgDocLib(pgResolve(lib, programKey), programKey) : lib }
 function pgKeyed(rows) { var m = {}; pgArr(rows).forEach(function (r) { m[r.key] = r }); return m }
 
 // The library blocks of one type as a program sees them: each baseline block, or the revision the
@@ -363,9 +368,210 @@ function pgTidyValueText(t) {
 // Words that still need a value before launch.
 var PG_PLACEHOLDER_RE = /placeholder|to be set|set before launch/i
 
+// ---- The library's rules: what a program has without rows of its own ------------------------------
+// A program started from scratch has only its component configuration (and the display names, focus,
+// curriculum and any criteria or section 5 wording its editor set). Everything else a design doc needs comes
+// from `library_rules` (scripts/povgrad/promote.ts writes them from the latest programs): Learn lessons and
+// scripts keyed to the variants it uses, its graduation option's criteria, the current wording of Standards,
+// shared sections and variant sections, and section numbers computed from its own modules. Where Smallholder
+// Seasonal and Kaduna-adjacent word a thing differently, the walk's focus choice picks which. A program's own
+// rows always win; the imported originals take no rules (they reproduce their sources byte for byte).
+var PG_FOCUS_CHOICE = 'community-entry.walk#0/focus'
+// Lineage a new program does not have ("since v0.6"), said as what it is (as scripts/povgrad/promote.ts `unlineage`).
+function pgUnlineage(text) {
+  return String(text == null ? '' : text).replace(/\*\*(Changed|Added|Removed) since v0\.\d+ \[/g, '**$1 in Sophie\'s 10 Dec changes, not yet confirmed by her [')
+}
+function pgFocus(cat, programKey) {
+  var pc = pgArr(cat.program_components).filter(function (r) { return r.program === programKey && r.component === 'community-entry' })[0]
+  var v = pc ? pgJson(pc.values, {})[PG_FOCUS_CHOICE] : null
+  return v && v.value ? String(v.value) : 'farming'
+}
+function pgRuleApplies(r, focus, on) {
+  if (r.focus && r.focus !== focus) return false
+  var when = pgArr(pgJson(r.when, []))
+  if (!when.length) return true
+  return r.match === 'all' ? when.every(function (k) { return on[k] }) : when.some(function (k) { return on[k] })
+}
+function pgFirstVariant(cat, componentKey) {
+  var v = pgArr(cat.variants).filter(function (x) { return x.component === componentKey }).sort(pgByOrder)[0]
+  return v ? v.key : ''
+}
+var PG_COMPARE_WITH = 'Before building, compare this document with the {{replaces}} build ({{prior_apps}}). List, before any build work: (a) anything this document leaves unspecified; (b) anything that conflicts within this document, with the common build document, or with the {{prior_version}} build; (c) for each form, the shared sections you will include and the settings you will apply; (d) the Learn lessons for each role.'
+var PG_COMPARE_NONE = 'Before any build work, list: (a) anything this document leaves unspecified; (b) anything that conflicts within this document or with the common build document; (c) for each form, the shared sections you will include and the settings you will apply; (d) the Learn lessons for each role.'
+
+function pgResolve(cat, programKey) {
+  if (!pgIsCatalogue(cat) || !programKey || cat.__resolvedFor === programKey) return cat
+  var p = pgArr(cat.programs).filter(function (x) { return x.key === programKey })[0]
+  if (!p) return cat
+  var out = {}
+  Object.keys(cat).forEach(function (k) { out[k] = cat[k] })
+  Object.defineProperty(out, '__resolvedFor', { value: programKey, enumerable: false })
+  var isMine = function (r) { return r.program === programKey }
+  // Every component has a configuration: one the program never saved is off, or on when it is always on.
+  var comps = pgArr(cat.components)
+  var have = {}
+  pgArr(cat.program_components).filter(isMine).forEach(function (r) { have[r.component] = true })
+  var missing = comps.filter(function (c) { return !have[c.key] }).map(function (c) {
+    return { program: programKey, component: c.key, enabled: !!c.required, variant: pgFirstVariant(cat, c.key), values: {}, table_label: '', intro: '', note: '' }
+  })
+  if (missing.length) out.program_components = pgArr(cat.program_components).concat(missing)
+  var rules = pgArr(cat.library_rules)
+  if (pgIsImportedOriginal(p) || !rules.length) return out
+
+  var focus = pgFocus(out, programKey)
+  var pcs = pgArr(out.program_components).filter(isMine)
+  var on = {}
+  pcs.forEach(function (pc) { if (pc.enabled && pc.variant) on[pc.variant] = true })
+  var ok = rules.filter(function (r) { return pgRuleApplies(r, focus, on) })
+  var kind = function (k) { return ok.filter(function (r) { return r.kind === k }).sort(pgByOrder) }
+  var own = function (c) { return pgArr(cat[c]).some(isMine) }
+
+  // the program record: curriculum, block revisions (the library's current wording), the wording family
+  var np = Object.assign({}, p)
+  var curRules = rules.filter(function (r) { return r.kind === 'curriculum' })
+  var cur = kind('curriculum')[0]
+  if (!np.curriculum && cur) np.curriculum = cur.target
+  if (np.curriculum && !np.curriculum_title) {
+    var named = curRules.filter(function (r) { return r.target === np.curriculum })[0]
+    if (named) np.curriculum_title = named.label
+  }
+  var revs = Object.assign({}, pgJson(p.block_revisions, {}))
+  kind('block').forEach(function (r) { if (!revs[r.target]) revs[r.target] = r.text })
+  np.block_revisions = revs
+  var fam = kind('family')[0]
+  var chain = fam ? pgArr(pgJson(fam.extra, {}).programs) : []
+  Object.defineProperty(np, '__wording', { value: chain, enumerable: false })
+  out.programs = pgArr(cat.programs).map(function (x) { return x.key === programKey ? np : x })
+
+  // section numbers from the program's own modules; a reference to a module it does not use is dropped
+  var used = comps.filter(function (c) { return c.code }).sort(function (a, b) { return a.library_order - b.library_order })
+    .filter(function (c) { return pcs.some(function (pc) { return pc.component === c.key && pc.enabled && pc.variant }) })
+  var sec = {}
+  used.forEach(function (c, i) { sec[c.key] = '3.' + (i + 1) })
+  var secFill = function (s) {
+    return String(s == null ? '' : s).replace(/\{\{sec:([a-z-]+)\}\}/g, function (m, k) { return sec[k] || '\u0000' })
+      .replace(/\u0000[^;,]*([;,]\s*)?/g, '').replace(/[;,]\s*$/, '').trim()
+  }
+
+  // module intros and module-table labels
+  out.program_components = pgArr(out.program_components).map(function (pc) {
+    if (!isMine(pc) || !pc.enabled || !pc.variant) return pc
+    var intro = pc.intro || (kind('intro').filter(function (r) { return r.target === pc.variant })[0] || {}).text || ''
+    var label = pc.table_label || (kind('table_label').filter(function (r) { return r.target === pc.variant })[0] || {}).text || ''
+    return intro === (pc.intro || '') && label === (pc.table_label || '') ? pc : Object.assign({}, pc, { intro: intro, table_label: label })
+  })
+
+  // Learn lessons per role, in the library's order; the program's own first lesson is generated
+  if (!own('program_lessons')) {
+    var lessons = []
+    ;['coach', 'enum'].forEach(function (role) {
+      kind('lesson').filter(function (r) { return r.role === role }).forEach(function (r, i) {
+        lessons.push({ program: programKey, role: role, order: i + 1, title: r.label, lesson: r.target, included_because: r.text, source: '' })
+      })
+    })
+    out.program_lessons = pgArr(cat.program_lessons).concat(lessons)
+  }
+
+  // the scripts and texts Dimagi writes (PDD section 2), and the order of their text (section 2.1)
+  var scriptRules = kind('script_use')
+  if (!own('script_uses')) {
+    out.script_uses = pgArr(cat.script_uses).concat(scriptRules.map(function (r, i) {
+      var x = pgJson(r.extra, {})
+      return { program: programKey, order: i + 1, label: r.label, used_in: secFill(x.used_in), status: secFill(r.text), script: r.target || '' }
+    }))
+  }
+
+  // graduation criteria: the graduation option's list
+  if (!own('criteria')) {
+    out.criteria = pgArr(cat.criteria).concat(kind('criterion').map(function (r, i) {
+      var x = pgJson(r.extra, {})
+      return { program: programKey, number: i + 1, criterion: r.label, question: r.text, evidence: x.evidence || '', required: !!x.required, alone_only: !!x.alone_only }
+    }))
+  }
+
+  // section 5: the program's display names, then the family's items (placeholders to set)
+  if (!own('specifics')) {
+    out.specifics = pgArr(cat.specifics).concat(kind('specific').map(function (r, i) {
+      return { program: programKey, order: i + 1, item: r.label, value: r.text }
+    }))
+  }
+
+  // wording: variant sections, the generic document texts generated from the program's settings
+  var ownKeys = {}
+  pgArr(cat.program_overrides).filter(isMine).forEach(function (r) { ownKeys[r.key] = true })
+  var adds = []
+  var put = function (k, text) { if (!ownKeys[k] && text != null) { adds.push({ program: programKey, key: k, text: text, source: 'library rule' }); ownKeys[k] = true } }
+  kind('wording').forEach(function (r) {
+    var text = r.text
+    if (r.target === 'pdd.instructions') text = text.replace('{{compare}}', np.replaces ? PG_COMPARE_WITH : PG_COMPARE_NONE)
+    if (r.target === 'common.platform_facts') text = pgRolesRow(text, np)
+    put(r.target, text)
+  })
+  if (!np.replaces) {
+    put('pdd.header.1', 'Program: {{display_name}}. Version: {{version}}' + (np.generated ? ', generated {{generated}}' : '') + ', from the PovGrad option spec library v2.')
+  }
+  var derivedUses = pgArr(out.script_uses).filter(isMine).sort(pgByOrder)
+  var outstanding = derivedUses.filter(function (u) { return !u.script && /^(placeholder|outlines|curriculum doc|in the curriculum doc)/i.test(String(u.status)) })
+    .map(function (u) { var l = String(u.label).replace(/\s*\([^)]*\)\s*$/, ''); return l.charAt(0).toLowerCase() + l.slice(1) })
+  put('pdd.header.3', 'Status: ready for ACE\'s first pass, with placeholders. Every S12 script is drafted (section 2.1). '
+    + (outstanding.length ? 'Still outstanding: ' + outstanding.join('; ') + '; each is marked where it is used. ' : '')
+    + 'Placeholder values are flagged in each module and in section 5.')
+  put('pdd.header.5', 'Companion documents (generated from the library; do not edit them):'
+    + (np.curriculum_title && np.curriculum !== 'none' ? ' - Curriculum: {{curriculum_title}}.' : '') + ' - Learn lesson text: PovGrad Learn lesson text')
+  var coach = String(np.coach_display_name || 'Coach')
+  var learnIntro = pgArr(cat.doc_texts).filter(function (t) { return t.key === 'pdd.learn.intro' })[0]
+  if (learnIntro && coach.toLowerCase() !== 'coach') {
+    put('pdd.learn.intro', String(learnIntro.text).replace(/The lesson text writes "coach"[^\n]*$/, 'The lesson text writes "coach"; in this program every lesson, screen and message shows ' + coach + ' instead (common build document, Roles).'))
+  }
+  if (!ownKeys['scripts.order']) {
+    var order = scriptRules.filter(function (r) { return r.target && pgJson(r.extra, {}).text_order })
+      .sort(function (a, b) { return pgJson(a.extra, {}).text_order - pgJson(b.extra, {}).text_order })
+      .map(function (r) { return r.target }).filter(function (k, i, a) { return a.indexOf(k) === i })
+    put('scripts.order', JSON.stringify(order))
+  }
+  if (adds.length) out.program_overrides = pgArr(cat.program_overrides).concat(adds)
+  if (!own('program_lessons')) out.blocks = pgArr(cat.blocks).concat(pgProgramLessons(cat, np, out))
+  return out
+}
+
+// The common build document's Roles table names each program's coach role: a new program adds its row.
+function pgRolesRow(text, p) {
+  var lines = String(text).split('\n')
+  var head = lines.findIndex(function (l) { return /^\| Program \| Coach role shown in the apps as \|/.test(l) })
+  if (head < 0 || lines.some(function (l) { return l.indexOf('| ' + p.name + ' |') === 0 })) return text
+  var j = head + 1
+  while (j < lines.length && /^\|/.test(lines[j])) j++
+  lines.splice(j, 0, '| ' + p.name + ' | ' + (p.coach_display_name || 'Coach') + ' |')
+  return lines.join('\n')
+}
+
+// The program's own first lesson for each role ("The program and your role"), from its settings.
+function pgProgramLessons(cat, p, out) {
+  var spec = function (item) { var s = pgArr(out.specifics).filter(function (x) { return x.program === p.key && x.item === item })[0]; return s ? String(s.value) : '' }
+  var firsts = pgArr(cat.blocks).filter(function (b) { return b.type === 'lesson' && /\.program$/.test(String(pgJson(b.meta, {}).lesson_id || '')) })
+  var coach = p.coach_display_name || 'Coach'
+  var gets = ['Consumption transfer', 'Grant'].map(function (k) { var v = spec(k); return v && !/^Not set$/.test(v) ? k + ': ' + v.replace(/\s*\*\*[^*]+\*\*[^]*$/, '') : '' }).filter(Boolean)
+  var grad = spec('Graduation').replace(/\s*\*\*[^*]+\*\*[^]*$/, '')
+  return ['coach', 'enum'].map(function (role) {
+    var base = firsts.filter(function (b) { return pgJson(b.meta, {}).role === role }).sort(pgByOrder)[0] || { order: 0 }
+    var lines = ['Screen 1. What ' + p.name + ' is. ' + p.name + ' is a graduation program: it works with women in the poorest households until each can earn a steady living.']
+    if (gets.length) lines.push('Screen 2. What each woman gets. ' + gets.join(' '))
+    if (grad) lines.push('Screen 3. How she graduates. ' + grad)
+    lines.push('Screen ' + (lines.length + 1) + '. Your role. ' + (role === 'coach'
+      ? 'You are the ' + coach.toLowerCase() + '. The lessons that follow teach your work in the order it happens.'
+      : 'You are the enumerator: you run the surveys and the graduation assessment. The lessons that follow teach them.'))
+    lines.push('Review note: generated from this program\'s settings (its PDD section 5). Dimagi writes the final text before a build (S11).')
+    return { key: 'lesson.' + role + '.program@' + p.key, type: 'lesson', title: 'The program and your role', summary: '', body: lines.join('\n\n'),
+      used_by: [], program: p.key, revision_of: '', status: 'generated', source: 'Generated from the program\'s settings', order: (Number(base.order) || 0) - 0.5,
+      meta: { lesson_id: role + '.program', role: role, role_label: role === 'coach' ? coach : 'Enumerator', tags: p.name, preface: '' } }
+  })
+}
+
 // Project the catalogue onto the document layout the generators read, as `programKey` sees it.
 function pgDocLib(cat, programKey) {
-  var comps = pgArr(cat.components)
+  cat = pgResolve(cat, programKey)
+  // a component with no code prints no module of its own (Escalation and referral, Learn)
+  var comps = pgArr(cat.components).filter(function (c) { return c.code })
   var compByKey = pgKeyed(comps)
   var blockByKey = pgKeyed(cat.blocks)
   var choiceByKey = pgKeyed(cat.choices)
@@ -373,8 +579,8 @@ function pgDocLib(cat, programKey) {
   var progByKey = pgKeyed(programs)
   var body = function (k) { return blockByKey[k] ? blockByKey[k].body : '' }
   var lib = {}
-  lib.modules = comps.map(function (c) { return { code: c.code, name: c.name, order: c.library_order, intro: c.intro || '' } })
-  lib.options = pgArr(cat.variants).map(function (v) {
+  lib.modules = comps.map(function (c) { return { code: c.code, name: c.pdd_name || c.name, order: c.library_order, intro: c.intro || '' } })
+  lib.options = pgArr(cat.variants).filter(function (v) { return compByKey[v.component] }).map(function (v) {
     return {
       option_id: v.key, module: (compByKey[v.component] || {}).code, name: v.name, id_note: v.id_note || '',
       not_used_label: v.not_used_label || '', order: v.order,
@@ -447,11 +653,13 @@ function pgFamilyOf(p) { return String(p.based_on || p.key).split('-')[0] }
 // Everything still to decide for a program: open questions that concern it, reconstructed content
 // it uses, placeholder values, section 5 placeholders, and changes that could not be applied.
 function pgUndecided(cat, programKey) {
+  cat = pgResolve(cat, programKey)
   var p = pgProgram(cat, programKey)
   var out = []
   pgArr(cat.open_questions).slice().sort(pgByOrder).forEach(function (q) {
     var progs = pgArr(pgJson(q.programs, []))
-    if (q.status !== 'settled' && (progs.indexOf(programKey) >= 0 || progs.indexOf(p.based_on) >= 0)) {
+    var family = pgArr(p.__wording)
+    if (q.status !== 'settled' && (progs.indexOf(programKey) >= 0 || progs.indexOf(p.based_on) >= 0 || family.some(function (f) { return progs.indexOf(f) >= 0 }))) {
       out.push({ kind: 'open-question', key: q.key, title: q.title, components: pgJson(q.components, []), blocks: pgJson(q.blocks, []) })
     }
   })
@@ -482,6 +690,7 @@ function pgUndecided(cat, programKey) {
 // then the graduation rule, what is still to decide, and last where this version comes from.
 var PG_SUMMARY_TERMS = ['Consumption transfer', 'Grant', 'Graduation']
 function generateSummary(cat, programKey) {
+  cat = pgResolve(cat, programKey)
   if (!pgIsCatalogue(cat)) throw new Error('generateSummary needs the component catalogue.')
   var p = pgProgram(cat, programKey)
   var comps = pgArr(cat.components).slice().sort(function (a, b) { return a.library_order - b.library_order })
@@ -546,8 +755,16 @@ function generateSummary(cat, programKey) {
     var n = function (r) { return changes.filter(function (c) { return c.result === r }).length }
     out.push((base.name || p.based_on) + ' ' + (base.version || '') + ' with Sophie Feintuch\'s changes since then: ' + n('applied') + ' applied, '
       + n('reconstructed') + ' rebuilt from her emails (to confirm with her) and ' + n('skipped') + ' not applied. The design doc marks each change where it lands.')
-  } else {
+  } else if (pgIsImportedOriginal(p)) {
     out.push('Imported from the PovGrad option spec library v2' + (p.generated ? ' as generated on ' + p.generated : '') + '.')
+  } else if (p.copied_from) {
+    var from = pgArr(cat.programs).filter(function (x) { return x.key === p.copied_from })[0] || {}
+    out.push('Started from ' + ((from.name || p.copied_from) + ' ' + (from.version || '')).trim() + '.')
+  } else {
+    var fam = pgArr(cat.programs).filter(function (x) { return x.key === pgArr(p.__wording)[0] })[0]
+    out.push('Started from scratch in the PovGrad library: the components, options and settings chosen here, with the library\'s rules for everything else'
+      + (fam ? ' (where the latest programs word a thing differently, ' + fam.name + '\'s wording, from its focus)' : '')
+      + '. Wording from Sophie Feintuch\'s 10 Dec changes is not yet confirmed by her.')
   }
   return pgFrameStruck(out.join('\n\n') + '\n')
 }
@@ -555,6 +772,7 @@ function generateSummary(cat, programKey) {
 // ---- program.json: the machine-readable build input ------------------------------------------------
 function buildProgramJson(cat, programKey, opts) {
   opts = opts || {}
+  cat = pgResolve(cat, programKey)
   var p = pgProgram(cat, programKey)
   var doc = pgDocLib(cat, programKey)
   var choices = pgArr(cat.choices)
@@ -576,7 +794,7 @@ function buildProgramJson(cat, programKey, opts) {
     var others = pgArr(cat.variants).filter(function (x) { return x.component === c.key && (!v || x.key !== v.key) }).sort(pgByOrder)
       .map(function (x) { return { key: x.key, name: x.not_used_label || x.name, forms: pgArr(pgJson(x.adds, {}).forms) } })
     return {
-      key: c.key, name: c.name, phase: c.phase, enabled: !!v,
+      key: c.key, name: c.name, phase: c.phase, enabled: !!v, pdd_module: !!c.code,
       variant: v ? { key: v.key, name: v.name, adds: pgVariantAdds(v) } : null,
       options_not_used: others,
       choices: v ? choices.filter(function (ch) { return ch.variant === v.key && (!ch.only_if_set || vals[ch.key]) }).sort(function (a, b) { return (a.table - b.table) || pgByOrder(a, b) })
@@ -633,6 +851,7 @@ function pgVariantAdds(v) {
 // item that contains the words, or the program's display names. Never guessed: null means ACE
 // flags it and lists it, it does not fill it.
 function pgBraceWords(cat, programKey) {
+  cat = pgResolve(cat, programKey)
   var p = pgProgram(cat, programKey)
   var pdd = generatePdd(cat, programKey)
   var seen = {}
@@ -662,6 +881,7 @@ function pgBraceWords(cat, programKey) {
 // ---- The build input pack: everything ACE needs for one program ------------------------------------
 function buildInputPack(cat, programKey, opts) {
   opts = opts || {}
+  cat = pgResolve(cat, programKey)
   var p = pgProgram(cat, programKey)
   var json = buildProgramJson(cat, programKey, opts)
   var pack = {
@@ -741,6 +961,12 @@ function pgLibrary(records) {
   pgArr(r.program_components).forEach(function (pc) {
     var p = byKey.programs[pc.program]
     if (p) p.components[pc.component] = Object.assign({}, pc, { values: pgJson(pc.values, {}) })
+  })
+  // a component a program never saved is off, or on when it is always on (as pgResolve reads it)
+  lib.programs.forEach(function (p) {
+    lib.components.forEach(function (c) {
+      if (!p.components[c.key]) p.components[c.key] = { program: p.key, component: c.key, enabled: !!c.required, variant: c.variants[0] || '', values: {}, table_label: '', intro: '', note: '' }
+    })
   })
   lib.byKey = byKey
   return lib

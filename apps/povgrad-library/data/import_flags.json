@@ -341,5 +341,12 @@
   "issue": "Not applied to kaduna-adjacent-v05: Already in the baseline: the 22 Nov Learn lesson text names the two screens by their titles (listed in the deltas for traceability only).",
   "text": "For Kaduna, use the app's own numbering ... The next copy of the lesson text will name the two screens by their titles instead of numbers, so the same line works in both programs.",
   "status": "open"
+ },
+ {
+  "source": "catalogue",
+  "location": "library_rules",
+  "status": "open",
+  "text": "",
+  "issue": "A program started from scratch gets the latest programs' wording as the library's: Sophie's 10 Dec changes (Standards S5, S11, S12, shared sections H1 to H8, and 20 rules of form wording, criteria and section 5) are not yet confirmed by her; where Smallholder and Kaduna-adjacent differ, the walk's focus choice picks which. Escalation and referral and Learn are modules of her 15 Dec list with no PDD module of their own; Market assessment is left out (the library says the program's market assessment is done off-platform and specifies none)."
  }
 ]

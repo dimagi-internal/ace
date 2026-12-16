@@ -26,15 +26,29 @@ const deltasOf = (file: string) => (JSON.parse(readFileSync(join(LATEST_DIR, fil
 const pc = (program: string, component: string) => of('program_components', program).find((c) => c.component === component)!;
 
 describe('catalogue: phases and components', () => {
-  it('groups the 17 components (b01 to b17) into four plain phases', () => {
+  it('groups the 17 PDD modules (b01 to b17) and the two of Sophie\'s 15 Dec list with no PDD module into four plain phases', () => {
     expect(lib.phases.map((p) => p.name)).toEqual(['Find and enroll households', 'Support households', 'Track and graduate', 'Oversee']);
-    expect(lib.components).toHaveLength(17);
-    expect(lib.components.map((c) => c.code)).toEqual(Array.from({ length: 17 }, (_, i) => `b${String(i + 1).padStart(2, '0')}`));
-    const byPhase = (k: string) => lib.components.filter((c) => c.phase === k).map((c) => c.key);
+    expect(lib.components).toHaveLength(19);
+    expect(lib.components.map((c) => c.code).filter(Boolean)).toEqual(Array.from({ length: 17 }, (_, i) => `b${String(i + 1).padStart(2, '0')}`));
+    expect(lib.components.filter((c) => !c.code).map((c) => c.key)).toEqual(['escalation', 'learn']);
+    const byPhase = (k: string) => lib.components.filter((c) => c.phase === k).sort((a, b) => Number(a.library_order) - Number(b.library_order)).map((c) => c.key);
     expect(byPhase('find')).toEqual(['community-entry', 'household-id', 'eligibility', 'validation', 'enrollment', 'onboarding']);
     expect(byPhase('support')).toEqual(['consumption', 'savings', 'business-groups', 'livelihood', 'sessions', 'asset-transfer', 'coaching']);
     expect(byPhase('track')).toEqual(['monitoring', 'outcomes', 'graduation']);
-    expect(byPhase('oversee')).toEqual(['supervision']);
+    expect(byPhase('oversee')).toEqual(['escalation', 'supervision', 'learn']);
+  });
+
+  it('names the components as Sophie\'s 15 Dec module list does; the PDD keeps its module names', () => {
+    const c = (k: string) => lib.components.find((x) => x.key === k)!;
+    expect(c('sessions').name).toBe('Group sessions');
+    expect(c('sessions').pdd_name).toBe('Training and coaching sessions');
+    expect(c('coaching').name).toBe('Individual coaching');
+    expect(c('monitoring').name).toBe('Livelihood check');
+    expect(c('outcomes').name).toBe('Outcome surveys');
+    expect(c('asset-transfer').name).toBe('Productive asset transfer');
+    expect(c('escalation').required && c('learn').required).toBe(true);
+    expect(lib.components.some((x) => x.key === 'market-assessment')).toBe(false); // off-platform in the library; nothing to back it
+    expect(gen.generatePdd(lib, 'smallholder-seasonal-v07')).toContain('### 3.10 Training and coaching sessions');
   });
 
   it('gives every component a phase, a one-line purpose, a 2–3 sentence description, an icon and an on/off answer with its basis', () => {
@@ -61,8 +75,8 @@ describe('catalogue: phases and components', () => {
     for (const u of unclear) expect(flags.some((f) => f.location === `component ${u.key}`), String(u.key)).toBe(true);
   });
 
-  it('keeps the 22 variants, each with when-to-choose and what it adds; form sections point at form blocks', () => {
-    expect(lib.variants).toHaveLength(22);
+  it('keeps the 22 variants (and one each for the two modules with no PDD module), each with when-to-choose and what it adds; form sections point at form blocks', () => {
+    expect(lib.variants).toHaveLength(24);
     const blockKeys = new Set(lib.blocks.map((b) => b.key));
     for (const v of lib.variants) {
       expect(String(v.when_to_choose).length, String(v.key)).toBeGreaterThan(10);
@@ -333,7 +347,7 @@ describe('build input pack and start-run payload', () => {
       expect((j.program as Rec).key).toBe(key);
       expect(j.library_version).toBe('test');
       const comps = j.components as Rec[];
-      expect(comps).toHaveLength(17);
+      expect(comps).toHaveLength(19);
       const blockKeys = new Set(lib.blocks.map((b) => b.key));
       for (const b of j.blocks as string[]) expect(blockKeys.has(b), b).toBe(true);
       expect((j.blocks as string[]).length).toBeGreaterThan(60);
@@ -372,7 +386,8 @@ describe('build input pack and start-run payload', () => {
     expect((by.phases.find.components as string[])).toEqual(['community-entry', 'household-id', 'eligibility', 'validation', 'enrollment', 'onboarding']);
     expect(by.components['household-id'].variants).toEqual(['household-id.enumeration', 'household-id.registry']);
     expect((by.variants['savings.vsla'].choices as string[]).length).toBeGreaterThan(3);
-    expect(Object.keys(by.programs['kaduna-adjacent-v05'].components as Rec)).toHaveLength(17);
+    expect(Object.keys(by.programs['kaduna-adjacent-v05'].components as Rec)).toHaveLength(19); // the two always-on modules it never saved read as on
+    expect((by.programs['kaduna-adjacent-v05'].components as Record<string, Rec>).learn.enabled).toBe(true);
     expect((L.openQuestions as Rec[])).toHaveLength(24);
   });
 });
