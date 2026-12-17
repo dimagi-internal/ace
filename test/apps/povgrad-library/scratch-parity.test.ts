@@ -220,7 +220,7 @@ describe('the Program Settings dials', () => {
     const kd = L.setProgramFields(r, key, L.curriculumFields(r, 'kaduna-adjacent'));
     expect(G.generateCurriculum(kd, key)).toMatch(/^# Kaduna-adjacent core coaching sessions/);
     const none = L.setProgramFields(r, key, L.curriculumFields(r, 'none'));
-    expect(G.buildInputPack(none, key, {}).documents.map((d: any) => d.kind)).not.toContain('curriculum');
+    expect((G.buildInputPack(none, key, {}) as any).documents.map((d: any) => d.kind)).not.toContain('curriculum');
   });
 
   it('switching a variant on brings its lessons and scripts in, off takes them out', () => {
