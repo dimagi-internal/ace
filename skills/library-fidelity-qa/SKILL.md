@@ -12,7 +12,7 @@ When someone picks components, options and settings in the PovGrad content libra
 `povgrad-library`) and starts a run from it, the run's `inputs/` carry the library's documents
 (PDD, common build document, Learn lesson text, curriculum, summary) and a machine-readable
 `program.json`. This skill checks that ACE's own artifacts carry what was picked: each chosen
-option, each setting, the not-used options left out, wording the library struck left out, the
+option, each setting, each setting the library leaves unset flagged rather than filled in, the not-used options left out, wording the library struck left out, the
 graduation criteria, the Learn lessons in order, the curriculum, the display names, the Standards
 and shared sections, and the `{brace words}` left to the Settings table.
 
@@ -63,6 +63,14 @@ The functions are `fidelityQAOutcomes` and `FIDELITY_QA_CHECKS` in `lib/library-
 | 4 | `display_names_carried` | static | both | the coach and savings-group display names are the program's | use `program.coach_role` / `program.savings_group_name` |
 | 5 | `forms_present` | static | apps | every form a chosen option adds is in a Deliver app (by name, or by a purpose naming it after a program change renamed it); a form the library makes a separate HQ-only app is in any app; a form named in a recorded residual is `delegated` | build the form from its library section, or record it in `phases.commcare-setup.residuals` |
 | 6 | `lessons_in_order` | static | apps | each Learn lesson is in its role's Learn app, in the library's order | add or reorder the lesson |
+| 7 | `unset_settings_flagged` | static | pdd | every setting the library leaves unset (`set: false` in program.json; the library PDD says "No <program> value in the library. ACE: flag it; do not fill it in.") is flagged in the PDD, never given a value | flag it as not set; remove the value the PDD filled in |
+
+Check 7 reads only a statement OF the setting: a table row with the label as a cell, or a line that
+opens with the label then `:`, `=` or a dash and a short value. Flagged (`not set`, `TBD`, `to
+confirm`, `flag`, `No … value`) is `carried`; a number is `conflict`; any other value (an `On` for an
+on/off setting) is `missing` with `judge: true`, so `library-fidelity-eval` reads whether it fills
+one in; not stated at all is `missing` (or `delegated` in a pointer PDD). A label shared by two
+components ("Amount") is matched in either, so a conflict there is the eval's to place (ace#3720).
 
 Statuses per finding: `carried` (stated), `delegated` (a pointer PDD that names the governing
 library section and says the library wins; for apps, a form named in a recorded residual), `missing`, `conflict` (a different value on a line
