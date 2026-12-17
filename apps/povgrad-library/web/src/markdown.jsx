@@ -1,7 +1,12 @@
 // A small markdown renderer for the generated documents and the building blocks' bodies:
 // headings (with ids for a table of contents), tables, lists (one level of nesting), block quotes,
 // code fences, rules and paragraphs; inline **bold**, *italic*, ~~struck~~, `code`, [links](https://…)
-// and {{tokens}}. "**Changed|Added|Removed since …:**" markers render as change pills.
+// and {{tokens}}. "**Changed|Added|Removed since …:**" and "… in Sophie's 10 Dec changes …" markers render as change
+// pills, "[Removed: ~~…~~]" as a struck run with its own pill, a status tag ("[FIXED]", "[ACE]", "[SCRIPT NOT YET
+// WRITTEN]") as a small badge, and a table cell that reads "To decide" or "Not set" as a neutral pill. A paragraph
+// that opens with one of the library's section labels ("What it does.", "Form content.") shows the label as an
+// eyebrow above its text, for every program (the markdown of a program made in the builder bolds it as well).
+// The words stay the markdown's: a badge shows the tag's own words, in sentence case.
 import { h } from 'preact'
 
 export function slug(text, used) {
@@ -89,7 +94,36 @@ export function outline(blocks, maxLevel = 3) {
   return blocks.filter((b) => b.type === 'heading' && b.level <= maxLevel).map((b) => ({ id: b.id, level: b.level, text: b.text.replace(/[*_~`]/g, '') }))
 }
 
-const INLINE = /(\*\*[^*]+?\*\*|~~[^~]+?~~|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\{\{[^}]+\}\}|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*]))/g
+const INLINE = /(\[Removed: ~~[^~]+?~~\]|\*\*[^*]+?\*\*|~~[^~]+?~~|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\[[A-Z][A-Z0-9 —–-]{1,40}[A-Z]\]|\{\{[^}]+\}\}|(?<![\w*])\*[^*\s][^*]*?\*(?![\w*]))/g
+
+// A change marker's text: "Changed since v0.6 [SH-1]:" or "Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-1]:".
+const CHANGE = /^(Changed|Added|Removed) (since\b|in\b)/
+// The library's section labels, as a paragraph opens with them (generator.js PG_LEAD_LABELS, the section ones).
+const LEAD_LABELS = ['What it does.', 'Who and when.', 'Records.', 'Gates.', 'Payment and verification.', 'Settings.',
+  'Shared sections included.', 'Form content.', 'Off-platform.', 'Learn.', 'Indicators.', 'Open questions.', 'Curriculum.',
+  'Setup (off-platform, before launch).', 'Settings it reads.', 'Practice question.', 'Assessment bank.', 'Read aloud:',
+  'Steps:', 'Goal:', 'Key messages:', 'Delivery:', 'Feedback:', 'Review note:']
+const CELL_PILLS = /^(To decide|Not set)$/
+
+// a tag's words in sentence case; an acronym ("ACE") keeps its capitals
+function sentenceCase(t) { if (t.length <= 4 && !/\s/.test(t)) return t; const s = t.toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1) }
+const TAG_TONE = { FIXED: 'fixed', ACE: 'ace' }
+function tagBadge(tag, k) {
+  const words = tag.slice(1, -1)
+  const tone = TAG_TONE[words] || (/NOT YET|CONFIRM|RECONSTRUCTED|TO DO|TODO/.test(words) ? 'warn' : 'neutral')
+  return h('span', { key: k, class: 'md-tag md-tag-' + tone, title: words }, sentenceCase(words))
+}
+
+/** The label a paragraph opens with, if it is one of the library's section labels: [label, rest]. */
+export function leadLabel(text) {
+  const t = String(text || '')
+  for (const l of LEAD_LABELS) {
+    if (t === l || t === '**' + l + '**') return [l, '']
+    if (t.startsWith(l + ' ')) return [l, t.slice(l.length + 1)]
+    if (t.startsWith('**' + l + '** ')) return [l, t.slice(l.length + 5)]
+  }
+  return null
+}
 
 export function inline(text, key = 0) {
   const parts = String(text == null ? '' : text).split(INLINE)
@@ -97,13 +131,19 @@ export function inline(text, key = 0) {
   parts.forEach((p, i) => {
     if (!p) return
     const k = key + '-' + i
-    if (p.startsWith('**') && p.endsWith('**') && p.length > 4) {
+    if (p.startsWith('[Removed: ~~') && p.endsWith('~~]')) {
+      out.push(h('span', { key: k, class: 'md-removed' }, h('span', { class: 'md-change md-change-removed' }, 'Removed'), h('del', null, inline(p.slice(12, -3), k))))
+    } else if (p.startsWith('**') && p.endsWith('**') && p.length > 4) {
       const t = p.slice(2, -2)
-      if (/^(Changed|Added|Removed) since\b/.test(t)) {
+      if (CHANGE.test(t)) {
         const kind = t.split(' ')[0].toLowerCase()
-        out.push(h('span', { key: k, class: 'md-change md-change-' + kind }, t.replace(/:$/, '')))
+        const m = t.replace(/:$/, '').match(/^(\S+) (.*?)(?: \[([^\]]+)\])?$/)
+        out.push(h('span', { key: k, class: 'md-change-mark' },
+          h('span', { class: 'md-change md-change-' + kind }, m[1]),
+          h('span', { class: 'md-change-note' }, m[2] + (m[3] ? ' · ' + m[3] : ''))))
       } else out.push(h('strong', { key: k }, inline(t, k)))
-    } else if (p.startsWith('~~') && p.endsWith('~~')) out.push(h('del', { key: k }, inline(p.slice(2, -2), k)))
+    } else if (/^\[[A-Z][A-Z0-9 —–-]{1,40}[A-Z]\]$/.test(p)) out.push(tagBadge(p, k))
+    else if (p.startsWith('~~') && p.endsWith('~~')) out.push(h('del', { key: k }, inline(p.slice(2, -2), k)))
     else if (p.startsWith('`') && p.endsWith('`')) out.push(h('code', { key: k }, p.slice(1, -1)))
     else if (p.startsWith('{{') && p.endsWith('}}')) out.push(h('span', { key: k, class: 'md-token', title: 'Filled in per program' }, p.slice(2, -2)))
     else if (p.startsWith('[')) {
@@ -119,6 +159,21 @@ export function inline(text, key = 0) {
   return out
 }
 
+// A paragraph or list item that carries a change marker gets an accent bar.
+const changed = (text) => /\*\*(Changed|Added|Removed) (since|in)\b|\[Removed: ~~/.test(text)
+
+function cell(c, k) {
+  return CELL_PILLS.test(c) ? h('span', { class: 'md-pill' }, c) : inline(c, k)
+}
+
+function para(text, i) {
+  const lead = leadLabel(text)
+  const cls = changed(text) ? 'md-changed' : undefined
+  if (!lead) return h('p', { key: i, class: cls }, inline(text, i))
+  return h('p', { key: i, class: 'md-lead' + (cls ? ' ' + cls : '') },
+    h('span', { class: 'md-label' }, lead[0].replace(/[.:]$/, '')), lead[1] ? inline(lead[1], i) : null)
+}
+
 function renderBlock(b, i) {
   switch (b.type) {
     case 'heading': return h('h' + Math.min(b.level + 1, 6), { key: i, id: b.id, class: 'md-h md-h' + b.level }, inline(b.text, i))
@@ -129,11 +184,11 @@ function renderBlock(b, i) {
       const [head, ...body] = b.rows
       return h('div', { key: i, class: 'md-table-wrap' }, h('table', { class: 'md-table' },
         head ? h('thead', null, h('tr', null, head.map((c, j) => h('th', { key: j }, inline(c, i + '-' + j))))) : null,
-        h('tbody', null, body.map((r, ri) => h('tr', { key: ri }, r.map((c, j) => h('td', { key: j }, inline(c, i + '-' + ri + '-' + j))))))))
+        h('tbody', null, body.map((r, ri) => h('tr', { key: ri }, r.map((c, j) => h('td', { key: j }, cell(c, i + '-' + ri + '-' + j))))))))
     }
-    case 'list': return h(b.ordered ? 'ol' : 'ul', { key: i }, b.items.map((it, j) => h('li', { key: j }, inline(it.text, i + '-' + j),
+    case 'list': return h(b.ordered ? 'ol' : 'ul', { key: i, class: b.ordered ? 'md-steps' : undefined }, b.items.map((it, j) => h('li', { key: j, class: changed(it.text) ? 'md-changed' : undefined }, inline(it.text, i + '-' + j),
       it.children.length ? h('ul', null, it.children.map((c, ci) => h('li', { key: ci }, inline(c, i + '-' + j + '-' + ci)))) : null)))
-    default: return h('p', { key: i }, inline(b.text, i))
+    default: return para(b.text, i)
   }
 }
 

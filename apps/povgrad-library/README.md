@@ -76,12 +76,24 @@ detail drawers, labelled Reference.
   program, copying its records with `planProgramCopy`, or from scratch with the always-on components on). Canopy's
   app API has no batch create (bulk actions refuse `create`), so `runPlan` writes the program record first, then the
   rest six at a time.
+- **Readable documents (2.7.0).** The documents of a program made in the builder are written as structured
+  markdown (`pgReadable` in `src/generator.js`): section labels ("What it does.", "Form content.") in bold, a run of
+  steps as a numbered list, a script read aloud as a quote, a script's Key / Used in / Programs / Status as a list,
+  a short title line ("App structure", "Key messages") as a heading, practice answers and open questions as lists.
+  Words never change: stripping the markup gives back the same words in the same order (`pgPlainWords`, tested in
+  `scratch-parity.test.ts`). The imported originals and Sophie's revisions (v0.7, v0.5) keep their sources' layout
+  byte for byte. The Documents view renders every program better: section labels as eyebrows, status tags
+  ("[FIXED]") as small badges, "To decide" / "Not set" cells as neutral pills, change marks as a pill with a quiet
+  note and an accent bar, struck wording with a Removed pill, numbered steps, prose held to about 72 characters,
+  modules separated by rules, and a sticky contents rail whose sections fold open to their subsections. The same
+  markdown converts cleanly in ace-web's Google Doc import (Drive's markdown import: headings, lists, quotes,
+  tables, bold and code survive; badges are their own words in plain text).
 - **Simple by default (2.6.0).** The builder opens calm: each component is one compact row (icon, name, a short
   purpose line, a quiet chip naming how it runs, changeable from the chip, and its switch), and its settings, open
   questions, wording to confirm and changes sit behind a small **Adjust settings (optional)** with a count ("12 settings ·
   defaults"). An unset setting reads **Default** in a neutral style, never a warning; the rail keeps four numbers
-  (components, forms, Learn lessons, roles) and says "Ready to build. Anything you leave on default, ACE fills in and lists
-  for you to confirm." Program Settings is one row of four small fields. **Show Details** in the header (or
+  (components, forms, Learn lessons, roles) and says "Ready to build. Anything left on default is listed for you to
+  confirm." (ACE flags each one as "To decide"; it never fills one in.) Program Settings is one row of four small fields. **Show Details** in the header (or
   `&details=1`) restores the full view described below. Review and Build and the Documents view say what the documents
   are: "Generated from your choices. This is what ACE builds from."
 - **Program builder, Show Details** (`program.html?program=<key>&details=1`): phases as sections (a scrolling strip on narrow screens); each

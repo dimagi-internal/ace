@@ -59,6 +59,165 @@ function pgFrameStruck(md) {
   })
 }
 
+// ---- Readable markdown: structure for the documents of a program made in the builder ------------
+// The library's wording was written as one paragraph per line: a label opens a paragraph ("Form content.
+// [FIXED] In this order:"), the steps follow as paragraphs, a script's metadata runs on in one sentence
+// chain. pgReadable gives that the markdown structure it implies, without changing a word: labels in bold,
+// a run of steps as a list, a script read aloud as a quote, a short title line as a heading, a script's
+// metadata as a list. Only the documents of a program made in the builder get it (pgFinish); the imported
+// originals and Sophie's revisions keep their sources' layout line for line. Its one promise, tested:
+// stripping the markup it adds gives back the same words in the same order (pgPlainWords).
+var PG_LEAD_LABELS = ['What it does.', 'Who and when.', 'Records.', 'Gates.', 'Payment and verification.', 'Settings.',
+  'Shared sections included.', 'Form content.', 'Off-platform.', 'Learn.', 'Indicators.', 'Open questions.', 'Curriculum.',
+  'Setup (off-platform, before launch).', 'Settings it reads.', 'Practice question.', 'Read aloud:', 'Steps:', 'Goal:',
+  'Key messages:', 'Option:', 'ID:', 'Program:', 'Status:', 'Read first:', 'Delivery:', 'Feedback:', 'Assessment bank.', 'Review note:']
+// title lines whose paragraphs are a list: bullets, or numbered steps
+var PG_LIST_TITLES = /^(Key messages|Discussion questions|Notes for the coach|Steps( \([^)]*\))?)$/
+var PG_META_LABELS = ['Key', 'Used in', 'Programs', 'Read by', 'Status', 'Asked by', 'Shown when']
+// a list item's text: its own line, with any later lines indented under it
+function pgItem(marker, text) { return marker + String(text).replace(/\n/g, '\n   ') }
+function pgLeadLabel(text) {
+  for (var i = 0; i < PG_LEAD_LABELS.length; i++) {
+    var l = PG_LEAD_LABELS[i]
+    if (text === l || text.indexOf(l + ' ') === 0) return l
+  }
+  return ''
+}
+// A line that names what follows it: short, capitalised, no closing punctuation ("App structure", "Timeline").
+function pgIsTitleLine(text) {
+  var s = String(text).replace(/^([A-Z][a-z]+( [a-z]+){0,3}) \((?!right\))[^()]*\)$/, '$1')
+  return s.length <= 70 && /^[A-Z]/.test(s) && !/[.:;,!?"”)\]*]$/.test(s) && !/[@·|\n]/.test(s) && s.split(/\s+/).length <= 9
+}
+// A short label run in before ". " ("Setup (off-platform, before launch).", "Curriculum."): where a run of steps stops.
+function pgIsRunIn(text) { return !!pgLeadLabel(text) || /^[A-Z][a-z]+( [a-zA-Z-]+){0,3}( \([^)]{0,60}\))?\. /.test(text) }
+function pgIsQuoteStart(text) { return /^["“]/.test(text) }
+function pgQuoteCount(text) { return (String(text).match(/["“”]/g) || []).length }
+function pgReadable(md) {
+  var src = String(md).replace(/\n+$/, '').split('\n\n')
+  var kind = function (b) {
+    if (/^#{1,6} /.test(b)) return 'heading'
+    if (/^\|/.test(b)) return 'table'
+    if (/^(- |\d+\. |> )/.test(b)) return 'list'
+    return 'para'
+  }
+  // a title line straight before a deeper heading names a group of them ("Coach lessons" before each lesson):
+  // a heading one level above theirs
+  // (only where the document has no heading of that level of its own)
+  var group = {}
+  var has = {}
+  src.forEach(function (b) { var m = b.match(/^(#{1,6}) /); if (m) has[m[1].length] = true })
+  src.forEach(function (b, n) {
+    var nm = (src[n + 1] || '').match(/^(#{3,6}) /)
+    if (nm && kind(b) === 'para' && pgIsTitleLine(b) && !has[nm[1].length - 1]) group[n] = nm[1].length - 1
+  })
+  var sub = 0
+  src.forEach(function (b, n) { var m = b.match(/^(#{2,6}) /); var g = group[n] || (m ? m[1].length : 0); if (g && (!sub || g < sub)) sub = g })
+  var out = []
+  var level = 1
+  var bold = function (b) {
+    var l = pgLeadLabel(b)
+    if (!l) return b
+    var rest = b.slice(l.length)
+    if (l === 'ID:') rest = rest.replace(/^ (\S+)/, ' `$1`')
+    return '**' + l + '**' + rest
+  }
+  var i = 0
+  while (i < src.length) {
+    var b = src[i]
+    var k = kind(b)
+    var next = src[i + 1]
+    if (k === 'heading') { level = b.match(/^#+/)[0].length; out.push(b); i++; continue }
+    if (k !== 'para') { out.push(b); i++; continue }
+    if (group[i]) { out.push(new Array(group[i] + 1).join('#') + ' ' + b); i++; continue }
+    // a title line before more text: a heading one level under the section it is in
+    // (two title lines in a row are a list of short items, such as answer options: neither is a heading)
+    if (next != null && kind(next) !== 'heading' && !pgLeadLabel(b) && pgIsTitleLine(b) && !(kind(next) === 'para' && pgIsTitleLine(next))
+      && !(i && kind(src[i - 1]) === 'para' && pgIsTitleLine(src[i - 1]))) {
+      out.push(new Array(Math.min(level === 1 ? (sub || 2) : level + 1, 6) + 1).join('#') + ' ' + b); i++
+      if (PG_LIST_TITLES.test(b)) {
+        var items = []
+        while (i < src.length && kind(src[i]) === 'para' && !pgIsTitleLine(src[i])) items.push(src[i++])
+        if (items.length) out.push(items.map(function (t, n) { return pgItem(/^Steps/.test(b) ? (n + 1) + '. ' : '- ', t) }).join('\n'))
+      }
+      continue
+    }
+    // a screen of a Learn lesson: its number and title in bold
+    if (/^Screen \d+\. /.test(b)) { out.push(b.replace(/^(Screen \d+\. [^.!?]{1,60}[.!?])( |$)/, '**$1**$2')); i++; continue }
+    // a script's metadata ("Key: x. Used in: y. Programs: z. Status: w."): one line each
+    if (/^Key: /.test(b)) {
+      var parts = b.split(new RegExp('\\. (?=(?:' + PG_META_LABELS.join('|') + '): )'))
+      if (parts.length > 1) {
+        out.push(parts.map(function (p, n) {
+          var t = n < parts.length - 1 ? p + '.' : p
+          return '- ' + t.replace(/^([^:]+):/, '**$1:**')
+        }).join('\n'))
+        i++; continue
+      }
+    }
+    // an inline list ("Companion documents …: - Curriculum: … - Learn lesson text: …")
+    var inl = b.match(/^([^\n]*?:) - (.+)$/)
+    if (inl) {
+      var items = inl[2].split(/ - (?=[A-Z])/)
+      if (items.length > 1) {
+        out.push(inl[1]); out.push(items.map(function (t) { return pgItem('- ', t) }).join('\n')); i++; continue
+      }
+    }
+    var label = pgLeadLabel(b)
+    out.push(bold(b))
+    i++
+    // a practice question's answers, and each question of an assessment bank with its answers, as lists
+    if (label === 'Practice question.' || label === 'Assessment bank.') {
+      while (i < src.length && kind(src[i]) === 'para' && !pgIsRunIn(src[i]) && !/^Feedback: /.test(src[i])) {
+        if (/\?$/.test(src[i]) && label === 'Assessment bank.') { out.push(src[i++]); continue }
+        var opts = []
+        while (i < src.length && kind(src[i]) === 'para' && !pgIsRunIn(src[i]) && !/^Feedback: /.test(src[i]) && !/\?$/.test(src[i])) opts.push(src[i++])
+        if (!opts.length) break
+        out.push(opts.map(function (t) { return pgItem('- ', t) }).join('\n'))
+      }
+      continue
+    }
+    // what a paragraph introduces with a colon, or a label opens: a quote, a list of steps, a list of items
+    var opensRun = /:$/.test(b) || label === 'Form content.' || label === 'Open questions.'
+    if (!opensRun || i >= src.length || kind(src[i]) !== 'para') continue
+    if (pgIsQuoteStart(src[i])) {
+      var q = []; var open = false
+      while (i < src.length && kind(src[i]) === 'para' && (open || pgIsQuoteStart(src[i]))) {
+        if (pgQuoteCount(src[i]) % 2) open = !open
+        q.push('> ' + src[i]); i++
+      }
+      out.push(q.join('\n>\n')); continue
+    }
+    var ordered = /\bIn (this|the) order\b|^Steps:$/i.test(b)
+    var labelled = !label && /:$/.test(b)
+    var run = []
+    while (i < src.length && kind(src[i]) === 'para') {
+      var t = src[i]
+      if (label === 'Open questions.') { if (pgIsTitleLine(t) && run.length) break }
+      else if (labelled) { if (!/^[A-Z][^:.\n]{0,50}: /.test(t)) break }
+      else if (pgIsRunIn(t) || (pgIsTitleLine(t) && src[i + 1] != null)) break
+      run.push(t); i++
+    }
+    if (labelled && run.length < 2) { i -= run.length; continue }
+    if (!run.length) continue
+    out.push(run.map(function (t, n) {
+      return pgItem(ordered ? (n + 1) + '. ' : '- ', labelled ? t.replace(/^([^:]+):/, '**$1:**') : t)
+    }).join('\n'))
+  }
+  return out.join('\n\n') + '\n'
+}
+// The words of a document with the markup pgReadable adds taken out: what it must leave unchanged (the
+// punctuation that separated a run of items, "a; b; c.", is not a word: a list says it).
+function pgPlainWords(md) {
+  return String(md).split('\n').map(function (l) {
+    return l.replace(/^#{1,6} /, '').replace(/^>\s?/, '').replace(/^\s*(?:- |\d+\. )/, '')
+  }).join(' ').replace(/\*\*/g, '').replace(/`/g, '').replace(/(^|\s)- /g, ' ').replace(/[;.](?=\s|$)/g, '').replace(/\s+/g, ' ').trim()
+}
+// A generator's last step: the struck wording framed, and, for a program made in the builder, readable markdown.
+function pgFinish(md, program) {
+  var out = pgFrameStruck(md)
+  return pgIsBuilderMade(program) ? pgReadable(out) : out
+}
+
 // "shared sections H1 to H7" in the PDD header: the range this program actually uses.
 function pgSharedRange(text, sections) {
   var nums = pgArr(sections).map(function (h) { return Number(String(h.code || '').replace(/^H/, '')) }).filter(function (n) { return n > 0 })
@@ -257,7 +416,7 @@ function generatePdd(lib, programKey) {
   rows = [['Item', 'Value']]
   v.specifics.forEach(function (s) { var val = pgFill(s.value, t); rows.push([s.item, String(s.value).indexOf('{{') >= 0 && !val.trim() ? 'Not set' : val]) })
   out.push(pgTable(rows))
-  return pgFrameStruck(out.join('\n\n') + '\n')
+  return pgFinish(out.join('\n\n') + '\n', v.program)
 }
 
 // ---- The common build document -------------------------------------------------------------------
@@ -282,7 +441,7 @@ function generateCommon(lib, programKey) {
   pgArr(lib.shared_sections).slice().sort(pgByOrder).forEach(function (h) {
     out.push('### ' + h.code + '. ' + h.title); para(h.text)
   })
-  return pgFrameStruck(out.join('\n\n') + '\n')
+  return pgFinish(out.join('\n\n') + '\n', v.program)
 }
 
 // ---- The Learn lesson text -----------------------------------------------------------------------
@@ -300,7 +459,7 @@ function generateLearn(lib, programKey) {
     para(l.text)
   })
   para(ix.libTexts['learn.back'])
-  return pgFrameStruck(out.join('\n\n') + '\n')
+  return pgFinish(out.join('\n\n') + '\n', programKey ? ix.programs[programKey] : null)
 }
 
 // ---- A program's curriculum ------------------------------------------------------------------------
@@ -313,7 +472,7 @@ function generateCurriculum(lib, programKey) {
     if (s.kind !== 'front') out.push('### ' + s.title)
     if (s.text && s.text.trim()) out.push(s.text.trim())
   })
-  return pgFrameStruck(out.join('\n\n') + '\n')
+  return pgFinish(out.join('\n\n') + '\n', v.program)
 }
 
 // ---- The catalogue → document projection -------------------------------------------------------
@@ -770,7 +929,9 @@ function generateSummary(cat, programKey) {
         if (u.kind === 'not-applied') return u.key
         return u.title.replace(/:.*$/, '')
       })
-      out.push('**' + g[1] + '** (' + items.length + '): ' + words.join('; ') + '.')
+      // a program made in the builder lists them one per line; the others keep their one-sentence run
+      if (pgIsBuilderMade(p)) out.push('**' + g[1] + '** (' + items.length + '):', words.map(function (w) { return '- ' + w }).join('\n'))
+      else out.push('**' + g[1] + '** (' + items.length + '): ' + words.join('; ') + '.')
     })
   }
   var changes = pgArr(cat.program_changes).filter(function (c) { return c.program === programKey })
@@ -791,7 +952,7 @@ function generateSummary(cat, programKey) {
       + (fam ? ' (where the latest programs word a thing differently, ' + fam.name + '\'s wording, from its focus)' : '')
       + '. Wording from Sophie Feintuch\'s 10 Dec changes is not yet confirmed by her.')
   }
-  return pgFrameStruck(out.join('\n\n') + '\n')
+  return pgFinish(out.join('\n\n') + '\n', p)
 }
 
 // ---- program.json: the machine-readable build input ------------------------------------------------
