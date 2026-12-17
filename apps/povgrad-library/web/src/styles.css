@@ -529,7 +529,12 @@ html.dark .p-settings { background: #2a2f3d; color: #c9cfdc; }
 .md-table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; }
 .md-table th { text-align: left; font-weight: 600; background: var(--fill); color: var(--text-2); padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12px; letter-spacing: .02em; }
 .md-table td { padding: 9px 12px; border-top: 1px solid var(--divider); vertical-align: top; color: var(--text-2); }
-.md-table td:first-child { color: var(--text); font-weight: 500; }
+.md-table td:first-child { color: var(--text); font-weight: 500; min-width: 9ch; }
+/* table cells wrap between words, never inside one ("Lear|n"): .md's overflow-wrap: anywhere shrinks a column's minimum */
+.md-table th, .md-table td { overflow-wrap: break-word; hyphens: manual; }
+/* "Option:" and "ID:" under a module heading read as one compact block */
+.md p.md-meta { margin-top: 2px; }
+.md p.md-meta strong { color: var(--text-3); font-weight: 600; }
 .md-table tbody tr:nth-child(even) td { background: var(--surface-2); }
 .md-table tr:first-child td { border-top: 0; }
 .md-token { display: inline-block; padding: 0 6px; border-radius: var(--r-sm); background: var(--indigo-50); color: var(--info); font-family: ui-monospace, Menlo, monospace; font-size: 0.82em; line-height: 1.6; }

@@ -87,7 +87,8 @@ detail drawers, labelled Reference.
   note and an accent bar, struck wording with a Removed pill, numbered steps, prose held to about 72 characters,
   modules separated by rules, and a sticky contents rail whose sections fold open to their subsections. The same
   markdown converts cleanly in ace-web's Google Doc import (Drive's markdown import: headings, lists, quotes,
-  tables, bold and code survive; badges are their own words in plain text).
+  tables, bold and code survive; badges are their own words in plain text). 2.7.1: table cells wrap between
+  words, never inside one, and a module's Option and ID lines sit together.
 - **Simple by default (2.6.0).** The builder opens calm: each component is one compact row (icon, name, a short
   purpose line, a quiet chip naming how it runs, changeable from the chip, and its switch), and its settings, open
   questions, wording to confirm and changes sit behind a small **Adjust settings (optional)** with a count ("12 settings ·
