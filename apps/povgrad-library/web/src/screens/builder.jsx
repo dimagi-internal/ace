@@ -7,6 +7,8 @@ import { Markdown } from '../markdown.jsx'
 import {
   programStats, changesByComponent, questionsByComponent, reconstructedByComponent, toggleComponent, selectVariant,
   setChoiceValue, choiceText, isPlaceholder, plural, wordsDiffer, programOrigin,
+  FOCUS_CHOICE, programFocus, curriculumChoices, curriculumFields, criteriaState, criteriaRows, derivedRows, hasOwnRows,
+  specificsWith, isGeneratedSpecific,
 } from '../logic.js'
 
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
@@ -128,6 +130,145 @@ function ChoiceField({ ctx, program, choice, entry, onValue }) {
 }
 
 
+// ---- Program Settings: the dials beyond the components ------------------------------------------------
+
+/** Words with the change marks and struck wording taken out, for a dial's label. */
+function plainWords(text) {
+  return String(text || '').replace(/\[Removed: ~~[^~]*~~\]|~~[^~]*~~/g, '').replace(/\*\*[^*]+\*\*\s*/g, '').replace(/\s{2,}/g, ' ').trim()
+}
+
+const FOCUS_HELP = 'Where Smallholder Seasonal and Kaduna-adjacent word a thing differently (scripts, some form wording, section 5), the library uses the wording that matches the focus.'
+
+export function ProgramSettings({ ctx, program }) {
+  const { lib, G, records } = ctx
+  const walk = program.components['community-entry'] || { program: program.key, component: 'community-entry', enabled: true, variant: 'community-entry.walk', values: {} }
+  const focusChoice = lib.byKey.choices[FOCUS_CHOICE]
+  const focusSet = walk.values && walk.values[FOCUS_CHOICE] ? walk.values[FOCUS_CHOICE].value : null
+  const focus = programFocus(G, records, program.key)
+  const curricula = curriculumChoices(records)
+  const following = curricula.find((c) => c.focus === focus)
+  const coachingOn = ['sessions', 'coaching'].some((k) => program.components[k] && program.components[k].enabled)
+  const curValue = program.curriculum || ''
+  const curOptions = [{ value: '__follow', label: 'Follows the focus' + (following ? ': ' + following.label : '') }]
+    .concat(curricula.map((c) => ({ value: c.value, label: c.label })), [{ value: 'none', label: 'No coaching curriculum' }])
+  return (
+    <section class="phase" id="phase-settings" aria-labelledby="phase-title-settings">
+      <header class="phase-head">
+        <span class="phase-num phase-num-lg p-settings"><Icon name="sliders-horizontal" size={16} /></span>
+        <div>
+          <h2 class="phase-title" id="phase-title-settings">Program Settings</h2>
+          <p class="phase-desc">What the program calls its roles and groups, its focus, and the coaching curriculum. The documents use them throughout.</p>
+        </div>
+      </header>
+      <article class="comp-card on settings-card">
+        <div class="settings-grid">
+          <div class="choice set">
+            <div class="choice-head"><label class="choice-label" for="ps-coach">Coach Role Shown As</label></div>
+            <TextInput id="ps-coach" value={program.coach_display_name || ''} placeholder="Coach" ariaLabel="Coach role shown as"
+              onCommit={(x) => ctx.updateProgram(program.key, { coach_display_name: x.trim() || 'Coach' })} />
+            <div class="choice-help">The name every form, lesson and message uses for the coach role, for example Coach or Mentor.</div>
+          </div>
+          <div class="choice set">
+            <div class="choice-head"><label class="choice-label" for="ps-group">Savings Group Shown As</label>{program.group_display_name ? null : <span class="choice-unset">Not set</span>}</div>
+            <TextInput id="ps-group" value={program.group_display_name || ''} placeholder="For example: farmer group" ariaLabel="Savings group shown as"
+              onCommit={(x) => ctx.updateProgram(program.key, { group_display_name: x.trim() })} />
+            <div class="choice-help">What the app calls a savings group, for example farmer group or Business Savings Group.</div>
+          </div>
+          <div class="choice set">
+            <div class="choice-head"><span class="choice-label" id="ps-focus">Focus</span>{focusSet ? null : <span class="choice-unset">Not set: Farming is used</span>}</div>
+            {focusChoice ? (
+              <Segmented label="Focus" size="sm" value={focusSet} options={focusChoice.options.map((o) => ({ value: o.value, label: o.label }))}
+                onChange={(v) => ctx.updateProgramComponent(Object.assign({}, walk, { program: program.key, component: 'community-entry', values: setChoiceValue(G, walk.values, focusChoice, v) }))} />
+            ) : null}
+            <div class="choice-help">{FOCUS_HELP} The same setting as the walk's Focus.</div>
+          </div>
+          <div class="choice set">
+            <div class="choice-head"><label class="choice-label" for="ps-curriculum">Coaching Curriculum</label>{coachingOn ? null : <Badge tone="neutral">Needs Group sessions or Individual coaching</Badge>}</div>
+            <Select id="ps-curriculum" ariaLabel="Coaching curriculum" value={curValue} placeholder={curOptions[0].label}
+              options={curOptions.slice(1)} onChange={(v) => ctx.updateProgram(program.key, curriculumFields(records, v))} />
+            <div class="choice-help">The session guides group sessions and home visits follow. {curValue ? '' : 'Now: ' + (following ? following.label : 'none') + ', from the focus.'}</div>
+          </div>
+        </div>
+      </article>
+    </section>
+  )
+}
+
+/** Graduation criteria: which of the graduation option's criteria apply, which are required, and their thresholds. */
+function CriteriaDial({ ctx, program, variantKey }) {
+  const { G, records } = ctx
+  const state = criteriaState(G, records, program.key, variantKey)
+  if (!state.length) return null
+  const own = hasOwnRows(records, program.key, 'criteria')
+  const save = (next) => ctx.replaceProgramRows(program.key, 'criteria', criteriaRows(program.key, next))
+  const edit = (i, patch) => save(state.map((c, k) => (k === i ? Object.assign({}, c, patch) : c)))
+  const on = state.filter((c) => c.included).length
+  return (
+    <div class="comp-section">
+      <div class="comp-section-label">Graduation Criteria <span class="muted-sm">{on} of {state.length} apply{own ? '' : ', the library\'s list for this option'}</span></div>
+      <ul class="criteria-list">
+        {state.map((c, i) => (
+          <li class={'criterion' + (c.included ? '' : ' off')} key={c.key}>
+            <label class="criterion-check">
+              <input type="checkbox" checked={c.included} onChange={(e) => edit(i, { included: e.currentTarget.checked })} />
+              <span class="criterion-text">{plainWords(c.label).replace(/\s*\(required\)|\s*\(only alone\)/gi, '')}</span>
+            </label>
+            {c.included ? (
+              <div class="criterion-dials">
+                <Segmented label={'Criterion ' + (i + 1) + ': required'} size="sm" value={!!c.requiredNow}
+                  options={[{ value: true, label: 'Required' }, { value: false, label: 'Counts toward the rule' }]} onChange={(v) => edit(i, { requiredNow: v })} />
+                {c.thresholds.map((w, k) => (
+                  <TextInput key={w} ariaLabel={'Threshold: ' + w.replace(/[{}]/g, '')} value={c.values[k] || ''} placeholder={w.replace(/^\{criterion /, 'Threshold: ').replace(/\}$/, '') + ' (set after baseline)'}
+                    onCommit={(x) => { const values = c.values.slice(); values[k] = x; edit(i, { values }) }} class="criterion-threshold" />
+                ))}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      <div class="choice-help">How many must be met is the Rule setting above. A threshold left empty stays a placeholder for ACE to flag.</div>
+    </div>
+  )
+}
+
+/** Design doc section 5: the program's specifics and placeholders, each as words to set. */
+function SpecificsCard({ ctx, program }) {
+  const { G, records } = ctx
+  const rows = derivedRows(G, records, program.key, 'specifics')
+  if (!rows.length) return null
+  return (
+    <section class="phase" id="phase-specifics" aria-labelledby="phase-title-specifics">
+      <header class="phase-head">
+        <span class="phase-num phase-num-lg p-settings"><Icon name="file-text" size={16} /></span>
+        <div>
+          <h2 class="phase-title" id="phase-title-specifics">Program Specifics</h2>
+          <p class="phase-desc">What the design doc lists as this program's specifics and placeholders. Set what you know; anything left as a placeholder is flagged for ACE, never filled in.</p>
+        </div>
+      </header>
+      <article class="comp-card on settings-card">
+        <div class="settings-grid">
+          {rows.map((s) => {
+            const generated = isGeneratedSpecific(s)
+            const text = plainWords(s.value)
+            return (
+              <div class={'choice set' + (generated ? ' choice-generated' : '')} key={s.item}>
+                <div class="choice-head">
+                  <span class="choice-label">{s.item}</span>
+                  {!generated && isPlaceholder(text) ? <Badge tone="warning" icon="triangle-alert">Placeholder</Badge> : null}
+                </div>
+                {generated ? <div class="choice-help">From Program Settings.</div> : (
+                  <TextInput ariaLabel={s.item} value={text} multiline={text.length > 60}
+                    onCommit={(x) => ctx.replaceProgramRows(program.key, 'specifics', specificsWith(G, records, program.key, s.item, x.trim()))} />
+                )}
+              </div>
+            )
+          })}
+        </div>
+      </article>
+    </section>
+  )
+}
+
 const CONFIRM_TIP = 'Rebuilt from Sophie Feintuch\'s emails; confirm the wording with her.'
 
 /** The details behind a card's chips: open questions, wording to confirm, changes since the baseline. */
@@ -192,7 +333,7 @@ export function ComponentDetailsDrawer({ ctx, program, component, questions, toC
 
 function ComponentCard({ ctx, program, component, changes, questions, reconstructed, baseVersion, onDetails }) {
   const { lib, G } = ctx
-  const pc = program.components[component.key] || { program: program.key, component: component.key, enabled: false, variant: component.variants[0] || '', values: {} }
+  const pc = program.components[component.key] || { program: program.key, component: component.key, enabled: !!component.required, variant: component.variants[0] || '', values: {} }
   const on = !!(pc.enabled && pc.variant)
   const variant = lib.byKey.variants[pc.variant]
   const [why, setWhy] = useState(false)
@@ -251,6 +392,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
             </div>
           ) : null}
 
+          {component.key === 'graduation' && pc.variant ? <CriteriaDial ctx={ctx} program={program} variantKey={pc.variant} /> : null}
           {choices.length ? (
             <div class="comp-section">
               <div class="comp-section-label">Settings <span class="muted-sm">{setCount} of {choices.length} set</span></div>
@@ -408,6 +550,7 @@ export function BuilderScreen({ ctx }) {
       <div class="builder-grid">
         <PhaseNav lib={lib} program={program} />
         <div class="builder-main">
+          <ProgramSettings ctx={ctx} program={program} />
           {lib.phases.map((ph, i) => (
             <section class="phase" id={'phase-' + ph.key} aria-labelledby={'phase-title-' + ph.key}>
               <header class="phase-head">
@@ -427,6 +570,7 @@ export function BuilderScreen({ ctx }) {
               </div>
             </section>
           ))}
+          <SpecificsCard ctx={ctx} program={program} />
         </div>
         <Rail ctx={ctx} program={program} stats={stats} generalQuestions={questions.general} onGeneral={() => setDetails({ component: null, section: 'questions' })} />
       </div>

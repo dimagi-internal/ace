@@ -22,13 +22,13 @@
   if (q.get('theme') === 'dark') document.documentElement.classList.add('dark')
   var page = q.get('page') || 'programs'
   document.addEventListener('DOMContentLoaded', function () { document.body.setAttribute('data-page', page) })
-  var RESERVED = ['page', 'role', 'host', 'pagesize', 'delay', 'fail', 'theme', 'standalone']
+  var RESERVED = ['page', 'role', 'host', 'pagesize', 'delay', 'fail', 'theme', 'standalone', 'scratch']
   var params = {}
   q.forEach(function (v, k) { if (RESERVED.indexOf(k) < 0) params[k] = v })
   var role = q.get('role') || 'editor'
   var pageSize = Number(q.get('pagesize') || 2000)
   var delay = Number(q.get('delay') || 0)
-  var COLLECTIONS = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions', 'import_flags',
+  var COLLECTIONS = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions', 'import_flags', 'library_rules',
     'program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics', 'program_changes']
   var store = {}
   var nextId = 1
@@ -44,7 +44,18 @@
   function load() {
     return Promise.all(COLLECTIONS.map(function (c) {
       return fetch('../data/' + c + '.json').then(function (r) { return r.json() }).then(function (rows) { store[c] = rows.map(function (r) { return stamp(c, r) }) })
-    }))
+    })).then(function () { if (q.get('scratch')) addScratch() })
+  }
+
+  // &scratch=1: a program just made with New Program, From scratch (as planNewProgram writes it), named Scratch demo.
+  function addScratch() {
+    store.programs.push(stamp('programs', { key: 'scratch-demo', name: 'Scratch demo', display_name: 'Scratch demo', short_name: 'Scratch', version: 'v0.1',
+      status: 'draft', published: false, generated: '', replaces: '', changed_on: '2026-12-16', prior_version: '', prior_apps: '', coach_display_name: 'Coach',
+      group_display_name: '', curriculum_title: '', curriculum: '', copied_from: '', based_on: '', block_revisions: {}, summary: 'Scratch demo v0.1, started from scratch.', notes: '' }))
+    store.components.forEach(function (c) {
+      var v = store.variants.filter(function (x) { return x.component === c.key }).sort(function (a, b) { return a.order - b.order })[0]
+      store.program_components.push(stamp('program_components', { program: 'scratch-demo', component: c.key, enabled: !!c.required, variant: v ? v.key : '', values: {}, table_label: '', intro: '', note: '' }))
+    })
   }
 
   function matches(r, where) {

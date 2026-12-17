@@ -13,9 +13,9 @@ Learn lesson text, curriculum) are generated from it, byte for byte for the impo
 - Keys: every reference is a natural key in a text field (`component.key`, `variant.key`,
   `choice.key`, `block.key`, `program.key`), never a record id, so records load into any workspace
   in any order. JSON fields arrive parsed from `app.query`; `pgJson(v, fallback)` accepts strings too.
-- Limits (canopy-web `apps/workspace_apps/manifest.py`): 16 of 24 collections, at most 20 of 60
+- Limits (canopy-web `apps/workspace_apps/manifest.py`): 17 of 24 collections, at most 20 of 60
   fields in one, longtext ≤ 50,000 characters, json ≤ 256 KB, one query ≤ 2,000 rows, equality-only
-  filters. Every collection fits one query (the largest, `blocks`, has 150 rows).
+  filters. Every collection fits one query (the largest, `library_rules`, has about 170 rows; it and `blocks` are read split by kind and type).
 
 ## The library (shared by every program)
 
@@ -27,12 +27,13 @@ Learn lesson text, curriculum) are generated from it, byte for byte for the impo
 | description | longtext | One plain sentence or two |
 | order, icon | number, text | Display order; icon key |
 
-### `components` (17; Sophie's modules b01–b17)
+### `components` (19: Sophie's modules b01–b17, plus two of her 15 Dec list with no PDD module)
 | Field | Type | Meaning |
 |---|---|---|
-| key | text | e.g. `household-id` (the prefix of its variants' keys) |
-| code | text | `b01` … `b17` (the PDD's module order) |
-| name | text | "Household identification" |
+| key | text | e.g. `household-id` (the prefix of its variants' keys); never changes |
+| code | text | `b01` … `b17` (the PDD's module order); empty = no module of its own in the PDD (`escalation`, `learn`) |
+| name | text | The name in Sophie's 15 Dec module list: "Household identification", "Group sessions" (was Training and coaching sessions), "Individual coaching" (Coaching), "Livelihood check" (Progress monitoring), "Outcome surveys" (Outcome measurement), "Productive asset transfer" (Asset transfer) |
+| pdd_name | text | The module's name in the PDD (the imported name; the documents keep printing it) |
 | phase, order | text, number | Its phase key; order within the phase |
 | library_order | number | Order in the PDD module table (1–17) |
 | icon | text | Icon key (lucide-style names) |
@@ -43,7 +44,9 @@ Learn lesson text, curriculum) are generated from it, byte for byte for the impo
 | required_confirmed | bool | `false` = the on/off answer is still to confirm with Sophie (13 of 17; each has an import flag) |
 | intro | longtext | The module's intro in the PDD (`{{tokens}}`) |
 
-### `variants` (22; Sophie's options)
+Her list's other new modules: **Escalation and referral** (always on; covered by shared section H7 in every visit form and the lesson "When something is wrong") and **Learn** (always on; Standard S11 and the Learn lessons). **Market assessment** is left out: the library says a program's market assessment is done off-platform and specifies none (the walk adds local detail; the costed menu's Market check prices packages).
+
+### `variants` (24: Sophie's 22 options, plus one each for Escalation and referral and Learn)
 | Field | Type | Meaning |
 |---|---|---|
 | key | text | The option ID, e.g. `household-id.registry` |
@@ -100,12 +103,36 @@ A program overrides one with a `program_overrides` row of the same key.
 `key` (Q1…), `title`, `group` (blocking / owed texts / loose ends), `body` (markdown), `order`,
 `components`, `blocks`, `programs` (json key lists), `status` (`open` | `settled`), `source`.
 
+### `library_rules` (about 170: what a program started from scratch gets)
+Written by the import (`scripts/povgrad/promote.ts`) from the latest programs' own rows; applied by the generator (`pgResolve`)
+to a program that is not an imported original and has no rows of its own in that collection.
+`key, kind, when (json variant keys; [] = always), match (any|all), focus, order, role, target, label, text, extra (json), status, source`.
+
+| kind | What it gives a program | Keyed to |
+|---|---|---|
+| `lesson` | A Learn lesson row (title, lesson id, "included because"), in one order per role both programs agree on | the variants named in "included because" (or always) |
+| `script_use` | A PDD section 2 row; `extra.used_in` with `{{sec:<component>}}` section numbers computed from the program's own modules; `extra.text_order` = its place in 2.1 | the variant of the form it is used in; the focus |
+| `criterion` | A graduation criterion (`extra`: evidence, required, alone_only) | the graduation variant |
+| `specific` | A PDD section 5 item; `{{coach}}`, `{{group}}`, `{{curriculum_title}}` come from the program | the focus |
+| `wording` | A variant section's or document text's wording (`target` = a `program_overrides` key) | the variant; the focus where the programs differ |
+| `block` | The current revision of a Standard, shared section or lesson (`target` family → `text` revision) | the focus where the programs differ (S11; enum.checked-paid) |
+| `intro`, `table_label` | A module intro, the module-table wording | the variant (and household-id variant) |
+| `curriculum` | The curriculum and its title | group session or home visit; the focus |
+| `family` | Whose scripts a focus reads (`extra.programs`, newest first) | the focus |
+
+The **focus** is the walk's `community-entry.walk#0/focus` choice: farming reads Smallholder Seasonal's wording where the two
+latest programs differ, trades and services Kaduna-adjacent's. Sophie's 10 Dec changes become the library's current wording,
+reworded from "since v0.6" to "in Sophie's 10 Dec changes, not yet confirmed by her" (status `Sophie's 10 Dec change — not yet
+confirmed by her`). Generated, not ruled: PDD header lines 1, 3 and 5 (no "Replaces" or prior build), the instructions'
+comparison paragraph (only when the program replaces a build), the Learn intro's role sentence, section 4.3 (only with a prior
+version), the Roles row of the common build document, and each role's first lesson ("The program and your role").
+
 ### `import_flags`
 What the import could not settle without guessing: `source, location, issue, text, status`.
 
 ## Programs (saved configurations)
 
-### `programs` (4)
+### `programs` (4, plus any made in the app)
 | key | name | version | based_on | status |
 |---|---|---|---|---|
 | `smallholder-seasonal` | Smallholder Seasonal | v0.6 | | published (baseline, as imported) |
@@ -116,7 +143,8 @@ What the import could not settle without guessing: `source, location, issue, tex
 Fields: the PDD header's (`name, display_name, short_name, version, generated, replaces, prior_version,
 prior_apps, coach_display_name, group_display_name, curriculum_title`), `status`, `published`,
 `curriculum` (whose curriculum sessions it uses), `copied_from` (scripts resolve along this chain),
-`based_on`, `block_revisions` (json `{block key: revision key}`), `summary`, `notes`.
+`based_on`, `block_revisions` (json `{block key: revision key}`), `summary`, `notes`. The builder's Program Settings write
+`coach_display_name`, `group_display_name` and `curriculum` / `curriculum_title` (`''` = follow the focus, `none` = no curriculum).
 
 ### `program_components` (one per program and component: 68)
 `program, component, enabled (bool), variant, values, table_label, intro, note`.
@@ -134,7 +162,9 @@ A program's own wording: `program, key, text, source`. Keys: a `doc_texts` key; 
 
 ### `criteria`, `script_uses`, `program_lessons`, `specifics`
 A program's graduation criteria (`number, criterion, question, evidence, required, alone_only`), PDD
-section 2 status rows, PDD section 4 lesson lists, PDD section 5 rows. One set per program.
+section 2 status rows, PDD section 4 lesson lists, PDD section 5 rows. One set per program; a program with none reads
+`library_rules`. The builder writes a program's own criteria (which apply, required, a threshold in place of a
+`{criterion …}` word) and section 5 items when an editor changes them, all at once (`planRowReplace`).
 
 ### `program_changes` (98)
 How each of Sophie's net changes since the baseline landed in a latest program:

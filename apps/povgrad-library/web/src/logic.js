@@ -5,8 +5,9 @@
 export const QUERY_LIMIT = 2000 // canopy-web services.MAX_QUERY_LIMIT: one query returns at most this many rows
 
 /** The library-wide collections, and the ones that hold a program's own records. */
-export const LIBRARY_COLLECTIONS = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions', 'import_flags']
+export const LIBRARY_COLLECTIONS = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions', 'import_flags', 'library_rules']
 export const PROGRAM_COLLECTIONS = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics', 'program_changes']
+export const RULE_KINDS = ['lesson', 'script_use', 'criterion', 'specific', 'wording', 'block', 'intro', 'table_label', 'curriculum', 'family']
 export const BLOCK_TYPES = ['form', 'lesson', 'script', 'coaching_session', 'curriculum_intro', 'instrument', 'standard', 'shared_section']
 
 function dedupe(rows) {
@@ -57,7 +58,8 @@ export async function loadRecords(app, onProgress, limit = QUERY_LIMIT) {
   const total = LIBRARY_COLLECTIONS.length + PROGRAM_COLLECTIONS.length
   const tick = () => { done++; if (onProgress) onProgress(done / total) }
   await Promise.all(LIBRARY_COLLECTIONS.map(async (c) => {
-    records[c] = await queryAll(app, c, c === 'blocks' ? { limit, splitBy: { field: 'type', values: BLOCK_TYPES } } : { limit })
+    const split = c === 'blocks' ? { field: 'type', values: BLOCK_TYPES } : c === 'library_rules' ? { field: 'kind', values: RULE_KINDS } : null
+    records[c] = await queryAll(app, c, split ? { limit, splitBy: split } : { limit })
     tick()
   }))
   const programKeys = (records.programs || []).map((p) => p.key)
@@ -188,7 +190,8 @@ export function programStats(G, lib, records, programKey) {
     forms: uniq(adds('forms')),
     payments: adds('payments').length,
     paymentNotes: adds('payments'),
-    lessons: uniq(adds('lessons')),
+    // the lessons the documents list (its own, else the library's rules for the variants it uses)
+    lessons: (() => { try { return derivedRows(G, records, programKey, 'program_lessons').map((l) => l.role + ':' + (l.lesson || l.title)) } catch (e) { return uniq(adds('lessons')) } })(),
     undecided,
     unsetChoices: unset,
     variants,
@@ -510,3 +513,123 @@ export function componentFlags(lib, records, programKey, componentKey) {
 
 /** A chip's words: "1 open question", "2 open questions", "To confirm". */
 export function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')) }
+
+// ---- Program Settings: the dials a program sets beyond its components ------------------------------
+
+/** The walk's focus choice: it picks whose wording (Smallholder's or Kaduna-adjacent's) the library's rules use. */
+export const FOCUS_CHOICE = 'community-entry.walk#0/focus'
+
+/** The program's focus value (farming unless the walk's focus says otherwise). */
+export function programFocus(G, records, programKey) { return G.pgFocus(records, programKey) }
+
+/** A program's record with some fields changed (immutably). */
+export function setProgramFields(records, programKey, fields) {
+  return Object.assign({}, records, { programs: (records.programs || []).map((p) => (p.key === programKey ? Object.assign({}, p, fields) : p)) })
+}
+
+/** The coaching curricula the library has (its curriculum rules): [{value, label, focus}]. */
+export function curriculumChoices(records) {
+  return (records.library_rules || []).filter((r) => r.kind === 'curriculum')
+    .map((r) => ({ value: r.target, label: r.label || r.target, focus: r.focus || '' }))
+}
+
+/** The fields the curriculum dial writes: '' = follow the focus, 'none' = no curriculum, else a curriculum. */
+export function curriculumFields(records, value) {
+  if (!value) return { curriculum: '', curriculum_title: '' }
+  if (value === 'none') return { curriculum: 'none', curriculum_title: '' }
+  const c = curriculumChoices(records).find((x) => x.value === value)
+  return { curriculum: value, curriculum_title: c ? c.label : '' }
+}
+
+/** A program's rows of a collection as its documents read them: its own, else the library's rules. */
+export function derivedRows(G, records, programKey, collection) {
+  const r = G.pgResolve(records, programKey)
+  return (r[collection] || []).filter((x) => x.program === programKey).slice()
+    .sort((a, b) => (Number(a.number != null ? a.number : a.order) || 0) - (Number(b.number != null ? b.number : b.order) || 0))
+}
+
+/** Does the program have rows of its own in a collection (else the library's rules supply them)? */
+export function hasOwnRows(records, programKey, collection) {
+  return (records[collection] || []).some((r) => r.program === programKey)
+}
+
+const ROW_FIELDS = {
+  criteria: ['program', 'number', 'criterion', 'question', 'evidence', 'required', 'alone_only'],
+  specifics: ['program', 'order', 'item', 'value'],
+}
+
+/**
+ * The writes that make a program's own rows of `collection` read `next` (in order): the existing rows are
+ * updated in place, extra ones created, surplus ones removed. [{action, record?, input}].
+ */
+export function planRowReplace(records, programKey, collection, next) {
+  const fields = ROW_FIELDS[collection]
+  const pick = (r) => { const o = {}; fields.forEach((f) => { if (r[f] !== undefined) o[f] = r[f] }); o.program = programKey; return o }
+  const cur = (records[collection] || []).filter((r) => r.program === programKey)
+    .sort((a, b) => (Number(a.number != null ? a.number : a.order) || 0) - (Number(b.number != null ? b.number : b.order) || 0))
+  const steps = []
+  next.forEach((r, i) => {
+    if (cur[i] && cur[i].id != null) steps.push({ action: 'update_' + collection, record: cur[i].id, input: pick(r), index: i })
+    else steps.push({ action: 'create_' + collection, input: pick(r), index: i })
+  })
+  cur.slice(next.length).forEach((r) => { if (r.id != null) steps.push({ action: 'delete_' + collection, record: r.id, input: {} }) })
+  return steps
+}
+
+/** The records once a program's rows of `collection` read `next` (ids from `ids[index]` where known). */
+export function replaceRows(records, programKey, collection, next, ids = {}) {
+  const others = (records[collection] || []).filter((r) => r.program !== programKey)
+  const cur = (records[collection] || []).filter((r) => r.program === programKey)
+    .sort((a, b) => (Number(a.number != null ? a.number : a.order) || 0) - (Number(b.number != null ? b.number : b.order) || 0))
+  const mine = next.map((r, i) => {
+    const id = ids[i] != null ? ids[i] : cur[i] && cur[i].id
+    return Object.assign({}, r, { program: programKey }, id != null ? { id } : {})
+  })
+  return Object.assign({}, records, { [collection]: others.concat(mine) })
+}
+
+// Graduation criteria: the graduation option's list, which apply, which are required, and their thresholds.
+const THRESHOLD_RE = /\{criterion [^}]+\}/g
+const js = (v, fallback) => { if (v == null || v === '') return fallback; if (typeof v === 'string') { try { return JSON.parse(v) } catch (e) { return fallback } } return v }
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** The library's criteria for the program's graduation option: [{key, label, question, evidence, required, alone_only, thresholds: [brace words]}]. */
+export function libraryCriteria(records, variantKey) {
+  return (records.library_rules || []).filter((r) => r.kind === 'criterion' && js(r.when, []).indexOf(variantKey) >= 0)
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .map((r) => {
+      const x = js(r.extra, {})
+      return { key: r.key, label: r.label, question: r.text, evidence: x.evidence || '', required: !!x.required, alone_only: !!x.alone_only,
+        thresholds: (String(r.label).match(THRESHOLD_RE) || []) }
+    })
+}
+
+/** The program's criteria as the dial shows them: each library criterion, whether it applies, required, threshold values. */
+export function criteriaState(G, records, programKey, variantKey) {
+  const lib = libraryCriteria(records, variantKey)
+  const rows = derivedRows(G, records, programKey, 'criteria')
+  return lib.map((c) => {
+    const re = new RegExp('^' + esc(c.label).replace(/\\\{criterion [^}]+\\\}/g, '(.+?)') + '$', 's')
+    const row = rows.find((r) => re.test(String(r.criterion)))
+    const m = row ? String(row.criterion).match(re) : null
+    const values = c.thresholds.map((w, i) => (m && m[i + 1] !== w ? m[i + 1] : ''))
+    return Object.assign({}, c, { included: !!row, requiredNow: row ? !!row.required : c.required, values })
+  })
+}
+
+/** The criteria rows for a dial state (in library order, numbered from 1; a threshold value replaces its {brace word}). */
+export function criteriaRows(programKey, state) {
+  return state.filter((c) => c.included).map((c, i) => {
+    let k = 0
+    const criterion = c.label.replace(THRESHOLD_RE, (w) => { const v = (c.values || [])[k++]; return v && String(v).trim() ? String(v).trim() : w })
+    return { program: programKey, number: i + 1, criterion, question: c.question, evidence: c.evidence, required: !!c.requiredNow, alone_only: !!c.alone_only }
+  })
+}
+
+/** Section 5 items with one value changed (the rest as the documents read them now). */
+export function specificsWith(G, records, programKey, item, value) {
+  return derivedRows(G, records, programKey, 'specifics').map((s, i) => ({ program: programKey, order: i + 1, item: s.item, value: s.item === item ? value : s.value }))
+}
+
+/** Section 5 items the program's display names and curriculum fill (shown, not edited, there). */
+export function isGeneratedSpecific(s) { return /\{\{(coach|group|curriculum_title)\}\}/.test(String(s.value)) }

@@ -3,7 +3,7 @@
 import { h, render, Fragment } from 'preact'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks'
 import * as G from 'pg-generator'
-import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today, writesPageParams, aceWebUrl } from './logic.js'
+import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today, writesPageParams, aceWebUrl, setProgramFields, replaceRows } from './logic.js'
 import { Icon, Toasts, toast, Spinner, Button, Callout } from './ui.jsx'
 import { HomeScreen } from './screens/home.jsx'
 import { BuilderScreen } from './screens/builder.jsx'
@@ -76,6 +76,7 @@ function App({ canopy }) {
   const [saveState, setSaveState] = useState({ pending: 0, saving: 0, error: null, savedAt: null })
   const recordsRef = useRef(null)
   recordsRef.current = records
+  const deletesRef = useRef({})
   const roles = app.roles || []
   const isEditor = roles.indexOf('editor') >= 0 || roles.indexOf('owner') >= 0 || roles.indexOf('admin') >= 0
   const settings = app.settings || {}
@@ -129,6 +130,50 @@ function App({ canopy }) {
         if (!u) return null
         await app.act(u.action, { record: u.record, input: u.input })
         setRecords((r) => Object.assign({}, r, { programs: (r.programs || []).map((p) => (p.key === pc.program ? Object.assign({}, p, { changed_on: day }) : p)) }))
+        return null
+      })
+    },
+    /** Change fields of a program's own record (Program Settings): shown at once, saved shortly after by an editor. */
+    updateProgram(programKey, fields) {
+      setRecords((r) => setProgramFields(r, programKey, fields))
+      if (!isEditor) return
+      saver.save('program/' + programKey, async () => {
+        const p = (recordsRef.current.programs || []).find((x) => x.key === programKey)
+        if (!p || p.id == null) return null
+        const input = {}
+        ;['coach_display_name', 'group_display_name', 'curriculum', 'curriculum_title'].forEach((f) => { input[f] = p[f] == null ? '' : p[f] })
+        input.changed_on = today()
+        return app.act('update_programs', { record: p.id, input })
+      })
+    },
+    /**
+     * Make a program's own rows of a collection (criteria, specifics) read `next`: shown at once; an editor's
+     * save updates rows in place, creates the extra ones and removes the surplus.
+     */
+    replaceProgramRows(programKey, collection, next) {
+      const order = (a, b) => (Number(a.number != null ? a.number : a.order) || 0) - (Number(b.number != null ? b.number : b.order) || 0)
+      const before = (recordsRef.current[collection] || []).filter((r) => r.program === programKey).sort(order)
+      const k = collection + '/' + programKey
+      const dropped = before.slice(next.length).map((r) => r.id).filter((id) => id != null)
+      deletesRef.current[k] = (deletesRef.current[k] || []).concat(dropped)
+      setRecords((r) => replaceRows(r, programKey, collection, next))
+      if (!isEditor) return
+      saver.save(k, async () => {
+        const rows = (recordsRef.current[collection] || []).filter((r) => r.program === programKey).sort(order)
+        const ids = {}
+        for (let i = 0; i < rows.length; i++) {
+          const input = Object.assign({}, rows[i]); delete input.id; delete input.created_at; delete input.updated_at; delete input.created_by
+          if (rows[i].id != null) await app.act('update_' + collection, { record: rows[i].id, input })
+          else {
+            const made = await app.act('create_' + collection, { input })
+            const id = made && (made.id != null ? made.id : made.record && made.record.id)
+            if (id != null) ids[i] = id
+          }
+        }
+        const gone = deletesRef.current[k] || []
+        deletesRef.current[k] = []
+        for (const id of gone) await app.act('delete_' + collection, { record: id, input: {} })
+        if (Object.keys(ids).length) setRecords((r) => replaceRows(r, programKey, collection, (r[collection] || []).filter((x) => x.program === programKey).sort(order), ids))
         return null
       })
     },

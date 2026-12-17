@@ -17,7 +17,7 @@ import { loadLib } from './povgrad/lib.js';
 
 const ORDER = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'open_questions',
   'programs', 'program_components', 'program_overrides', 'script_uses', 'criteria', 'program_lessons',
-  'specifics', 'program_changes', 'import_flags'];
+  'specifics', 'program_changes', 'import_flags', 'library_rules'];
 
 async function main() {
   const args = process.argv.slice(2);

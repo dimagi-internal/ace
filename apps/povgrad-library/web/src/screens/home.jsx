@@ -85,7 +85,7 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
   const options = latestFirst.map((p) => ({
     value: p.key, label: p.name + ' ' + p.version,
     description: (enabledComponents(lib, p.key).length) + ' components on. ' + (p.status === 'published' ? 'Published baseline.' : 'Latest draft.'),
-  })).concat([{ value: '', label: 'From scratch', description: 'Only the always-on components switched on; you choose the rest.' }])
+  })).concat([{ value: '', label: 'From scratch', description: 'Only the always-on components switched on; you choose the rest. Lessons, scripts, criteria and wording follow from your choices.' }])
 
   async function create() {
     setError(null)

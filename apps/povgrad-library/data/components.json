@@ -12,7 +12,8 @@
   "required": true,
   "required_basis": "The PDDs say this option is \"used by every program\".",
   "required_confirmed": true,
-  "intro": "One option, the markets and services walk, used by every program. The market check, which prices the farm plan menu, is part of the costed menu plan option in Livelihood planning."
+  "intro": "One option, the markets and services walk, used by every program. The market check, which prices the farm plan menu, is part of the costed menu plan option in Livelihood planning.",
+  "pdd_name": "Community entry"
  },
  {
   "key": "household-id",
@@ -27,7 +28,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "How the program finds the households it will assess. {{short}} visits every home (area enumeration). The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses."
+  "intro": "How the program finds the households it will assess. {{short}} visits every home (area enumeration). The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses.",
+  "pdd_name": "Household identification"
  },
  {
   "key": "eligibility",
@@ -42,7 +44,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "One option, the scorecard survey, built as a section. Area enumeration includes it in the household survey; registry import includes it in an eligibility visit, which this module also defines."
+  "intro": "One option, the scorecard survey, built as a section. Area enumeration includes it in the household survey; registry import includes it in an eligibility visit, which this module also defines.",
+  "pdd_name": "Eligibility assessment"
  },
  {
   "key": "validation",
@@ -57,7 +60,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Verification and validation"
  },
  {
   "key": "enrollment",
@@ -72,7 +76,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Enrollment"
  },
  {
   "key": "onboarding",
@@ -87,7 +92,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Account and ID onboarding"
  },
  {
   "key": "consumption",
@@ -102,7 +108,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Consumption support"
  },
  {
   "key": "savings",
@@ -117,7 +124,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Savings"
  },
  {
   "key": "business-groups",
@@ -132,7 +140,8 @@
   "required": false,
   "required_basis": "Smallholder Seasonal does not use it.",
   "required_confirmed": true,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Business group formation"
  },
  {
   "key": "livelihood",
@@ -147,12 +156,13 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "{{short}} uses the costed menu plan option."
+  "intro": "{{short}} uses the costed menu plan option.",
+  "pdd_name": "Livelihood planning"
  },
  {
   "key": "sessions",
   "code": "b11",
-  "name": "Training and coaching sessions",
+  "name": "Group sessions",
   "phase": "support",
   "order": 5,
   "library_order": 11,
@@ -162,12 +172,13 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "In the design, training and coaching are separate modules a funder sees. In the build, both happen in one form, the group session, because they happen in the same weekly meeting."
+  "intro": "In the design, training and coaching are separate modules a funder sees. In the build, both happen in one form, the group session, because they happen in the same weekly meeting.",
+  "pdd_name": "Training and coaching sessions"
  },
  {
   "key": "asset-transfer",
   "code": "b12",
-  "name": "Asset transfer",
+  "name": "Productive asset transfer",
   "phase": "support",
   "order": 6,
   "library_order": 12,
@@ -177,12 +188,13 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Asset transfer"
  },
  {
   "key": "coaching",
   "code": "b13",
-  "name": "Coaching",
+  "name": "Individual coaching",
   "phase": "support",
   "order": 7,
   "library_order": 13,
@@ -192,12 +204,13 @@
   "required": false,
   "required_basis": "The PDDs say \"A model with no coaching leaves this module out.\"",
   "required_confirmed": true,
-  "intro": "One form for every home visit. The coaching options a program chooses differ only in which visit reasons are switched on and how often visits are due. A model with no coaching leaves this module out."
+  "intro": "One form for every home visit. The coaching options a program chooses differ only in which visit reasons are switched on and how often visits are due. A model with no coaching leaves this module out.",
+  "pdd_name": "Coaching"
  },
  {
   "key": "monitoring",
   "code": "b14",
-  "name": "Progress monitoring",
+  "name": "Livelihood check",
   "phase": "track",
   "order": 1,
   "library_order": 14,
@@ -207,12 +220,13 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "{{short}} uses the harvest visit by the coach."
+  "intro": "{{short}} uses the harvest visit by the coach.",
+  "pdd_name": "Progress monitoring"
  },
  {
   "key": "outcomes",
   "code": "b15",
-  "name": "Outcome measurement",
+  "name": "Outcome surveys",
   "phase": "track",
   "order": 2,
   "library_order": 15,
@@ -222,7 +236,8 @@
   "required": true,
   "required_basis": "Standard S3 makes the baseline survey part of joining the program (\"Baseline required to take part\"). To confirm with Sophie.",
   "required_confirmed": false,
-  "intro": ""
+  "intro": "",
+  "pdd_name": "Outcome measurement"
  },
  {
   "key": "graduation",
@@ -237,7 +252,8 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "{{short}} uses graduation with extension, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6)."
+  "intro": "{{short}} uses graduation with extension, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6).",
+  "pdd_name": "Graduation and exit"
  },
  {
   "key": "supervision",
@@ -252,6 +268,39 @@
   "required": false,
   "required_basis": "Unclear: both programs use it and no source says whether a program can leave it out. Shown as optional until Sophie confirms.",
   "required_confirmed": false,
-  "intro": "A module in the design (function 12 in Trickle Up's menu of services). {{short}} uses off-platform supervision."
+  "intro": "A module in the design (function 12 in Trickle Up's menu of services). {{short}} uses off-platform supervision.",
+  "pdd_name": "Supervision"
+ },
+ {
+  "key": "escalation",
+  "code": "",
+  "name": "Escalation and referral",
+  "pdd_name": "",
+  "phase": "oversee",
+  "order": 0,
+  "library_order": 16.5,
+  "icon": "triangle-alert",
+  "purpose": "Raise a concern, refer her to help, or flag a possible exit, at any visit.",
+  "description": "Every visit form carries the concern and referral section (shared section H7): the worker records a concern, refers the woman to a service from the local services list, or flags a possible exit, and the coach follows it up. Coaches learn it in \"When something is wrong\".",
+  "required": true,
+  "required_confirmed": true,
+  "required_basis": "Always on: it prints no module of its own in the design doc; what it covers is already in every program's build. Shared section H7 (Concern and referral) is in every visit form, and the coach lesson \"When something is wrong\" is always included.",
+  "intro": ""
+ },
+ {
+  "key": "learn",
+  "code": "",
+  "name": "Learn",
+  "pdd_name": "",
+  "phase": "oversee",
+  "order": 3,
+  "library_order": 18,
+  "icon": "graduation-cap",
+  "purpose": "Teach each role its work before it starts, with an assessment to pass.",
+  "description": "Each role has a Learn app: the program's own first lesson, \"Using the app\", the lessons for the options the program uses, in the order the work happens, and pay last. Dimagi writes the lesson text and ACE loads it as written (Standard S11).",
+  "required": true,
+  "required_confirmed": true,
+  "required_basis": "Always on: it prints no module of its own in the design doc; what it covers is already in every program's build. Standard S11: every role learns its work in a Learn app; the lessons follow from the options the program uses.",
+  "intro": ""
  }
 ]

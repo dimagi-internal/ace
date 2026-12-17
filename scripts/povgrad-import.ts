@@ -24,6 +24,7 @@ import {
   CHOICE_TYPES, COMPONENTS, FORM_SECTIONS, INSTRUMENTS, LESSON_TAGS, OPEN_QUESTION_LINKS, PHASES, VARIANTS, type ChoiceKind,
 } from './povgrad/catalogue-meta.js';
 import { LATEST, LATEST_DIR, applyLatest } from './povgrad-apply-deltas.js';
+import { DATED_STATUS, promoteComponents, promoteRules } from './povgrad/promote.js';
 import {
   type Block, type Lib, type Rec, DATA_DIR, SOURCE_DIR, commonHeading, curriculumHeading, learnHeading,
   loadGenerator, pddHeading, readSource, textToBlocks,
@@ -478,7 +479,7 @@ export function parseSources(sourceDir = SOURCE_DIR): ParseResult {
 export const CATALOGUE_COLLECTIONS = [
   'phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'program_components',
   'program_overrides', 'criteria', 'script_uses', 'program_lessons', 'specifics', 'program_changes',
-  'open_questions', 'import_flags',
+  'open_questions', 'import_flags', 'library_rules',
 ] as const;
 
 const firstSentence = (text: string, max: number | null = 300) => {
@@ -777,6 +778,11 @@ export function runImport(sourceDir = SOURCE_DIR, latestDir = LATEST_DIR): Impor
       flags.push({ source: `sophie-latest/${spec.file}`, location: String(c.delta_id), issue: `Not applied to ${spec.key}: ${c.reason}`, text: String(c.after), status: 'open' });
     }
   }
+  // the library's rules (what a program started from scratch gets) and Sophie's 15 Dec module names
+  promoteComponents(cat);
+  cat.library_rules = promoteRules(cat);
+  flags.push({ source: 'catalogue', location: 'library_rules', status: 'open', text: '',
+    issue: `A program started from scratch gets the latest programs' wording as the library's: Sophie's 10 Dec changes (Standards S5, S11, S12, shared sections H1 to H8, and ${cat.library_rules.filter((r) => r.status === DATED_STATUS).length} rules of form wording, criteria and section 5) are not yet confirmed by her; where Smallholder and Kaduna-adjacent differ, the walk's focus choice picks which. Escalation and referral and Learn are modules of her 15 Dec list with no PDD module of their own; Market assessment is left out (the library says the program's market assessment is done off-platform and specifies none).` });
   cat.import_flags = flags;
   return { cat, flags };
 }

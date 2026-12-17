@@ -45,6 +45,13 @@ const SHOTS: Shot[] = [
   { name: 'home', query: 'page=programs', wait: '.program-card', full: true },
   { name: 'builder', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card' },
   { name: 'builder-settings', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('comp-savings') },
+  { name: 'builder-scratch', query: 'page=program&program=scratch-demo&scratch=1', wait: '.comp-card' },
+  { name: 'builder-scratch-graduation', query: 'page=program&program=scratch-demo&scratch=1', wait: '.comp-card',
+    act: async (p) => { await p.locator('#comp-graduation [role=switch]').click(); await p.waitForTimeout(200); await scrollTo('comp-graduation')(p); } },
+  { name: 'preview-scratch', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd', wait: '.doc' },
+  { name: 'builder-program-settings', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('phase-settings') },
+  { name: 'builder-criteria', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('comp-graduation') },
+  { name: 'builder-specifics', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('phase-specifics') },
   {
     name: 'builder-details', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card',
     act: async (p) => { await p.locator('#comp-household-id .flag').first().click(); await p.waitForSelector('.drawer'); await p.waitForTimeout(200); },

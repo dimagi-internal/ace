@@ -26,7 +26,8 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
   phases: { label: 'Phases', title_field: 'name', fields: {
     key: req('Key'), name: req('Name'), description: long('What happens in this phase', 2000), order: num('Order'), icon: t('Icon key') } },
   components: { label: 'Components', title_field: 'name', fields: {
-    key: req('Key', { help: 'e.g. household-id; never changes' }), code: t('Library code (b01 … b17)'), name: req('Name'),
+    key: req('Key', { help: 'e.g. household-id; never changes' }), code: t('Library code (b01 … b17; empty = no module of its own in the PDD)'), name: req('Name'),
+    pdd_name: t('Name of its module in the PDD (if not its name)'),
     phase: req('Phase (key)'), order: num('Order within its phase'), library_order: num('Order in the PDD (b01 … b17)'),
     icon: t('Icon key'), purpose: t('Purpose (one line)'), description: long('Description (2–3 plain sentences)', 2000),
     required: bool('Always on (cannot be switched off)'), required_basis: long('Why it is (or is not) always on', 2000),
@@ -95,6 +96,14 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
     key: req('Key (Q1 …)'), title: req('Question'), group: t('Group'), body: long('Detail (markdown)', 10000), order: num('Order'),
     components: json('Components (keys)', 4), blocks: json('Blocks (keys)', 4), programs: json('Programs (keys)', 4),
     status: { type: 'enum', label: 'Status', options: ['open', 'settled'], default: 'open' }, source: t('Source') } },
+  library_rules: { label: 'Library rules', title_field: 'key', fields: {
+    key: req('Key'), kind: { type: 'enum', label: 'Kind', required: true,
+      options: ['lesson', 'script_use', 'criterion', 'specific', 'wording', 'block', 'intro', 'table_label', 'curriculum', 'family'] },
+    when: json('Applies when the program uses (variant keys; [] = always)', 4), match: t('any or all of them'),
+    focus: t('Only for this focus (empty = every program)'), order: num('Order'), role: t('Role (lessons)'),
+    target: t('What it sets (lesson id, script key, document key, block key, …)'), label: long('Label', 2000),
+    text: long('Text (markdown, {{tokens}})', 50000), extra: json('Kind-specific fields', 16), status: t('Status'),
+    source: long('Source', 2000) } },
   import_flags: { label: 'Import flags', title_field: 'issue', fields: {
     source: t('Source document'), location: t('Where'), issue: long('Issue', 2000), text: long('Detail', 5000),
     status: { type: 'enum', label: 'Status', options: ['open', 'settled'], default: 'open' } } },
@@ -103,7 +112,7 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
 // The pages are bundle pages: scripts/povgrad/bundle.ts BUNDLE_PAGES.
 
 /** Library-wide collections every page reads up front (program-scoped ones are queried by program). */
-export const LIBRARY_SOURCES = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions'];
+export const LIBRARY_SOURCES = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'programs', 'open_questions', 'library_rules'];
 export const PROGRAM_COLLECTIONS = ['program_components', 'program_overrides', 'criteria', 'script_uses', 'program_lessons',
   'specifics', 'program_changes'];
 

@@ -38,12 +38,15 @@ export interface Generator {
   pgTidyValueText(text: string): string;
   pgUndecided(cat: Lib, program: string): Rec[];
   pgJson(v: unknown, fallback: unknown): unknown;
+  pgResolve(cat: Lib, program: string): Lib;
+  pgFocus(cat: Lib, program: string): string;
 }
 
 export const GENERATOR_EXPORTS = [
   'generatePdd', 'generateCommon', 'generateLearn', 'generateCurriculum', 'generateSummary',
   'buildStartRunPayload', 'planProgramCopy', 'pgTable', 'pgFill', 'pgMarkdownBlocks', 'pgTokens', 'pgDocLib',
   'buildInputPack', 'buildProgramJson', 'pgLibrary', 'pgFormatValue', 'pgValueText', 'pgTidyValueText', 'pgUndecided', 'pgJson',
+  'pgResolve', 'pgFocus',
 ];
 
 export function loadGenerator(path = join(APP_DIR, 'src', 'generator.js')): Generator {

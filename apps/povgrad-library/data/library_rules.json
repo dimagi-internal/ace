@@ -1,0 +1,2921 @@
+[
+ {
+  "key": "family:farming",
+  "kind": "family",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 1,
+  "role": "",
+  "target": "smallholder-seasonal-v07",
+  "label": "Smallholder Seasonal",
+  "text": "",
+  "extra": {
+   "programs": [
+    "smallholder-seasonal-v07",
+    "smallholder-seasonal"
+   ]
+  },
+  "status": "library",
+  "source": "The walk's focus choice (community-entry.walk#0/focus) picks the wording Smallholder Seasonal uses where the two programs differ."
+ },
+ {
+  "key": "curriculum:farming",
+  "kind": "curriculum",
+  "when": [
+   "sessions.group",
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 2,
+  "role": "",
+  "target": "smallholder-seasonal",
+  "label": "Smallholder Seasonal core coaching sessions 1 to 12 (draft)",
+  "text": "",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07 (its curriculum and title)"
+ },
+ {
+  "key": "family:trades-and-services",
+  "kind": "family",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 3,
+  "role": "",
+  "target": "kaduna-adjacent-v05",
+  "label": "Kaduna-adjacent",
+  "text": "",
+  "extra": {
+   "programs": [
+    "kaduna-adjacent-v05",
+    "kaduna-adjacent"
+   ]
+  },
+  "status": "library",
+  "source": "The walk's focus choice (community-entry.walk#0/focus) picks the wording Kaduna-adjacent uses where the two programs differ."
+ },
+ {
+  "key": "curriculum:trades-and-services",
+  "kind": "curriculum",
+  "when": [
+   "sessions.group",
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 4,
+  "role": "",
+  "target": "kaduna-adjacent",
+  "label": "Kaduna-adjacent core coaching sessions 1 to 12 (v2)",
+  "text": "",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05 (its curriculum and title)"
+ },
+ {
+  "key": "block:lesson.enum.checked-paid@farming",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 5,
+  "role": "",
+  "target": "lesson.enum.checked-paid",
+  "label": "Current wording of lesson.enum.checked-paid",
+  "text": "lesson.enum.checked-paid@2026-12-10-smallholder",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "block:shared.H1",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 6,
+  "role": "",
+  "target": "shared.H1",
+  "label": "Current wording of shared.H1",
+  "text": "shared.H1@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H2",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 7,
+  "role": "",
+  "target": "shared.H2",
+  "label": "Current wording of shared.H2",
+  "text": "shared.H2@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H3",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 8,
+  "role": "",
+  "target": "shared.H3",
+  "label": "Current wording of shared.H3",
+  "text": "shared.H3@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H4",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 9,
+  "role": "",
+  "target": "shared.H4",
+  "label": "Current wording of shared.H4",
+  "text": "shared.H4@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H5",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 10,
+  "role": "",
+  "target": "shared.H5",
+  "label": "Current wording of shared.H5",
+  "text": "shared.H5@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H6",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 11,
+  "role": "",
+  "target": "shared.H6",
+  "label": "Current wording of shared.H6",
+  "text": "shared.H6@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H7",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 12,
+  "role": "",
+  "target": "shared.H7",
+  "label": "Current wording of shared.H7",
+  "text": "shared.H7@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:shared.H8",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 13,
+  "role": "",
+  "target": "shared.H8",
+  "label": "Current wording of shared.H8",
+  "text": "shared.H8@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:standard.S11@farming",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 14,
+  "role": "",
+  "target": "standard.S11",
+  "label": "Current wording of standard.S11",
+  "text": "standard.S11@2026-12-10-smallholder",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "block:standard.S11@trades-and-services",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 15,
+  "role": "",
+  "target": "standard.S11",
+  "label": "Current wording of standard.S11",
+  "text": "standard.S11@2026-12-10-kaduna",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:standard.S12",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 16,
+  "role": "",
+  "target": "standard.S12",
+  "label": "Current wording of standard.S12",
+  "text": "standard.S12@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "block:standard.S5",
+  "kind": "block",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 17,
+  "role": "",
+  "target": "standard.S5",
+  "label": "Current wording of standard.S5",
+  "text": "standard.S5@2026-12-10",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:common.platform_facts",
+  "kind": "wording",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 18,
+  "role": "",
+  "target": "common.platform_facts",
+  "label": "common.platform_facts",
+  "text": "Roles\n\nThe library has two field roles, the coach and the enumerator, and is written in \"coach\" throughout. Each program sets the name its own apps show for the coach role, as a setting in its program PDD.\n\n| Program | Coach role shown in the apps as |\n| --- | --- |\n| Smallholder Seasonal | Coach |\n| Kaduna-adjacent | Mentor |\n\n[FIXED] The coach and the mentor are one role, with one set of forms and Learn lessons. ACE builds a single coach role per program and uses that program's display name in every form, lesson and message. It never mixes the two names within one program's apps. References in this library to the Kaduna mentor apps mean the coach role.\n\nWhat Connect and CommCare can and cannot do\n\n[FIXED] Learned in earlier ACE builds. Build documents never ask for what this table says cannot be done; where a design needs it, the workaround here is the design.\n\n| Area | Fact and workaround |\n| --- | --- |\n| Roles | One opportunity, one Learn app and one work app per role. Two roles in one opportunity lock workers out of the work app. |\n| Record sharing | A second role sees a coach's records through place levels in CommCare HQ: a worker placed at an area sees every place under it. A first sync is empty until her place is set; a changed place needs a fresh restore. Shared coach records sit on the enumerator's phone, never shown. Concern records also reach it for the proof of concept (owned at the coach's place, H7); a record owned by a separate program-team account with no place reaches only that account (tested 17 Nov). |\n| Menus | A parent menu whose only item is a record list never shows its child menus. A parent with a form of its own plus child menus works, one level deep; flat tiles always work. One build tool refused a grouping menu, so check before building. A menu cannot appear by stage from case data; this library uses no stage setting, so every menu always shows. |\n| Lists | No custom message for an empty list: guidance goes in the menu label. A list cannot read the settings tables, so it cannot open on a program date; it opens on what is on the record, or after a staff import. |\n| Forms | A form cannot offer a repeat group from the same form as choices (pick by number from the list on screen). A choice list cannot be reordered on the day. Answer order cannot be shuffled per attempt; rotate a few fixed orders by when the form is opened. Location takes one tap by the worker. A form saved unfinished is not sent or paid until finished (to confirm). |\n| Payment | One payment unit per form; an outcome paid differently needs its own form (as Door not completed). Daily limits are set per unit and apply per worker. Connect pays per submission, so each woman or cooking group that is paid separately needs her own paid record. Each paid form carries a paid marker and a Connect rule pays only when it is yes; unpaid forms carry none. Repeat visits are told apart by a period or visit number in the key. Unpaid outcomes saved on a paid form count toward that form's daily limit, so limits leave room for them (decided 12 Nov). |\n| Verification | Connect can check duplicates, GPS, catchment, minimum visit time, missing photos and set answer values. It cannot check duplicated photos, score outliers or a GPS accuracy rule; those go to reports and phone back-checks. |\n| Photos, pictures, maps | Photos are limited by pixels (1024, camera only). Lookup-table rows cannot hold images. A household list cannot hold a map; the coverage map is a Labs report. |\n| Language | A language can be added to the app's own text without a rebuild, not to lookup-table text. |\n| Learn | Module times show in whole hours only; progress shows as one percentage, counted against every module the app has ever had; the phone's own Learn messages cannot be changed from the app (raised with the Connect team). |\n| Setup | The program type cannot be changed once created. Test phones need CommCare 2.65.0 or later. Selection reaches the app by CommCare HQ case import with selected and waiting_list_rank columns. Repeat group sessions are paid with one session record per session under the group. |\n\nApp structure\n\n[FIXED] unless marked. Each program PDD lists its own menus; these rules apply to all.\n\nMenus always show, in stage order, with numbered labels (\"1. Find households\"). There is no per-worker stage setting. Each list shows only what can be done now, and its label says when it fills (\"3. Enroll households: opens after the validation meeting\").\n\nCoach home screen pattern: find households, enroll households, my groups, visits due, all women, report a concern; Smallholder adds a market checks tile and a harvest visits tile, the second opened from the harvest record. A parent menu always has a form of its own.\n\nVisits due lists only visits due or overdue (due from 3 days before the date, a setting), opens only the forms due for that woman, and gives each reason in plain words.\n\nAll women holds the unscheduled home visit (paid, at most 2 a month), a referral, payments received and the exit confirmation.\n\nLists show only what can be done now: eligibility visits only after validation; onboarding only once account details arrive; finished visits hidden; receipt visits only for payments sent; business visits only for groups paid; cleared groups leave the list.\n\nTime windows a list cannot read are checked in the form: the household survey checks the area's enrollment end date; the farm plan checks the area's planting window.\n\nEnumerator app: one list of women due a survey across the area, from a round-due field on her own record; it never shows coaching data, earlier answers, goals, plans or asset counts.\n\nShared tables\n\n[FIXED] Lookup tables staff edit in CommCare HQ without a rebuild; the single source for what they hold.\n\n| Table | Holds |\n| --- | --- |\n| Areas | ID, name, LGA, state, geopolitical zone, coaches (up to five areas per coach), app language, insecure flag, and the seasonal calendar dates (planting window, lean months, enrollment end date). An area is a group of communities in one LGA sharing one calendar and one menu. The walk shows each coach only her areas; the PPI zone is filled from it. |\n| Settings | Thresholds, short-visit minutes, due windows, limits, and the organization name, complaints number and safety contact read by forms and lessons. |\n| Scripts | Every script and guide, by area. The complaints number appears from here only. |\n| Menu (Smallholder) | Farm plan packages per area. Staff draft a package in a small separate app, one per form; Dimagi reviews it before the table changes. |\n| PPI points | The scorecard's points, read by the eligibility section. |\n\nShort household ID: the coach's code plus a running number (A07-014), so coaches offline never create the same one; the long internal ID stays hidden. Each real coach needs a code before launch.\n\nStaff imports: selection and replacements from the waiting list; account details; transfer records and grant payments; harvest dates for plans with no crops.\n\nEach build seeds test records at every stage, with the import templates and a test login per role.\n\nBefore launch: placeholder rates show on workers' Connect cards as if real, so real rates, limits, budgets and dates are set before anyone real is invited; each real coach has a coach code; real places and accounts are set up in CommCare HQ; test leftovers (throwaway apps, test workers, API keys) are removed.\n\n**Added since the 17 Nov common build document [C-S12-menu-names]:** Short menu names. For example \"3. Meetings: validation after the list is imported, results after the final selection\" should be \"3. Meetings\". Rename \"12. All women\" to \"12. All participants\", and number \"Concerns to follow up\".",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:asset-transfer.cash-grant:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "asset-transfer.cash-grant"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 19,
+  "role": "",
+  "target": "option:asset-transfer.cash-grant:form_content",
+  "label": "option:asset-transfer.cash-grant:form_content",
+  "text": "Form content. [FIXED]\n\nReceipt. Was it received; she (or the members) states the amount before the form shows the amount sent; the app compares and flags any difference, so the coach does not judge it; the date; any problem.\n\nControl. Who decides how the money is used, asked privately (H4; for a group, so each member can answer freely). Her husband deciding, alone or with her, does not open a concern by itself. \"Has anyone taken the money or stopped you using it?\" A yes, or someone outside the group controlling a group's money, opens a concern (H7).\n\nPlan follow-up. For each item on the plan for that tranche, whether it has been bought or started; problems.\n\nCoaching on putting the plan into action (guide from the curriculum).\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.11-payment-word]:** \"This is the visit for tranche ____\" should say \"payment\".",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:asset-transfer.cash-grant:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "asset-transfer.cash-grant"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 20,
+  "role": "",
+  "target": "option:asset-transfer.cash-grant:form_content",
+  "label": "option:asset-transfer.cash-grant:form_content",
+  "text": "Form content. [FIXED]\n\nReceipt. Was it received; she (or the members) states the amount before the form shows the amount sent; the app compares and flags any difference, so the coach does not judge it; the date; any problem.\n\nControl. Who decides how the money is used, asked privately (H4; for a group, so each member can answer freely). Her husband deciding, alone or with her, does not open a concern by itself. \"Has anyone taken the money or stopped you using it?\" A yes, or someone outside the group controlling a group's money, opens a concern (H7).\n\nPlan follow-up. For each item on the plan for that tranche, whether it has been bought or started; problems.\n\nCoaching on putting the plan into action (guide from the curriculum).\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.12-grant-followup]:** Grant follow-up visit: ask whether the money arrived before asking how much arrived.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:asset-transfer.cash-grant:open_questions@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "asset-transfer.cash-grant"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 21,
+  "role": "",
+  "target": "option:asset-transfer.cash-grant:open_questions",
+  "label": "option:asset-transfer.cash-grant:open_questions",
+  "text": "Open questions.\n\nThe slip rule: what happens if the grant cannot reach women a set number of weeks before main planting (handoff item 16).\n\nThe coaching guidance (placeholder).\n\nOpen from earlier Trickle Up rounds (found 12 Nov).\n\nGrant size for groups. Trickle Up (Round 2) recommends sizing the grant per participant and multiplying by the number of members, so no one receives less by pooling. {{program}}: decided 12 Nov, ₦100,000 per member per payment.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:business-groups.formation:form_content",
+  "kind": "wording",
+  "when": [
+   "business-groups.formation"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 22,
+  "role": "",
+  "target": "option:business-groups.formation:form_content",
+  "label": "option:business-groups.formation:form_content",
+  "text": "Form content. [FIXED] A short group name the members choose; the members, picked from her savings group's members not yet in a business group; each member's agreement; whether each has consulted her family. When a member leaves or exits, the group continues with whoever remains; a member left alone can continue on her own or join another group. \"Started her own or a family business\" is an expected reason, not a dropout: leaving the group is not leaving the program.\n\nChange members. [FIXED] An unpaid form on an existing group records a member leaving or joining, with a reason. (Missing from the {{program}} {{prior_version}} build.)\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.9-business-group-no]:** \"talked with her family\" in Form a business group: let No be recorded. ... For the business group, the group is not formed and the form is unpaid.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:coaching.home-visit:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 23,
+  "role": "",
+  "target": "option:coaching.home-visit:form_content",
+  "label": "option:coaching.home-visit:form_content",
+  "text": "Form content. [FIXED]\n\nTop of the form: the reason the visit is due; any open concern or referral to update (H7; for a referral, whether she reached the service, whether she got help, and any barriers); her goals and last step, shown to edit, not retyped.\n\nFirst coaching visits: the coaching agreement (when they will meet; where she can talk privately; what they will talk about; what each agrees to; that what she shares stays private unless someone is in danger; read aloud and ticked) at the first; one or two goals in her words, each with a category, at the second; up to three steps per goal at the third. Each shows its session guide.\n\nEvery visit: whether private time was possible (H4); her last step done, partly or not, with a reason; problems she raises, ticked from a short list (health, household conflict, farm or business, money, workload, other), each opening a short guide; her next step and its date; monthly, each goal marked on track, stuck, changed or reached.\n\nLivelihood check: her business or farm, whether it is running, and problems; where the program uses business groups, how the members are working together and whether the agreement is followed.\n\nQuarterly questions: savings outside the group; whether the household sold productive assets to buy food in the last 3 months; whether she withdrew cash herself; the practices checklist.\n\nPrivate questions (H4): who decides how the transfers and her income are used; safety questions only when she is alone.\n\nWhere switched on: the food check (the outcome survey's meals questions); ~~whether this month's transfer arrived, how much and whether she controls it; whether government support started, stopped or changed. On every completed visit, whatever the setting: a place to record that she says this month's money did not arrive, flagged for the program team; it never changes pay.~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.12-money-once]:** Ask once whether this month's money arrived. \"Did this month's transfer arrive?\" and \"Does she say this month's money did not arrive?\" can both appear in one visit (both programs).\n\nHome-visit track: the home version of the next group session she missed, recorded as covered; whether her savings or repayment reached the group through the member she chose, and her balance as the group's book shows it (Savings). The coach never takes the money.\n\nReadiness review: the graduation criteria in plain words, without thresholds; which she thinks she meets; the gaps set the focus for the last months. The same check is done every quarter as a progress check, so she and the coach can see how she is moving on each criterion (decided 12 Nov). A coaching step only; graduation is never computed from it.\n\nEnd: the concern step (H7).\n\nVisit guides (the first three coaching sessions and the short guides for problems she raises) come from the program's curriculum doc (Training and coaching sessions) and are also readable outside the form, as group session guides are, so the coach can prepare before the visit.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:coaching.home-visit:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 24,
+  "role": "",
+  "target": "option:coaching.home-visit:form_content",
+  "label": "option:coaching.home-visit:form_content",
+  "text": "Form content. [FIXED]\n\nTop of the form: the reason the visit is due; any open concern or referral to update (H7; for a referral, whether she reached the service, whether she got help, and any barriers); her goals and last step, shown to edit, not retyped.\n\nFirst coaching visits: the coaching agreement (when they will meet; where she can talk privately; what they will talk about; what each agrees to; that what she shares stays private unless someone is in danger; read aloud and ticked) at the first; one or two goals in her words, each with a category, at the second; up to three steps per goal at the third. Each shows its session guide.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.13-coaching-agreement-no]:** \"She agrees to the coaching agreement\": let No be recorded. For the coaching agreement, the visit is saved unpaid and the first coaching visit stays due.\n\nEvery visit: whether private time was possible (H4); her last step done, partly or not, with a reason; problems she raises, ticked from a short list (health, household conflict, farm or business, money, workload, other), each opening a short guide; her next step and its date; monthly, each goal marked on track, stuck, changed or reached.\n\nLivelihood check: her business or farm, whether it is running, and problems; where the program uses business groups, how the members are working together and whether the agreement is followed.\n\nQuarterly questions: savings outside the group; whether the household sold productive assets to buy food in the last 3 months; whether she withdrew cash herself; the practices checklist.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.13-monitoring-quarterly]:** Home visit length: food, the government transfer, how she saves, whether women and girls eat as well as others, her business group and \"Is she moving toward her own business?\" are asked at every visit. Ask the monitoring questions every three months, as Smallholder does, and keep each visit to the coaching.\n\nPrivate questions (H4): who decides how the transfers and her income are used; safety questions only when she is alone.\n\nWhere switched on: the food check (the outcome survey's meals questions); whether this month's transfer arrived, how much and whether she controls it; whether government support started, stopped or changed. On every completed visit, whatever the setting: a place to record that she says this month's money did not arrive, flagged for the program team; it never changes pay.\n\nHome-visit track: the home version of the next group session she missed, recorded as covered; whether her savings or repayment reached the group through the member she chose, and her balance as the group's book shows it (Savings). The coach never takes the money.\n\nReadiness review: the graduation criteria in plain words, without thresholds; which she thinks she meets; the gaps set the focus for the last months. The same check is done every quarter as a progress check, so she and the coach can see how she is moving on each criterion (decided 12 Nov). A coaching step only; graduation is never computed from it.\n\nEnd: the concern step (H7).\n\nVisit guides (the first three coaching sessions and the short guides for problems she raises) come from the program's curriculum doc (Training and coaching sessions) and are also readable outside the form, as group session guides are, so the coach can prepare before the visit.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.13-home-visit]:** \"She agrees to this visit\" and the outcome \"She refused\" ask the same thing twice; keep one. ... show her saved goals and ask only about progress. ... Reword \"What did you decide together with her? Advice / A referral / No action\" so it is clear what is being recorded. [F54:] Every visit should end with \"What is her next step, and by when?\" [C31:] Ask once whether this month's money arrived.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:coaching.home-visit:who_and_when@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 25,
+  "role": "",
+  "target": "option:coaching.home-visit:who_and_when",
+  "label": "option:coaching.home-visit:who_and_when",
+  "text": "Who and when. The coach. The app knows why each visit is due and shows the reason at the top; the coach does not pick it.\n\n| Reason | When it is due |\n| --- | --- |\n| First coaching visits | The first three visits after her group forms, carrying core sessions 2 (coaching agreement), 7 (her goals) and 9 (her action plan), one per visit. {{program}}: a fourth, Planning for the grant, after her group's plan is approved, carrying core session 11 and paid as a due visit (decided 12 Nov). |\n| Routine | On the set schedule through the end of the program, each with a due window; an overdue visit stays visible until done |\n| Flagged | The coach flagged her at a session; she missed the set number of sessions in a row; she was inactive in her business group at two business visits in a row; or a possible exit was flagged. Due within 7 days |\n| Home-visit track | For a woman who cannot attend groups, on the track schedule |\n| Readiness review | At the set month, where switched on |\n| Unscheduled | When the coach sees her between due visits |",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:community-entry.walk:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "community-entry.walk"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 26,
+  "role": "",
+  "target": "option:community-entry.walk:form_content",
+  "label": "option:community-entry.walk:form_content",
+  "text": "Form content. [FIXED] In this order:\n\nWhich community, picked from the list.\n\nA reference point (main mosque, chief's compound or main junction; the implementing organization picks one per community).\n\nThe market people use, picked from the markets list with \"Not in the list: add it\" (name and market day); walking time from the reference point (under 30 minutes; 30 to 60; 1 to 2 hours; over 2 hours); whether it can be reached in the rainy season (yes; sometimes; no). The market people use, not the nearest one.\n\nThe nearest mobile money agent or bank, with the same walking-time options.\n\nNetwork test on the coach's own phone: a short call at the reference point and at the far edge in two directions, each recorded as went through, signal but failed, or no signal; then which networks people use and which works best.\n\nFarming focus: main crops; whether there is a dry-season cycle and where; dry-season crops; whether women can get land in the dry season; how women farm (tick all that are common).\n\nTrades and services focus: which trades women from poor households run here, which look crowded, and what people travel elsewhere to buy, each as a tick list.\n\nCompound count and health facilities, where switched on.\n\nLast: \"Did you walk all of it?\" (yes; only part of it, with a reason).\n\n[ACE] Answer options for crops and trades, as a starting point for the implementing organization to confirm.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.1-walk-list]:** List only communities not yet walked. If all are walked, say \"All your communities have been walked\" or hide the form, instead of offering a community and then saying it has already been walked.",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:community-entry.walk:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "community-entry.walk"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 27,
+  "role": "",
+  "target": "option:community-entry.walk:form_content",
+  "label": "option:community-entry.walk:form_content",
+  "text": "Form content. [FIXED] In this order:\n\nWhich community, picked from the list.\n\nA reference point (main mosque, chief's compound or main junction; the implementing organization picks one per community).\n\nThe market people use, picked from the markets list with \"Not in the list: add it\" (name and market day); walking time from the reference point (under 30 minutes; 30 to 60; 1 to 2 hours; over 2 hours); whether it can be reached in the rainy season (yes; sometimes; no). The market people use, not the nearest one.\n\nThe nearest mobile money agent or bank, with the same walking-time options.\n\nNetwork test on the coach's own phone: ~~a short call at the reference point and at the far edge in two directions, each recorded as went through, signal but failed, or no signal;~~ then which networks people use and which works best.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.1-walk]:** Phone signal \"at the edges of the community\" should be two answers, one per edge. [also C15: list only communities not yet walked; if all are walked say \"All your communities have been walked\"]\n\nFarming focus: main crops; whether there is a dry-season cycle and where; dry-season crops; whether women can get land in the dry season; how women farm (tick all that are common).\n\nTrades and services focus: which trades women from poor households run here, which look crowded, and what people travel elsewhere to buy, each as a tick list.\n\nCompound count and health facilities, where switched on.\n\nLast: \"Did you walk all of it?\" (yes; only part of it, with a reason).\n\n[ACE] Answer options for crops and trades, as a starting point for the implementing organization to confirm.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:consumption.flat-transfer:off_platform@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "consumption.flat-transfer"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 28,
+  "role": "",
+  "target": "option:consumption.flat-transfer:off_platform",
+  "label": "option:consumption.flat-transfer:off_platform",
+  "text": "Off-platform. Sending the money; deciding top-ups; a transfer adequacy review before each lean season (Smallholder) or at the midpoint ({{program}}).",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:eligibility.scorecard:__segments@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "eligibility.scorecard"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 29,
+  "role": "",
+  "target": "option:eligibility.scorecard:__segments",
+  "label": "option:eligibility.scorecard:__segments",
+  "text": "[{\"key\":\"what_it_does\",\"label\":\"What it does.\",\"text\":\"What it does. Asks a poverty scorecard and computes a score the program uses to rank households.\"},{\"key\":\"records\",\"label\":\"Records.\",\"text\":\"Records. The score, likelihood and any categorical flags, stored on the household record and never shown to the coach or the household.\"},{\"key\":\"settings\",\"label\":\"Settings.\",\"text\":\"Settings.\\n\\n{{settings:0}}\"},{\"key\":\"form_content\",\"label\":\"Form content.\",\"text\":\"Form content. [FIXED]\\n\\nThe roster is asked before the scorecard.\\n\\nEach question on its own screen, implemented verbatim (wording, options, order, points).\\n\\nUnder each question, the official explanation for the coach to read aloud if the respondent still does not understand after hearing it twice. The coach never explains in her own words.\\n\\nQuestions the app can fill itself (for the PPI, the geopolitical zone from the household's area) are never asked.\\n\\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.3-ppi]:** PPI at every survey round: no question 1 placeholder screen; Q1 zone filled from the Areas table (Kaduna = North West, option C; matched on state = Kaduna); Q2 household size from that round's four household counts (men, women, boys, girls), asked at every round with no gate; screens titled without \\\"Poverty question 3\\\" to \\\"10\\\"; wording exactly as the published Nigeria 2018 scorecard; \\\"a fan\\\"; points table filled from the $1.00/day 2011 PPP column (25 rows: zone A 10, B 0, C 3, D 0, E 11, F 17; size 23/8/0; Q3-Q10 yes = 9, 10, 9, 8, 9, 6, 5, 3); no in-app score at survey rounds (\\\"scoring happens in analysis\\\"); explanations under each question copied from Smallholder v0.5 and listed as unverified.\\n\\nThe score is computed in-app from a lookup table and never shown. The app never labels a household eligible. The likelihood uses the strictest poverty line the PPI offers. For the Nigeria 2018 PPI that is the $1.00/day (2011 PPP) line. It is chosen on purpose, to pick out the ultra-poor that graduation programs serve rather than the poor in general, and it is stricter than the line most international reporting uses. Reporting results against another line, if a funder asks, is a separate analysis choice and does not change targeting (decided 17 Nov).\\n\\nFlags are hidden from the coach and household; staff use them off-platform to break ties and adjust at the margin, and a flag never includes a household automatically.\"},{\"key\":\"setup\",\"label\":\"Setup (off-platform, before launch).\",\"text\":\"Setup (off-platform, before launch). A test of the scorecard on a small local sample, to check that scores spread enough to rank households, not just how many fall below the line (handoff item 18). In very poor areas nearly everyone may score as poor.\"},{\"key\":\"learn\",\"label\":\"Learn.\",\"text\":\"Learn. Screens in \\\"Finding households\\\" (coach.finding-households) or \\\"The eligibility visit\\\" (coach.eligibility-visit), whichever the program uses.\"},{\"key\":\"indicators\",\"label\":\"Indicators.\",\"text\":\"Indicators. None at outcome level. The goal-level poverty measure in the outcome survey is separate.\"},{\"key\":\"form\",\"label\":\"Form: Eligibility visit (used with registry import)\",\"text\":\"Form: Eligibility visit (used with registry import)\"},{\"key\":\"what_it_does_2\",\"label\":\"What it does.\",\"text\":\"What it does. The coach visits each household on the imported list, plus missed households, and asks the scorecard.\"},{\"key\":\"who_and_when\",\"label\":\"Who and when.\",\"text\":\"Who and when. The coach, after the validation meeting.\"},{\"key\":\"payment\",\"label\":\"Payment and verification.\",\"text\":\"Payment and verification. Each completed visit, including missed households; not found and refused are unpaid. Flags as for the household survey.\"},{\"key\":\"shared_sections\",\"label\":\"Shared sections included.\",\"text\":\"Shared sections included. H1 (completed; not found; refused), H2, H3, the scorecard section.\"},{\"key\":\"form_content_2\",\"label\":\"Form content.\",\"text\":\"Form content. [FIXED] Consent; the household roster, at least one member; the scorecard section.\\n\\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.3-eligibility]:** the consent screen says \\\"Her agreement\\\" and \\\"She agrees to take part\\\", but any adult may answer; use \\\"the person answering\\\", and record who answered. Show each question as the label of its answer, not a separate \\\"Ask:\\\" field. \\\"Is the list of household members complete? No, someone is missing\\\" leads nowhere; send the mentor back to add the person.\"},{\"key\":\"learn_2\",\"label\":\"Learn.\",\"text\":\"Learn. Lesson \\\"The eligibility visit\\\" (coach.eligibility-visit).\"},{\"key\":\"open_questions\",\"label\":\"Open questions.\",\"text\":\"Open questions.\\n\\n{{program}}'s tool questions and scoring, until written.\\n\\nWho does the eligibility visit, and is it needed at all (raised 12 Nov)? As written, the coach asks the roster and the government tool for each household on the imported list, after the validation meeting. The coach who will later serve these households is then asking the questions that decide their eligibility, which gives her and the household a reason to shade answers. Options: give the visit to the enumerator, or drop it if the government tool has already scored the register. This cannot be settled until the government shares its tool. Until then the visit stays with the coach and the form is provisional.\\n\\nOpen from Trickle Up Round 3 (found 12 Nov).\\n\\nTargeting tool. Trickle Up found the PPI not sensitive enough for identification in most cases and suggests a project-specific or national proxy means test. Smallholder keeps the PPI with a local sample test; decide whether that is enough. Deferred to the build phase (12 Nov).\"}]",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:eligibility.scorecard:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "eligibility.scorecard"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 30,
+  "role": "",
+  "target": "option:eligibility.scorecard:form_content",
+  "label": "option:eligibility.scorecard:form_content",
+  "text": "Form content. [FIXED]\n\nThe roster is asked before the scorecard.\n\nEach question on its own screen, implemented verbatim (wording, options, order, points).\n\n~~Under each question, the official explanation for the coach to read aloud if the respondent still does not understand after hearing it twice.~~ The coach never explains in her own words.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.3-ppi]:** PPI: Q1 (geopolitical zone) filled from the Areas table zone (six published labels), never shown; Q2 household size from the roster (household list), banded 3 or less / 4 to 6 / more than 6, the typed count only sizes the roster; Q3 to Q10 copied exactly as the published Nigeria 2018 PPI scorecard (IPA); points from the $1.00/day 2011 PPP column; explanations from the v0.5 household survey (Coach Deliver v76) where they exist, and screens with no supplied explanation hidden (Q4, Q5, Q6, Q9 have none); drop the \"Poverty question 3\" to \"10\" titles; \"a fan\" not \"an FAN\"; regional questions slot empty and hidden.\n\nQuestions the app can fill itself (for the PPI, the geopolitical zone from the household's area) are never asked.\n\nThe score is computed in-app from a lookup table and never shown. The app never labels a household eligible. The likelihood uses the strictest poverty line the PPI offers. For the Nigeria 2018 PPI that is the $1.00/day (2011 PPP) line. It is chosen on purpose, to pick out the ultra-poor that graduation programs serve rather than the poor in general, and it is stricter than the line most international reporting uses. Reporting results against another line, if a funder asks, is a separate analysis choice and does not change targeting (decided 17 Nov).\n\nFlags are hidden from the coach and household; staff use them off-platform to break ties and adjust at the margin, and a flag never includes a household automatically.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:enrollment.visit:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 31,
+  "role": "",
+  "target": "option:enrollment.visit:form_content",
+  "label": "option:enrollment.visit:form_content",
+  "text": "Form content. [FIXED] In this order:\n\nConfirm the household: the household ID, head's name and (where taken earlier) the dwelling photo; \"Is this the household?\" A no stops the form and tells the coach to call her supervisor.\n\n~~\"Has the household changed since selection?\" If yes, the coach calls her supervisor~~ and records the decision (enroll; do not enroll; refer to the implementing organization; could not reach supervisor, come back later) and the supervisor's name.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.5-phone-together]:** Ask the phone questions together: the number the program can call, then whose phone it is. They are currently split by the orientation and government sections. Ask \"Has the household changed?\" only when the visit is going ahead.\n\nKaduna-adjacent only: \"Which woman is responsible for the household's food and daily running?\" The household names her, and the coach records who named her (the head, the woman herself, another member). The coach never chooses (decided 11 Nov).\n\nConsent (H3): the participation script read to the eligible people together, then each person, picked from the roster, answers for herself (S1). If no, an optional reason. If yes: the complaints number, and a phone number for the back-check.\n\nFor each enrolled person: \"Can she attend group sessions?\" If no, why (seclusion, in local wording; disability; care burden; other). She then gets the home versions of group sessions at her home visits (S10).\n\nHousehold orientation (S8): a short script read to the whole household. No question about who heard it.\n\nGovernment support: whether the household receives it; source, amount per payment (with \"does not know\"), how often, and whether payments are arriving; each enrolled person's own consent to share these details with government. It never affects eligibility or selection; the coach never adjusts amounts; a household receiving support is flagged for the program team.\n\nContact details, and the phone, ID and dwelling photo questions where the settings put them here.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.5-man-path]:** Build the path for a man where there is no adult woman, show the missing-text note at consent and orientation, and list it. Smallholder enrolls men in that case and Kaduna-adjacent does not. That difference is intended.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:enrollment.visit:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 32,
+  "role": "",
+  "target": "option:enrollment.visit:form_content",
+  "label": "option:enrollment.visit:form_content",
+  "text": "Form content. [FIXED] In this order:\n\nConfirm the household: the household ID, head's name and (where taken earlier) the dwelling photo; \"Is this the household?\" A no stops the form and tells the coach to call her supervisor.\n\n\"Has the household changed since selection?\" If yes, the coach calls her supervisor and records the decision (enroll; do not enroll; refer to the implementing organization; could not reach supervisor, come back later) and the supervisor's name.\n\nKaduna-adjacent only: \"Which woman is responsible for the household's food and daily running?\" The household names her, and the coach records who named her (the head, the woman herself, another member). The coach never chooses (decided 11 Nov).\n\nConsent (H3): the participation script read to the eligible people together, then each person, picked from the roster, answers for herself (S1). If no, an optional reason. If yes: the complaints number, and a phone number for the back-check.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.5-enrollment]:** Check the household against the list (head and number) before the consent script, not after. Ask the phone questions once and together: one number to reach her and check visits, and whose phone it is. Ask about the National Identification Number at onboarding only, not here as well. \"Does the household get regular support from anyone?\" should allow more than one source. ... add \"Do you agree that the program may share these details with the government?\" Reword \"Orientation done\" to \"Did you read the orientation to the whole household?\" Ask before taking the photo of the home (S5). \"Does she agree to take part, willingly?\" should drop \"willingly\". [Also C28: ask \"Has the household changed?\" only when the visit is going ahead.] [19 Nov: \"Orientation done = No\" means not enrolled yet and unpaid.] [18 Nov: when she declines, no required phone number; optional reason only.]\n\nFor each enrolled person: \"Can she attend group sessions?\" If no, why (seclusion, in local wording; disability; care burden; other). She then gets the home versions of group sessions at her home visits (S10).\n\nHousehold orientation (S8): a short script read to the whole household. No question about who heard it.\n\nGovernment support: whether the household receives it; source, amount per payment (with \"does not know\"), how often, and whether payments are arriving; each enrolled person's own consent to share these details with government. It never affects eligibility or selection; the coach never adjusts amounts; a household receiving support is flagged for the program team.\n\nContact details, and the phone, ID and dwelling photo questions where the settings put them here.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:enrollment.visit:who_and_when@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 33,
+  "role": "",
+  "target": "option:enrollment.visit:who_and_when",
+  "label": "option:enrollment.visit:who_and_when",
+  "text": "Who and when. The coach, from the \"Enroll households\" list, soon after selection.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:graduation.extension:form_content",
+  "kind": "wording",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 34,
+  "role": "",
+  "target": "option:graduation.extension:form_content",
+  "label": "option:graduation.extension:form_content",
+  "text": "Form content. [FIXED] One short screen per criterion. Where evidence exists, it is used instead of her word: savings from her passbook or the group's book, which the enumerator asks to see and reads herself; the app shows her nothing the coach entered (decided 12 Nov), assets the enumerator sees (livestock kept away from home counts where there is other proof, such as a neighbor or a record; otherwise only what she sees; decided 11 Nov), business open and profit by month are asked of her, since business visits do not cover every month (decided 17 Nov); {{short}}: harvests and income activities are asked of her and checked against what the enumerator can see, never taken from the coach's harvest visits, which stay a monitoring check (decided 12 Nov). Food, earnings, decisions and where to get help are asked of her, decisions only when alone (H4). A criterion that could not be measured because she was never alone is set aside, and the rule counts it neither way. The outcome is computed in the app and is not shown or hinted at during the visit.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.15-compute-by-round]:** baseline (record only, compute nothing), endline and reassessment (set the status) and follow-up (compute \"still meets the rule\", set no status).",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:graduation.fixed-point:form_content_2",
+  "kind": "wording",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 35,
+  "role": "",
+  "target": "option:graduation.fixed-point:form_content_2",
+  "label": "option:graduation.fixed-point:form_content_2",
+  "text": "Form content. [FIXED] The result, in simple words, with what it means and what happens next; never argued or promised to change; the complaints number if she disagrees. Where the program uses graduation with extension, extended support is not presented as failure. ~~The closing session (core session 12): look back at her goals and what she has done; a simple plan for the next year (income activities, savings, what she will do in a bad season);~~ what continues (her savings group, her account, where to get help) and what ends; referrals for a participant who did not graduate. Where the follow-up round is on: an enumerator will visit about a year later.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.16-closure]:** Closure visit: add looking back at her goals (reached, partly, not reached) and what she is most proud of, as the closing session and Learn describe. \"Her plan for the next year\" could follow Smallholder's three parts: income, saving, and what she will do in a bad month.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:household-id.enumeration:form_content",
+  "kind": "wording",
+  "when": [
+   "household-id.enumeration"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 36,
+  "role": "",
+  "target": "option:household-id.enumeration:form_content",
+  "label": "option:household-id.enumeration:form_content",
+  "text": "~~Form content. Two forms. [FIXED]~~\n\n~~Household survey,~~ opened from a list of communities showing dwellings visited against the expected count, households surveyed, and the day's paid count against the cap. At the door, once per dwelling: is anyone home; if not, does someone live here (yes, but no one is home now; no, it is empty; don't know); ~~if someone is home, how many groups cook and eat from their own pot (at most 10).~~ For each cooking unit, repeated automatically: an adult available; consent (H3), each unit's respondent giving her own; ~~the roster (the number of people first, then one page per person, person 1 the head; name, sex, age, relationship to the head)~~ ~~with, for each adult woman, her own phone and a national ID number,~~ and for each adult the six Washington Group disability questions; ~~who is answering, picked by number from the roster shown on screen;~~ the scorecard section; ~~whether the head is widowed and whether the household is displaced;~~ ~~a contact number only if no adult woman has her own phone;~~ a photo of the outside of the home as the coach leaves, after asking (S5); the short household ID on screen at the end.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-widow-displaced]:** Reword \"Is the head of the household widowed?\" to \"Is the head of this household a widow or widower?\" and \"Is this household displaced from its own home?\" to \"Did this household have to leave its home because of conflict or disaster, and has not gone back?\"\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-who-answering]:** Who is answering: pick a name from the list already entered, asked once. Not \"Type the number from the list on screen\" with no list shown.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-phone-id]:** Do not collect a phone number or national ID number for each adult woman. Ask one contact phone number for the household. The ID is collected at onboarding, only for enrolled women.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-roster]:** Household list: take it by name, with no \"person 1\" numbering. First ask \"Who heads this cooking group?\" and record that person as the head, without asking their relationship to the head. Then, for each other person who eats from this pot: name, relationship to the head, sex and age. Use each person's name in their questions.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-cooking-groups]:** Cooking groups: with one group, ask nothing more. With more than one, identify each group by the name of the person who runs its pot, not \"Number 1 is the first\".\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-two-forms]:** Merge the two forms into one, \"Visit a home\", that starts with \"Can you do the survey here today?\" (Yes; No one lives here; No one is home; No adult who can answer; They said no). Any answer but Yes records the reason and ends the form. If Connect cannot pay a survey and a no-survey home at different rates from one form, keep two forms and rename them \"Survey a household\" and \"Record a home with no survey\".\n\nDoor not completed, for every dwelling with no survey, with GPS. The coach picks only the reason: ~~no one home; no adult available; empty; refused; stopped partway.~~ The app works out the rest: no one home, no adult available and stopped partway put the dwelling on the come-back list and add a try; after the set come-back attempts it becomes not reached. Cases about separate cooking units are recorded inside the household survey, not here.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-no-stopped-partway]:** Remove \"Stopped partway\" as a no-survey reason. A stopped survey is saved in the survey and the home goes on the come-back list.\n\nCoverage and the list cut. [FIXED] The supervisor sees every visit outcome on a coverage map, a Labs report; the coach's list shows doors visited (each door counted once) against the expected count. The supervisor reviews coverage and signs off off-platform; staff then draw the provisional list, and Dimagi imports it, which cuts the list.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-person-answering]:** Replace \"respondent\" with \"the person answering\" in what the coach sees.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-disability]:** Disability question: \"Using their usual language\", not \"Using ____ usual language\".",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:household-id.enumeration:payment",
+  "kind": "wording",
+  "when": [
+   "household-id.enumeration"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 37,
+  "role": "",
+  "target": "option:household-id.enumeration:payment",
+  "label": "option:household-id.enumeration:payment",
+  "text": "Payment and verification. Each completed survey, up to the daily cap, with each consenting cooking unit its own paid record (decided 12 Nov); each dwelling with no survey at a much smaller rate, paid once per dwelling however many tries it takes (tries are capped by the come-back attempts setting), with its own cap, so failed doors are recorded for the coverage count. Flags: visit implausibly short; GPS missing, spoofed or implausible travel; duplicate identifiers; ~~a Door not completed saved within 15 m of a survey saved the same day is refused~~ (the general 15 m duplicate rule is dropped, decided 12 Nov); photo missing or duplicated; a coach's score distribution an outlier against peers.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.2-15m-timing]:** Run the 15 m check as soon as the location is recorded, not at the end after everything is filled in. (D7: implemented as a form-level check on the coach's phone, not a Connect rule.)",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:livelihood.business-plan:form_content",
+  "kind": "wording",
+  "when": [
+   "livelihood.business-plan"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 38,
+  "role": "",
+  "target": "option:livelihood.business-plan:form_content",
+  "label": "option:livelihood.business-plan:form_content",
+  "text": "Form content. [FIXED] The area's options list, read from a lookup table (each option with what it needs to start, a rough cost and how soon it earns), with the count above. The group shortlists, compares on market demand, seasonality, members' skills and resources, startup cost and expected profit, and chooses one. ~~Light plan: for each tranche,~~ the items to buy with a cost each; who does what; where they will sell; when they expect first income. Group agreement, before the first tranche: roles; labor; who controls cash and stock; recordkeeping; profit-sharing and reinvestment; what happens if a member becomes inactive or leaves. Approval: the coach checks each market criterion and that the agreement covers every point, and can approve only when all are checked; otherwise she returns it with a reason.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.10-plan]:** \"Light plan\" should be \"The plan\". \"Tick each market check the plan meets\" followed by \"I ticked every check shown\" asks the same thing twice; drop the second.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:livelihood.costed-menu:form_content",
+  "kind": "wording",
+  "when": [
+   "livelihood.costed-menu"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 39,
+  "role": "",
+  "target": "option:livelihood.costed-menu:form_content",
+  "label": "option:livelihood.costed-menu:form_content",
+  "text": "Form content. [FIXED] Her land and market access first: does she have land she can farm; whose land; can she farm it in the dry season; who sells her produce. Then packages from the menu lookup table, filtered to her area, each screen showing the total so far, what is left, and how many women in the area have chosen it. The plan cannot be saved without the diversification rule and the ceiling being met; the coach reads the items and total back and she confirms. If she is not ready, a draft (her answers and the packages she is considering) is saved without setting a grant, and the next farm plan visit opens with it. If off-menu activities are allowed, she can propose one (the activity, why, what she would need); the plan saves as \"waiting for an off-menu package\"; the supervisor decides off-platform; if approved, staff add it through the menu builder for her alone and she finishes the plan at the next visit. Proposals close the set number of weeks before the grant list (setting: off-menu proposal deadline). Each enrolled wife builds her own plan; an activity two wives run together is recorded in both, with each one's share. The form never stops with an error she cannot get past.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.9-cowife]:** Ask a question only where it applies. For example, \"Does she run any activity together with another wife?\" only where the household has co-wives.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.9-farm-private]:** Farm plan private conversation: reuse the two \"only alone, money\" questions from private_questions.",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:livelihood.costed-menu:open_questions",
+  "kind": "wording",
+  "when": [
+   "livelihood.costed-menu"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 40,
+  "role": "",
+  "target": "option:livelihood.costed-menu:open_questions",
+  "label": "option:livelihood.costed-menu:open_questions",
+  "text": "Open questions.\n\n~~Whether the menu builder belongs in a separate CommCare app, and how staff get access ([ACE]).~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.9-menu-builder]:** A separate small HQ-only app, with no Learn, no opportunity and no payment. Menu builder app: Dimagi staff only.\n\nHow far seclusion limits women going to market, from the implementing organization.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:monitoring.harvest-visit:form_content",
+  "kind": "wording",
+  "when": [
+   "monitoring.harvest-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 41,
+  "role": "",
+  "target": "option:monitoring.harvest-visit:form_content",
+  "label": "option:monitoring.harvest-visit:form_content",
+  "text": "Form content. [FIXED] For each crop, on one screen where possible: yield; sales (quantity and value); kept to eat; kept as seed; given away; losses with their causes; with the amount not yet accounted for shown. Quantities in the local units the implementing organization lists for the area, converted to kilograms, with crops matched by ID; ~~a unit not on the list is recorded as Other, with a note, and flagged (decided 11 Nov).~~ At the first cycle's visit: whether she carried out her first-season plan (bought and used the inputs, or started the activity), which releases the second grant payment; a poor harvest never counts against her (decided 12 Nov). For each non-crop activity, a short check-in (animals or stock held, sales, problems). Then individual coaching on the next season.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.13-harvest-units]:** Harvest units: one list with \"Other\" at the end, instead of \"Is the unit on the list?\" then \"Which unit?\". Drop \"It is saved as Other and flagged\".",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:onboarding.checklist:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "onboarding.checklist"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 42,
+  "role": "",
+  "target": "option:onboarding.checklist:form_content",
+  "label": "option:onboarding.checklist:form_content",
+  "text": "Form content. [FIXED] Each item answered \"she has it\", \"started, not finished\" or \"not started yet\" ~~(\"not needed\" only for the phone)~~: national ID (number recorded once she has one); phone (her own, or a program phone); SIM registered in her own name; account in her own name. Then the account details as the setting says, and whether the account is in her own name, spelled as on her ID; the name is never typed. The account is confirmed when the details are present and the name matches. Never ask for, type or keep her PIN. Before the first transfer, a cash-out check: she can take money out herself.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.6-onboarding]:** \"The mentor never sends or holds money\" should be \"You never send or hold money\". \"Not needed\" as an answer for the ID, SIM and bank account is unclear; remove it or say when it applies. [Built as \"She already had this before she joined\".] Use \"a mobile money agent or POS\" (no provider named; was \"Moniepoint agent\").",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:outcomes.survey:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 43,
+  "role": "",
+  "target": "option:outcomes.survey:form_content",
+  "label": "option:outcomes.survey:form_content",
+  "text": "Form content. [FIXED] One form for every round; questions are shown or hidden by round. The graduation criteria form (Graduation and exit) is asked in the same visit at baseline, endline, the reassessment and follow-up, after the survey (decided 12 Nov).\n\nStart: is this her (if not, stop and tell the supervisor); is she here and ready; up to three tries on different days or times; never ask anyone to answer for her.\n\nHousehold part, asked once per household per round (if another participant already answered it, skipped): ~~who lives here now (after the baseline, only changes);~~ food security (the shared measure; the program's own measure for its criterion is asked in the graduation criteria form); household spending (not at follow-up, decided 17 Nov); household belongings (baseline, endline, follow-up only); the goal-level poverty measure (baseline, endline, follow-up only); hard times and other support.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-roster]:** the roster is asked again wherever the PPI is asked [19 Nov]; Smallholder household list: take it by name and show each person's name on their questions, with no numbering [22 Nov D32].\n\nHer own part, after the privacy check (H4): ~~her earnings by activity, averaged over the last 12 months;~~ money she owes; her productive assets (livestock kept away from home counts where there is other proof, such as a neighbor or a record); social connection. Her savings, who decides about her money and where she would go for help are asked in the graduation criteria form, not here; at a round without that form (the {{short}} midline), the survey asks them, who decides only when she is alone (decided 12 Nov).\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-earnings]:** Smallholder earnings: ask how many months each activity earned and about how much in a month when it earned, not \"in the last month\", which is often zero for crops.\n\nAmounts are number fields with \"Does not know\". Assets are counted by detailed item (rooster, hen or chick; smartphone or basic phone) and valued afterwards from a price list, not asked as values (key asset value approach, decided 12 Nov). Recall periods are stated in each question. Questions are read exactly as written; the months question is never read out. Results are never shown or hinted at.\n\nShared measures (proposed by Dimagi; Trickle Up asked to share theirs).\n\nPoverty (goal level): the Nigeria PPI, as used at targeting, at baseline, endline and follow-up. Kaduna-adjacent targets with a government tool, so the PPI is added to its survey.\n\nFood security: the Food Insecurity Experience Scale (FIES), the eight questions {{short}}'s survey already asks. Kaduna-adjacent adds them; each program keeps its own measure for its graduation criterion ({{short}}: months with enough food; {{short}}: the 12-month recall its current survey uses, which matches its months-with-enough-food criterion and its rounds a year apart (decided 12 Nov). The two programs' FIES results are therefore not directly comparable. Dietary diversity: the Household Dietary Diversity Score (12 food groups, 24-hour recall), at household level, at the baseline and endline, and at the midline where the program has one (placeholder decision 12 Nov; check its length in the Excel spec). The FIES, the HDDS and the Nigeria PPI are copied exactly as published, and ACE names the version and source of each. Which published versions (checked against the source texts 17 Nov): the FIES is FAO's FIES survey module, household-referenced version (Voices of the Hungry); Kaduna-adjacent uses the 30-day module, ~~{{short}} the 12-month module as its {{prior_version}} survey asks it.~~ The 30-day module's last three questions are worded differently from the 12-month module's (no food of any kind in the house; went to sleep at night hungry; a whole day and night without eating anything), and every question keeps its own recall period and its clause about lack of money or other resources, worded exactly as published; the optional how-often follow-ups are not asked. The HDDS is FANTA's questionnaire (Swindale and Bilinsky, HDDS Indicator Guide v2, 2006): its opening question and 12 group questions as written, asked of the person who prepares the household's food, with the local staple foods named in the first group (placeholder until the build phase); no wording is added from other dietary diversity guides; the asset item list and prices stay placeholders (decided 12 Nov).\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-fies]:** FIES at every round. Keep the four options (Yes, No, Don't know, Refused). For the wording, the published FAO text wins over the PDD's paraphrase. The PDD's \"because of a lack of money\" is my wording, not FAO's. Mark any difference from the published 12-month household text in the list.\n\nEarnings, savings and assets: as in the shared core indicators of the results framework, with savings and earnings also expressed as a share of the local MEB.\n\nLength and specification. [FIXED] Main rounds aim for about 30 minutes; the midline and follow-up are shorter. Every question carries the code of the logframe indicator it feeds; a question that feeds none is cut. The full survey is specified in Excel (section intros, coded question numbers, question, response type, options, variable name, skip logic, programmer notes), as Trickle Up asked. Kaduna-adjacent placeholder until the Excel spec exists (decided 12 Nov): ACE builds the questions from the Kaduna v0.3 First survey and Final survey forms (enumerator app v.8), adds the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count named above, asks private items at their S2 level (the Private questions script), and lists every question it carries over or adds. {{short}} placeholder, the same way (decided 12 Nov): the questions from the {{short}} {{prior_version}} survey forms (enumerator app v.4), adding whichever of the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count they lack, and listing every question carried over or added. The graduation criteria form follows in the same visit, as above. A question the criteria form asks (business open and profit by month, savings, who decides about her money, where she would go for help) is asked there only, not again in the survey; earnings stay in both, because the recall periods differ (decided 12 Nov). Where the baseline is declined or not reached, the survey form records that she leaves, with the reason (first survey declined, or first survey not reached) (S3); the enumerator never sees or types the word exit (decided 12 Nov). The logframe-code rule applies once the spec is written. Until then the placeholder surveys run long ({{short}} baseline about 196 fields plus the criteria form; Kaduna-adjacent about 129 plus 33): they are built as listed, timed on the phone, and cut when the spec is written (decided 18 Nov).\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-hdds]:** Ask the HDDS of whoever prepares the household's food, with her agreement, and record who answered. Check FANTA's local-food slots against the source during the build. Group A: a local-foods setting; Name local staples there, and check every group's wording and commas against the published FANTA HDDS text (\"rabbit wild game\", \"rice noodles\").\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-midline]:** months with enough food and the plan stay in the midline survey, since there is no criteria form at that round.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-spending]:** Spending: in Smallholder, remove the own-production question for \"food bought ready to eat\". In both, make the 12-month \"large health costs\" leave out what was counted for the last 30 days.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-ppi-notes]:** Poverty questions: remove \"Do not say anything about whether the household will be chosen\". She is already enrolled at these rounds. Where the household part may be answered by someone else, say \"the person answering\", not \"she\".\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-mobile-money]:** Move \"Does she have a mobile money account\" out of \"Money she owes\" and into savings.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-stock-value]:** Keep the stock-for-trade value question for now, and flag it.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-status-sync]:** the enumerator form updates a status field on the shared participant record, which stays owned at the coach's place, and the coach's lists filter on it. The \"baselines before the first group session\" gate stays a staff check. Please test the sync in the test seed.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:outcomes.survey:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 44,
+  "role": "",
+  "target": "option:outcomes.survey:form_content",
+  "label": "option:outcomes.survey:form_content",
+  "text": "Form content. [FIXED] One form for every round; questions are shown or hidden by round. The graduation criteria form (Graduation and exit) is asked in the same visit at baseline, endline, the reassessment and follow-up, after the survey (decided 12 Nov).\n\nStart: is this her (if not, stop and tell the supervisor); is she here and ready; up to three tries on different days or times; never ask anyone to answer for her.\n\nHousehold part, asked once per household per round (if another participant already answered it, skipped): ~~who lives here now (after the baseline, only changes);~~ food security (the shared measure; the program's own measure for its criterion is asked in the graduation criteria form); household spending (not at follow-up, decided 17 Nov); household belongings (baseline, endline, follow-up only); the goal-level poverty measure (baseline, endline, follow-up only); hard times and other support.\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.15-household-counts]:** Keep the counts. Don't build a named roster. The PPI needs only household size, and names would add time and more personal data to the enumerator's phone. [The four counts are asked every round; household part recorded once per household per round.]\n\nHer own part, after the privacy check (H4): her earnings by activity, averaged over the last 12 months; money she owes; her productive assets (livestock kept away from home counts where there is other proof, such as a neighbor or a record); social connection. Her savings, who decides about her money and where she would go for help are asked in the graduation criteria form, not here; at a round without that form (the Smallholder midline), the survey asks them, who decides only when she is alone (decided 12 Nov).\n\nAmounts are number fields with \"Does not know\". Assets are counted by detailed item (rooster, hen or chick; smartphone or basic phone) and valued afterwards from a price list, not asked as values (key asset value approach, decided 12 Nov). Recall periods are stated in each question. Questions are read exactly as written; the months question is never read out. Results are never shown or hinted at.\n\nShared measures (proposed by Dimagi; Trickle Up asked to share theirs).\n\nPoverty (goal level): the Nigeria PPI, as used at targeting, at baseline, endline and follow-up. {{program}} targets with a government tool, so the PPI is added to its survey.\n\nFood security: the Food Insecurity Experience Scale (FIES), the eight questions Smallholder's survey already asks. {{program}} adds them; each program keeps its own measure for its graduation criterion (Smallholder: months with enough food; {{program}}: meals a day). {{program}}: a 30-day recall at every round (decided 12 Nov). The two programs' FIES results are therefore not directly comparable. Dietary diversity: the Household Dietary Diversity Score (12 food groups, 24-hour recall), at household level, at the baseline and endline, and at the midline where the program has one (placeholder decision 12 Nov; check its length in the Excel spec). The FIES, the HDDS and the Nigeria PPI are copied exactly as published, and ACE names the version and source of each. Which published versions (checked against the source texts 17 Nov): the FIES is FAO's FIES survey module, household-referenced version (Voices of the Hungry); {{program}} uses the 30-day module, Smallholder the 12-month module as its v0.5 survey asks it. The 30-day module's last three questions are worded differently from the 12-month module's (no food of any kind in the house; went to sleep at night hungry; a whole day and night without eating anything), and every question keeps its own recall period and its clause about lack of money or other resources, worded exactly as published; the optional how-often follow-ups are not asked. The HDDS is FANTA's questionnaire (Swindale and Bilinsky, HDDS Indicator Guide v2, 2006): its opening question and 12 group questions as written, asked of the person who prepares the household's food, with the local staple foods named in the first group (placeholder until the build phase); no wording is added from other dietary diversity guides; the asset item list and prices stay placeholders (decided 12 Nov).\n\nEarnings, savings and assets: as in the shared core indicators of the results framework, with savings and earnings also expressed as a share of the local MEB.\n\nLength and specification. [FIXED] Main rounds aim for about 30 minutes; the midline and follow-up are shorter. Every question carries the code of the logframe indicator it feeds; a question that feeds none is cut. The full survey is specified in Excel (section intros, coded question numbers, question, response type, options, variable name, skip logic, programmer notes), as Trickle Up asked. {{program}} placeholder until the Excel spec exists (decided 12 Nov): ACE builds the questions from the Kaduna {{prior_version}} First survey and Final survey forms (enumerator app v.8), adds the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count named above, asks private items at their S2 level (the Private questions script), and lists every question it carries over or adds. Smallholder placeholder, the same way (decided 12 Nov): the questions from the Smallholder v0.5 survey forms (enumerator app v.4), adding whichever of the FIES, the HDDS, the Nigeria PPI and the item-by-item asset count they lack, and listing every question carried over or added. The graduation criteria form follows in the same visit, as above. A question the criteria form asks (business open and profit by month, savings, who decides about her money, where she would go for help) is asked there only, not again in the survey; earnings stay in both, because the recall periods differ (decided 12 Nov). Where the baseline is declined or not reached, the survey form records that she leaves, with the reason (first survey declined, or first survey not reached) (S3); the enumerator never sees or types the word exit (decided 12 Nov). The logframe-code rule applies once the spec is written. Until then the placeholder surveys run long (Smallholder baseline about 196 fields plus the criteria form; {{program}} about 129 plus 33): they are built as listed, timed on the phone, and cut when the spec is written (decided 18 Nov).\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.15-shareout]:** Share-out questions. Keep them in the survey. They record money she received from the group, not her savings balance, so ask-once doesn't apply.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.15-survey-fixes]:** the first screen is titled \"First survey\" at every round; call it \"The visit\". \"Do you have a bank account in your own name?\" should not offer \"Does not know\". ... adults are counted as 15 and over here but 18 and over elsewhere; use one definition [built: 18 and over]. ... give each amount its own \"Does not know\" instead. [D34:] make the 12-month \"large health costs\" leave out what was counted for the last 30 days. [D35:] say \"the person answering\", not \"she\".\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.15-hdds-staples]:** Foods (HDDS): the first group shows a blank where the local staple foods go (... the whole label is blank in Kaduna). Name local staples there, and check every group's wording and commas against the published FANTA HDDS text.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:outcomes.survey:open_questions@farming",
+  "kind": "wording",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 45,
+  "role": "",
+  "target": "option:outcomes.survey:open_questions",
+  "label": "option:outcomes.survey:open_questions",
+  "text": "Open questions.\n\nWhether Trickle Up will share its measures for consumption, income and decision-making; if so, they replace the proposals above.\n\n~~Social connection wording (Alexi's colleague).~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.14-social]:** Wording still open; hide the screen until supplied (was: \"Show the missing-text note and list it\").\n\nOpen from Trickle Up Round 3 (found 12 Nov).\n\nDietary diversity. Trickle Up recommends the Household Dietary Diversity Score or the Food Consumption Score at baseline, midline and endline, usually at household level, if the curriculum covers nutrition. It now does (topic sessions after the grant). Decided 12 Nov: the HDDS, as above.\n\nAsset values. Record counts by detailed item (rooster, hen or chick; smartphone or basic phone) and assign prices outside data collection, a key asset value approach. Decided 12 Nov, as above.\n\nAgency. A broader agency index at the survey rounds: control over finances, confidence managing them, mobility, control over time. One item is enough for the graduation criteria. Who decides about her money is asked once, in the graduation criteria form. Deferred to the build phase (12 Nov).\n\nMonitoring and evaluation. A routine monitoring framework separate from the evaluation rounds: coaches track a small set of actionable measures, independent surveys track outcomes, each at a frequency that fits the measure. Agree the follow-up round's scope, sample, timing and budget up front, and add a question on major shocks since support ended. Deferred to the build phase (12 Nov); for now the quarterly home-visit questions and the coach's quarterly criteria check are the routine monitoring.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:savings.vsla:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "savings.vsla"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 46,
+  "role": "",
+  "target": "option:savings.vsla:form_content",
+  "label": "option:savings.vsla:form_content",
+  "text": "Form content. [FIXED]\n\nForm a group: group name; members, ticked from enrolled participants in the coach's place; meeting day, place and time; share value; ~~elected leaders (chair, treasurer and secretary, three different women). All required.~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.8-savings-group]:** Record which leader holds which role (chair, treasurer, secretary), not just ticked leaders, and where and when the group meets. Use one name for the group throughout (\"Business Savings Group\"). [7 Dec, option 1:] Form a Business Savings Group saves the group and its members; a new form on the group, \"Choose group leaders\", asks for the chair, treasurer and secretary, each list showing only that group's members, each role a different woman.\n\nSavings meeting (inside the group session): each member's savings and any loan taken or repaid, copied from the group's own book, when the per-member setting applies; group totals the app works out from those entries, shown for the coach to check; and only what the app cannot work out entered by hand (cash in the main box, social fund, fines; write-offs only when a loan is overdue; dividends only at the share-out). Adapted from CRS's SILC data collection form as a method reference only; its wording is not reproduced.\n\nShare-out (inside the group session): date, cycle number, total final savings and total distributed. The app computes each member's share as a guide; the group's own figures decide. Savings totals restart at zero after the share-out, and a loan repayment can never be more than the loan.\n\nThe coach never handles the money. The group's paper ledger and passbooks remain the official record. A member who cannot attend stays a full member: a group member she chooses collects her savings or repayment and brings it to the meeting, where it goes into the group's ledger; the coach confirms at that meeting that it was entered, and tells her her new balance at her next home visit (decided 11 Nov; Trickle Up Round 3).",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:sessions.group:form_content@farming",
+  "kind": "wording",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 47,
+  "role": "",
+  "target": "option:sessions.group:form_content",
+  "label": "option:sessions.group:form_content",
+  "text": "Form content. [FIXED] In the order the meeting runs:\n\nAt the start: location (H2); \"What happened today?\", a tick list of the switched-on items; attendance, ticked from the group's members and saved by name, so each member's completion can be computed.\n\nFor each item ticked: a coaching or topic session opens its guide (goal and key messages; then numbered steps with minutes and discussion questions). The form suggests the next core session in order, skipping those covered, or the coach picks a topic matched to the season. A training led by someone else records its topic, the facilitator's name and organization, and its length. The savings meeting and share-out follow the Savings module.\n\nAt the end: members who need a home visit, each with a reason; any member possibly gone (a flag only; a session never records an exit); harvest ticks (\"Who finished bringing in all her crops this week?\"); the concern step; a summary of how many attended, the total saved and the home visits added.\n\nSession guides are also readable outside the form, so the coach can prepare the night before. A guide shows only the parts for the part of the session being run (for example session 10 Part A in the group). Each group session has a short home version for women who cannot attend (S10).\n\nCurriculum. The session guides are written by Dimagi on Trickle Up's structure, one curriculum doc per program, and loaded by ACE as written (S12): Kaduna-adjacent, Kaduna-adjacent core coaching sessions 1 to 12 (v2); {{program}}, {{program}} core coaching sessions 1 to 12 (draft). The program PDD names its curriculum doc. Every guide has the same parts: goal, key messages, steps with minutes, discussion questions and notes for the coach; each group session also has a home version (S10). Core sessions before the grant, topic sessions as needed, then ongoing coaching; about 30 minutes each. Core sessions 1, 3 to 6, 8 and 10 run in the group; 2, 7, 9 and 11 at home. Before the grant, three required financial education sessions run in the savings meeting (money in and out; saving and an emergency fund; borrowing safely), and business skills are taught in trainings: led by the coach in Kaduna-adjacent, and by a specialist in {{program}}. After the grant, topic sessions include nutrition and health, money and decisions at home, sharing the work, and handling conflict.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.12-guides-notes]:** don't drop the notes for the coach. Show them on the second screen, under the steps and discussion questions, so safety instructions such as \"report a concern\" stay in the form.",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:option:sessions.group:form_content@trades-and-services",
+  "kind": "wording",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 48,
+  "role": "",
+  "target": "option:sessions.group:form_content",
+  "label": "option:sessions.group:form_content",
+  "text": "Form content. [FIXED] In the order the meeting runs:\n\nAt the start: location (H2); \"What happened today?\", a tick list of the switched-on items; attendance, ticked from the group's members and saved by name, so each member's completion can be computed.\n\nFor each item ticked: a coaching or topic session opens its guide (goal and key messages; then numbered steps with minutes and discussion questions). The form suggests the next core session in order, skipping those covered, or the coach picks a topic matched to the season. A training led by someone else records its topic, the facilitator's name and organization, and its length. The savings meeting and share-out follow the Savings module.\n\nAt the end: members who need a home visit, each with a reason; any member possibly gone (a flag only; a session never records an exit); harvest ticks (\"Who finished bringing in all her crops this week?\"); the concern step; a summary of how many attended, the total saved and the home visits added.\n\nSession guides are also readable outside the form, so the coach can prepare the night before. A guide shows only the parts for the part of the session being run (for example session 10 Part A in the group). Each group session has a short home version for women who cannot attend (S10).\n\nCurriculum. The session guides are written by Dimagi on Trickle Up's structure, one curriculum doc per program, and loaded by ACE as written (S12): {{program}}, {{program}} core coaching sessions 1 to 12 (v2); Smallholder Seasonal, Smallholder Seasonal core coaching sessions 1 to 12 (draft). The program PDD names its curriculum doc. Every guide has the same parts: goal, key messages, steps with minutes, discussion questions and notes for the coach; each group session also has a home version (S10). Core sessions before the grant, topic sessions as needed, then ongoing coaching; about 30 minutes each. Core sessions 1, 3 to 6, 8 and 10 run in the group; 2, 7, 9 and 11 at home. Before the grant, three required financial education sessions run in the savings meeting (money in and out; saving and an emergency fund; borrowing safely), and business skills are taught in trainings: led by the coach in {{program}}, and by a specialist in Smallholder Seasonal. After the grant, topic sessions include nutrition and health, money and decisions at home, sharing the work, and handling conflict.\n\n**Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-3.11-sessions]:** Training led by someone else: tick each member who came, as in the group session, not \"How many members came?\" ... drop \"Date of the meeting\" (the form records its own date). In the community meeting, count who came at the end, not at the start, and record where each objection was raised (main meeting or women-only talk). [Group session: concern question added (H7); ask a home visit reason for each member ticked.]",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "wording:option:sessions.group:shared_sections@farming",
+  "kind": "wording",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 49,
+  "role": "",
+  "target": "option:sessions.group:shared_sections",
+  "label": "option:sessions.group:shared_sections",
+  "text": "Shared sections included. H1 (held, or not held and why: nobody came; rain; not safe to travel; funeral or community event; ~~coach sick;~~ other), H2, H7 (as \"anyone to follow up?\").\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-3.10-you-sick]:** \"The coach was sick\" should be \"You were sick\" (group session and training led by someone else).",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:pdd.instructions@farming",
+  "kind": "wording",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 50,
+  "role": "",
+  "target": "pdd.instructions",
+  "label": "pdd.instructions",
+  "text": "Read the PovGrad common build document first. Every Standard (S1 to S12) applies to every form below. Where a module lists \"Shared sections included\", build each named section exactly as the common build document specifies it, inside that form.\n\nBuild only what this document specifies. Where a setting reads \"No {{short}} value in the library. ACE: flag it; do not fill it in.\", or a value is marked placeholder, flag it; do not fill it in.\n\n{{compare}}\n\nNever write text that S12 says Dimagi writes. ~~Where a script is marked [SCRIPT NOT YET WRITTEN], show a short neutral note outside any script (S12 screen rules) and list it.~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-1-instr4]:** Hide any screen whose text has not been supplied (still list it).\n\nFlag every label or hint you write that states a rule (pay, a deadline, a lock, a flag, who decides), with the module it comes from (S12).\n\nNever ask for what the common build document says Connect or CommCare cannot do; use the workaround it gives.\n\nOpen questions in a module are not settled. Build what the module says now, and list each open question that affects your build.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "wording:pdd.instructions@trades-and-services",
+  "kind": "wording",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 51,
+  "role": "",
+  "target": "pdd.instructions",
+  "label": "pdd.instructions",
+  "text": "Read the PovGrad common build document first. Every Standard (S1 to S12) applies to every form below. Where a module lists \"Shared sections included\", build each named section exactly as the common build document specifies it, inside that form.\n\nBuild only what this document specifies. Where a setting reads \"No {{short}} value in the library. ACE: flag it; do not fill it in.\", or a value is marked placeholder, flag it; do not fill it in.\n\n{{compare}}\n\nNever write text that S12 says Dimagi writes. ~~Where a script is marked [SCRIPT NOT YET WRITTEN], show a short neutral note outside any script (S12 screen rules) and list it.~~\n\n**Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-1-instr4]:** Hide any screen whose text has not been supplied (still list it).\n\nFlag every label or hint you write that states a rule (pay, a deadline, a lock, a flag, who decides), with the module it comes from (S12).\n\nNever ask for what the common build document says Connect or CommCare cannot do; use the workaround it gives.\n\nOpen questions in a module are not settled. Build what the module says now, and list each open question that affects your build.",
+  "extra": {},
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "intro:household-id.registry",
+  "kind": "intro",
+  "when": [
+   "household-id.registry"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 52,
+  "role": "",
+  "target": "household-id.registry",
+  "label": "",
+  "text": "How the program finds the households it will assess. {{program}} starts from a government register. The eligibility questions themselves are a shared section in the next module, included in whichever form this module uses.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "table_label:eligibility.scorecard@household-id.enumeration",
+  "kind": "table_label",
+  "when": [
+   "eligibility.scorecard",
+   "household-id.enumeration"
+  ],
+  "match": "all",
+  "focus": "",
+  "order": 53,
+  "role": "",
+  "target": "eligibility.scorecard",
+  "label": "",
+  "text": "eligibility.scorecard inside the household survey",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "table_label:eligibility.scorecard@household-id.registry",
+  "kind": "table_label",
+  "when": [
+   "eligibility.scorecard",
+   "household-id.registry"
+  ],
+  "match": "all",
+  "focus": "",
+  "order": 54,
+  "role": "",
+  "target": "eligibility.scorecard",
+  "label": "",
+  "text": "eligibility.scorecard with the eligibility visit form",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "intro:livelihood.business-plan",
+  "kind": "intro",
+  "when": [
+   "livelihood.business-plan"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 55,
+  "role": "",
+  "target": "livelihood.business-plan",
+  "label": "",
+  "text": "{{program}} uses the business plan option.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "intro:monitoring.business-visit",
+  "kind": "intro",
+  "when": [
+   "monitoring.business-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 56,
+  "role": "",
+  "target": "monitoring.business-visit",
+  "label": "",
+  "text": "{{program}} uses the business visit by the enumerator.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "intro:graduation.fixed-point",
+  "kind": "intro",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 57,
+  "role": "",
+  "target": "graduation.fixed-point",
+  "label": "",
+  "text": "{{program}} uses fixed-point graduation, built from two forms: a graduation assessment by the enumerator, and a closure visit by the coach. Early exits are the exit shared section (H6).",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "intro:supervision.off-platform@trades-and-services",
+  "kind": "intro",
+  "when": [
+   "supervision.off-platform"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 58,
+  "role": "",
+  "target": "supervision.off-platform",
+  "label": "",
+  "text": "A module in the design (function 12 in Trickle Up's menu of services). {{program}} uses off-platform supervision.",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.program",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 1,
+  "role": "coach",
+  "target": "coach.program",
+  "label": "The program and your role",
+  "text": "Always (program-specific)",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.using-the-app",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 2,
+  "role": "coach",
+  "target": "coach.using-the-app",
+  "label": "Using the app",
+  "text": "Always",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.being-a-coach",
+  "kind": "lesson",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 3,
+  "role": "coach",
+  "target": "coach.being-a-coach",
+  "label": "Being a coach",
+  "text": "Any coaching option",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.consent-privacy",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 4,
+  "role": "coach",
+  "target": "coach.consent-privacy",
+  "label": "Consent and privacy",
+  "text": "Always",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.walk",
+  "kind": "lesson",
+  "when": [
+   "community-entry.walk"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 5,
+  "role": "coach",
+  "target": "coach.walk",
+  "label": "The markets and services walk",
+  "text": "Markets and services walk",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.finding-households",
+  "kind": "lesson",
+  "when": [
+   "household-id.enumeration"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 6,
+  "role": "coach",
+  "target": "coach.finding-households",
+  "label": "Finding households",
+  "text": "Area enumeration",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "lesson:coach.community-meeting",
+  "kind": "lesson",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 7,
+  "role": "coach",
+  "target": "coach.community-meeting",
+  "label": "The community meeting",
+  "text": "Community validation",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.eligibility-visit",
+  "kind": "lesson",
+  "when": [
+   "household-id.registry"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 8,
+  "role": "coach",
+  "target": "coach.eligibility-visit",
+  "label": "The eligibility visit",
+  "text": "Registry import",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.enrolling",
+  "kind": "lesson",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 9,
+  "role": "coach",
+  "target": "coach.enrolling",
+  "label": "Enrolling women",
+  "text": "Enrollment visit",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.phone-money",
+  "kind": "lesson",
+  "when": [
+   "onboarding.checklist"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 10,
+  "role": "coach",
+  "target": "coach.phone-money",
+  "label": "Setting up her phone and money",
+  "text": "Onboarding checklist",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.survey-visits",
+  "kind": "lesson",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 11,
+  "role": "coach",
+  "target": "coach.survey-visits",
+  "label": "Survey visits by an enumerator",
+  "text": "Outcome survey",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.savings-group",
+  "kind": "lesson",
+  "when": [
+   "savings.vsla"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 12,
+  "role": "coach",
+  "target": "coach.savings-group",
+  "label": "The savings group",
+  "text": "Savings group",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.weekly-meeting",
+  "kind": "lesson",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 13,
+  "role": "coach",
+  "target": "coach.weekly-meeting",
+  "label": "Running the weekly meeting",
+  "text": "Group session",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.farm-plan",
+  "kind": "lesson",
+  "when": [
+   "livelihood.costed-menu"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 14,
+  "role": "coach",
+  "target": "coach.farm-plan",
+  "label": "The farm plan",
+  "text": "Costed menu plan",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "lesson:coach.business-groups",
+  "kind": "lesson",
+  "when": [
+   "business-groups.formation",
+   "livelihood.business-plan"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 15,
+  "role": "coach",
+  "target": "coach.business-groups",
+  "label": "Business groups and the business plan",
+  "text": "Business group formation; business plan",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.after-grant",
+  "kind": "lesson",
+  "when": [
+   "asset-transfer.cash-grant"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 16,
+  "role": "coach",
+  "target": "coach.after-grant",
+  "label": "After the money arrives",
+  "text": "Cash grant",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.home-visits",
+  "kind": "lesson",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 17,
+  "role": "coach",
+  "target": "coach.home-visits",
+  "label": "Home visits",
+  "text": "Home visit",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.harvest-visits",
+  "kind": "lesson",
+  "when": [
+   "monitoring.harvest-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 18,
+  "role": "coach",
+  "target": "coach.harvest-visits",
+  "label": "Harvest visits",
+  "text": "Harvest visit",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "lesson:coach.graduation",
+  "kind": "lesson",
+  "when": [
+   "graduation.extension",
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 19,
+  "role": "coach",
+  "target": "coach.graduation",
+  "label": "Graduation and ending coaching",
+  "text": "Either graduation option",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.something-wrong",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 20,
+  "role": "coach",
+  "target": "coach.something-wrong",
+  "label": "When something is wrong",
+  "text": "Always (concerns, referrals, exits)",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:coach.checked-paid",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 21,
+  "role": "coach",
+  "target": "coach.checked-paid",
+  "label": "How your work is checked and paid",
+  "text": "Always, last",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.program",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 1,
+  "role": "enum",
+  "target": "enum.program",
+  "label": "The program and your role",
+  "text": "Always (program-specific)",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.using-the-app",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 2,
+  "role": "enum",
+  "target": "enum.using-the-app",
+  "label": "Using the app",
+  "text": "Always",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.consent-privacy",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 3,
+  "role": "enum",
+  "target": "enum.consent-privacy",
+  "label": "Consent and privacy",
+  "text": "Always",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.survey-round",
+  "kind": "lesson",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 4,
+  "role": "enum",
+  "target": "enum.survey-round",
+  "label": "Doing a survey round",
+  "text": "Outcome survey",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.business-visits",
+  "kind": "lesson",
+  "when": [
+   "monitoring.business-visit"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 5,
+  "role": "enum",
+  "target": "enum.business-visits",
+  "label": "Business visits",
+  "text": "Business visit",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.graduation-assessment",
+  "kind": "lesson",
+  "when": [
+   "graduation.extension",
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 6,
+  "role": "enum",
+  "target": "enum.graduation-assessment",
+  "label": "The graduation assessment",
+  "text": "Either graduation option",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "lesson:enum.checked-paid",
+  "kind": "lesson",
+  "when": [],
+  "match": "any",
+  "focus": "",
+  "order": 7,
+  "role": "enum",
+  "target": "enum.checked-paid",
+  "label": "How your work is checked and paid",
+  "text": "Always, last",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07, kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:farming:1",
+  "kind": "script_use",
+  "when": [
+   "household-id.enumeration"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 1,
+  "role": "",
+  "target": "hh_survey_consent",
+  "label": "Household survey consent (says someone from the implementing organization may phone to check the visit)",
+  "text": "Written: section 2.1 (hh_survey_consent)",
+  "extra": {
+   "used_in": "{{sec:household-id}} Household survey (H3)",
+   "text_order": 7
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:2",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 2,
+  "role": "",
+  "target": "val_selection_sh",
+  "label": "Validation meeting selection script",
+  "text": "Written: section 2.1 (val_selection_sh)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 8
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:3",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 3,
+  "role": "",
+  "target": "val_grievance",
+  "label": "Grievance script",
+  "text": "Written: section 2.1 (val_grievance)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 1
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:4",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 4,
+  "role": "",
+  "target": "val_women",
+  "label": "Women-only discussion opening",
+  "text": "Written: section 2.1 (val_women)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 2
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:5",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 5,
+  "role": "",
+  "target": "val_results_sh",
+  "label": "Results meeting script",
+  "text": "Written: section 2.1 (val_results_sh)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting (results meeting)",
+   "text_order": 9
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:6",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 6,
+  "role": "",
+  "target": "participation_consent_sh",
+  "label": "Participation consent (says the surveys are part of the program, S3)",
+  "text": "Written: section 2.1 (participation_consent_sh)",
+  "extra": {
+   "used_in": "{{sec:enrollment}} Enrollment visit (H3)",
+   "text_order": 10
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:7",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 7,
+  "role": "",
+  "target": "orientation_sh",
+  "label": "Household orientation script (S8)",
+  "text": "Written: section 2.1 (orientation_sh)",
+  "extra": {
+   "used_in": "{{sec:enrollment}} Enrollment visit, step 6",
+   "text_order": 11
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:8",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 8,
+  "role": "",
+  "target": "",
+  "label": "Coaching agreement, read aloud and ticked",
+  "text": "In the curriculum doc (session 2; draft)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit, first coaching visits",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:9",
+  "kind": "script_use",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 9,
+  "role": "",
+  "target": "",
+  "label": "Coaching session guides, core sessions 1 to 12, financial education 1 to 3",
+  "text": "Curriculum doc (draft); to confirm",
+  "extra": {
+   "used_in": "{{sec:sessions}} Group session; {{sec:coaching}} Home visit; {{sec:livelihood}} Farm plan (sessions 10 Part B and 11); {{sec:graduation}} Closure visit",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:10",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 10,
+  "role": "",
+  "target": "home_versions",
+  "label": "Home versions of group sessions (S10)",
+  "text": "Placeholder: section 2.1 (home_versions)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit",
+   "text_order": 5
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:11",
+  "kind": "script_use",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 11,
+  "role": "",
+  "target": "",
+  "label": "Guides for topic sessions (business and farming trainings are led by a specialist)",
+  "text": "Outlines only",
+  "extra": {
+   "used_in": "{{sec:sessions}} Group session",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:12",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 12,
+  "role": "",
+  "target": "problem_guides",
+  "label": "Short guides for problems she raises at a home visit",
+  "text": "Written: section 2.1 (problem_guides)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit",
+   "text_order": 4
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:13",
+  "kind": "script_use",
+  "when": [
+   "monitoring.harvest-visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 13,
+  "role": "",
+  "target": "harvest_guide",
+  "label": "Harvest visit coaching guide",
+  "text": "Written: section 2.1 (harvest_guide)",
+  "extra": {
+   "used_in": "{{sec:monitoring}} Harvest visit",
+   "text_order": 14
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:14",
+  "kind": "script_use",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 14,
+  "role": "",
+  "target": "survey_consent_sh",
+  "label": "Survey consent (says someone from the implementing organization may phone to check the visit, just before asking if she has questions)",
+  "text": "Written: section 2.1 (survey_consent_sh)",
+  "extra": {
+   "used_in": "{{sec:outcomes}} Outcome survey (H3)",
+   "text_order": 12
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:15",
+  "kind": "script_use",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 15,
+  "role": "",
+  "target": "",
+  "label": "Outcome survey questions, options and explanations",
+  "text": "Placeholder until the Excel spec: v0.5 survey questions plus the named measures they lack ({{sec:outcomes}}, Length and specification)",
+  "extra": {
+   "used_in": "{{sec:outcomes}} Outcome survey; food check in {{sec:coaching}}",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:16",
+  "kind": "script_use",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 16,
+  "role": "",
+  "target": "grad_criteria_sh",
+  "label": "Graduation criteria form: consent reminder and criterion questions (asked at baseline, endline, the reassessment and follow-up)",
+  "text": "Written: section 2.1 (grad_criteria_sh)",
+  "extra": {
+   "used_in": "{{sec:graduation}} Graduation assessment; {{sec:outcomes}} Outcome survey visits",
+   "text_order": 13
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:17",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "farming",
+  "order": 17,
+  "role": "",
+  "target": "private_questions",
+  "label": "Private questions (the \"better alone\" and \"only alone\" levels, S2)",
+  "text": "Written: section 2.1 (private_questions)",
+  "extra": {
+   "used_in": "{{sec:enrollment}}, {{sec:asset-transfer}}, {{sec:coaching}}, {{sec:outcomes}}, {{sec:graduation}}",
+   "text_order": 3
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:farming:18",
+  "kind": "script_use",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 18,
+  "role": "",
+  "target": "screen_notes",
+  "label": "On-screen notes that change what the worker does or how she is paid",
+  "text": "Written: section 2.1 (screen_notes)",
+  "extra": {
+   "used_in": "Every paid form",
+   "text_order": 6
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "script_use:trades-and-services:1",
+  "kind": "script_use",
+  "when": [
+   "eligibility.scorecard",
+   "household-id.registry"
+  ],
+  "match": "all",
+  "focus": "trades-and-services",
+  "order": 1,
+  "role": "",
+  "target": "elig_consent",
+  "label": "Eligibility visit consent",
+  "text": "Written: section 2.1 (elig_consent)",
+  "extra": {
+   "used_in": "{{sec:eligibility}} Eligibility visit (H3)",
+   "text_order": 1
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:2",
+  "kind": "script_use",
+  "when": [
+   "eligibility.scorecard",
+   "household-id.registry"
+  ],
+  "match": "all",
+  "focus": "trades-and-services",
+  "order": 2,
+  "role": "",
+  "target": "",
+  "label": "Government eligibility tool questions, options, explanations and scoring",
+  "text": "Placeholder until the government shares its tool",
+  "extra": {
+   "used_in": "{{sec:eligibility}} Eligibility visit",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:3",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 3,
+  "role": "",
+  "target": "val_selection",
+  "label": "Validation meeting selection script",
+  "text": "Written: section 2.1 (val_selection)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 2
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:4",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 4,
+  "role": "",
+  "target": "val_grievance",
+  "label": "Grievance script",
+  "text": "Written: section 2.1 (val_grievance)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 3
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:5",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 5,
+  "role": "",
+  "target": "val_women",
+  "label": "Women-only discussion opening",
+  "text": "Written: section 2.1 (val_women)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting",
+   "text_order": 4
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:6",
+  "kind": "script_use",
+  "when": [
+   "validation.meeting"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 6,
+  "role": "",
+  "target": "val_results",
+  "label": "Results meeting script",
+  "text": "Written: section 2.1 (val_results)",
+  "extra": {
+   "used_in": "{{sec:validation}} Community validation meeting (results meeting)",
+   "text_order": 5
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:7",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 7,
+  "role": "",
+  "target": "participation_consent",
+  "label": "Participation consent (says the surveys are part of the program, S3)",
+  "text": "Written: section 2.1 (participation_consent)",
+  "extra": {
+   "used_in": "{{sec:enrollment}} Enrollment visit (H3)",
+   "text_order": 6
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:8",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 8,
+  "role": "",
+  "target": "orientation",
+  "label": "Household orientation script (S8)",
+  "text": "Written: section 2.1 (orientation)",
+  "extra": {
+   "used_in": "{{sec:enrollment}} Enrollment visit, step 6",
+   "text_order": 7
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:9",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 9,
+  "role": "",
+  "target": "",
+  "label": "Coaching agreement, read aloud and ticked",
+  "text": "In the curriculum doc (session 2)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit, first coaching visits",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:10",
+  "kind": "script_use",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 10,
+  "role": "",
+  "target": "",
+  "label": "Coaching session guides, core sessions 1 to 12, financial education 1 to 3",
+  "text": "Curriculum doc v2; sessions 6, 10 and 11 are outlines to confirm",
+  "extra": {
+   "used_in": "{{sec:sessions}} Group session; {{sec:coaching}} Home visit; {{sec:graduation}} Closure visit",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:11",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 11,
+  "role": "",
+  "target": "home_versions",
+  "label": "Home versions of group sessions (S10)",
+  "text": "Placeholder: section 2.1 (home_versions)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit",
+   "text_order": 13
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:12",
+  "kind": "script_use",
+  "when": [
+   "sessions.group"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 12,
+  "role": "",
+  "target": "",
+  "label": "Guides for trainings the mentor leads and topic sessions",
+  "text": "Outlines only",
+  "extra": {
+   "used_in": "{{sec:sessions}} Group session",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:13",
+  "kind": "script_use",
+  "when": [
+   "coaching.home-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 13,
+  "role": "",
+  "target": "problem_guides",
+  "label": "Short guides for problems she raises at a home visit",
+  "text": "Written: section 2.1 (problem_guides)",
+  "extra": {
+   "used_in": "{{sec:coaching}} Home visit",
+   "text_order": 12
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:14",
+  "kind": "script_use",
+  "when": [
+   "monitoring.business-visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 14,
+  "role": "",
+  "target": "biz_reminder",
+  "label": "Business visit reminder (in place of a consent question)",
+  "text": "Written: section 2.1 (biz_reminder)",
+  "extra": {
+   "used_in": "{{sec:monitoring}} Business visit",
+   "text_order": 10
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:15",
+  "kind": "script_use",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 15,
+  "role": "",
+  "target": "survey_consent",
+  "label": "Survey consent (says someone from the implementing organization may phone to check the visit, just before asking if she has questions)",
+  "text": "Written: section 2.1 (survey_consent)",
+  "extra": {
+   "used_in": "{{sec:outcomes}} Outcome survey (H3)",
+   "text_order": 8
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:16",
+  "kind": "script_use",
+  "when": [
+   "outcomes.survey"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 16,
+  "role": "",
+  "target": "",
+  "label": "Outcome survey questions, options and explanations",
+  "text": "Placeholder until the Excel spec: v0.3 survey questions plus the named measures ({{sec:outcomes}}, Length and specification)",
+  "extra": {
+   "used_in": "{{sec:outcomes}} Outcome survey; food check in {{sec:coaching}}",
+   "text_order": 0
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:17",
+  "kind": "script_use",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 17,
+  "role": "",
+  "target": "grad_criteria",
+  "label": "Graduation criteria form: consent reminder and criterion questions (asked at baseline, endline and follow-up)",
+  "text": "Written: section 2.1 (grad_criteria)",
+  "extra": {
+   "used_in": "{{sec:graduation}} Graduation assessment; {{sec:outcomes}} Outcome survey visits",
+   "text_order": 9
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:18",
+  "kind": "script_use",
+  "when": [
+   "enrollment.visit"
+  ],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 18,
+  "role": "",
+  "target": "private_questions",
+  "label": "Private questions (the \"better alone\" and \"only alone\" levels, S2)",
+  "text": "Written: section 2.1 (private_questions)",
+  "extra": {
+   "used_in": "{{sec:enrollment}}, {{sec:asset-transfer}}, {{sec:coaching}}, {{sec:outcomes}}, {{sec:graduation}}",
+   "text_order": 11
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "script_use:trades-and-services:19",
+  "kind": "script_use",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 19,
+  "role": "",
+  "target": "screen_notes",
+  "label": "On-screen notes that change what the worker does or how she is paid",
+  "text": "Written: section 2.1 (screen_notes)",
+  "extra": {
+   "used_in": "Every paid form",
+   "text_order": 14
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.extension:1",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 1,
+  "role": "",
+  "target": "1",
+  "label": "Enough food in at least 11 of the last 12 months (required)",
+  "text": "\"Think of the last 12 months. In which months did your household not have enough food?\" The enumerator ticks the months named; the months are never read out as a list.",
+  "extra": {
+   "evidence": "None",
+   "required": true,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:2",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 2,
+  "role": "",
+  "target": "2",
+  "label": "Two or more activities earning in the last 12 months, one not dependent on the main rainy-season crop",
+  "text": "\"In the last 12 months, what did you do that brought in money or food?\" The enumerator ticks each activity named.",
+  "extra": {
+   "evidence": "What the enumerator can see (crops in store, animals, equipment); never the coach's harvest visit records",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:3",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 3,
+  "role": "",
+  "target": "3",
+  "label": "Savings of at least {criterion savings}",
+  "text": "\"How much do you have saved in your group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "extra": {
+   "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself **Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-2.1.13-c3-passbook]:** When she shows her passbook or the group book, the enumerator types the amount from the book.",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:4",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 4,
+  "role": "",
+  "target": "4",
+  "label": "Productive assets she keeps using (animals, tools, equipment; not inputs that are used up), at baseline prices, more than at baseline by at least {criterion assets}",
+  "text": "Items counted by detailed type (Outcome measurement), ~~then for joint items: \"What share of these belongs to you?\" (Half, One third, Two thirds, Other)~~ **Changed in Sophie's 10 Dec changes, not yet confirmed by her [SH-2.1.13-c4-share]:** Ask her share for each item she co-owns, not one share for all items.",
+  "extra": {
+   "evidence": "Items the enumerator sees; livestock kept away from home counts where there is other proof **Added in Sophie's 10 Dec changes, not yet confirmed by her [SH-2.1.13-c4-proof]:** Add a field for what the proof was when livestock kept away from home is counted.",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:5",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 5,
+  "role": "",
+  "target": "5",
+  "label": "Names her plan for next season: an activity, what it needs and roughly what it costs, and how she will pay for it from money she has or expects",
+  "text": "\"What will you do next season to earn money or grow food? What will you need to start, and about how much will it cost? How will you pay for it?\" The enumerator ticks whether she names an activity, what it needs, and a way to pay from money she has or expects (her savings, or a harvest she has kept to sell).",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:6",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 6,
+  "role": "",
+  "target": "6",
+  "label": "Decides alone or jointly how her income and savings are used (only alone)",
+  "text": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": true
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.extension:7",
+  "kind": "criterion",
+  "when": [
+   "graduation.extension"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 7,
+  "role": "",
+  "target": "7",
+  "label": "Names where to get help",
+  "text": "\"If you needed help with your health, where would you go?\" Then the same for her farming, and for her safety. The enumerator ticks each answer that names a real place or service.",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:1",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 1,
+  "role": "",
+  "target": "1",
+  "label": "Business open each of the last 3 months (required)",
+  "text": "\"In each of the last three months, was your business open and working?\" Asked month by month, naming each month.",
+  "extra": {
+   "evidence": "Business visit records",
+   "required": true,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:2",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 2,
+  "role": "",
+  "target": "2",
+  "label": "Made money in 2 of the last 3 months (required)",
+  "text": "For each of the same months: \"In (month), did the business make money, lose money, or about break even?\"",
+  "extra": {
+   "evidence": "Business visit records",
+   "required": true,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:3",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 3,
+  "role": "",
+  "target": "3",
+  "label": "Two or more meals (required)",
+  "text": "\"In the last 30 days, on most days, how many meals did the adults in your household eat?\" Then: ~~\"In the last 30 days, did anyone in your household go a whole day and night without eating?\"~~ **Changed in Sophie's 10 Dec changes, not yet confirmed by her [KA-2.1.9-c3-once]:** meals and \"a whole day and night without eating\" are asked again right after the survey asked the same thing in different words. Ask it once in that visit.",
+  "extra": {
+   "evidence": "None",
+   "required": true,
+   "alone_only": false
+  },
+  "status": "Sophie's 10 Dec change — not yet confirmed by her",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:4",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 4,
+  "role": "",
+  "target": "4",
+  "label": "Earnings of at least {criterion earnings} a month",
+  "text": "\"Think of the last three months. About how much money did you earn from your own work in each month?\" Asked month by month; the app averages.",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:5",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 5,
+  "role": "",
+  "target": "5",
+  "label": "Savings of at least {criterion savings}",
+  "text": "\"How much do you have saved in your savings group now?\" Then: \"Do you have savings anywhere else? About how much?\"",
+  "extra": {
+   "evidence": "Her passbook or the group's book, which the enumerator asks to see and reads herself",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:6",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 6,
+  "role": "",
+  "target": "6",
+  "label": "Used her own account herself in the last 3 months",
+  "text": "\"In the last three months, have you yourself put money into or taken money out of your own bank account?\"",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:7",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 7,
+  "role": "",
+  "target": "7",
+  "label": "Her share of business assets, including stock for trade, at least {criterion assets} at baseline prices and above baseline",
+  "text": "The business's items counted by detailed type, including stock for trade (Outcome measurement); her share is the total divided equally among the group's members, unless the group's records show another split **Added in Sophie's 10 Dec changes, not yet confirmed by her [KA-2.1.9-c7-choices]:** criterion 7 uses an equal split; stock for trade is the value the enumerator enters.",
+  "extra": {
+   "evidence": "Items the enumerator sees",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:8",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 8,
+  "role": "",
+  "target": "8",
+  "label": "Decides on her income and savings (only alone)",
+  "text": "\"Who usually decides how the money you earn is used: you, someone else, or you together with someone else?\" Then the same for her savings.",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": true
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "criterion:graduation.fixed-point:9",
+  "kind": "criterion",
+  "when": [
+   "graduation.fixed-point"
+  ],
+  "match": "any",
+  "focus": "",
+  "order": 9,
+  "role": "",
+  "target": "9",
+  "label": "Names where to get help",
+  "text": "\"If you needed help with your health, where would you go?\" Then the same for her business, and for her safety. The enumerator ticks each answer that names a real place or service, including a government service.",
+  "extra": {
+   "evidence": "None",
+   "required": false,
+   "alone_only": false
+  },
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:farming:1",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 1,
+  "role": "",
+  "target": "Coach role display name",
+  "label": "Coach role display name",
+  "text": "{{coach}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:2",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 2,
+  "role": "",
+  "target": "Savings group display name",
+  "label": "Savings group display name",
+  "text": "{{group}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:3",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 3,
+  "role": "",
+  "target": "Curriculum doc",
+  "label": "Curriculum doc",
+  "text": "{{curriculum_title}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:4",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 4,
+  "role": "",
+  "target": "Consumption transfer",
+  "label": "Consumption transfer",
+  "text": "Lean-season money by mobile money, from about two months before the first grant payment to the end of the Year 1 lean season; none in Year 2 or during extended support (decided 17 Nov). Amount a placeholder, set from a market check before each lean season",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:5",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 5,
+  "role": "",
+  "target": "Grant",
+  "label": "Grant",
+  "text": "The farm plan's total, up to the grant ceiling (placeholder), paid to her own wallet in two parts, before the Year 1 and Year 2 main plantings",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:6",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 6,
+  "role": "",
+  "target": "Graduation",
+  "label": "Graduation",
+  "text": "Criteria measured by the enumerator at baseline, endline (after the Year 2 lean season, about month 24, which decides) and follow-up; food plus 4 of the other 6 (provisional); women who do not graduate get 6 months of extended support, with monthly coach visits and no transfers, and one reassessment about month 30 with the full survey and the criteria form (not at the end of a lean season, so compared with care); the closure visit comes after her final result; the coach checks progress on the criteria with each woman every quarter",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:7",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 7,
+  "role": "",
+  "target": "Worker pay rates, daily limits, budgets",
+  "label": "Worker pay rates, daily limits, budgets",
+  "text": "Placeholders. They show on workers' Connect cards as if real, so set real values before anyone real is invited",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:8",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 8,
+  "role": "",
+  "target": "Graduation amounts (savings, productive assets)",
+  "label": "Graduation amounts (savings, productive assets)",
+  "text": "Placeholders tied to program amounts; replace with values based on the local minimum expenditure basket after baseline",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:9",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 9,
+  "role": "",
+  "target": "Poverty scorecard",
+  "label": "Poverty scorecard",
+  "text": "The national PPI as published, with a test on a small local sample before launch",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:10",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 10,
+  "role": "",
+  "target": "Farm plan menu packages and prices",
+  "label": "Farm plan menu packages and prices",
+  "text": "Placeholders, from the market check and menu builder per area",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:11",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 11,
+  "role": "",
+  "target": "Off-menu proposal deadline (weeks before the grant list)",
+  "label": "Off-menu proposal deadline (weeks before the grant list)",
+  "text": "Placeholder",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:12",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 12,
+  "role": "",
+  "target": "Seasonal calendar per area",
+  "label": "Seasonal calendar per area",
+  "text": "Placeholder, loaded by staff import",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:13",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 13,
+  "role": "",
+  "target": "Organization name, complaints number, safety contact, local services list",
+  "label": "Organization name, complaints number, safety contact, local services list",
+  "text": "To be set in the Settings table before launch",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:farming:14",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "farming",
+  "order": 14,
+  "role": "",
+  "target": "Deliver app menus",
+  "label": "Deliver app menus",
+  "text": "Coach: 1 Markets and services walk; 2 Find households (survey; door not completed); 3 Meetings (validation; results); 4 Enroll households; 5 Phone and money setup; 6 My groups (form group; group session; training led by someone else); 7 Farm plans; 8 Market checks; 9 Grant follow-ups; 10 Harvest visits; 11 Visits due; 12 All participants (unscheduled visit; referral; payments received; confirm she has left); 13 Report a concern, and Concerns to follow up (numbered); 14 Closure visits. Enumerator: Surveys due, Graduation assessments, Report a concern. Short menu names (e.g. \"3. Meetings\"). [SH-menus]",
+  "extra": {},
+  "status": "library",
+  "source": "smallholder-seasonal-v07"
+ },
+ {
+  "key": "specific:trades-and-services:1",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 1,
+  "role": "",
+  "target": "Coach role display name",
+  "label": "Coach role display name",
+  "text": "{{coach}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:2",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 2,
+  "role": "",
+  "target": "Savings group display name",
+  "label": "Savings group display name",
+  "text": "{{group}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:3",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 3,
+  "role": "",
+  "target": "Curriculum doc",
+  "label": "Curriculum doc",
+  "text": "{{curriculum_title}}",
+  "extra": {},
+  "status": "from the program",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:4",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 4,
+  "role": "",
+  "target": "Consumption transfer",
+  "label": "Consumption transfer",
+  "text": "₦10,000 monthly in months 1 to 10, by bank, with no skipped months",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:5",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 5,
+  "role": "",
+  "target": "Grant",
+  "label": "Grant",
+  "text": "₦100,000 per member per grant payment, paid to the business group's account, two payments, expected around months 4 and 8",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:6",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 6,
+  "role": "",
+  "target": "Graduation",
+  "label": "Graduation",
+  "text": "Criteria measured by the enumerator at baseline, endline (month 12, which decides) and follow-up; criteria 1, 2 and 3 plus 4 of the other 6; the coach checks progress on the criteria with each woman every quarter",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:7",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 7,
+  "role": "",
+  "target": "Worker pay rates, daily limits, budgets",
+  "label": "Worker pay rates, daily limits, budgets",
+  "text": "Placeholders. They show on workers' Connect cards as if real, so set real values before anyone real is invited",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:8",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 8,
+  "role": "",
+  "target": "Graduation amounts (₦10,000 earnings, ₦30,000 savings, ₦100,000 business assets)",
+  "label": "Graduation amounts (₦10,000 earnings, ₦30,000 savings, ₦100,000 business assets)",
+  "text": "Placeholders tied to program amounts; replace with values based on the local minimum expenditure basket after baseline",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:9",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 9,
+  "role": "",
+  "target": "Government eligibility tool",
+  "label": "Government eligibility tool",
+  "text": "Placeholder until shared",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:10",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 10,
+  "role": "",
+  "target": "Social register field list",
+  "label": "Social register field list",
+  "text": "Placeholder until known",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:11",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 11,
+  "role": "",
+  "target": "Market criteria and business options list",
+  "label": "Market criteria and business options list",
+  "text": "Placeholders, from the rapid market assessment",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:12",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 12,
+  "role": "",
+  "target": "Transfer-arrived check sampling rate",
+  "label": "Transfer-arrived check sampling rate",
+  "text": "Placeholder (the v0.3 build used 1 in 4, chosen by her ID)",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:13",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 13,
+  "role": "",
+  "target": "Organization name, complaints number, safety contact, local services list",
+  "label": "Organization name, complaints number, safety contact, local services list",
+  "text": "To be set in the Settings table before launch",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ },
+ {
+  "key": "specific:trades-and-services:14",
+  "kind": "specific",
+  "when": [],
+  "match": "any",
+  "focus": "trades-and-services",
+  "order": 14,
+  "role": "",
+  "target": "Deliver app menus",
+  "label": "Deliver app menus",
+  "text": "Short menu names. For example \"3. Meetings\" ... Rename \"12. All women\" to \"12. All participants\", and number \"Concerns to follow up\". [KA-menus]",
+  "extra": {},
+  "status": "library",
+  "source": "kaduna-adjacent-v05"
+ }
+]
