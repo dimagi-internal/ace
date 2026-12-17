@@ -85,7 +85,7 @@ field mapping (registry import).
 | Field | Type | Meaning |
 |---|---|---|
 | key | text | `<type>.<name>`; `@<program>` for a program's own copy (`script.grad_criteria_sh@smallholder-seasonal`); `@<date>[-<program>]` for a revision (`shared.H1@2026-12-10`) |
-| type | enum | `standard` (S1–S12), `shared_section` (H1–H8), `form` (22), `script` (S12 scripts), `lesson` (Learn), `coaching_session`, `curriculum_intro`, `instrument` (PPI, FIES, HDDS, Washington Group) |
+| type | enum | `standard` (S1–S12), `shared_section` (H1–H8), `form` (22), `script` (S12 scripts), `lesson` (Learn), `coaching_session`, `curriculum_intro`, `instrument` (PPI, FIES, HDDS, Washington Group). An instrument's `meta.source_file` (`{drive_file_id, name, mime_type, published_by}`, from `scripts/povgrad/catalogue-meta.ts` INSTRUMENTS) is the published file it is digitised from (the PPI: the Nigeria 2018 workbook in Sophie's Drive folder) |
 | title, summary | text, longtext | Title; one line |
 | body | longtext | Markdown with `{{tokens}}` (`{{short}}`, `{{program}}`, …), filled per program |
 | used_by | json | Component and variant keys that use it (`[]` = every program, e.g. "Always" lessons) |
@@ -202,9 +202,9 @@ library ones plus that program's). Returns `InputPack`:
 | common | The common build document, with the program's block revisions (latest: revised S5/S11/S12/H4, reconstructed H1–H3/H5–H7 and the new H8) |
 | learn | The Learn lesson text, with the program's lesson revisions |
 | curriculum | The program's curriculum (its `curriculum` program's sessions) |
-| program_json | `ProgramJson` (`source: povgrad-library`): program meta, every component (enabled, variant with what it adds: forms, roles, payments, lessons; the options not used; typed choice values with their words), every block key the documents use, criteria, changes, undecided items, and (2.3.0) the Learn lessons per role in order, the curriculum's sessions, the Standards (locked or not), the shared sections, and each `{brace word}` with the record that supplies it (`null` = none: flag it, never fill it). ACE's `library-fidelity-qa` checks a build against it |
+| program_json | `ProgramJson` (`source: povgrad-library`): program meta, every component (enabled, variant with what it adds: forms, roles, payments, lessons; the options not used; typed choice values with their words), every block key the documents use, criteria, changes, undecided items, and (2.3.0) the Learn lessons per role in order, the curriculum's sessions, the Standards (locked or not), the shared sections, and each `{brace word}` with the record that supplies it (`null` = none: flag it, never fill it), and (2.5.0) `source_files`: the published file behind each instrument the program uses. ACE's `library-fidelity-qa` checks a build against it |
 | undecided | Open questions that concern the program, reconstructed blocks it uses, placeholder values, section 5 placeholders, changes not applied |
-| documents | `[{kind, title, markdown}]` for kinds `pdd`, `common`, `summary`, `learn`, `curriculum`, `program-json` (the JSON text): the `start-run` payload's documents |
+| documents | `[{kind, title, markdown}]` for kinds `pdd`, `common`, `summary`, `learn`, `curriculum`, `program-json` (the JSON text): the `start-run` payload's documents. The payload also carries `source_files` (`[{block, title, drive_file_id, name}]`); ace-web copies each file from the library's Drive folder into the opp's `inputs/` under its own name, where ACE's build checks a `[FIXED]` instrument against it (pdd-to-deliver-app Step 4k halts without it) |
 
 Other entry points: `generatePdd / generateCommon / generateLearn / generateCurriculum / generateSummary
 (records, programKey)`, `buildProgramJson`, `buildStartRunPayload(records, programKey, {programId, libraryVersion})`,

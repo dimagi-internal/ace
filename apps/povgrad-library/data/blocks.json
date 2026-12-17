@@ -2693,7 +2693,14 @@
   "status": "baseline",
   "source": "Quoted from the PDD option sections",
   "order": 1,
-  "meta": {}
+  "meta": {
+   "source_file": {
+    "drive_file_id": "1UMdGQm4yj2dR0IMBU0XJK-Iahwk3qc9F",
+    "name": "Nigeria 2018 PPI Scorecards and Look-up Tables (IPA, from povertyindex.org).xlsx",
+    "mime_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "published_by": "Innovations for Poverty Action (povertyindex.org)"
+   }
+  }
  },
  {
   "key": "instrument.fies",

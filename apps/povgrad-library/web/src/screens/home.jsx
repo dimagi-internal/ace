@@ -41,8 +41,9 @@ function ProgramCard({ ctx, program, latest }) {
   const questions = openQuestionCount(lib, program.key)
   const changed = lastChanged(records, program.key)
   const isDraft = program.status !== 'published'
+  const isLinked = ctx.framed && ctx.linked === program.key
   return (
-    <article class={'program-card' + (latest ? ' latest' : '')}>
+    <article class={'program-card' + (latest ? ' latest' : '') + (isLinked ? ' linked' : '')}>
       <header class="program-card-head">
         <div>
           <div class="program-card-titles">
@@ -50,6 +51,7 @@ function ProgramCard({ ctx, program, latest }) {
             <span class="version">{program.version}</span>
           </div>
           <div class="program-card-sub">
+            {isLinked ? <Badge tone="success" icon="circle-check">This opportunity's program</Badge> : null}
             {latest ? <Badge tone="brand" icon="sparkle">Latest</Badge> : null}
             <Badge tone={isDraft ? 'info' : 'success'}>{isDraft ? 'Draft' : 'Published'}</Badge>
             <span class="muted-sm">{origin.label}</span>
@@ -66,7 +68,10 @@ function ProgramCard({ ctx, program, latest }) {
         <div><dt>Last changed</dt><dd>{changed ? formatDate(changed) : program.generated || 'Not recorded'}</dd></div>
       </dl>
       <footer class="program-card-foot">
-        <Button variant={latest ? 'primary' : 'secondary'} icon="sliders-horizontal" onClick={() => ctx.go('program', { program: program.key })}>Open Builder</Button>
+        {ctx.framed && !isLinked && ctx.isEditor ? (
+          <Button variant="primary" icon="link" onClick={() => ctx.useProgram(program)}>Use This Program</Button>
+        ) : null}
+        <Button variant={ctx.framed ? (isLinked ? 'primary' : 'secondary') : latest ? 'primary' : 'secondary'} icon="sliders-horizontal" onClick={() => ctx.go('program', { program: program.key })}>Open Builder</Button>
         <Button variant="ghost" icon="file-text" onClick={() => ctx.go('program', { program: program.key, view: 'preview', doc: 'pdd' })}>Preview Docs</Button>
       </footer>
     </article>
@@ -81,6 +86,7 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
   const [from, setFrom] = useState(initialFrom || (latestFirst[0] && latestFirst[0].key) || '')
   const [busy, setBusy] = useState(null)
   const [error, setError] = useState(null)
+  const [made, setMade] = useState(null)
   const key = name.trim() ? uniqueProgramKey(records, name) : ''
   const options = latestFirst.map((p) => ({
     value: p.key, label: p.name + ' ' + p.version,
@@ -96,12 +102,34 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
     try {
       await runPlan(plan.steps, (s) => ctx.act(s.action, { input: s.input }),
         { onProgress: (done, total) => setBusy({ done, total }) })
+      if (ctx.framed) {
+        // Framed by an opportunity: offer to make it the opp's program (a host event needs a fresh click).
+        setBusy(null)
+        setMade({ key: plan.key, name: name.trim(), version })
+        return
+      }
       toast(name.trim() + ' is ready.', 'success')
       ctx.go('program', { program: plan.key })
     } catch (e) {
       setBusy(null)
       setError(errorSentence(e, 'create the program') + ' Records made so far stay; ask an editor to remove them, or try again with another name.')
     }
+  }
+
+  if (made) {
+    return (
+      <Modal open={open} onClose={() => ctx.go('program', { program: made.key })} title="Program Created" width="560px"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => ctx.go('program', { program: made.key })}>Just Open It</Button>
+            <Button variant="primary" icon="link" onClick={() => ctx.useProgram({ key: made.key, name: made.name, version: made.version })}>Use It for This Opportunity</Button>
+          </>
+        }>
+        <Callout tone="success" title={made.name + ' ' + made.version + ' is ready'}>
+          Use it for this opportunity, then choose its components and settings. When it is ready, Review and Build starts the build from it.
+        </Callout>
+      </Modal>
+    )
   }
 
   return (
@@ -155,24 +183,32 @@ export function HomeScreen({ ctx }) {
     ['Settings', lib.choices.length, 'a program can set'],
     ['Building blocks', baseBlocks, 'forms, lessons, scripts'],
   ]
+  const owner = ctx.libraryOwner
+  const modules = owner ? owner + '\'s' : 'the library\'s'
+  const pick = ctx.framed && ctx.isEditor
   return (
     <main class="page">
       <section class="hero">
         <div class="hero-text">
-          <div class="eyebrow">PovGrad content library</div>
-          <h1 class="hero-title">Design a graduation program from proven parts</h1>
-          <p class="hero-lede">Choose the components a program includes, how each one runs and its settings. The library writes the design documents ACE builds the apps from.</p>
+          <div class="eyebrow">{owner ? owner + ' graduation library' : 'Graduation program library'}</div>
+          <h1 class="hero-title">{pick ? 'Choose this opportunity\'s program' : 'Design a graduation program from proven parts'}</h1>
+          <p class="hero-lede">{pick
+            ? 'Use one of the programs below, or make a new one from ' + modules + ' modules. Then switch its components on, pick how each one runs, and start the build: ACE builds the apps.'
+            : 'Choose the components a program includes, how each one runs and its settings, from ' + modules + ' tested modules. The library writes the design documents ACE builds the apps from.'}</p>
           <PageMeta ctx={ctx} />
           <div class="hero-actions">
             <Button variant="primary" size="lg" icon="plus" onClick={() => setNewOpen(true)}>New Program</Button>
             <Button size="lg" icon="library" onClick={() => ctx.go('library', {})}>Browse Library</Button>
           </div>
         </div>
-        <dl class="hero-stats">
-          {stats.map(([label, n, sub]) => (
-            <div class="hero-stat"><dt>{label}</dt><dd>{n}</dd><span>{sub}</span></div>
-          ))}
-        </dl>
+        {/* choosing for an opportunity, the programs come first: no library figures above them */}
+        {pick ? null : (
+          <dl class="hero-stats">
+            {stats.map(([label, n, sub]) => (
+              <div class="hero-stat"><dt>{label}</dt><dd>{n}</dd><span>{sub}</span></div>
+            ))}
+          </dl>
+        )}
       </section>
 
       <section class="section">

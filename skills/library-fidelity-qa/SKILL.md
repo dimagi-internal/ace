@@ -63,7 +63,7 @@ The functions are `fidelityQAOutcomes` and `FIDELITY_QA_CHECKS` in `lib/library-
 | 4 | `display_names_carried` | static | both | the coach and savings-group display names are the program's | use `program.coach_role` / `program.savings_group_name` |
 | 5 | `forms_present` | static | apps | every form a chosen option adds is in a Deliver app (by name, or by a purpose naming it after a program change renamed it); a form the library makes a separate HQ-only app is in any app; a form named in a recorded residual is `delegated` | build the form from its library section, or record it in `phases.commcare-setup.residuals` |
 | 6 | `lessons_in_order` | static | apps | each Learn lesson is in its role's Learn app, in the library's order | add or reorder the lesson |
-| 7 | `unset_settings_flagged` | static | pdd | every setting the library leaves unset (`set: false` in program.json; the library PDD says "No <program> value in the library. ACE: flag it; do not fill it in.") is flagged in the PDD, never given a value | flag it as not set; remove the value the PDD filled in |
+| 7 | `unset_settings_flagged` | static | pdd | every setting the library leaves unset (`set: false` in program.json; the library PDD says "No <program> value in the library. ACE: flag it; do not fill it in." for an imported program, "To decide" for one made in the builder) is flagged in the PDD, never given a value | flag it as not set; remove the value the PDD filled in |
 
 Check 7 reads only a statement OF the setting: a table row with the label as a cell, or a line that
 opens with the label then `:`, `=` or a dash and a short value. Flagged (`not set`, `TBD`, `to

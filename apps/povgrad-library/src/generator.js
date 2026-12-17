@@ -16,6 +16,10 @@
 // calls it first, so the catalogue reproduces her documents byte for byte.
 
 var PG_SHORT_VALUE_MISSING = 'No {{short}} value in the library. ACE: flag it; do not fill it in.'
+// What a setting nobody has set reads in the design doc of a program made in the builder (pgIsBuilderMade):
+// plain words a program designer reads, and that the PDD's instructions tell ACE to flag, never fill in. The
+// imported originals and their revisions keep their source documents' sentence (PG_SHORT_VALUE_MISSING).
+var PG_TO_DECIDE = 'To decide'
 
 function pgArr(x) { return Array.isArray(x) ? x : [] }
 function pgByOrder(a, b) { return (Number(a.order) || 0) - (Number(b.order) || 0) }
@@ -124,7 +128,7 @@ function pgSettingsTable(ix, v, optionId, form) {
   var rows = [['Setting', 'Allowed values', v.tokens.short + ' value']]
   defs.forEach(function (d) {
     var val = Object.prototype.hasOwnProperty.call(v.settings, d.key) ? v.settings[d.key]
-      : pgFill(PG_SHORT_VALUE_MISSING, v.tokens)
+      : pgIsBuilderMade(v.program) ? PG_TO_DECIDE : pgFill(PG_SHORT_VALUE_MISSING, v.tokens)
     rows.push([d.name, d.allowed_values, val])
   })
   return pgTable(rows)
@@ -189,7 +193,9 @@ function generatePdd(lib, programKey) {
   for (var i = 1; i <= 5; i++) para(pgSharedRange(pgText(ix, v, 'pdd.header.' + i), lib.shared_sections))
 
   out.push('## 1. Instructions to ACE')
-  para(pgText(ix, v, 'pdd.instructions'))
+  var instr = pgText(ix, v, 'pdd.instructions')
+  if (pgIsBuilderMade(v.program)) instr = instr.split('"' + pgFill(PG_SHORT_VALUE_MISSING, t) + '"').join('"' + PG_TO_DECIDE + '"')
+  para(instr)
 
   out.push('## 2. Scripts Dimagi writes (S12): status')
   para(pgText(ix, v, 'pdd.scripts.intro'))
@@ -354,8 +360,27 @@ function pgFormatValue(choice, value) {
 function pgValueText(choice, v, program) {
   if (!v) return ''
   var t = v.text != null && v.text !== '' ? String(v.text) : pgFormatValue(choice, v.value)
-  return program && !pgIsImportedOriginal(program) ? pgTidyValueText(t) : t
+  if (!program || pgIsImportedOriginal(program)) return t
+  // Words the builder wrote from the value (the option's label) print as the source documents print a
+  // chosen value: "farming", "mobile money", "every session" (the Allowed values column keeps the labels).
+  if (choice && t === pgFormatValue(choice, v.value)) t = pgDocValue(choice, v.value)
+  return pgTidyValueText(t)
 }
+// A typed value as a design doc prints it in a value cell: each option label with a lower-case first
+// letter (an acronym or a label that opens with one, "PPI …", keeps its case).
+function pgDocValue(choice, value) {
+  var c = choice || {}
+  if (['single_select', 'multi_select', 'yes_no'].indexOf(c.kind) < 0) return pgFormatValue(choice, value)
+  return pgFormatValue(choice, value).split('; ').map(pgLowerFirst).join('; ')
+}
+function pgLowerFirst(s) {
+  s = String(s)
+  return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s
+}
+// A program made in the builder: started from scratch or copied, not an imported original or Sophie's
+// revision of one (v0.7, v0.5), whose documents keep their sources' wording line for line.
+// The revisions name the document they replace; a program the builder makes replaces nothing.
+function pgIsBuilderMade(p) { return !!p && !pgIsImportedOriginal(p) && !p.replaces }
 // An imported original: a published program copied from nothing (its documents round-trip byte for byte).
 function pgIsImportedOriginal(p) { return !!p && !p.based_on && !p.copied_from && (p.status === 'published' || p.published === true) }
 // Words carried over from a source table cell, made to read as a value: no trailing list punctuation,
@@ -836,7 +861,20 @@ function buildProgramJson(cat, programKey, opts) {
     standards: pgEffectiveBlocks(cat, 'standard', programKey).map(function (b) { var m = pgJson(b.meta, {}); return { code: m.code, title: m.title, locked: !!m.locked, decided: !!m.decided } }),
     shared_sections: pgEffectiveBlocks(cat, 'shared_section', programKey).map(function (b) { var m = pgJson(b.meta, {}); return { code: m.code, title: m.title } }),
     brace_words: pgBraceWords(cat, programKey),
+    source_files: pgSourceFiles(cat, Object.keys(blocksUsed)),
   }
+}
+
+// The published files behind the instruments a program uses (an instrument block's meta.source_file:
+// {drive_file_id, name, mime_type, published_by}). A [FIXED] instrument is digitised from its published file,
+// and ACE checks the build against that file, not against the PDD's prose (pdd-to-deliver-app Step 4k), so
+// the start-run payload names each one and ace-web copies it into the opp's inputs/ beside the documents.
+function pgSourceFiles(cat, blockKeys) {
+  var used = {}
+  pgArr(blockKeys).forEach(function (k) { used[k] = true })
+  return pgArr(cat.blocks).filter(function (b) { return b.type === 'instrument' && used[b.key] }).sort(pgByOrder)
+    .map(function (b) { var f = pgJson(b.meta, {}).source_file; return f && f.drive_file_id ? { block: b.key, title: b.title, drive_file_id: String(f.drive_file_id), name: String(f.name || b.title), mime_type: String(f.mime_type || ''), published_by: String(f.published_by || '') } : null })
+    .filter(Boolean)
 }
 
 // What a variant adds (forms, roles, payments, lessons), as program.json carries it.
@@ -915,6 +953,8 @@ function buildStartRunPayload(cat, programKey, opts) {
     program_id: opts.programId != null ? String(opts.programId) : p.key,
     program_name: p.name, program_version: p.version || '',
     library_version: opts.libraryVersion || '', documents: pack.documents,
+    // The published files behind the program's instruments: ace-web copies each into the opp's inputs/.
+    source_files: pack.program_json.source_files.map(function (f) { return { block: f.block, title: f.title, drive_file_id: f.drive_file_id, name: f.name } }),
   }
 }
 

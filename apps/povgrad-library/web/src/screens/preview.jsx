@@ -6,7 +6,8 @@ import { zipSync, strToU8 } from 'fflate'
 import { Button, Icon, Tabs, Callout, toast } from '../ui.jsx'
 import { Markdown, parseMarkdown, outline } from '../markdown.jsx'
 import { ProgramHeader, pickProgram } from './builder.jsx'
-import { packFiles, programStats, startBuildRun, errorSentence, slugify, buildActions, HOW_BUILDS_START, plural } from '../logic.js'
+import { packFiles, programStats, startBuildRun, errorSentence, slugify, buildActions, HOW_BUILDS_START, plural, toDecide } from '../logic.js'
+import { LinkedNote } from './builder.jsx'
 
 const DOC_TABS = [
   { value: 'summary', kind: 'summary', label: 'One-page Summary', icon: 'scroll-text' },
@@ -64,6 +65,7 @@ export function PreviewScreen({ ctx }) {
   const program = pickProgram(ctx)
   const [how, setHow] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [showOpen, setShowOpen] = useState(false)
   const pkey = program ? program.key : ''
   const pack = useMemo(() => {
     try { return { pack: G.buildInputPack(records, pkey, { libraryVersion: ctx.libraryVersion }) } } catch (e) { return { error: errorSentence(e, 'write the documents') } }
@@ -106,16 +108,27 @@ export function PreviewScreen({ ctx }) {
   }
 
   const setDoc = (v) => ctx.setParams(Object.assign({}, params, { program: program.key, view: 'preview', doc: v, build: '' }))
-  const und = pack.pack.undecided || []
+  const left = toDecide(pack.pack.program_json)
 
   return (
     <div class="builder">
       <ProgramHeader ctx={ctx} program={program} view="preview" />
+      <LinkedNote ctx={ctx} program={program} />
       <div class="page-band">
         <div class="ready">
           <div class="ready-text">
             <div class="ready-title"><Icon name="circle-check" size={20} />Review and build {program.name} {program.version}</div>
-            <div class="ready-sub">{plural(stats.componentsOn, 'component')}, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}. {und.length ? plural(und.length, 'item') + ' still to decide go with the build, each marked for ACE to flag.' : 'Nothing left to decide.'}</div>
+            <div class="ready-sub">{plural(stats.componentsOn, 'component')} from the library, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}.</div>
+            {left.total ? (
+              <div class="ready-left" role="note">
+                <span class="ready-left-n"><Icon name="circle-help" size={14} />{plural(left.total, 'thing')} still to decide</span>
+                <span class="ready-left-words">{left.words}. You can build now: each one reads "To decide" in the design doc, and ACE lists it for you instead of guessing.</span>
+                {left.settings.length ? <button type="button" class="link-btn" aria-expanded={showOpen ? 'true' : 'false'} onClick={() => setShowOpen(!showOpen)}>{showOpen ? 'Hide the settings' : 'Show the settings left open'}</button> : null}
+                {showOpen ? (
+                  <ul class="ready-left-list">{left.settings.map((g) => <li><strong>{g.component}:</strong> {g.labels.join(', ')}</li>)}</ul>
+                ) : null}
+              </div>
+            ) : <div class="ready-sub">Nothing left to decide.</div>}
             {how ? <div class="how-line" role="note"><Icon name="info" size={14} /><span>{HOW_BUILDS_START} <a href={ctx.aceWebUrl} target="_blank" rel="noopener noreferrer" class="how-link">Open ace-web<Icon name="external-link" size={12} /></a></span></div> : null}
           </div>
           <div class="row-gap ready-actions">

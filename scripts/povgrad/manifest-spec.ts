@@ -129,6 +129,21 @@ export const START_RUN_EVENT = {
       documents: { type: 'array', items: { type: 'object', required: ['kind', 'title', 'markdown'], properties: {
         kind: { type: 'string', enum: ['pdd', 'common', 'summary', 'learn', 'curriculum', 'program-json'] },
         title: { type: 'string' }, markdown: { type: 'string' } } } },
+      // The published file behind each instrument the program uses (a Drive file id); the host copies each into
+      // the opp's inputs/, where the build checks a [FIXED] instrument against it (library 2.5.0).
+      source_files: { type: 'array', items: { type: 'object', required: ['block', 'drive_file_id', 'name'], properties: {
+        block: { type: 'string' }, title: { type: 'string' }, drive_file_id: { type: 'string' }, name: { type: 'string' } } } },
     },
+  },
+};
+
+export const LINK_PROGRAM_EVENT = {
+  name: 'link-program',
+  label: 'Use this program for the opportunity',
+  description: 'Asks the host (ace-web\'s Program design tab) to link the opportunity to this program, by its key, and to show it by its name and version. Sent from Use This Program on the Programs page or a program the opp is not linked to. The host re-checks who may change the link.',
+  payload_schema: {
+    type: 'object',
+    required: ['program_id', 'program_name', 'program_version'],
+    properties: { program_id: { type: 'string' }, program_name: { type: 'string' }, program_version: { type: 'string' } },
   },
 };

@@ -3,7 +3,7 @@
 import { h, render, Fragment } from 'preact'
 import { useEffect, useMemo, useRef, useState, useCallback } from 'preact/hooks'
 import * as G from 'pg-generator'
-import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today, writesPageParams, aceWebUrl, setProgramFields, replaceRows } from './logic.js'
+import { loadRecords, createSaver, replaceProgramComponent, programComponentInput, errorSentence, programDateUpdate, today, writesPageParams, aceWebUrl, setProgramFields, replaceRows, isFramed, linkProgram } from './logic.js'
 import { Icon, Toasts, toast, Spinner, Button, Callout } from './ui.jsx'
 import { HomeScreen } from './screens/home.jsx'
 import { BuilderScreen } from './screens/builder.jsx'
@@ -68,8 +68,13 @@ function Loading({ progress }) {
 
 function App({ canopy }) {
   const app = canopy.app
-  const page = document.body.getAttribute('data-page') || 'programs'
+  // Framed by a site (ace-web's Program design tab), the app moves between its pages itself: a canopy page
+  // change would reload the frame (a blank second and every record read again). On canopy, its pages are canopy's.
+  const framed = isFramed(canopy)
+  const [page, setPage] = useState(document.body.getAttribute('data-page') || 'programs')
   const [params, setParamsState] = useState(Object.assign({}, app.params || {}))
+  // The program the framing opp is linked to (ace-web passes `linked`); a link made here moves it.
+  const [linked, setLinked] = useState(String((app.params || {}).linked || ''))
   const [records, setRecords] = useState(null)
   const [progress, setProgress] = useState(0)
   const [loadError, setLoadError] = useState(null)
@@ -102,9 +107,24 @@ function App({ canopy }) {
     libraryVersion: settings.library_version || '',
     runFromHint: settings.run_from_hint || '',
     aceWebUrl: aceWebUrl(settings),
+    libraryOwner: String(settings.library_owner || '').trim(),
+    framed, linked,
     go(slug, p) {
       if (slug === page) { setParams(p) ; window.scrollTo(0, 0); return }
+      if (framed) { setPage(slug); setParams(p, true); return }
       try { canopy.open(slug, p || {}) } catch (e) { toast(errorSentence(e, 'open that page')) }
+    },
+    /**
+     * Use a program for the framing opp (from a click): ace-web links it and shows its name, and the frame
+     * moves to that program's builder without reloading.
+     */
+    async useProgram(program) {
+      try {
+        await linkProgram(canopy, program)
+        setLinked(program.key)
+        toast(program.name + ' ' + program.version + ' is now this opportunity\'s program.', 'success')
+        ctx.go('program', { program: program.key })
+      } catch (e) { toast(errorSentence(e, 'use this program')) }
     },
     setParams,
     setRecords,
@@ -180,10 +200,10 @@ function App({ canopy }) {
     async act(action, opts) { return app.act(action, opts) },
   }
 
-  function setParams(p) {
+  function setParams(p, newPage) {
     const next = Object.assign({}, p || {})
     Object.keys(next).forEach((k) => { if (next[k] == null || next[k] === '') delete next[k] })
-    const moved = (next.view || '') !== (params.view || '') || (next.build || '') !== (params.build || '')
+    const moved = newPage || (next.view || '') !== (params.view || '') || (next.build || '') !== (params.build || '')
     setParamsState(next)
     // A new view starts at its top. Framed by a site, this also scrolls the site's frame box (the frame is as
     // tall as its page), so Review and Build lands on its Start Build Run, not mid-document.

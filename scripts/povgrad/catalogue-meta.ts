@@ -171,13 +171,23 @@ export const LESSON_TAGS: Record<string, string> = {
   'b16.fixed-point': 'graduation.fixed-point', 'b16.extension': 'graduation.extension',
 };
 
-export interface InstrumentMeta { key: string; title: string; summary: string; match: RegExp; used_by: string[] }
+/**
+ * The published file an instrument is digitised from, in Drive (`blocks.meta.source_file`). The start-run payload
+ * names it and ace-web copies it into the opp's inputs/, where ACE's build checks every scoring constant against it
+ * (pdd-to-deliver-app Step 4k: a [FIXED] instrument with no source file in inputs/ halts the build).
+ */
+export interface SourceFile { drive_file_id: string; name: string; mime_type: string; published_by: string }
+export interface InstrumentMeta { key: string; title: string; summary: string; match: RegExp; used_by: string[]; source_file?: SourceFile }
 
 /** The measurement instruments the PDDs name. A block's body quotes the PDD paragraphs that mention it. */
 export const INSTRUMENTS: InstrumentMeta[] = [
   { key: 'ppi', title: 'Poverty Probability Index (PPI), Nigeria 2018', match: /\bPPI\b/,
     summary: 'The national poverty scorecard: ten questions whose points give a household\'s poverty likelihood. Used at targeting and as the goal-level poverty measure.',
-    used_by: ['eligibility.scorecard', 'outcomes.survey'] },
+    used_by: ['eligibility.scorecard', 'outcomes.survey'],
+    // Sophie Feintuch's PovGrad folder (1Q0bCV8RjdS1YUTF-UGH3dg_pJYVHUqm3), as IPA publishes it on povertyindex.org.
+    source_file: { drive_file_id: '1UMdGQm4yj2dR0IMBU0XJK-Iahwk3qc9F',
+      name: 'Nigeria 2018 PPI Scorecards and Look-up Tables (IPA, from povertyindex.org).xlsx',
+      mime_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', published_by: 'Innovations for Poverty Action (povertyindex.org)' } },
   { key: 'fies', title: 'Food Insecurity Experience Scale (FIES)', match: /\bFIES\b/,
     summary: 'Eight questions on food insecurity, asked in the outcome survey; one or two may also inform the graduation criteria.',
     used_by: ['outcomes.survey', 'graduation.extension', 'graduation.fixed-point'] },

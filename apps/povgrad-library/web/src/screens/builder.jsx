@@ -14,6 +14,24 @@ import {
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
 const CURRENCIES = ['NGN', 'USD', 'UGX', 'KES', 'ETB', 'GHS', 'TZS', 'RWF']
 
+/**
+ * Framed by an opportunity, on a program the opp is not linked to: say so, and offer to use this one
+ * (Start Build Run builds only the opp's own program).
+ */
+export function LinkedNote({ ctx, program }) {
+  if (!ctx.framed || !ctx.linked || ctx.linked === program.key) return null
+  const other = ctx.lib.byKey.programs[ctx.linked]
+  return (
+    <div class="page-band">
+      <div class="band-note band-note-action">
+        <Icon name="info" size={14} />
+        <span>This opportunity builds {other ? other.name + ' ' + other.version : 'another program'}. You are looking at {program.name} {program.version}.</span>
+        {ctx.isEditor ? <Button size="sm" icon="link" onClick={() => ctx.useProgram(program)}>Use This Program Instead</Button> : null}
+      </div>
+    </div>
+  )
+}
+
 export function ProgramHeader({ ctx, program, view }) {
   const origin = programOrigin(program, ctx.lib.byKey.programs)
   const s = ctx.saveState
@@ -435,7 +453,7 @@ function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
     ['Forms', stats.forms.length, 'clipboard-list'],
     ['Payment units', stats.payments, 'wallet'],
     ['Learn lessons', stats.lessons.length, 'book-open'],
-    ['Still to decide', stats.undecided.length, 'circle-help'],
+    ['Still to decide', stats.undecided.length + stats.unsetChoices, 'circle-help'],
   ]
   const roleNames = stats.roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1))
   return (
@@ -468,7 +486,7 @@ function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
         </div>
         <div class="rail-actions">
           <Button variant="primary" size="lg" icon="file-text" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'summary', build: '1' })}>Review and Build</Button>
-          <p class="rail-hint">See the documents this program produces, then download them or start a build.</p>
+          <p class="rail-hint">{ctx.framed ? 'See the documents this program produces, then start the build: ACE builds the apps.' : 'See the documents this program produces, then download them or start a build.'}</p>
         </div>
       </div>
     </aside>
@@ -544,6 +562,7 @@ export function BuilderScreen({ ctx }) {
   return (
     <div class="builder">
       <ProgramHeader ctx={ctx} program={program} view="build" />
+      <LinkedNote ctx={ctx} program={program} />
       {!ctx.isEditor ? (
         <div class="page-band"><div class="band-note"><Icon name="eye" size={14} />You are exploring: switch components and try settings; only editors save them.</div></div>
       ) : null}

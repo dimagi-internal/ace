@@ -286,6 +286,20 @@ export function programOrigin(program, programsByKey) {
  * site (ace-web's Program design tab, `canopy.host.available`), it must not: the site's page owns its URL,
  * and a params write there redraws the frame, which canopy then stops answering.
  */
+export function isFramed(canopy) { return !!(canopy && canopy.host && canopy.host.available) }
+
+/** The `link-program` host event: the framing opp (ace-web) links this program and names it by its name and version. */
+export const LINK_PROGRAM_EVENT = 'link-program'
+export function linkProgramPayload(program) {
+  return { program_id: program.key, program_name: program.name || '', program_version: program.version || '' }
+}
+/** Ask the framing site to link a program (must be called from a click, as every host event). */
+export async function linkProgram(canopy, program) {
+  if (!isFramed(canopy)) throw new Error('This page is not framed by an opportunity.')
+  await canopy.host.emit(LINK_PROGRAM_EVENT, linkProgramPayload(program))
+  return linkProgramPayload(program)
+}
+
 export function writesPageParams(canopy) {
   return !!(canopy && canopy.page && canopy.page.setParams) && !(canopy.host && canopy.host.available)
 }
@@ -509,6 +523,30 @@ export function componentFlags(lib, records, programKey, componentKey) {
   const rec = reconstructedByComponent(lib, programKey)[componentKey] || []
   const ch = changesByComponent(lib, records, programKey).byComponent[componentKey] || []
   return { questions: q, toConfirm: rec, changes: ch, counts: { questions: q.length, toConfirm: rec.length, changes: ch.length } }
+}
+
+/**
+ * What is still to decide before a build, from a program.json: the settings left open (by component, for the
+ * list), the open questions, the wording to confirm and the placeholders, in one plain sentence.
+ */
+export function toDecide(json) {
+  const comps = (json && json.components) || []
+  const settings = comps.filter((c) => c.enabled && c.pdd_module !== false)
+    .map((c) => ({ component: c.name, labels: (c.choices || []).filter((ch) => !ch.set).map((ch) => ch.label) }))
+    .filter((g) => g.labels.length)
+  const open = settings.reduce((n, g) => n + g.labels.length, 0)
+  const und = (json && json.undecided) || []
+  const n = (k) => und.filter((u) => u.kind === k).length
+  const parts = [
+    [open, 'setting', 'left open'],
+    [n('open-question'), 'open question', 'in the library'],
+    [n('reconstructed'), 'wording', 'to confirm'],
+    [n('placeholder'), 'placeholder', 'to set'],
+    [n('not-applied'), 'change', 'not applied'],
+  ].filter((p) => p[0])
+  const words = parts.map((p) => plural(p[0], p[1]) + ' ' + p[2])
+  const sentence = words.length > 1 ? words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1] : (words[0] || '')
+  return { total: open + und.length, settings, words: sentence.charAt(0).toUpperCase() + sentence.slice(1) }
 }
 
 /** A chip's words: "1 open question", "2 open questions", "To confirm". */

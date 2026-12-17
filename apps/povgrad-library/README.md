@@ -87,9 +87,15 @@ detail drawers, labelled Reference.
   at the foot write the program record and its own criteria and specifics rows.
   An editor's edit saves itself (`update_program_components`, debounced per component, a saved indicator, an error toast);
   a viewer can explore without saving.
+- **Framed by ace-web** (`canopy.host.available`; ace-web passes `linked=<the opp's program>`): the app moves
+  between its pages itself, without reloading the frame. Each program card offers **Use This Program**, and a program
+  just made offers **Use It for This Opportunity**: both emit the `link-program` host event (key, name, version), and
+  ace-web links the opp and names the program. A program the opp does not build says so, with **Use This Program
+  Instead**. ace-web frames `programs` with `pick=1` to choose a program (no program yet, or Change program).
 - **Preview / Build** (`program.html?view=preview&doc=…`): the one-page summary, design doc, common build doc, Learn,
   curriculum and program.json, typeset with a contents rail; Download This Document in the toolbar, and the zipped build pack as
-  the page's build action (`canopy.download`). Framed by ace-web (`canopy.host.available`), **Start Build Run** is the primary action and emits
+  the page's build action (`canopy.download`). Review and Build says what is still to decide (settings left open, by component; open
+  questions; wording to confirm); a program made in the builder prints an open setting as "To decide". Framed by ace-web (`canopy.host.available`), **Start Build Run** is the primary action and emits
   `start-run`; on canopy the primary action is **Download Build Pack** and a quiet "How builds start" says runs start
   from the opportunity's Program Design tab in ace-web (`logic.js` `buildActions`).
 - **Library** (`library.html`): building blocks searchable and filterable by type and status, with where-used and a
