@@ -32,7 +32,51 @@ export function LinkedNote({ ctx, program }) {
   )
 }
 
-export function ProgramHeader({ ctx, program, view }) {
+// ---- Simple by default: the builder opens calm; "Show Details" restores every setting, chip and note ----
+
+// The choice lives in this page (the app moves between its screens without reloading); the sandbox has no storage.
+let detailsNow = null
+/** Whether the builder shows every detail: the last choice on this page, else the page's `details` param. */
+export function detailsOn(ctx) {
+  if (detailsNow != null) return detailsNow
+  return !!(ctx && ctx.params && ctx.params.details === '1')
+}
+function rememberDetails(on) { detailsNow = on }
+
+/** A short line for each component's compact row (the full purpose is its tooltip). */
+const SHORT_PURPOSE = {
+  'community-entry': 'Learn each community before household work.',
+  'household-id': 'Find the households to assess.',
+  eligibility: 'Score and rank household poverty.',
+  validation: 'Check the list with the community.',
+  enrollment: 'Enroll each eligible woman who agrees.',
+  onboarding: 'ID, phone and account before money.',
+  consumption: 'Regular cash so households can eat.',
+  savings: 'Groups that run their own savings.',
+  'business-groups': 'Small groups run a business together.',
+  livelihood: 'Plan the livelihood the grant funds.',
+  sessions: 'Record each weekly group meeting.',
+  'asset-transfer': 'Send the grant and confirm it arrived.',
+  coaching: 'Home visits to coach each woman.',
+  monitoring: 'Follow how her livelihood is going.',
+  outcomes: 'Measure change with repeated surveys.',
+  graduation: 'Decide graduation against the criteria.',
+  supervision: 'Supervisors observe and support coaches.',
+  escalation: 'Raise concerns and refer for help.',
+  learn: 'Teach each role before it starts.',
+}
+export function shortPurpose(component) {
+  if (SHORT_PURPOSE[component.key]) return SHORT_PURPOSE[component.key]
+  const words = String(component.purpose || '').split(/\s+/).filter(Boolean)
+  return words.length <= 8 ? words.join(' ') : words.slice(0, 8).join(' ').replace(/[,;:]$/, '') + '…'
+}
+
+/** The calm line about settings left on default (the rail and Review and Build). */
+export const DEFAULTS_LINE = 'Ready to build. Anything you leave on default, ACE fills in and lists for you to confirm.'
+/** What the documents are, in one line (the Documents view and Review and Build). */
+export const DOCS_LINE = 'Generated from your choices. This is what ACE builds from.'
+
+export function ProgramHeader({ ctx, program, view, details, onDetails }) {
   const origin = programOrigin(program, ctx.lib.byKey.programs)
   const s = ctx.saveState
   let saved = null
@@ -59,8 +103,14 @@ export function ProgramHeader({ ctx, program, view }) {
         </div>
         <div class="program-header-right">
           {saved}
+          {onDetails ? (
+            <label class="details-toggle" title="Show every setting, open question and note on each component">
+              <Switch checked={!!details} label="Show details" onChange={onDetails} />
+              <span>Show Details</span>
+            </label>
+          ) : null}
           <Segmented label="View" value={view} onChange={(v) => ctx.setParams(Object.assign({}, ctx.params, { view: v === 'build' ? '' : v, doc: v === 'preview' ? ctx.params.doc || 'summary' : '', build: '' }))}
-            options={[{ value: 'build', label: 'Design', icon: 'sliders-horizontal' }, { value: 'preview', label: 'Documents', icon: 'file-text' }]} />
+            options={[{ value: 'build', label: 'Design', icon: 'sliders-horizontal' }, { value: 'preview', label: 'Documents', icon: 'file-text', title: DOCS_LINE }]} />
         </div>
       </div>
     </div>
@@ -71,6 +121,8 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
   const v = entry ? entry.value : null
   const id = 'c-' + choice.key.replace(/[^a-zA-Z0-9]/g, '-')
   const opts = (choice.options || []).map((o) => ({ value: o.value, label: o.label }))
+  // unset reads "Default"; a value the source words but no typed value holds reads as its words
+  const ph = entry && entry.text && v == null ? String(entry.text) : 'Default'
   switch (choice.kind) {
     case 'yes_no':
       return <Segmented label={choice.label} value={v === true ? true : v === false ? false : null} disabled={disabled} size="sm"
@@ -79,7 +131,7 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
       if (opts.length <= 3 && opts.every((o) => String(o.label).length <= 18)) {
         return <Segmented label={choice.label} value={v} options={opts} onChange={onValue} disabled={disabled} size="sm" />
       }
-      return <Select id={id} value={v} options={opts} onChange={(x) => onValue(x === '' ? null : x)} disabled={disabled} ariaLabel={choice.label} />
+      return <Select id={id} value={v} options={opts} placeholder={ph} onChange={(x) => onValue(x === '' ? null : x)} disabled={disabled} ariaLabel={choice.label} />
     case 'multi_select':
       return <Chips label={choice.label} options={opts} values={Array.isArray(v) ? v : []} onChange={onValue} disabled={disabled} />
     case 'number': {
@@ -88,15 +140,15 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
         const r = v && typeof v === 'object' ? v : {}
         return (
           <div class="range-inputs">
-            <TextInput type="number" ariaLabel={choice.label + ' from'} value={r.min} min={choice.min} max={choice.max} placeholder="From" disabled={disabled}
+            <TextInput type="number" ariaLabel={choice.label + ' from'} value={r.min} min={choice.min} max={choice.max} placeholder="Default" disabled={disabled}
               suffix={choice.unit} onCommit={(x) => onValue(num(x) == null && r.max == null ? null : { min: num(x), max: r.max == null ? null : r.max })} />
             <span class="range-sep">to</span>
-            <TextInput type="number" ariaLabel={choice.label + ' to'} value={r.max} min={choice.min} max={choice.max} placeholder="To" disabled={disabled}
+            <TextInput type="number" ariaLabel={choice.label + ' to'} value={r.max} min={choice.min} max={choice.max} placeholder="Default" disabled={disabled}
               suffix={choice.unit} onCommit={(x) => onValue(num(x) == null && r.min == null ? null : { min: r.min == null ? null : r.min, max: num(x) })} />
           </div>
         )
       }
-      return <TextInput id={id} type="number" value={typeof v === 'number' ? v : ''} min={choice.min} max={choice.max} suffix={choice.unit} placeholder="Not set"
+      return <TextInput id={id} type="number" value={typeof v === 'number' ? v : ''} min={choice.min} max={choice.max} suffix={choice.unit} placeholder={ph}
         disabled={disabled} ariaLabel={choice.label} onCommit={(x) => onValue(num(x))} class="input-num" />
     }
     case 'money': {
@@ -111,18 +163,18 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
             </select>
             <Icon name="chevron-down" size={14} class="select-caret" />
           </div>
-          <TextInput id={id} type="number" value={m.amount} placeholder="Amount" disabled={disabled} ariaLabel={choice.label + ' amount'}
+          <TextInput id={id} type="number" value={m.amount} placeholder="Default" disabled={disabled} ariaLabel={choice.label + ' amount'}
             onCommit={(x) => onValue(x === '' ? null : { amount: Number(x), currency: cur })} />
         </div>
       )
     }
     default:
       return <TextInput id={id} value={typeof v === 'string' ? v : (entry && entry.text) || ''} multiline={String((entry && entry.text) || '').length > 60}
-        placeholder="Not set" disabled={disabled} ariaLabel={choice.label} onCommit={(x) => onValue(x.trim() ? x : null)} />
+        placeholder="Default" disabled={disabled} ariaLabel={choice.label} onCommit={(x) => onValue(x.trim() ? x : null)} />
   }
 }
 
-function ChoiceField({ ctx, program, choice, entry, onValue }) {
+function ChoiceField({ ctx, program, choice, entry, onValue, details }) {
   const text = choiceText(ctx.G, choice, entry, program)
   const typedMissing = entry && (entry.value == null) && entry.text
   const placeholder = isPlaceholder(text)
@@ -134,15 +186,15 @@ function ChoiceField({ ctx, program, choice, entry, onValue }) {
     <div class={'choice' + (entry ? ' set' : '')} title={printsAs ? 'Prints as: ' + text : undefined}>
       <div class="choice-head">
         <label class="choice-label" for={'c-' + choice.key.replace(/[^a-zA-Z0-9]/g, '-')}>{choice.label}</label>
-        {placeholder ? <Badge tone="warning" icon="triangle-alert">Placeholder</Badge> : null}
-        {!entry ? <span class="choice-unset">Not set</span> : null}
+        {placeholder ? <Badge tone="neutral">Placeholder</Badge> : null}
+        {!entry ? <span class="choice-default" title="Left on default: ACE fills it in and lists it for you to confirm">Default</span> : null}
         {choice.only_if_set ? <Badge tone="neutral" title="Printed in the design doc only when this program sets it">Optional</Badge> : null}
       </div>
       <ChoiceControl ctx={ctx} choice={choice} entry={entry} onValue={onValue} />
-      {typedMissing ? <div class="choice-note"><Icon name="info" size={13} />The source words it as "{entry.text}". Pick a value to replace those words.</div> : null}
-      {printsAs ? <div class={'choice-prints' + (printsDiffer ? ' show' : '')}>Prints as: "{text}"</div> : null}
-      {choice.kind === 'text' && choice.typing_note ? <div class="choice-help">{choice.typing_note}</div> : null}
-      {(choice.kind === 'number' || choice.kind === 'money') && choice.allowed_values && !/^an? (range|number|amount)\.?$/i.test(choice.allowed_values.trim()) ? <div class="choice-help">Allowed: {choice.allowed_values}</div> : null}
+      {typedMissing && details ? <div class="choice-note"><Icon name="info" size={13} />The source words it as "{entry.text}". Pick a value to replace those words.</div> : null}
+      {printsAs && details ? <div class={'choice-prints' + (printsDiffer ? ' show' : '')}>Prints as: "{text}"</div> : null}
+      {details && choice.kind === 'text' && choice.typing_note ? <div class="choice-help">{choice.typing_note}</div> : null}
+      {details && (choice.kind === 'number' || choice.kind === 'money') && choice.allowed_values && !/^an? (range|number|amount)\.?$/i.test(choice.allowed_values.trim()) ? <div class="choice-help">Allowed: {choice.allowed_values}</div> : null}
     </div>
   )
 }
@@ -157,7 +209,7 @@ function plainWords(text) {
 
 const FOCUS_HELP = 'Where Smallholder Seasonal and Kaduna-adjacent word a thing differently (scripts, some form wording, section 5), the library uses the wording that matches the focus.'
 
-export function ProgramSettings({ ctx, program }) {
+export function ProgramSettings({ ctx, program, details }) {
   const { lib, G, records } = ctx
   const walk = program.components['community-entry'] || { program: program.key, component: 'community-entry', enabled: true, variant: 'community-entry.walk', values: {} }
   const focusChoice = lib.byKey.choices[FOCUS_CHOICE]
@@ -167,44 +219,47 @@ export function ProgramSettings({ ctx, program }) {
   const following = curricula.find((c) => c.focus === focus)
   const coachingOn = ['sessions', 'coaching'].some((k) => program.components[k] && program.components[k].enabled)
   const curValue = program.curriculum || ''
-  const curOptions = [{ value: '__follow', label: 'Follows the focus' + (following ? ': ' + following.label : '') }]
-    .concat(curricula.map((c) => ({ value: c.value, label: c.label })), [{ value: 'none', label: 'No coaching curriculum' }])
+  const focusLabel = (v) => { const o = focusChoice && (focusChoice.options || []).find((x) => x.value === v); return o ? o.label : 'Farming' }
+  const setFocus = (v) => ctx.updateProgramComponent(Object.assign({}, walk, { program: program.key, component: 'community-entry', values: setChoiceValue(G, walk.values, focusChoice, v) }))
+  const curOptions = curricula.map((c) => ({ value: c.value, label: c.label })).concat([{ value: 'none', label: 'No coaching curriculum' }])
+  const curTip = 'The session guides group sessions and home visits follow. Default: the one that matches the focus.' + (coachingOn ? '' : ' Needs Group sessions or Individual coaching.')
+  const help = (text) => (details ? <div class="choice-help">{text}</div> : null)
   return (
     <section class="phase" id="phase-settings" aria-labelledby="phase-title-settings">
       <header class="phase-head">
         <span class="phase-num phase-num-lg p-settings"><Icon name="sliders-horizontal" size={16} /></span>
         <div>
           <h2 class="phase-title" id="phase-title-settings">Program Settings</h2>
-          <p class="phase-desc">What the program calls its roles and groups, its focus, and the coaching curriculum. The documents use them throughout.</p>
+          {details ? <p class="phase-desc">What the program calls its roles and groups, its focus, and the coaching curriculum. The documents use them throughout.</p> : null}
         </div>
       </header>
       <article class="comp-card on settings-card">
-        <div class="settings-grid">
-          <div class="choice set">
-            <div class="choice-head"><label class="choice-label" for="ps-coach">Coach Role Shown As</label></div>
+        <div class={'settings-row' + (details ? ' settings-row-details' : '')}>
+          <div class="mini-field" title="The name every form, lesson and message uses for the coach role, for example Coach or Mentor.">
+            <label class="mini-label" for="ps-coach">Coach Role</label>
             <TextInput id="ps-coach" value={program.coach_display_name || ''} placeholder="Coach" ariaLabel="Coach role shown as"
               onCommit={(x) => ctx.updateProgram(program.key, { coach_display_name: x.trim() || 'Coach' })} />
-            <div class="choice-help">The name every form, lesson and message uses for the coach role, for example Coach or Mentor.</div>
+            {help('The name every form, lesson and message uses for the coach role, for example Coach or Mentor.')}
           </div>
-          <div class="choice set">
-            <div class="choice-head"><label class="choice-label" for="ps-group">Savings Group Shown As</label>{program.group_display_name ? null : <span class="choice-unset">Not set</span>}</div>
-            <TextInput id="ps-group" value={program.group_display_name || ''} placeholder="For example: farmer group" ariaLabel="Savings group shown as"
+          <div class="mini-field" title="What the app calls a savings group, for example farmer group or Business Savings Group.">
+            <label class="mini-label" for="ps-group">Group Name</label>
+            <TextInput id="ps-group" value={program.group_display_name || ''} placeholder="Default" ariaLabel="Savings group shown as"
               onCommit={(x) => ctx.updateProgram(program.key, { group_display_name: x.trim() })} />
-            <div class="choice-help">What the app calls a savings group, for example farmer group or Business Savings Group.</div>
+            {help('What the app calls a savings group, for example farmer group or Business Savings Group.')}
           </div>
-          <div class="choice set">
-            <div class="choice-head"><span class="choice-label" id="ps-focus">Focus</span>{focusSet ? null : <span class="choice-unset">Not set: Farming is used</span>}</div>
+          <div class="mini-field" title={FOCUS_HELP}>
+            <label class="mini-label" for="ps-focus">Focus</label>
             {focusChoice ? (
-              <Segmented label="Focus" size="sm" value={focusSet} options={focusChoice.options.map((o) => ({ value: o.value, label: o.label }))}
-                onChange={(v) => ctx.updateProgramComponent(Object.assign({}, walk, { program: program.key, component: 'community-entry', values: setChoiceValue(G, walk.values, focusChoice, v) }))} />
+              <Select id="ps-focus" ariaLabel="Focus" value={focusSet} placeholder={'Default: ' + focusLabel(focus)}
+                options={(focusChoice.options || []).map((o) => ({ value: o.value, label: o.label }))} onChange={(v) => setFocus(v || null)} />
             ) : null}
-            <div class="choice-help">{FOCUS_HELP} The same setting as the walk's Focus.</div>
+            {help(FOCUS_HELP + ' The same setting as the walk\'s Focus.')}
           </div>
-          <div class="choice set">
-            <div class="choice-head"><label class="choice-label" for="ps-curriculum">Coaching Curriculum</label>{coachingOn ? null : <Badge tone="neutral">Needs Group sessions or Individual coaching</Badge>}</div>
-            <Select id="ps-curriculum" ariaLabel="Coaching curriculum" value={curValue} placeholder={curOptions[0].label}
-              options={curOptions.slice(1)} onChange={(v) => ctx.updateProgram(program.key, curriculumFields(records, v))} />
-            <div class="choice-help">The session guides group sessions and home visits follow. {curValue ? '' : 'Now: ' + (following ? following.label : 'none') + ', from the focus.'}</div>
+          <div class="mini-field" title={curTip}>
+            <label class="mini-label" for="ps-curriculum">Curriculum</label>
+            <Select id="ps-curriculum" ariaLabel="Coaching curriculum" value={curValue} placeholder={'Default' + (following ? ': ' + following.label : '')}
+              options={curOptions} onChange={(v) => ctx.updateProgram(program.key, curriculumFields(records, v))} />
+            {help(curTip)}
           </div>
         </div>
       </article>
@@ -250,40 +305,63 @@ function CriteriaDial({ ctx, program, variantKey }) {
 }
 
 /** Design doc section 5: the program's specifics and placeholders, each as words to set. */
-function SpecificsCard({ ctx, program }) {
+function SpecificsCard({ ctx, program, details }) {
   const { G, records } = ctx
+  const [open, setOpen] = useState(false)
   const rows = derivedRows(G, records, program.key, 'specifics')
   if (!rows.length) return null
+  const own = rows.filter((s) => !isGeneratedSpecific(s))
+  const grid = (
+    <div class="settings-grid">
+      {rows.map((s) => {
+        const generated = isGeneratedSpecific(s)
+        const text = plainWords(s.value)
+        return (
+          <div class={'choice set' + (generated ? ' choice-generated' : '')} key={s.item}>
+            <div class="choice-head">
+              <span class="choice-label">{s.item}</span>
+              {!generated && isPlaceholder(text) ? <Badge tone="neutral">Placeholder</Badge> : null}
+            </div>
+            {generated ? <div class="choice-help">From Program Settings.</div> : (
+              <TextInput ariaLabel={s.item} value={text} multiline={text.length > 60}
+                onCommit={(x) => ctx.replaceProgramRows(program.key, 'specifics', specificsWith(G, records, program.key, s.item, x.trim()))} />
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
   return (
     <section class="phase" id="phase-specifics" aria-labelledby="phase-title-specifics">
       <header class="phase-head">
         <span class="phase-num phase-num-lg p-settings"><Icon name="file-text" size={16} /></span>
         <div>
           <h2 class="phase-title" id="phase-title-specifics">Program Specifics</h2>
-          <p class="phase-desc">What the design doc lists as this program's specifics and placeholders. Set what you know; anything left as a placeholder is flagged for ACE, never filled in.</p>
+          {details ? <p class="phase-desc">What the design doc lists as this program's specifics and placeholders. Set what you know; anything left as a placeholder is flagged for ACE, never filled in.</p> : null}
         </div>
       </header>
-      <article class="comp-card on settings-card">
-        <div class="settings-grid">
-          {rows.map((s) => {
-            const generated = isGeneratedSpecific(s)
-            const text = plainWords(s.value)
-            return (
-              <div class={'choice set' + (generated ? ' choice-generated' : '')} key={s.item}>
-                <div class="choice-head">
-                  <span class="choice-label">{s.item}</span>
-                  {!generated && isPlaceholder(text) ? <Badge tone="warning" icon="triangle-alert">Placeholder</Badge> : null}
-                </div>
-                {generated ? <div class="choice-help">From Program Settings.</div> : (
-                  <TextInput ariaLabel={s.item} value={text} multiline={text.length > 60}
-                    onCommit={(x) => ctx.replaceProgramRows(program.key, 'specifics', specificsWith(G, records, program.key, s.item, x.trim()))} />
-                )}
-              </div>
-            )
-          })}
-        </div>
-      </article>
+      {details ? <article class="comp-card on settings-card">{grid}</article> : (
+        <article class="comp-card on comp-row comp-row-solo">
+          <Adjust open={open} onToggle={() => setOpen(!open)} label="Adjust specifics (optional)" count={plural(own.length, 'item') + ' · defaults are fine'} id="adj-specifics">
+            {grid}
+          </Adjust>
+        </article>
+      )}
     </section>
+  )
+}
+
+/** The small "Adjust … (optional)" disclosure under a compact row. */
+function Adjust({ open, onToggle, label, count, id, children }) {
+  return (
+    <div class={'adjust' + (open ? ' open' : '')}>
+      <button type="button" class="adjust-btn" aria-expanded={open ? 'true' : 'false'} aria-controls={id} onClick={onToggle}>
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={14} />
+        <span class="adjust-label">{label}</span>
+        {count ? <span class="adjust-count">{count}</span> : null}
+      </button>
+      {open ? <div class="adjust-body" id={id}>{children}</div> : null}
+    </div>
   )
 }
 
@@ -349,7 +427,33 @@ export function ComponentDetailsDrawer({ ctx, program, component, questions, toC
   )
 }
 
-function ComponentCard({ ctx, program, component, changes, questions, reconstructed, baseVersion, onDetails }) {
+/** How a component runs, as a quiet chip: a select when it has more than one way, else a label. */
+function VariantChip({ ctx, component, pc, onPick }) {
+  const { lib } = ctx
+  const variant = lib.byKey.variants[pc.variant]
+  if (!variant) return null
+  if (component.variants.length < 2) {
+    return <span class="variant-chip static" title={'How it runs: ' + variant.name + (variant.when_to_choose ? '. ' + variant.when_to_choose : '')}>{variant.name}</span>
+  }
+  return (
+    <span class="variant-chip" title={'How it runs' + (variant.when_to_choose ? ': ' + variant.when_to_choose : '')}>
+      <select aria-label={component.name + ': how it runs'} value={pc.variant} onChange={(e) => onPick(e.currentTarget.value)}>
+        {component.variants.map((k) => <option value={k}>{lib.byKey.variants[k].name}</option>)}
+      </select>
+      <Icon name="chevron-down" size={13} class="variant-caret" />
+    </span>
+  )
+}
+
+/** "12 settings · defaults", "12 settings · 9 chosen", "12 settings · all chosen". */
+export function settingsCount(total, chosen) {
+  if (!total) return ''
+  if (!chosen) return plural(total, 'setting') + ' · defaults'
+  if (chosen >= total) return plural(total, 'setting') + ' · all chosen'
+  return plural(total, 'setting') + ' · ' + chosen + ' chosen, the rest default'
+}
+
+function ComponentCard({ ctx, program, component, changes, questions, reconstructed, baseVersion, onDetails, details }) {
   const { lib, G } = ctx
   const pc = program.components[component.key] || { program: program.key, component: component.key, enabled: !!component.required, variant: component.variants[0] || '', values: {} }
   const on = !!(pc.enabled && pc.variant)
@@ -359,10 +463,45 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
   const setCount = choices.filter((c) => pc.values[c.key]).length
   const required = !!component.required
   const update = (next) => ctx.updateProgramComponent(Object.assign({}, next, { program: program.key, component: component.key }))
+  const [adjust, setAdjust] = useState(false)
   const chips = []
   if (questions.length) chips.push(<button type="button" class="flag flag-q" onClick={() => onDetails('questions')}><Icon name="circle-help" size={12} />{plural(questions.length, 'open question')}</button>)
   if (reconstructed.length) chips.push(<button type="button" class="flag" title={CONFIRM_TIP} onClick={() => onDetails('confirm')}><Icon name="clock" size={12} />To confirm</button>)
   if (changes.length) chips.push(<button type="button" class="flag flag-c" onClick={() => onDetails('changes')}><Icon name="git-compare" size={12} />{plural(changes.length, 'change')} since {baseVersion}</button>)
+
+  if (!details) {
+    const isGrad = component.key === 'graduation' && pc.variant
+    const hasAdjust = on && (choices.length || isGrad || chips.length)
+    const tip = component.purpose + (required && component.required_basis ? ' Always on: ' + component.required_basis : '')
+    return (
+      <article class={'comp-card comp-row' + (on ? ' on' : ' off')} id={'comp-' + component.key}>
+        <div class="row-main">
+          <span class={'comp-icon comp-icon-sm ' + PHASE_TONE[component.phase]}><Icon name={component.icon} size={16} /></span>
+          <div class="row-titles" title={tip}>
+            <h3 class="row-name">{component.name}{required ? <Icon name="lock" size={12} class="row-lock" label="Always on" /> : null}</h3>
+            <p class="row-purpose">{shortPurpose(component)}</p>
+          </div>
+          {on ? <VariantChip ctx={ctx} component={component} pc={pc} onPick={(k) => update(selectVariant(pc, k))} /> : <span class="row-off">Off</span>}
+          <Switch checked={on} locked={required} disabled={required} label={(on ? 'Switch off ' : 'Switch on ') + component.name}
+            onChange={(v) => update(toggleComponent(pc, v, component))} />
+        </div>
+        {hasAdjust ? (
+          <Adjust open={adjust} onToggle={() => setAdjust(!adjust)} id={'adj-' + component.key}
+            label={choices.length || isGrad ? 'Adjust settings (optional)' : 'Notes (optional)'}
+            count={choices.length ? settingsCount(choices.length, setCount) : isGrad ? 'criteria · defaults' : ''}>
+            {isGrad ? <CriteriaDial ctx={ctx} program={program} variantKey={pc.variant} /> : null}
+            {choices.length ? (
+              <div class="choice-grid">
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]}
+                  onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
+              </div>
+            ) : null}
+            {chips.length ? <div class="comp-flags">{chips}</div> : null}
+          </Adjust>
+        ) : null}
+      </article>
+    )
+  }
 
   return (
     <article class={'comp-card' + (on ? ' on' : ' off')} id={'comp-' + component.key}>
@@ -413,9 +552,9 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
           {component.key === 'graduation' && pc.variant ? <CriteriaDial ctx={ctx} program={program} variantKey={pc.variant} /> : null}
           {choices.length ? (
             <div class="comp-section">
-              <div class="comp-section-label">Settings <span class="muted-sm">{setCount} of {choices.length} set</span></div>
+              <div class="comp-section-label">Settings <span class="muted-sm">{settingsCount(choices.length, setCount)}</span></div>
               <div class="choice-grid">
-                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]}
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]} details
                   onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
               </div>
             </div>
@@ -440,7 +579,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
   )
 }
 
-function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
+function Rail({ ctx, program, stats, generalQuestions, onGeneral, details }) {
   const [showForms, setShowForms] = useState(false)
   const produce = [
     { icon: 'file-text', label: 'Design doc', sub: 'Every setting, with the changes marked' },
@@ -449,12 +588,10 @@ function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
   ]
   const cells = [
     ['Components', stats.componentsOn + '/' + stats.componentsTotal, 'layers'],
-    ['Roles', stats.roles.length, 'users'],
     ['Forms', stats.forms.length, 'clipboard-list'],
-    ['Payment units', stats.payments, 'wallet'],
     ['Learn lessons', stats.lessons.length, 'book-open'],
-    ['Still to decide', stats.undecided.length + stats.unsetChoices, 'circle-help'],
-  ]
+    ['Roles', stats.roles.length, 'users'],
+  ].concat(details ? [['Payment units', stats.payments, 'wallet'], ['On default', stats.unsetChoices, 'circle-dot']] : [])
   const roleNames = stats.roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1))
   return (
     <aside class="rail" aria-label="Your Program">
@@ -466,34 +603,37 @@ function Rail({ ctx, program, stats, generalQuestions, onGeneral }) {
           </div>
           <dl class="rail-stats">
             {cells.map(([label, n, icon]) => (
-              <div class={'rail-stat' + (label === 'Still to decide' && n ? ' warn' : '')}>
+              <div class="rail-stat" title={label === 'Roles' ? roleNames.join(', ') : undefined}>
                 <dt><Icon name={icon} size={13} />{label}</dt><dd>{n}</dd>
               </div>
             ))}
           </dl>
-          {roleNames.length ? <p class="rail-roles"><span class="rail-roles-k">Roles</span>{roleNames.join(', ')}</p> : null}
-          <div class="rail-section">
-            <div class="rail-section-title">The build will produce</div>
-            <ul class="produce">
-              {produce.map((p) => <li><span class="produce-icon"><Icon name={p.icon} size={15} /></span><span class="produce-text"><span class="produce-label">{p.label}</span><span class="produce-sub">{p.sub}</span></span></li>)}
-            </ul>
-            <button type="button" class="link-btn" aria-expanded={showForms ? 'true' : 'false'} onClick={() => setShowForms(!showForms)}>{showForms ? 'Hide the forms' : 'Show the ' + plural(stats.forms.length, 'form')}</button>
-            {showForms ? <ul class="rail-forms">{stats.forms.map((f) => <li>{f}</li>)}</ul> : null}
-          </div>
-          {generalQuestions.length ? (
+          <p class="rail-calm"><Icon name="circle-check" size={15} /><span>{DEFAULTS_LINE}</span></p>
+          {details && roleNames.length ? <p class="rail-roles"><span class="rail-roles-k">Roles</span>{roleNames.join(', ')}</p> : null}
+          {details ? (
+            <div class="rail-section">
+              <div class="rail-section-title">The build will produce</div>
+              <ul class="produce">
+                {produce.map((p) => <li><span class="produce-icon"><Icon name={p.icon} size={15} /></span><span class="produce-text"><span class="produce-label">{p.label}</span><span class="produce-sub">{p.sub}</span></span></li>)}
+              </ul>
+              <button type="button" class="link-btn" aria-expanded={showForms ? 'true' : 'false'} onClick={() => setShowForms(!showForms)}>{showForms ? 'Hide the forms' : 'Show the ' + plural(stats.forms.length, 'form')}</button>
+              {showForms ? <ul class="rail-forms">{stats.forms.map((f) => <li>{f}</li>)}</ul> : null}
+            </div>
+          ) : null}
+          {details && generalQuestions.length ? (
             <button type="button" class="flag flag-q rail-flag" onClick={onGeneral}><Icon name="circle-help" size={12} />{plural(generalQuestions.length, 'open question')} about the whole program</button>
           ) : null}
         </div>
         <div class="rail-actions">
           <Button variant="primary" size="lg" icon="file-text" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'summary', build: '1' })}>Review and Build</Button>
-          <p class="rail-hint">{ctx.framed ? 'See the documents this program produces, then start the build: ACE builds the apps.' : 'See the documents this program produces, then download them or start a build.'}</p>
+          <p class="rail-hint">Opens the documents. {DOCS_LINE}</p>
         </div>
       </div>
     </aside>
   )
 }
 
-function PhaseNav({ lib, program }) {
+function PhaseNav({ lib, program, details }) {
   const [active, setActive] = useState(lib.phases[0] && lib.phases[0].key)
   useEffect(() => {
     const els = lib.phases.map((p) => document.getElementById('phase-' + p.key)).filter(Boolean)
@@ -520,7 +660,7 @@ function PhaseNav({ lib, program }) {
                 <span class="phase-nav-name">{ph.name}</span>
                 <span class="phase-nav-count">{on}/{comps.length}</span>
               </a>
-              {active === ph.key ? (
+              {details && active === ph.key ? (
                 <ul class="phase-nav-comps">
                   {comps.map((c) => {
                     const pc = program.components[c.key]
@@ -548,6 +688,8 @@ export function BuilderScreen({ ctx }) {
   const program = pickProgram(ctx)
   const pkey = program ? program.key : ''
   const [details, setDetails] = useState(null)
+  const [full, setFull] = useState(() => detailsOn(ctx))
+  const toggleFull = (v) => { rememberDetails(v); setFull(v) }
   const stats = useMemo(() => (pkey ? programStats(ctx.G, lib, records, pkey) : null), [lib, records, pkey])
   const changes = useMemo(() => changesByComponent(lib, records, pkey), [lib, records, pkey])
   const questions = useMemo(() => questionsByComponent(lib, pkey), [lib, pkey])
@@ -561,22 +703,22 @@ export function BuilderScreen({ ctx }) {
   } : { component: null, questions: questions.general, toConfirm: [], changes: [] }) : null
   return (
     <div class="builder">
-      <ProgramHeader ctx={ctx} program={program} view="build" />
+      <ProgramHeader ctx={ctx} program={program} view="build" details={full} onDetails={toggleFull} />
       <LinkedNote ctx={ctx} program={program} />
       {!ctx.isEditor ? (
         <div class="page-band"><div class="band-note"><Icon name="eye" size={14} />You are exploring: switch components and try settings; only editors save them.</div></div>
       ) : null}
-      <div class="builder-grid">
-        <PhaseNav lib={lib} program={program} />
+      <div class={'builder-grid' + (full ? '' : ' builder-simple')}>
+        <PhaseNav lib={lib} program={program} details={full} />
         <div class="builder-main">
-          <ProgramSettings ctx={ctx} program={program} />
+          <ProgramSettings ctx={ctx} program={program} details={full} />
           {lib.phases.map((ph, i) => (
             <section class="phase" id={'phase-' + ph.key} aria-labelledby={'phase-title-' + ph.key}>
               <header class="phase-head">
                 <span class={'phase-num phase-num-lg ' + PHASE_TONE[ph.key]}>{i + 1}</span>
-                <div>
+                <div title={full ? undefined : ph.description}>
                   <h2 class="phase-title" id={'phase-title-' + ph.key}>{ph.name}</h2>
-                  <p class="phase-desc">{ph.description}</p>
+                  {full ? <p class="phase-desc">{ph.description}</p> : null}
                 </div>
               </header>
               <div class="comp-list">
@@ -584,14 +726,14 @@ export function BuilderScreen({ ctx }) {
                   const c = lib.byKey.components[k]
                   return <ComponentCard key={k} ctx={ctx} program={program} component={c} baseVersion={baseVersion}
                     changes={changes.byComponent[k] || []} questions={questions.byComponent[k] || []} reconstructed={recon[k] || []}
-                    onDetails={(section) => setDetails({ component: k, section })} />
+                    onDetails={(section) => setDetails({ component: k, section })} details={full} />
                 })}
               </div>
             </section>
           ))}
-          <SpecificsCard ctx={ctx} program={program} />
+          <SpecificsCard ctx={ctx} program={program} details={full} />
         </div>
-        <Rail ctx={ctx} program={program} stats={stats} generalQuestions={questions.general} onGeneral={() => setDetails({ component: null, section: 'questions' })} />
+        <Rail ctx={ctx} program={program} stats={stats} details={full} generalQuestions={questions.general} onGeneral={() => setDetails({ component: null, section: 'questions' })} />
       </div>
       {open ? <ComponentDetailsDrawer ctx={ctx} program={program} component={open.component} questions={open.questions} toConfirm={open.toConfirm}
         changes={open.changes} baseVersion={baseVersion} section={details.section} onClose={() => setDetails(null)} /> : null}

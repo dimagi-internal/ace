@@ -76,7 +76,15 @@ detail drawers, labelled Reference.
   program, copying its records with `planProgramCopy`, or from scratch with the always-on components on). Canopy's
   app API has no batch create (bulk actions refuse `create`), so `runPlan` writes the program record first, then the
   rest six at a time.
-- **Program builder** (`program.html?program=<key>`): phases as sections (a scrolling strip on narrow screens); each
+- **Simple by default (2.6.0).** The builder opens calm: each component is one compact row (icon, name, a short
+  purpose line, a quiet chip naming how it runs, changeable from the chip, and its switch), and its settings, open
+  questions, wording to confirm and changes sit behind a small **Adjust settings (optional)** with a count ("12 settings ·
+  defaults"). An unset setting reads **Default** in a neutral style, never a warning; the rail keeps four numbers
+  (components, forms, Learn lessons, roles) and says "Ready to build. Anything you leave on default, ACE fills in and lists
+  for you to confirm." Program Settings is one row of four small fields. **Show Details** in the header (or
+  `&details=1`) restores the full view described below. Review and Build and the Documents view say what the documents
+  are: "Generated from your choices. This is what ACE builds from."
+- **Program builder, Show Details** (`program.html?program=<key>&details=1`): phases as sections (a scrolling strip on narrow screens); each
   component a card with its on/off switch (locked when always on, with why), "How it runs" cards with when to choose each,
   and its **Settings** as real controls (select or segmented, chips, number with unit or range, yes/no, money with
   currency, text) whose words are rewritten from the value (`pgFormatValue`). Open questions, wording to confirm and the

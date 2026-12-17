@@ -44,16 +44,27 @@ const scrollTo = (id: string) => async (p: Page) => {
 const SHOTS: Shot[] = [
   { name: 'home', query: 'page=programs', wait: '.program-card', full: true },
   { name: 'builder', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card' },
-  { name: 'builder-settings', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('comp-savings') },
+  { name: 'builder-full', query: 'page=program&program=smallholder-seasonal-v07&details=1', wait: '.comp-card' },
+  {
+    // simple by default: one component's "Adjust settings (optional)" open
+    name: 'builder-adjust', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-row',
+    act: async (p) => { await p.locator('#comp-savings .adjust-btn').click(); await p.waitForSelector('#adj-savings'); await scrollTo('comp-savings')(p); },
+  },
+  {
+    // the Show Details switch restores the full view without a page load
+    name: 'builder-show-details', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-row',
+    act: async (p) => { await p.locator('.details-toggle [role=switch]').click(); await p.waitForSelector('.comp-body'); },
+  },
+  { name: 'builder-settings', query: 'page=program&program=smallholder-seasonal-v07&details=1', wait: '.comp-card', act: scrollTo('comp-savings') },
   { name: 'builder-scratch', query: 'page=program&program=scratch-demo&scratch=1', wait: '.comp-card' },
-  { name: 'builder-scratch-graduation', query: 'page=program&program=scratch-demo&scratch=1', wait: '.comp-card',
+  { name: 'builder-scratch-graduation', query: 'page=program&program=scratch-demo&scratch=1&details=1', wait: '.comp-card',
     act: async (p) => { await p.locator('#comp-graduation [role=switch]').click(); await p.waitForTimeout(200); await scrollTo('comp-graduation')(p); } },
   { name: 'preview-scratch', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd', wait: '.doc' },
   { name: 'builder-program-settings', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('phase-settings') },
-  { name: 'builder-criteria', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('comp-graduation') },
-  { name: 'builder-specifics', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card', act: scrollTo('phase-specifics') },
+  { name: 'builder-criteria', query: 'page=program&program=smallholder-seasonal-v07&details=1', wait: '.comp-card', act: scrollTo('comp-graduation') },
+  { name: 'builder-specifics', query: 'page=program&program=smallholder-seasonal-v07&details=1', wait: '.comp-card', act: scrollTo('phase-specifics') },
   {
-    name: 'builder-details', query: 'page=program&program=smallholder-seasonal-v07', wait: '.comp-card',
+    name: 'builder-details', query: 'page=program&program=smallholder-seasonal-v07&details=1', wait: '.comp-card',
     act: async (p) => { await p.locator('#comp-household-id .flag').first().click(); await p.waitForSelector('.drawer'); await p.waitForTimeout(200); },
   },
   { name: 'builder-viewer', query: 'page=program&program=kaduna-adjacent-v05&role=viewer', wait: '.comp-card' },
@@ -81,7 +92,7 @@ const SHOTS: Shot[] = [
   { name: 'preview-framed-scratch', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd&host=1&linked=scratch-demo', wait: '.doc-paper' },
   {
     name: 'preview-framed-scratch-open', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd&host=1&linked=scratch-demo', wait: '.doc-paper',
-    act: async (p) => { await p.locator('button:has-text("Show the settings left open")').click(); await p.waitForSelector('.ready-left-list'); },
+    act: async (p) => { await p.locator('button:has-text("Show what is on default")').click(); await p.waitForSelector('.ready-left-list'); },
   },
   { name: 'preview-json',query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=json', wait: '.doc-paper' },
   { name: 'library', query: 'page=library', wait: '.block-row' },
@@ -103,7 +114,7 @@ const SHOTS: Shot[] = [
 ];
 
 /** Dark (canopy's dark theme) for the main screens. */
-const DARK = ['home', 'builder', 'builder-details', 'preview', 'library', 'library-drawer'];
+const DARK = ['home', 'builder', 'builder-adjust', 'builder-details', 'preview', 'library', 'library-drawer'];
 
 const SIZES = [{ w: 1440, h: 900 }, { w: 1024, h: 768 }, { w: 390, h: 844 }];
 

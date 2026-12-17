@@ -82,7 +82,7 @@ export function Segmented({ options, value, onChange, disabled, label, size }) {
     <div class={'segmented' + (size === 'sm' ? ' segmented-sm' : '')} role="radiogroup" aria-label={label}>
       {options.map((o) => (
         <button type="button" role="radio" aria-checked={o.value === value ? 'true' : 'false'} disabled={disabled}
-          class={'seg' + (o.value === value ? ' on' : '')} onClick={() => onChange(o.value)}
+          class={'seg' + (o.value === value ? ' on' : '')} title={o.title} onClick={() => onChange(o.value)}
           onKeyDown={(e) => {
             const i = options.findIndex((x) => x.value === value)
             if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {

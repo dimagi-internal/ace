@@ -7,7 +7,7 @@ import { Button, Icon, Tabs, Callout, toast } from '../ui.jsx'
 import { Markdown, parseMarkdown, outline } from '../markdown.jsx'
 import { ProgramHeader, pickProgram } from './builder.jsx'
 import { packFiles, programStats, startBuildRun, errorSentence, slugify, buildActions, HOW_BUILDS_START, plural, toDecide } from '../logic.js'
-import { LinkedNote } from './builder.jsx'
+import { LinkedNote, DEFAULTS_LINE, DOCS_LINE } from './builder.jsx'
 
 const DOC_TABS = [
   { value: 'summary', kind: 'summary', label: 'One-page Summary', icon: 'scroll-text' },
@@ -118,17 +118,18 @@ export function PreviewScreen({ ctx }) {
         <div class="ready">
           <div class="ready-text">
             <div class="ready-title"><Icon name="circle-check" size={20} />Review and build {program.name} {program.version}</div>
-            <div class="ready-sub">{plural(stats.componentsOn, 'component')} from the library, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}.</div>
-            {left.total ? (
-              <div class="ready-left" role="note">
-                <span class="ready-left-n"><Icon name="circle-help" size={14} />{plural(left.total, 'thing')} still to decide</span>
-                <span class="ready-left-words">{left.words}. You can build now: each one reads "To decide" in the design doc, and ACE lists it for you instead of guessing.</span>
-                {left.settings.length ? <button type="button" class="link-btn" aria-expanded={showOpen ? 'true' : 'false'} onClick={() => setShowOpen(!showOpen)}>{showOpen ? 'Hide the settings' : 'Show the settings left open'}</button> : null}
-                {showOpen ? (
-                  <ul class="ready-left-list">{left.settings.map((g) => <li><strong>{g.component}:</strong> {g.labels.join(', ')}</li>)}</ul>
-                ) : null}
+            <div class="ready-sub ready-docs">{DOCS_LINE}</div>
+            <div class="ready-sub">{plural(stats.componentsOn, 'component')}, {plural(stats.forms.length, 'form')}, {plural(stats.lessons.length, 'Learn lesson')}, {plural(stats.roles.length, 'role')}.</div>
+            <div class="ready-left" role="note">
+              <span class="ready-left-words">{DEFAULTS_LINE}</span>
+              {left.total ? <button type="button" class="link-btn" aria-expanded={showOpen ? 'true' : 'false'} onClick={() => setShowOpen(!showOpen)}>{showOpen ? 'Hide the list' : 'Show what is on default'}</button> : null}
+            </div>
+            {showOpen ? (
+              <div class="ready-left-more">
+                <p class="muted-sm">{left.words}. Each reads "To decide" in the design doc.</p>
+                <ul class="ready-left-list">{left.settings.map((g) => <li><strong>{g.component}:</strong> {g.labels.join(', ')}</li>)}</ul>
               </div>
-            ) : <div class="ready-sub">Nothing left to decide.</div>}
+            ) : null}
             {how ? <div class="how-line" role="note"><Icon name="info" size={14} /><span>{HOW_BUILDS_START} <a href={ctx.aceWebUrl} target="_blank" rel="noopener noreferrer" class="how-link">Open ace-web<Icon name="external-link" size={12} /></a></span></div> : null}
           </div>
           <div class="row-gap ready-actions">
