@@ -58,7 +58,7 @@ export function OptionCards({ options, value, onChange, disabled, label, columns
     <div class="option-cards" role="radiogroup" aria-label={label} style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : null}>
       {options.map((o, i) => {
         const on = o.value === value
-        return (
+        const card = (
           <button type="button" role="radio" aria-checked={on ? 'true' : 'false'} tabIndex={i === idx ? 0 : -1}
             ref={(el) => { refs.current[i] = el }} class={'option-card' + (on ? ' selected' : '')} disabled={disabled}
             onClick={() => onChange(o.value)} onKeyDown={(e) => move(e, i)}>
@@ -71,6 +71,8 @@ export function OptionCards({ options, value, onChange, disabled, label, columns
             {o.meta ? <span class="option-card-meta">{o.meta}</span> : null}
           </button>
         )
+        // an info button sits beside the card, never inside it (a button may not hold a button)
+        return o.info ? <div class="option-card-wrap">{card}{o.info}</div> : card
       })}
     </div>
   )
@@ -216,6 +218,71 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
         {footer ? <footer class="drawer-foot">{footer}</footer> : null}
       </aside>
     </div>
+  )
+}
+
+let infoSeq = 0
+/**
+ * A quiet (i) button that opens a short popover: `info` is { title, lines, reference } (logic.js
+ * choiceInfo / componentInfo / variantInfo / SETTINGS_INFO). Keyboard: Enter/Space open, Escape closes
+ * and returns focus; a click outside closes. Internal keys sit under a "Reference" fold.
+ */
+export function InfoButton({ info, label }) {
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState(null)
+  const btn = useRef(null)
+  const pop = useRef(null)
+  const id = useRef('info-' + (++infoSeq)).current
+  const place = () => {
+    const b = btn.current && btn.current.getBoundingClientRect()
+    if (!b) return
+    const w = Math.min(320, window.innerWidth - 16)
+    const left = Math.max(8, Math.min(b.left + b.width / 2 - 24, window.innerWidth - w - 8))
+    const below = b.bottom + 6
+    const ph = pop.current ? pop.current.offsetHeight : 160
+    const top = below + ph > window.innerHeight - 8 && b.top - ph - 6 > 8 ? b.top - ph - 6 : below
+    setPos({ left, top, width: w })
+  }
+  useEffect(() => {
+    if (!open) return undefined
+    place()
+    const raf = requestAnimationFrame(place)
+    const onDoc = (e) => { if (pop.current && !pop.current.contains(e.target) && btn.current && !btn.current.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.current && btn.current.focus() } }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey, true)
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }, [open])
+  if (!info) return null
+  const name = label || info.title
+  return (
+    <span class="info">
+      <button type="button" class={'info-btn' + (open ? ' on' : '')} ref={btn} aria-label={'About ' + name} aria-expanded={open ? 'true' : 'false'}
+        aria-controls={id} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open) }}>
+        <Icon name="info" size={13} />
+      </button>
+      {open ? (
+        <div class="info-pop" id={id} role="dialog" aria-label={name} ref={pop} onClick={(e) => e.stopPropagation()}
+          style={pos ? { left: pos.left + 'px', top: pos.top + 'px', width: pos.width + 'px' } : { visibility: 'hidden' }}>
+          <div class="info-title">{info.title}</div>
+          {info.lines.map((l) => <p class="info-line">{l}</p>)}
+          {info.reference && info.reference.length ? (
+            <details class="info-ref">
+              <summary>Reference</summary>
+              <dl>{info.reference.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}</dl>
+            </details>
+          ) : null}
+        </div>
+      ) : null}
+    </span>
   )
 }
 
