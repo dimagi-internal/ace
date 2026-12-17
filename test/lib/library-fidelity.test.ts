@@ -23,6 +23,7 @@ import {
   type LibraryProgramJson,
 } from '../../lib/library-fidelity';
 import { loadGenerator, loadLib } from '../../scripts/povgrad/lib.js';
+import { buildFromScratch } from '../apps/povgrad-library/build-from-scratch';
 
 const FIX = join(__dirname, '..', 'fixtures', 'library-fidelity');
 const gen = loadGenerator();
@@ -242,5 +243,66 @@ describe('the QA gate', () => {
     const appOut = fidelityQAOutcomes(apps, 'apps');
     expect(appOut.find((o) => o.check === 'lessons_in_order')!.not_judged).toMatch(/pending/);
     expect(appOut.find((o) => o.check === 'forms_present')!.not_judged).toMatch(/pending/);
+  });
+});
+
+describe('settings the library leaves unset (ace#3720)', () => {
+  // A program built from scratch with no values: the library PDD says of each unset setting
+  // "No <program> value in the library. ACE: flag it; do not fill it in."
+  const { records, key } = buildFromScratch(cat, { values: false });
+  const scratch = gen.buildInputPack(records, key, { libraryVersion: 'test' }) as Record<string, unknown>;
+  const sDocs = { pdd: String(scratch.pdd), curriculum: String(scratch.curriculum), common: String(scratch.common) };
+  const sPj = scratch.program_json as unknown as LibraryProgramJson;
+  const ex = libraryExpectations(sPj, sDocs);
+  const unsetChoices = sPj.components
+    .filter((c) => c.enabled && c.variant && c.pdd_module !== false)
+    .flatMap((c) => c.choices.filter((ch) => !ch.set));
+  const ID = 'unset:household-id.enumeration#0/paid-surveys-per-coach-per-day';
+  const ROW = '| Paid surveys per coach per day | A number | No Smallholder value in the library. ACE: flag it; do not fill it in. |';
+
+  it('expects every unset setting to be flagged, not filled in', () => {
+    expect(unsetChoices.length).toBeGreaterThan(70);
+    const unset = ex.filter((e) => e.category === 'setting_unset');
+    expect(unset).toHaveLength(unsetChoices.length);
+    expect(unset.find((e) => e.id === ID)!.expected).toBe(
+      'Household identification / Paid surveys per coach per day: not set in the library; the build flags it and does not fill it in',
+    );
+    // the v0.7 program sets every choice, so it has none
+    expect(libraryExpectations(pjNew, docs).filter((e) => e.category === 'setting_unset')).toEqual([]);
+  });
+
+  it('a PDD that flags each one carries them all, and passes the check', () => {
+    expect(sDocs.pdd).toContain(ROW);
+    const all = checkPddFidelity(ex, sDocs.pdd);
+    expect(all.filter((x) => x.category === 'setting_unset' && x.status !== 'carried').map((x) => x.id)).toEqual([]);
+    expect(fidelityQAOutcomes(all, 'pdd').find((o) => o.check === 'unset_settings_flagged')!.result!.pass).toBe(true);
+  });
+
+  it('a PDD that fills one in is a conflict, fails the check, and costs the score', () => {
+    const f = checkPddFidelity(ex, sDocs.pdd.replace(ROW, '| Paid surveys per coach per day | A number | 25 surveys a day |'));
+    const by = f.find((x) => x.id === ID)!;
+    expect(by.status).toBe('conflict');
+    expect(by.judge).toBe(true);
+    expect(by.evidence[0]).toContain('25 surveys a day');
+    const out = fidelityQAOutcomes(f, 'pdd').find((o) => o.check === 'unset_settings_flagged')!;
+    expect(out.result!.pass).toBe(false);
+    expect(out.result!.detail).toContain('paid-surveys-per-coach-per-day (conflict');
+    expect(scoreFidelity(f).score).toBeLessThan(scoreFidelity(checkPddFidelity(ex, sDocs.pdd)).score);
+  });
+
+  it('reads a prose statement too, and an on/off filled in without a number is left to the eval as missing', () => {
+    const prose = (line: string) => checkPddFidelity(ex, sDocs.pdd.replace(ROW, line)).find((x) => x.id === ID)!;
+    expect(prose('- **Paid surveys per coach per day:** 25').status).toBe('conflict');
+    expect(prose('Paid surveys per coach per day: not set in the library; to confirm with Trickle Up before launch.').status).toBe('carried');
+    const yn = checkPddFidelity(ex, sDocs.pdd.replace('| Compound count | On; off | No Smallholder value in the library. ACE: flag it; do not fill it in. |', '| Compound count | On; off | On |'));
+    const cc = yn.find((x) => x.id === 'unset:community-entry.walk#0/compound-count')!;
+    expect(cc.status).toBe('missing');
+    expect(cc.judge).toBe(true);
+    expect(cc.evidence[0]).toContain('| On |');
+  });
+
+  it('a PDD that never mentions one has not flagged it: missing', () => {
+    const f = checkPddFidelity(ex, sDocs.pdd.replace(ROW, ''));
+    expect(f.find((x) => x.id === ID)!.status).toBe('missing');
   });
 });

@@ -270,6 +270,7 @@ export type FidelityCategory =
   | 'struck_absent'
   | 'setting_value'
   | 'placeholder_kept'
+  | 'setting_unset'
   | 'criterion'
   | 'graduation_rule'
   | 'display_name'
@@ -339,7 +340,7 @@ export function libraryExpectations(pj: LibraryProgramJson, docs: LibraryDocs = 
   const out: Expectation[] = [];
   const pjSrc = `program.json ${pj.program.key} (library ${pj.library_version || '?'})`;
 
-  // Components: the option chosen, each set choice, each placeholder.
+  // Components: the option chosen, each set choice, each placeholder, each setting left unset.
   for (const c of pj.components) {
     if (!c.enabled || !c.variant) continue;
     // a module with no PDD module of its own (library 2.4.0) is covered by the shared sections and lessons it names
@@ -355,7 +356,20 @@ export function libraryExpectations(pj: LibraryProgramJson, docs: LibraryDocs = 
       source: `${pjSrc} components[${c.key}].variant`,
     });
     for (const ch of c.choices) {
-      if (!ch.set) continue;
+      if (!ch.set) {
+        // The library has no value for it and says "ACE: flag it; do not fill it in" (ace#3720).
+        out.push({
+          id: `unset:${ch.key}`,
+          category: 'setting_unset',
+          component: c.key,
+          expected: `${c.name} / ${ch.label}: not set in the library; the build flags it and does not fill it in`,
+          match: { subject: ch.label },
+          delegate: [v.key],
+          judge: true,
+          source: `${pjSrc} ${ch.key} (set: false)`,
+        });
+        continue;
+      }
       const placeholder = /placeholder/i.test(ch.text) || (ch.value == null && /to be set|set before launch/i.test(ch.text));
       if (placeholder) {
         out.push({
@@ -597,6 +611,8 @@ export interface Finding {
 
 /** Statements that make a PDD a pointer to the library: the library governs what it does not restate. */
 const AUTHORITY = /(the library wins|library is authoritative|design source \(authoritative\)|read from the library section|come from there|machine-readable copy of the same settings)/i;
+/** Words that flag a setting as unset: the library's own "No … value in the library. ACE: flag it", or a build's "not set", "TBD", "to confirm". */
+const UNSET_MARK = /(not set|unset|placeholder|\btbd\b|to be (set|confirmed|decided|agreed)|to confirm|\bflag|no [^.|]{0,40}value|left blank|open question|not in the library)/i;
 const NEGATION = /\b(not used|not built|no |none|never|not in|isn't|is not|are not|out of scope|excluded|dropped|removed|options not used|not part)\b/i;
 
 function findLines(doc: string[], pred: (l: string) => boolean, max = 3): string[] {
@@ -619,9 +635,40 @@ function excerpt(line: string, phrase: string, width = 300): string {
   return `${start ? '...' : ''}${line.slice(start, start + width)}...`;
 }
 
+/**
+ * The lines of a document that state one setting: a table row with a cell that is the label
+ * (a label of three words or more may carry two more), or a line that opens with the label then `:`, `=` or a dash.
+ * (a short value after it, or a flag). `rest` is what the line says besides the label.
+ */
+function settingStatements(lines: string[], label: string): Array<{ line: string; rest: string }> {
+  const want = sigWords(label).map(stem);
+  if (!want.length) return [];
+  // A one- or two-word label ("Amount", "Group size") must be the whole cell; a longer one may carry a gloss.
+  const slack = want.length >= 3 ? 2 : 0;
+  const isLabel = (cell: string) => {
+    const have = sigWords(cell).map(stem);
+    return have.length <= want.length + slack && want.every((w) => have.includes(w));
+  };
+  const out: Array<{ line: string; rest: string }> = [];
+  for (const line of lines) {
+    if (line.startsWith('|')) {
+      const cells = line.split(/(?<!\\)\|/).map((c) => c.trim()).filter(Boolean);
+      const at = cells.findIndex(isLabel);
+      if (at >= 0) out.push({ line, rest: cells.filter((_, i) => i !== at).join(' | ') });
+      continue;
+    }
+    const bare = line.replace(/^[-*#>\s]*(\d+\.\s+)?/, '').replace(/\*\*|__/g, '');
+    const m = bare.match(/^([^:=—–]{1,120}?)\s*(?::|=|—|–|\s-\s)\s*(.*)$/);
+    // "Label: <a value>" or "Label: not set …"; "Readiness review: the graduation criteria in plain words, …" is a paragraph lead.
+    if (m && isLabel(m[1]) && (sigWords(m[2]).length <= 10 || UNSET_MARK.test(m[2]))) out.push({ line, rest: m[2] });
+  }
+  return out;
+}
+
 /** Check one built document (the Phase 1 PDD) against the expectations. */
 export function checkPddFidelity(expectations: Expectation[], builtPdd: string): Finding[] {
   const doc = units(builtPdd);
+  const lines = String(builtPdd ?? '').split(/\n/).map((l) => l.trim()).filter(Boolean);
   const whole = norm(builtPdd);
   const authority = AUTHORITY.test(builtPdd);
   const delegated = (e: Expectation) =>
@@ -664,6 +711,20 @@ export function checkPddFidelity(expectations: Expectation[], builtPdd: string):
       const isRange = m.numbers.length === 2;
       const strict = about.filter((l) => (isRange ? /\d+\s*(to|-|–)\s*\d+/.test(l) : wordCoverage(l, subject) >= 0.99));
       if (strict.length) return { ...base, status: 'conflict', evidence: strict.slice(0, 3), judge: true, note: `expected ${m.numbers.join(' and ')}` };
+      return { ...base, status: delegated(e) ? 'delegated' : 'missing', evidence: [] };
+    }
+
+    if (e.category === 'setting_unset') {
+      // Only a statement OF the setting counts: a table row with the label as a cell, or a line that
+      // opens with the label and a colon or dash. A label such as "Amount" or "Form" appears in
+      // plenty of unrelated prose.
+      const subject = m.subject ?? '';
+      const stated = settingStatements(lines, subject);
+      const filled = stated.filter((s) => !UNSET_MARK.test(s.rest) && numbersIn(s.rest).length);
+      if (filled.length) return { ...base, status: 'conflict', evidence: filled.slice(0, 3).map((s) => s.line), judge: true, note: 'stated with a value; the library leaves it unset and says to flag it' };
+      const flagged = stated.filter((s) => UNSET_MARK.test(s.rest));
+      if (flagged.length) return { ...base, status: 'carried', evidence: flagged.slice(0, 3).map((s) => s.line) };
+      if (stated.length) return { ...base, status: 'missing', evidence: stated.slice(0, 3).map((s) => s.line), judge: true, note: 'stated without being flagged as unset; the eval reads whether it fills a value in' };
       return { ...base, status: delegated(e) ? 'delegated' : 'missing', evidence: [] };
     }
 
@@ -1039,6 +1100,7 @@ export const FIDELITY_QA_CHECKS = [
   { id: 'chosen_options_carried', applies: 'pdd', categories: ['module_option'], fail: ['missing'], description: 'every chosen option is named in the PDD' },
   { id: 'no_struck_wording_live', applies: 'pdd', categories: ['struck_absent'], fail: ['leaked'], description: 'no wording the library struck is stated as live' },
   { id: 'no_not_used_option_built', applies: 'both', categories: ['option_not_used'], fail: ['leaked'], description: 'no option the program does not use is built' },
+  { id: 'unset_settings_flagged', applies: 'pdd', categories: ['setting_unset'], fail: ['missing', 'conflict'], description: 'every setting the library leaves unset is flagged in the PDD, never filled in' },
   { id: 'display_names_carried', applies: 'both', categories: ['display_name'], fail: ['missing'], description: 'the coach and group display names are the program\'s' },
   { id: 'forms_present', applies: 'apps', categories: ['form'], fail: ['missing'], description: 'every form a chosen option adds is in a Deliver app' },
   { id: 'lessons_in_order', applies: 'apps', categories: ['learn_lesson'], fail: ['missing', 'conflict'], description: 'every Learn lesson is in its role\'s Learn app, in the library order' },
@@ -1068,7 +1130,7 @@ export function fidelityQAOutcomes(findings: Finding[], target: 'pdd' | 'apps'):
         ? {
             pass: false,
             detail: `${c.description}: ${bad.length} of ${judged.length} fail: ${bad.map((f) => `${f.id} (${f.status}${f.evidence[0] ? `: "${f.evidence[0].slice(0, 160)}"` : ''})`).join('; ')}`,
-            auto_fix_hint: 'carry the library value from program.json / the library PDD named in each finding; never state struck or not-used content as live',
+            auto_fix_hint: 'carry the library value from program.json / the library PDD named in each finding; flag a setting the library leaves unset instead of filling it in; never state struck or not-used content as live',
           }
         : { pass: true, detail: `${judged.length} checked${pending ? `, ${pending} pending` : ''}` },
     };
