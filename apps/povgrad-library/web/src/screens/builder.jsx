@@ -2,13 +2,13 @@
 // chips for open questions, wording to confirm and changes (details in a drawer), and the "Your Program" rail.
 import { h, Fragment } from 'preact'
 import { useMemo, useState, useEffect } from 'preact/hooks'
-import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, TextInput, Callout, Empty, Drawer, PageMeta } from '../ui.jsx'
+import { Button, Badge, Icon, Switch, OptionCards, Segmented, Chips, Select, TextInput, Callout, Empty, Drawer, PageMeta, InfoButton } from '../ui.jsx'
 import { Markdown } from '../markdown.jsx'
 import {
   programStats, changesByComponent, questionsByComponent, reconstructedByComponent, toggleComponent, selectVariant,
   setChoiceValue, choiceText, isPlaceholder, plural, wordsDiffer, programOrigin,
   FOCUS_CHOICE, programFocus, curriculumChoices, curriculumFields, criteriaState, criteriaRows, derivedRows, hasOwnRows,
-  specificsWith, isGeneratedSpecific,
+  specificsWith, isGeneratedSpecific, choiceInfo, componentInfo, variantInfo, SETTINGS_INFO, listWords,
 } from '../logic.js'
 
 export const PHASE_TONE = { find: 'p-find', support: 'p-support', track: 'p-track', oversee: 'p-oversee' }
@@ -110,7 +110,7 @@ export function ProgramHeader({ ctx, program, view, details, onDetails }) {
             </label>
           ) : null}
           <Segmented label="View" value={view} onChange={(v) => ctx.setParams(Object.assign({}, ctx.params, { view: v === 'build' ? '' : v, doc: v === 'preview' ? ctx.params.doc || 'summary' : '', build: '' }))}
-            options={[{ value: 'build', label: 'Design', icon: 'sliders-horizontal' }, { value: 'preview', label: 'Documents', icon: 'file-text', title: DOCS_LINE }]} />
+            options={[{ value: 'build', label: 'Design', icon: 'sliders-horizontal' }, { value: 'preview', label: <>Documents<span class="seg-extra"> (generated)</span></>, icon: 'file-text', title: DOCS_LINE }]} />
         </div>
       </div>
     </div>
@@ -174,7 +174,7 @@ function ChoiceControl({ ctx, choice, entry, onValue, disabled }) {
   }
 }
 
-function ChoiceField({ ctx, program, choice, entry, onValue, details }) {
+export function ChoiceField({ ctx, program, choice, variant, entry, onValue, details }) {
   const text = choiceText(ctx.G, choice, entry, program)
   const typedMissing = entry && (entry.value == null) && entry.text
   const placeholder = isPlaceholder(text)
@@ -186,6 +186,7 @@ function ChoiceField({ ctx, program, choice, entry, onValue, details }) {
     <div class={'choice' + (entry ? ' set' : '')} title={printsAs ? 'Prints as: ' + text : undefined}>
       <div class="choice-head">
         <label class="choice-label" for={'c-' + choice.key.replace(/[^a-zA-Z0-9]/g, '-')}>{choice.label}</label>
+        <InfoButton info={choiceInfo(choice, variant)} />
         {placeholder ? <Badge tone="neutral">Placeholder</Badge> : null}
         {!entry ? <span class="choice-default" title="Left on default: ACE fills it in and lists it for you to confirm">Default</span> : null}
         {choice.only_if_set ? <Badge tone="neutral" title="Printed in the design doc only when this program sets it">Optional</Badge> : null}
@@ -236,19 +237,19 @@ export function ProgramSettings({ ctx, program, details }) {
       <article class="comp-card on settings-card">
         <div class={'settings-row' + (details ? ' settings-row-details' : '')}>
           <div class="mini-field" title="The name every form, lesson and message uses for the coach role, for example Coach or Mentor.">
-            <label class="mini-label" for="ps-coach">Coach Role</label>
+            <div class="mini-label-row"><label class="mini-label" for="ps-coach">Coach Role</label><InfoButton info={SETTINGS_INFO.coach} /></div>
             <TextInput id="ps-coach" value={program.coach_display_name || ''} placeholder="Coach" ariaLabel="Coach role shown as"
               onCommit={(x) => ctx.updateProgram(program.key, { coach_display_name: x.trim() || 'Coach' })} />
             {help('The name every form, lesson and message uses for the coach role, for example Coach or Mentor.')}
           </div>
           <div class="mini-field" title="What the app calls a savings group, for example farmer group or Business Savings Group.">
-            <label class="mini-label" for="ps-group">Group Name</label>
+            <div class="mini-label-row"><label class="mini-label" for="ps-group">Group Name</label><InfoButton info={SETTINGS_INFO.group} /></div>
             <TextInput id="ps-group" value={program.group_display_name || ''} placeholder="Default" ariaLabel="Savings group shown as"
               onCommit={(x) => ctx.updateProgram(program.key, { group_display_name: x.trim() })} />
             {help('What the app calls a savings group, for example farmer group or Business Savings Group.')}
           </div>
           <div class="mini-field" title={FOCUS_HELP}>
-            <label class="mini-label" for="ps-focus">Focus</label>
+            <div class="mini-label-row"><label class="mini-label" for="ps-focus">Focus</label><InfoButton info={SETTINGS_INFO.focus} /></div>
             {focusChoice ? (
               <Select id="ps-focus" ariaLabel="Focus" value={focusSet} placeholder={'Default: ' + focusLabel(focus)}
                 options={(focusChoice.options || []).map((o) => ({ value: o.value, label: o.label }))} onChange={(v) => setFocus(v || null)} />
@@ -256,7 +257,7 @@ export function ProgramSettings({ ctx, program, details }) {
             {help(FOCUS_HELP + ' The same setting as the walk\'s Focus.')}
           </div>
           <div class="mini-field" title={curTip}>
-            <label class="mini-label" for="ps-curriculum">Curriculum</label>
+            <div class="mini-label-row"><label class="mini-label" for="ps-curriculum">Curriculum</label><InfoButton info={SETTINGS_INFO.curriculum} /></div>
             <Select id="ps-curriculum" ariaLabel="Coaching curriculum" value={curValue} placeholder={'Default' + (following ? ': ' + following.label : '')}
               options={curOptions} onChange={(v) => ctx.updateProgram(program.key, curriculumFields(records, v))} />
             {help(curTip)}
@@ -432,15 +433,25 @@ function VariantChip({ ctx, component, pc, onPick }) {
   const { lib } = ctx
   const variant = lib.byKey.variants[pc.variant]
   if (!variant) return null
+  const base = variantInfo(variant)
+  const others = component.variants.filter((k) => k !== pc.variant).map((k) => lib.byKey.variants[k]).filter(Boolean)
+  const info = Object.assign({}, base, {
+    title: 'How it runs: ' + variant.name,
+    lines: base.lines.concat(others.length ? ['Other ways: ' + listWords(others.map((o) => o.name)) + '. Show Details compares them.'] : []),
+  })
+  const help = <InfoButton info={info} label={component.name + ': how it runs'} />
   if (component.variants.length < 2) {
-    return <span class="variant-chip static" title={'How it runs: ' + variant.name + (variant.when_to_choose ? '. ' + variant.when_to_choose : '')}>{variant.name}</span>
+    return <span class="variant-wrap"><span class="variant-chip static" title={'How it runs: ' + variant.name + (variant.when_to_choose ? '. ' + variant.when_to_choose : '')}>{variant.name}</span>{help}</span>
   }
   return (
-    <span class="variant-chip" title={'How it runs' + (variant.when_to_choose ? ': ' + variant.when_to_choose : '')}>
-      <select aria-label={component.name + ': how it runs'} value={pc.variant} onChange={(e) => onPick(e.currentTarget.value)}>
-        {component.variants.map((k) => <option value={k}>{lib.byKey.variants[k].name}</option>)}
-      </select>
-      <Icon name="chevron-down" size={13} class="variant-caret" />
+    <span class="variant-wrap">
+      <span class="variant-chip" title={'How it runs' + (variant.when_to_choose ? ': ' + variant.when_to_choose : '')}>
+        <select aria-label={component.name + ': how it runs'} value={pc.variant} onChange={(e) => onPick(e.currentTarget.value)}>
+          {component.variants.map((k) => <option value={k}>{lib.byKey.variants[k].name}</option>)}
+        </select>
+        <Icon name="chevron-down" size={13} class="variant-caret" />
+      </span>
+      {help}
     </span>
   )
 }
@@ -478,7 +489,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
         <div class="row-main">
           <span class={'comp-icon comp-icon-sm ' + PHASE_TONE[component.phase]}><Icon name={component.icon} size={16} /></span>
           <div class="row-titles" title={tip}>
-            <h3 class="row-name">{component.name}{required ? <Icon name="lock" size={12} class="row-lock" label="Always on" /> : null}</h3>
+            <h3 class="row-name">{component.name}{required ? <Icon name="lock" size={12} class="row-lock" label="Always on" /> : null}<InfoButton info={componentInfo(component)} /></h3>
             <p class="row-purpose">{shortPurpose(component)}</p>
           </div>
           {on ? <VariantChip ctx={ctx} component={component} pc={pc} onPick={(k) => update(selectVariant(pc, k))} /> : <span class="row-off">Off</span>}
@@ -492,7 +503,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
             {isGrad ? <CriteriaDial ctx={ctx} program={program} variantKey={pc.variant} /> : null}
             {choices.length ? (
               <div class="choice-grid">
-                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]}
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} variant={variant} entry={pc.values[c.key]}
                   onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
               </div>
             ) : null}
@@ -510,6 +521,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
         <div class="comp-titles">
           <div class="comp-name-row">
             <h3 class="comp-name">{component.name}</h3>
+            <InfoButton info={componentInfo(component)} />
             {required ? <Badge tone="neutral" icon="lock">Always on</Badge> : null}
           </div>
           <p class="comp-purpose">{component.purpose}</p>
@@ -537,7 +549,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
                   if ((adds.lessons || []).length) bits.push(plural(adds.lessons.length, 'lesson'))
                   if ((adds.roles || []).length) bits.push(adds.roles.join(', '))
                   return {
-                    value: k, label: v.name, description: v.when_to_choose, meta: bits.join(' · '),
+                    value: k, label: v.name, description: v.when_to_choose, meta: bits.join(' · '), info: <InfoButton info={variantInfo(v)} label={v.name + ' (how it runs)'} />,
                     badge: /named only/.test(v.status) ? <Badge tone="neutral" title="No design document specifies it yet">Not yet specified</Badge> : null,
                   }
                 })} />
@@ -546,6 +558,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
             <div class="comp-variant-single">
               <span class="comp-section-label">How it runs</span>
               <span class="comp-variant-name">{variant.name}</span>
+              <InfoButton info={variantInfo(variant)} label={variant.name + ' (how it runs)'} />
             </div>
           ) : null}
 
@@ -554,7 +567,7 @@ function ComponentCard({ ctx, program, component, changes, questions, reconstruc
             <div class="comp-section">
               <div class="comp-section-label">Settings <span class="muted-sm">{settingsCount(choices.length, setCount)}</span></div>
               <div class="choice-grid">
-                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} entry={pc.values[c.key]} details
+                {choices.map((c) => <ChoiceField key={c.key} ctx={ctx} program={program} choice={c} variant={variant} entry={pc.values[c.key]} details
                   onValue={(val) => update(Object.assign({}, pc, { values: setChoiceValue(G, pc.values, c, val) }))} />)}
               </div>
             </div>
@@ -626,7 +639,7 @@ function Rail({ ctx, program, stats, generalQuestions, onGeneral, details }) {
         </div>
         <div class="rail-actions">
           <Button variant="primary" size="lg" icon="file-text" class="w-full" onClick={() => ctx.setParams({ program: program.key, view: 'preview', doc: 'summary', build: '1' })}>Review and Build</Button>
-          <p class="rail-hint">Opens the documents. {DOCS_LINE}</p>
+          <p class="rail-hint">Opens the generated documents (also under Documents, top right). {DOCS_LINE}</p>
         </div>
       </div>
     </aside>

@@ -671,3 +671,104 @@ export function specificsWith(G, records, programKey, item, value) {
 
 /** Section 5 items the program's display names and curriculum fill (shown, not edited, there). */
 export function isGeneratedSpecific(s) { return /\{\{(coach|group|curriculum_title)\}\}/.test(String(s.value)) }
+
+// ---- Info buttons: what each setting, component and way of running is, from the library's own words ----
+// Only text the catalogue already holds (choices.help/unit/range/default, components.purpose/description,
+// variants.when_to_choose/summary/adds, the Program Settings help); where a setting has none, one line
+// generated from its kind and options. Internal keys go under "Reference".
+
+/** "A, B or C" */
+export function listWords(items, last = 'or') {
+  const xs = items.filter(Boolean)
+  if (xs.length <= 1) return xs.join('')
+  return xs.slice(0, -1).join(', ') + ' ' + last + ' ' + xs[xs.length - 1]
+}
+
+/** One line from a setting's kind and options, for a setting the library gives no help text. */
+export function choiceKindLine(choice) {
+  const opts = (choice.options || []).map((o) => o.label)
+  switch (choice.kind) {
+    case 'single_select': return opts.length ? 'Pick one: ' + listWords(opts) + '.' : 'Pick one option.'
+    case 'multi_select': return opts.length ? 'Pick any of: ' + listWords(opts, 'and') + '.' : 'Pick any that apply.'
+    case 'yes_no': return opts.length ? 'Choose ' + listWords(opts) + '.' : 'Choose yes or no.'
+    case 'number': return choice.range ? 'A range: a number from and a number to.' : 'A number.'
+    case 'money': return 'An amount of money, with its currency.'
+    default: return 'Words the documents print as written.'
+  }
+}
+
+function sentence(s) { const t = String(s || '').trim(); return !t ? '' : /[.!?)"]$/.test(t) ? t : t + '.' }
+
+/**
+ * A setting's info: { title, lines, reference }. `help` first (the library's words), then the unit, the
+ * range and the default shown plainly; the kind line when there is no help text.
+ */
+export function choiceInfo(choice, variant) {
+  const lines = []
+  const help = String(choice.help || '').trim()
+  lines.push(help ? sentence(help) : choiceKindLine(choice))
+  if (choice.typing_note) lines.push(sentence(choice.typing_note))
+  if (choice.unit) lines.push('Unit: ' + choice.unit + '.')
+  if (choice.range) lines.push('Set as a range: from and to.')
+  if (choice.kind === 'money' && choice.currency) lines.push('Currency: ' + choice.currency + '.')
+  if (choice.default != null && choice.default !== '') lines.push('Default: ' + (typeof choice.default === 'object' ? JSON.stringify(choice.default) : String(choice.default)) + '.')
+  else lines.push('Default: left for ACE to fill in and list for you to confirm.')
+  if (choice.only_if_set) lines.push('Printed in the design doc only when this program sets it.')
+  const reference = [['Key', choice.key], ['Kind', choice.kind]]
+  if (variant) reference.push(['Part of', variant.name + ' (' + variant.key + ')'])
+  return { title: choice.label, lines: lines.filter(Boolean), reference }
+}
+
+/** A component's info: its purpose and description; why it is always on. */
+export function componentInfo(component) {
+  const lines = []
+  if (component.purpose) lines.push(sentence(component.purpose))
+  if (component.description && component.description.trim() !== String(component.purpose || '').trim()) lines.push(sentence(component.description))
+  if (component.required && component.required_basis) lines.push('Always on: ' + sentence(component.required_basis))
+  if (!lines.length) lines.push(component.name + '.')
+  const reference = [['Key', component.key]]
+  if (component.code) reference.push(['Code', component.code])
+  if (component.pdd_name && component.pdd_name !== component.name) reference.push(['PDD name', component.pdd_name])
+  return { title: component.name, lines, reference }
+}
+
+/** What a way of running adds, in one line ("2 forms · 1 lesson · roles: coach"). */
+export function variantAddsLine(variant) {
+  const adds = (variant && variant.adds) || {}
+  const bits = []
+  if ((adds.forms || []).length) bits.push(plural(adds.forms.length, 'form'))
+  if ((adds.lessons || []).length) bits.push(plural(adds.lessons.length, 'lesson'))
+  if ((adds.roles || []).length) bits.push('roles: ' + adds.roles.join(', '))
+  return bits.join(' · ')
+}
+
+/** A way of running's info: when to choose it, what it does, what it adds. */
+export function variantInfo(variant) {
+  const lines = []
+  if (variant.when_to_choose) lines.push('When to choose it: ' + sentence(variant.when_to_choose))
+  if (variant.summary) lines.push(sentence(variant.summary))
+  const adds = variantAddsLine(variant)
+  if (adds) lines.push('Adds ' + adds + '.')
+  if (!lines.length) lines.push(variant.name + '.')
+  const reference = [['Key', variant.key]]
+  if (variant.status) reference.push(['Status', variant.status])
+  const forms = (variant.adds && variant.adds.forms) || []
+  if (forms.length) reference.push(['Forms', forms.join(', ')])
+  return { title: variant.name, lines, reference }
+}
+
+/** The four Program Settings fields' help (the words 2.6.0 moved off the screen). */
+export const SETTINGS_INFO = {
+  coach: { title: 'Coach Role', lines: ['The name every form, lesson and message uses for the coach role, for example Coach or Mentor.'], reference: [['Field', 'coach_display_name']] },
+  group: { title: 'Group Name', lines: ['What the app calls a savings group, for example farmer group or Business Savings Group.'], reference: [['Field', 'group_display_name']] },
+  focus: {
+    title: 'Focus',
+    lines: ['Where Smallholder Seasonal and Kaduna-adjacent word a thing differently (scripts, some form wording, section 5), the library uses the wording that matches the focus.', 'The same setting as the walk\'s Focus.'],
+    reference: [['Choice', 'community-entry.walk#0/focus']],
+  },
+  curriculum: {
+    title: 'Curriculum',
+    lines: ['The session guides group sessions and home visits follow. Default: the one that matches the focus.', 'Needs Group sessions or Individual coaching.'],
+    reference: [['Field', 'curriculum']],
+  },
+}

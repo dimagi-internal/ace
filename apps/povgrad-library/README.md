@@ -89,6 +89,12 @@ detail drawers, labelled Reference.
   markdown converts cleanly in ace-web's Google Doc import (Drive's markdown import: headings, lists, quotes,
   tables, bold and code survive; badges are their own words in plain text). 2.7.1: table cells wrap between
   words, never inside one, and a module's Option and ID lines sit together.
+- **Info buttons (2.8.0).** A quiet (i) beside every setting, component, way of running and Program Settings field
+  opens a short popover (keyboard and screen-reader reachable; Escape closes). It holds only what the library
+  already says (`choices.help`, unit, range, default; `components.purpose`/`description`; `variants.when_to_choose`/
+  `summary`/`adds`; the Program Settings help), or one line generated from a setting's kind and options; internal
+  keys sit under a Reference fold (`logic.js` `choiceInfo`, `componentInfo`, `variantInfo`, `SETTINGS_INFO`). The
+  Design | Documents (generated) switch never wraps or shrinks out of the header.
 - **Simple by default (2.6.0).** The builder opens calm: each component is one compact row (icon, name, a short
   purpose line, a quiet chip naming how it runs, changeable from the chip, and its switch), and its settings, open
   questions, wording to confirm and changes sit behind a small **Adjust settings (optional)** with a count ("12 settings ·
