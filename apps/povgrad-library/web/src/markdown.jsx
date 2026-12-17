@@ -168,7 +168,7 @@ function cell(c, k) {
 
 function para(text, i) {
   const lead = leadLabel(text)
-  const cls = changed(text) ? 'md-changed' : undefined
+  const cls = changed(text) ? 'md-changed' : /^(\*\*)?ID:/.test(text) ? 'md-meta' : undefined
   if (!lead) return h('p', { key: i, class: cls }, inline(text, i))
   return h('p', { key: i, class: 'md-lead' + (cls ? ' ' + cls : '') },
     h('span', { class: 'md-label' }, lead[0].replace(/[.:]$/, '')), lead[1] ? inline(lead[1], i) : null)
