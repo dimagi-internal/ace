@@ -72,7 +72,7 @@ export function shortPurpose(component) {
 }
 
 /** The calm line about settings left on default (the rail and Review and Build). */
-export const DEFAULTS_LINE = 'Ready to build. Anything you leave on default, ACE fills in and lists for you to confirm.'
+export const DEFAULTS_LINE = 'Ready to build. Anything left on default is listed for you to confirm.'
 /** What the documents are, in one line (the Documents view and Review and Build). */
 export const DOCS_LINE = 'Generated from your choices. This is what ACE builds from.'
 

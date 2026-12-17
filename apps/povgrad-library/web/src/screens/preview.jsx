@@ -18,32 +18,68 @@ const DOC_TABS = [
   { value: 'json', kind: 'program-json', label: 'For ACE (program.json)', icon: 'braces', muted: true },
 ]
 
-function Toc({ items, scroller }) {
+// The contents rail: sticky beside the document; each top-level section folds open to its subsections, the
+// one being read open by itself, any other at a click on its arrow.
+function Toc({ items }) {
   const [active, setActive] = useState(items[0] && items[0].id)
+  const [opened, setOpened] = useState({})
   useEffect(() => {
-    if (!('IntersectionObserver' in window)) return undefined
-    const els = items.map((t) => document.getElementById(t.id)).filter(Boolean)
-    const io = new IntersectionObserver((entries) => {
-      const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-      if (vis[0]) setActive(vis[0].target.id)
-    }, { rootMargin: '-90px 0px -70% 0px' })
-    els.forEach((e) => io.observe(e))
-    return () => io.disconnect()
+    // the section being read: the last heading above the top fifth of the window, whichever element scrolls
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const line = Math.min(220, window.innerHeight / 5)
+      let id = items[0] && items[0].id
+      for (const t of items) {
+        const el = document.getElementById(t.id)
+        if (el && el.getBoundingClientRect().top <= line) id = t.id
+      }
+      setActive(id)
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(read) }
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    read()
+    return () => { document.removeEventListener('scroll', onScroll, { capture: true }); if (frame) cancelAnimationFrame(frame) }
   }, [items])
   let list = items
   const min = Math.min(...items.map((t) => t.level))
   if (items.filter((t) => t.level === min).length === 1 && items.length > 1) list = items.filter((t) => t.level > min)
   if (list.length < 2) return <div class="toc" />
   const top = Math.min(...list.map((t) => t.level))
+  const groups = []
+  list.filter((t) => t.level <= top + 1).forEach((t) => {
+    // a subsection before the first section (or after one with none above it) stands on its own
+    if (t.level === top || !groups.length || groups[groups.length - 1].head.level !== top) groups.push({ head: t, kids: [] })
+    else groups[groups.length - 1].kids.push(t)
+  })
+  const go = (e, id) => { e.preventDefault(); const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActive(id) }
   return (
     <nav class="toc" aria-label="Contents">
       <div class="toc-title">Contents</div>
       <ol>
-        {list.filter((t) => t.level <= top + 1).map((t) => (
-          <li class={'toc-l' + (t.level - top) + (active === t.id ? ' on' : '')}>
-            <a href={'#' + t.id} onClick={(e) => { e.preventDefault(); const el = document.getElementById(t.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); setActive(t.id) }}>{t.text}</a>
-          </li>
-        ))}
+        {groups.map((g) => {
+          const here = g.head.id === active || g.kids.some((k) => k.id === active)
+          const open = g.kids.length > 0 && (opened[g.head.id] != null ? opened[g.head.id] : here)
+          return (
+            <li class={'toc-group' + (here ? ' here' : '')}>
+              <div class={'toc-row toc-l0' + (active === g.head.id ? ' on' : '')}>
+                <a href={'#' + g.head.id} onClick={(e) => go(e, g.head.id)}>{g.head.text}</a>
+                {g.kids.length ? (
+                  <button type="button" class={'toc-fold' + (open ? ' open' : '')} aria-expanded={open ? 'true' : 'false'}
+                    aria-label={(open ? 'Hide' : 'Show') + ' the subsections of ' + g.head.text}
+                    onClick={() => setOpened(Object.assign({}, opened, { [g.head.id]: !open }))}><Icon name="chevron-right" size={14} /></button>
+                ) : null}
+              </div>
+              {open ? (
+                <ol>
+                  {g.kids.map((t) => (
+                    <li class={'toc-row toc-l1' + (active === t.id ? ' on' : '')}><a href={'#' + t.id} onClick={(e) => go(e, t.id)}>{t.text}</a></li>
+                  ))}
+                </ol>
+              ) : null}
+            </li>
+          )
+        })}
       </ol>
     </nav>
   )

@@ -40,13 +40,16 @@ export interface Generator {
   pgJson(v: unknown, fallback: unknown): unknown;
   pgResolve(cat: Lib, program: string): Lib;
   pgFocus(cat: Lib, program: string): string;
+  pgReadable(md: string): string;
+  pgPlainWords(md: string): string;
+  pgIsBuilderMade(program: Rec | null | undefined): boolean;
 }
 
 export const GENERATOR_EXPORTS = [
   'generatePdd', 'generateCommon', 'generateLearn', 'generateCurriculum', 'generateSummary',
   'buildStartRunPayload', 'planProgramCopy', 'pgTable', 'pgFill', 'pgMarkdownBlocks', 'pgTokens', 'pgDocLib',
   'buildInputPack', 'buildProgramJson', 'pgLibrary', 'pgFormatValue', 'pgValueText', 'pgTidyValueText', 'pgUndecided', 'pgJson',
-  'pgResolve', 'pgFocus',
+  'pgResolve', 'pgFocus', 'pgReadable', 'pgPlainWords', 'pgIsBuilderMade',
 ];
 
 export function loadGenerator(path = join(APP_DIR, 'src', 'generator.js')): Generator {

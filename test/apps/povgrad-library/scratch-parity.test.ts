@@ -17,6 +17,11 @@ const unmark = (s: string) => s
   .replace(/\[Removed: ~~[^~]*~~\]/g, '');
 const headings = (md: string) => md.split('\n').filter((l) => /^#{1,4} /.test(l)).map((l) => l.replace(/\s+/g, ' ').trim());
 const LINEAGE_HEADING = /^### 4\.3 What changes from/;
+// A program made in the builder gets readable markdown (generator.js pgReadable: labels in bold, steps as lists,
+// scripts as quotes, title lines as headings); v0.7 keeps its source's layout. So v0.7's side of every
+// comparison goes through the same pgReadable first: the text compared is still the whole text, word for word
+// (pgReadable only adds markup, and the 'readable markdown' tests below hold it to that).
+const R = (md: string): string => G.pgReadable(md);
 
 describe('a program built from scratch in the builder matches Smallholder Seasonal v0.7', () => {
   const records = loadLib();
@@ -76,17 +81,17 @@ describe('a program built from scratch in the builder matches Smallholder Season
     expect(scratch.program_json.shared_sections).toEqual(v07.program_json.shared_sections);
     // the common build document differs only by the new program's row in the Roles table
     const roles = (md: string) => md.split('\n').filter((l) => !/^\| Smallholder Seasonal \| Coach \|$/.test(l)).join('\n');
-    expect(roles(scratch.common)).toBe(roles(v07.common));
+    expect(roles(scratch.common)).toBe(roles(R(v07.common)));
   });
 
   it('a curriculum, with the same sessions', () => {
     expect(scratch.curriculum.length).toBeGreaterThan(30000);
     expect(scratch.program_json.curriculum).toEqual(v07.program_json.curriculum);
-    expect(scratch.curriculum).toBe(v07.curriculum);
+    expect(scratch.curriculum).toBe(R(v07.curriculum));
   });
 
   it('every heading of v0.7\'s design doc (lineage aside), in the same order', () => {
-    expect(headings(scratch.pdd)).toEqual(headings(v07.pdd).filter((h) => !LINEAGE_HEADING.test(h)));
+    expect(headings(scratch.pdd)).toEqual(headings(R(v07.pdd)).filter((h) => !LINEAGE_HEADING.test(h)));
   });
 
   it('the same variant wording (Sophie\'s 10 Dec changes folded in as the library\'s, marked not yet confirmed)', () => {
@@ -94,7 +99,7 @@ describe('a program built from scratch in the builder matches Smallholder Season
     // "the v0.5 survey forms" is lineage
     const modules = (md: string) => unmark(md.slice(md.indexOf('## 3. Modules'), md.indexOf('## 4. Learn')))
       .replace(/ v0\.5 /g, ' ').replace(/ {2,}/g, ' ');
-    expect(modules(scratch.pdd)).toBe(modules(v07.pdd));
+    expect(modules(scratch.pdd)).toBe(modules(R(v07.pdd)));
     expect(scratch.pdd).toContain('in Sophie\'s 10 Dec changes, not yet confirmed by her');
     expect(scratch.pdd).not.toMatch(/since v0\.6/);
   });
@@ -111,6 +116,30 @@ describe('a program built from scratch in the builder matches Smallholder Season
     expect(scratch.program_summary).toContain('Started from scratch');
   });
 
+  it('readable markdown: the same words as v0.7\'s layout, with the structure they imply', () => {
+    for (const d of ['pdd', 'common', 'learn', 'curriculum', 'program_summary']) {
+      // pgReadable adds markup and nothing else: taken out again, every word is where it was
+      expect(G.pgPlainWords(R(v07[d])), d).toBe(G.pgPlainWords(v07[d]));
+      if (d !== 'program_summary') expect(R(v07[d]), d).not.toBe(v07[d]);
+    }
+    // the imported originals and Sophie's revisions keep their sources' layout; a program made in the builder is readable
+    expect(v07.pdd).toContain('\nForm content. [FIXED] In this order:\n\nWhich community');
+    expect(scratch.pdd).toContain('\n**Form content.** [FIXED] In this order:\n\n1. Which community, picked from the list.\n2. ');
+    expect(scratch.pdd).toContain('\n**What it does.** ');
+    expect(scratch.pdd).toContain('\n- **Key:** val_grievance.\n- **Used in:** ');
+    expect(scratch.pdd).toContain('\n**Read aloud:**\n\n> "If you have a concern');
+    expect(scratch.pdd).toContain('\n**ID:** `enrollment.visit`\n');
+    expect(scratch.common).toContain('\n### App structure\n');
+    expect(scratch.curriculum).toMatch(/\n#### Key messages\n\n- [^\n]+\n- /);
+    expect(scratch.curriculum).toMatch(/\n#### Steps \(about \d+ minutes\)\n\n1\. /);
+    expect(scratch.learn).toContain('\n## Coach lessons\n');
+    expect(scratch.learn).toMatch(/\*\*Practice question\.\*\* [^\n]+\n\n- [^\n]+\n- /);
+    expect(scratch.program_summary).toMatch(/\*\*Open questions\*\* \(\d+\):\n\n- /);
+    // a title line is never made from an answer option or a script line
+    expect(scratch.learn).not.toMatch(/^#+ .*\(right\)$/m);
+    expect(scratch.pdd).not.toMatch(/^#+ "/m);
+  });
+
   it('is roughly v0.7\'s size', () => {
     for (const d of ['pdd', 'common', 'learn', 'curriculum', 'program_summary']) {
       const a = String(scratch[d]).length; const b = String(v07[d]).length;
@@ -121,7 +150,7 @@ describe('a program built from scratch in the builder matches Smallholder Season
   it('with no settings set (only the focus), the structure is the same and every unset setting is flagged', () => {
     const bare = buildFromScratch(records, { values: false });
     const pack: any = G.buildInputPack(bare.records, bare.key, {});
-    expect(headings(pack.pdd)).toEqual(headings(v07.pdd).filter((h) => !LINEAGE_HEADING.test(h)));
+    expect(headings(pack.pdd)).toEqual(headings(R(v07.pdd)).filter((h) => !LINEAGE_HEADING.test(h)));
     expect(pack.program_json.lessons).toEqual(v07.program_json.lessons);
     // plain words in each value cell, and the instructions tell ACE what they mean
     expect(pack.pdd).toContain('| Paid surveys per coach per day | A number | To decide |');
