@@ -677,3 +677,13 @@ html.dark .p-settings { background: #2a2f3d; color: #c9cfdc; }
 .choice .choice-prints { display: none; }
 .choice:hover .choice-prints, .choice:focus-within .choice-prints, .choice .choice-prints.show { display: block; }
 @media (hover: none) { .choice:focus-within .choice-prints { display: block; } }
+
+/* Review and Build: what is still to decide (library 2.5.0) */
+.ready-left { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; color: var(--text-2); }
+.ready-left-n { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--warning-text); }
+.ready-left-words { flex: 1 1 420px; }
+.ready-left-list { flex-basis: 100%; margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+.ready-left-list li { margin: 2px 0; }
+.program-card.linked { border-color: var(--success); }
+.band-note-action { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.modal-foot > .row-gap, .drawer-foot > .row-gap { flex-wrap: nowrap; flex-shrink: 0; }

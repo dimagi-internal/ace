@@ -371,7 +371,7 @@ describe('build input pack and start-run payload', () => {
 
   it('the start-run payload carries the pack, program.json included, under 1 MiB', () => {
     const p = gen.buildStartRunPayload(lib, 'smallholder-seasonal-v07', { programId: 7, libraryVersion: 'v2+2026-12-10' }) as Rec;
-    expect(Object.keys(p)).toEqual(['program_id', 'program_name', 'program_version', 'library_version', 'documents']);
+    expect(Object.keys(p)).toEqual(['program_id', 'program_name', 'program_version', 'library_version', 'documents', 'source_files']);
     expect(p.program_id).toBe('7');
     expect(p.program_version).toBe('v0.7');
     const docs = p.documents as Rec[];
@@ -455,12 +455,13 @@ describe('manifest', () => {
     expect(Object.keys(m.roles as Rec)).toEqual(['editor', 'viewer']);
   });
 
-  it('declares the start-run host event, with the program-json document kind', () => {
+  it('declares the start-run and link-program host events', () => {
     const ev = (m.host_events as Rec[]);
-    expect(ev).toHaveLength(1);
-    expect(ev[0].name).toBe('start-run');
-    expect(String(ev[0].name)).toMatch(/^[a-z][a-z0-9-]{0,40}$/);
+    expect(ev.map((e) => e.name)).toEqual(['start-run', 'link-program']);
+    for (const e of ev) expect(String(e.name)).toMatch(/^[a-z][a-z0-9-]{0,40}$/);
     expect(JSON.stringify(ev[0].payload_schema)).toContain('program-json');
+    expect(JSON.stringify(ev[0].payload_schema)).toContain('source_files');
+    expect((ev[1].payload_schema as Rec).required).toEqual(['program_id', 'program_name', 'program_version']);
   });
 
   it('declares the three bundle pages (no code, no sources: they read through app.query), the builder off the menu', () => {

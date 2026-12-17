@@ -247,8 +247,8 @@ describe('the QA gate', () => {
 });
 
 describe('settings the library leaves unset (ace#3720)', () => {
-  // A program built from scratch with no values: the library PDD says of each unset setting
-  // "No <program> value in the library. ACE: flag it; do not fill it in."
+  // A program built from scratch with no values: the library PDD says of each unset setting "To decide"
+  // (an imported program's says "No <program> value in the library. ACE: flag it; do not fill it in.").
   const { records, key } = buildFromScratch(cat, { values: false });
   const scratch = gen.buildInputPack(records, key, { libraryVersion: 'test' }) as Record<string, unknown>;
   const sDocs = { pdd: String(scratch.pdd), curriculum: String(scratch.curriculum), common: String(scratch.common) };
@@ -258,7 +258,7 @@ describe('settings the library leaves unset (ace#3720)', () => {
     .filter((c) => c.enabled && c.variant && c.pdd_module !== false)
     .flatMap((c) => c.choices.filter((ch) => !ch.set));
   const ID = 'unset:household-id.enumeration#0/paid-surveys-per-coach-per-day';
-  const ROW = '| Paid surveys per coach per day | A number | No Smallholder value in the library. ACE: flag it; do not fill it in. |';
+  const ROW = '| Paid surveys per coach per day | A number | To decide |';
 
   it('expects every unset setting to be flagged, not filled in', () => {
     expect(unsetChoices.length).toBeGreaterThan(70);
@@ -294,7 +294,7 @@ describe('settings the library leaves unset (ace#3720)', () => {
     const prose = (line: string) => checkPddFidelity(ex, sDocs.pdd.replace(ROW, line)).find((x) => x.id === ID)!;
     expect(prose('- **Paid surveys per coach per day:** 25').status).toBe('conflict');
     expect(prose('Paid surveys per coach per day: not set in the library; to confirm with Trickle Up before launch.').status).toBe('carried');
-    const yn = checkPddFidelity(ex, sDocs.pdd.replace('| Compound count | On; off | No Smallholder value in the library. ACE: flag it; do not fill it in. |', '| Compound count | On; off | On |'));
+    const yn = checkPddFidelity(ex, sDocs.pdd.replace('| Compound count | On; off | To decide |', '| Compound count | On; off | On |'));
     const cc = yn.find((x) => x.id === 'unset:community-entry.walk#0/compound-count')!;
     expect(cc.status).toBe('missing');
     expect(cc.judge).toBe(true);

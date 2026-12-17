@@ -611,8 +611,11 @@ export interface Finding {
 
 /** Statements that make a PDD a pointer to the library: the library governs what it does not restate. */
 const AUTHORITY = /(the library wins|library is authoritative|design source \(authoritative\)|read from the library section|come from there|machine-readable copy of the same settings)/i;
-/** Words that flag a setting as unset: the library's own "No … value in the library. ACE: flag it", or a build's "not set", "TBD", "to confirm". */
-const UNSET_MARK = /(not set|unset|placeholder|\btbd\b|to be (set|confirmed|decided|agreed)|to confirm|\bflag|no [^.|]{0,40}value|left blank|open question|not in the library)/i;
+/**
+ * Words that flag a setting as unset: the library's own "No … value in the library. ACE: flag it" (an imported
+ * program) or "To decide" (a program made in the builder), or a build's "not set", "TBD", "to confirm".
+ */
+const UNSET_MARK = /(not set|unset|placeholder|\btbd\b|to be (set|confirmed|decided|agreed)|to (confirm|decide)\b|\bflag|no [^.|]{0,40}value|left blank|open question|not in the library)/i;
 const NEGATION = /\b(not used|not built|no |none|never|not in|isn't|is not|are not|out of scope|excluded|dropped|removed|options not used|not part)\b/i;
 
 function findLines(doc: string[], pred: (l: string) => boolean, max = 3): string[] {

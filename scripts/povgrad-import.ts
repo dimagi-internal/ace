@@ -708,7 +708,7 @@ export function buildCatalogue(src: Lib, flags: Rec[]): Catalogue {
     }
     cat.blocks.push({ key: `instrument.${ins.key}`, type: 'instrument', title: ins.title, summary: ins.summary,
       body: `What the library says about it, quoted from the options that use it:\n\n${quotes.join('\n')}`, used_by: ins.used_by,
-      program: '', revision_of: '', status: 'baseline', source: 'Quoted from the PDD option sections', order: k + 1, meta: {} });
+      program: '', revision_of: '', status: 'baseline', source: 'Quoted from the PDD option sections', order: k + 1, meta: ins.source_file ? { source_file: ins.source_file } : {} });
   });
 
   // ---- document skeleton texts ----------------------------------------------------------------

@@ -63,7 +63,27 @@ const SHOTS: Shot[] = [
     act: async (p) => { await p.locator('button:has-text("How builds start")').click(); await p.waitForSelector('.how-line'); },
   },
   { name: 'preview-framed', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=pdd&host=1', wait: '.doc-paper' },
-  { name: 'preview-json', query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=json', wait: '.doc-paper' },
+  // framed by ace-web's Program design tab (host=1), the opp linked to v0.7
+  { name: 'programs-framed', query: 'page=programs&host=1&linked=smallholder-seasonal-v07&scratch=1', wait: '.program-card', full: true },
+  {
+    // Use This Program: the link-program host event, then the builder, in the same frame (no page load)
+    name: 'framed-use-program', query: 'page=programs&host=1&linked=smallholder-seasonal-v07', wait: '.program-card',
+    act: async (p) => {
+      await p.evaluate(() => { (window as any).__samePage = true; });
+      await p.locator('.program-card').first().locator('button:has-text("Use This Program")').click();
+      await p.waitForSelector('.comp-card');
+      const r = await p.evaluate(() => ({ same: !!(window as any).__samePage, calls: ((window as any).__canopyCalls || []).filter((c: any) => c.type === 'host-emit') }));
+      if (!r.same) throw new Error('Use This Program reloaded the frame');
+      if (!r.calls.length || r.calls[0].name !== 'link-program' || !r.calls[0].payload.program_name) throw new Error('no link-program event: ' + JSON.stringify(r.calls));
+    },
+  },
+  { name: 'builder-framed-other',query: 'page=program&program=scratch-demo&scratch=1&host=1&linked=smallholder-seasonal-v07', wait: '.comp-card' },
+  { name: 'preview-framed-scratch', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd&host=1&linked=scratch-demo', wait: '.doc-paper' },
+  {
+    name: 'preview-framed-scratch-open', query: 'page=program&program=scratch-demo&scratch=1&view=preview&doc=pdd&host=1&linked=scratch-demo', wait: '.doc-paper',
+    act: async (p) => { await p.locator('button:has-text("Show the settings left open")').click(); await p.waitForSelector('.ready-left-list'); },
+  },
+  { name: 'preview-json',query: 'page=program&program=smallholder-seasonal-v07&view=preview&doc=json', wait: '.doc-paper' },
   { name: 'library', query: 'page=library', wait: '.block-row' },
   {
     name: 'library-drawer', query: 'page=library', wait: '.block-row',

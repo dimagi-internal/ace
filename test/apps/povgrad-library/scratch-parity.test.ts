@@ -90,8 +90,9 @@ describe('a program built from scratch in the builder matches Smallholder Season
   });
 
   it('the same variant wording (Sophie\'s 10 Dec changes folded in as the library\'s, marked not yet confirmed)', () => {
-    // settings words the builder rewrites from a typed value may differ in case; "the v0.5 survey forms" is lineage
-    const modules = (md: string) => unmark(md.slice(md.indexOf('## 3. Modules'), md.indexOf('## 4. Learn'))).toLowerCase()
+    // case included: a value the builder writes from a choice prints as v0.7 prints it ("farming", not "Farming");
+    // "the v0.5 survey forms" is lineage
+    const modules = (md: string) => unmark(md.slice(md.indexOf('## 3. Modules'), md.indexOf('## 4. Learn')))
       .replace(/ v0\.5 /g, ' ').replace(/ {2,}/g, ' ');
     expect(modules(scratch.pdd)).toBe(modules(v07.pdd));
     expect(scratch.pdd).toContain('in Sophie\'s 10 Dec changes, not yet confirmed by her');
@@ -122,7 +123,10 @@ describe('a program built from scratch in the builder matches Smallholder Season
     const pack: any = G.buildInputPack(bare.records, bare.key, {});
     expect(headings(pack.pdd)).toEqual(headings(v07.pdd).filter((h) => !LINEAGE_HEADING.test(h)));
     expect(pack.program_json.lessons).toEqual(v07.program_json.lessons);
-    expect(pack.pdd).toContain('ACE: flag it; do not fill it in.');
+    // plain words in each value cell, and the instructions tell ACE what they mean
+    expect(pack.pdd).toContain('| Paid surveys per coach per day | A number | To decide |');
+    expect(pack.pdd).toContain('Where a setting reads "To decide", or a value is marked placeholder, flag it; do not fill it in.');
+    expect(pack.pdd).not.toContain('value in the library. ACE: flag it');
   });
 
   it('a trades-and-services focus reads Kaduna-adjacent\'s wording, scripts and curriculum', () => {

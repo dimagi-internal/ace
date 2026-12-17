@@ -68,10 +68,39 @@ describe('choice editing', () => {
   });
 });
 
+describe('framed by an opportunity (ace-web\'s Program design tab)', () => {
+  it('link-program: the program by key, name and version, only through a host that frames the page', async () => {
+    const emit = vi.fn(async () => null);
+    const p = { key: 'smallholder-seasonal-v07', name: 'Smallholder Seasonal', version: 'v0.7' };
+    await expect(L.linkProgram({ host: { available: false, emit } }, p)).rejects.toThrow(/not framed/);
+    expect(emit).not.toHaveBeenCalled();
+    expect(await L.linkProgram({ host: { available: true, emit } }, p)).toEqual({ program_id: p.key, program_name: p.name, program_version: p.version });
+    expect(emit).toHaveBeenCalledWith('link-program', { program_id: p.key, program_name: p.name, program_version: p.version });
+    expect(L.isFramed({ host: { available: true } })).toBe(true);
+    expect(L.isFramed({ page: { setParams() {} } })).toBe(false);
+  });
+
+  it('Review and Build says what is still to decide: settings left open, open questions, wording to confirm', async () => {
+    const { buildFromScratch } = await import('./build-from-scratch');
+    const bare = buildFromScratch(records, { values: false });
+    const json: any = G.buildProgramJson(bare.records, bare.key, {});
+    const left = L.toDecide(json);
+    const open = json.components.filter((c: any) => c.enabled && c.pdd_module !== false).flatMap((c: any) => c.choices.filter((ch: any) => !ch.set));
+    expect(open.length).toBeGreaterThan(70);
+    expect(left.total).toBe(open.length + json.undecided.length);
+    expect(left.words).toMatch(new RegExp('^' + open.length + ' settings left open, \\d+ open questions in the library'));
+    expect(left.settings.find((g: any) => g.component === 'Household identification').labels).toContain('Paid surveys per coach per day');
+    // v0.7 sets every choice: only its open questions and wording to confirm are left
+    const v07 = L.toDecide(G.buildProgramJson(records, 'smallholder-seasonal-v07', {}));
+    expect(v07.settings).toEqual([]);
+    expect(v07.words).not.toMatch(/settings? left open/);
+  });
+});
+
 describe('start-run payload', () => {
   it('carries the spec\'s fields and the six document kinds, program.json as JSON text', () => {
     const p = L.startRunPayload(G, records, 'smallholder-seasonal-v07', { libraryVersion: 'v2+test' });
-    expect(Object.keys(p).sort()).toEqual(['documents', 'library_version', 'program_id', 'program_name', 'program_version']);
+    expect(Object.keys(p).sort()).toEqual(['documents', 'library_version', 'program_id', 'program_name', 'program_version', 'source_files']);
     expect(p).toMatchObject({ program_id: 'smallholder-seasonal-v07', program_name: 'Smallholder Seasonal', program_version: 'v0.7', library_version: 'v2+test' });
     expect(p.documents.map((d: any) => d.kind)).toEqual(['pdd', 'common', 'summary', 'learn', 'curriculum', 'program-json']);
     for (const d of p.documents) { expect(typeof d.title).toBe('string'); expect(d.markdown.length).toBeGreaterThan(100); }
@@ -79,6 +108,22 @@ describe('start-run payload', () => {
     expect(json.format).toBe('povgrad-program/1');
     expect(json.library_version).toBe('v2+test');
     expect(Buffer.byteLength(JSON.stringify(p))).toBeLessThan(1024 * 1024);
+  });
+
+  it('names the published file behind each instrument the program uses, so ace-web copies it into inputs/', () => {
+    // pdd-to-deliver-app Step 4k halts a build whose [FIXED] instrument has no source file in inputs/
+    // (run trickleup-povgrad/20261217-0038 halted on the Nigeria 2018 PPI)
+    const p = L.startRunPayload(G, records, 'smallholder-seasonal-v07', {});
+    expect(p.source_files).toEqual([{
+      block: 'instrument.ppi', title: 'Poverty Probability Index (PPI), Nigeria 2018', drive_file_id: '1UMdGQm4yj2dR0IMBU0XJK-Iahwk3qc9F',
+      name: 'Nigeria 2018 PPI Scorecards and Look-up Tables (IPA, from povertyindex.org).xlsx',
+    }]);
+    const json = JSON.parse(p.documents.find((d: any) => d.kind === 'program-json').markdown);
+    expect(json.source_files.map((f: any) => f.block)).toEqual(['instrument.ppi']);
+    expect(json.source_files[0].mime_type).toMatch(/spreadsheetml/);
+    // an instrument with no published file named carries nothing (never a guessed file)
+    const bare = { ...records, blocks: (records.blocks as any[]).map((b) => (b.key === 'instrument.ppi' ? { ...b, meta: {} } : b)) };
+    expect(L.startRunPayload(G, bare, 'smallholder-seasonal-v07', {}).source_files).toEqual([]);
   });
 
   it('emits through the host only when one frames the page', async () => {
