@@ -719,7 +719,7 @@ export function choiceInfo(choice, variant) {
   if (choice.range) quiet.push('Set as a range: from and to.')
   if (choice.kind === 'money' && choice.currency) quiet.push('Currency: ' + choice.currency + '.')
   if (choice.default != null && choice.default !== '') quiet.push('Default: ' + (typeof choice.default === 'object' ? JSON.stringify(choice.default) : String(choice.default)) + '.')
-  else quiet.push('Default: left for ACE to fill in and list for you to confirm.')
+  else quiet.push('If you leave it unset, the design doc marks it "To decide" and ACE lists it for you to confirm.')
   if (choice.only_if_set) quiet.push('Printed in the design doc only when this program sets it.')
   const reference = [['Key', choice.key], ['Kind', choice.kind]]
   if (variant) reference.push(['Part of', variant.name + ' (' + variant.key + ')'])
