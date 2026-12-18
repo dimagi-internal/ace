@@ -23,6 +23,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Lib, type Rec, SOURCE_DIR, loadGenerator } from './povgrad/lib.js';
+import { withExplain } from './povgrad/choice-explain.js';
 
 const gen = loadGenerator();
 export const LATEST_DIR = join(SOURCE_DIR, 'sophie-latest');
@@ -345,10 +346,10 @@ export function applyLatest(cat: Lib, dir = LATEST_DIR): ChangeRecord[] {
         // HDDS local foods: new settings (shown only where a program sets them) + her ruling as a note
         for (const c of HDDS_CHOICES(d)) {
           if (!cat.choices.find((x) => x.key === c.key)) {
-            cat.choices.push({ key: c.key, variant: 'outcomes.survey', table: 0, order: c.order, label: c.label, kind: 'text', options: [],
+            cat.choices.push(withExplain({ key: c.key, variant: 'outcomes.survey', table: 0, order: c.order, label: c.label, kind: 'text', options: [],
               unit: '', min: null, max: null, range: false, currency: '', default: null,
               help: 'Local staple names shown in the HDDS food group A. Added in the builds on 23 Nov; ACE\'s proposal, awaiting Sophie (Q4).',
-              allowed_values: 'Local food names', typing_note: 'Free text by definition: local food names.', only_if_set: true });
+              allowed_values: 'Local food names', typing_note: 'Free text by definition: local food names.', only_if_set: true }));
           }
           const pc = cat.program_components.find((x) => x.program === P && x.component === 'outcomes')!;
           (pc.values as Record<string, Rec>)[String(c.key)] = { value: c.value, text: `${c.value} (ACE's proposal, not yet confirmed by Sophie) [${d.id}]` };

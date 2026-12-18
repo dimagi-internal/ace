@@ -801,6 +801,7 @@ html.dark .p-settings { background: #2a2f3d; color: #c9cfdc; }
 .info-pop { position: fixed; z-index: 80; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 400; line-height: 1.5; text-align: left; white-space: normal; cursor: auto; }
 .info-title { font-weight: 600; font-size: 13px; }
 .info-line { margin: 0; color: var(--text-2); }
+.info-quiet { margin: 0; color: var(--text-3); font-size: 12px; line-height: 1.45; }
 .info-ref { margin-top: 2px; font-size: 12px; color: var(--text-3); }
 .info-ref summary { cursor: pointer; width: max-content; }
 .info-ref dl { margin: 6px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }

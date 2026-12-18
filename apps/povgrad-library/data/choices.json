@@ -25,7 +25,9 @@
   "help": "Allowed values: Farming; trades and services",
   "allowed_values": "Farming; trades and services",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the markets and services walk asks about farming (main crops, a dry-season cycle, how women farm) or about trades and services (which trades women run, which look crowded, what people travel elsewhere to buy). Pick the one that matches how the program's households earn: Smallholder walks for farming, Kaduna-adjacent for trades and services.",
+  "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows; the walk's Form content"
  },
  {
   "key": "community-entry.walk#0/compound-count",
@@ -53,7 +55,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds a count of compounds to the markets and services walk. Smallholder switches it on because the count feeds the household survey's coverage count; Kaduna-adjacent leaves it off.",
+  "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows"
  },
  {
   "key": "community-entry.walk#0/health-facilities",
@@ -81,7 +85,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds the community's health facilities to the markets and services walk. Switch it on only where staff will use the answers to build the services directory.",
+  "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows"
  },
  {
   "key": "household-id.enumeration#0/come-back-attempts",
@@ -100,7 +106,9 @@
   "help": "Allowed values: A number (tries)",
   "allowed_values": "A number",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many times the coach may go back to a dwelling where no survey was done yet; the app keeps the count on the dwelling's record. A dwelling with no survey is paid once, however many tries it takes.",
+  "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Records and Payment and verification"
  },
  {
   "key": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
@@ -119,7 +127,9 @@
   "help": "Allowed values: A number (surveys a day)",
   "allowed_values": "A number",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The most household surveys a coach is paid for in one day. Each consenting cooking unit counts as its own paid survey, up to this cap (Smallholder uses 25).",
+  "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Payment and verification"
  },
  {
   "key": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
@@ -138,7 +148,9 @@
   "help": "Allowed values: Rate; number",
   "allowed_values": "Rate; number",
   "typing_note": "Two values in one (a pay rate and a cap), both still placeholders.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "What a coach is paid for a dwelling where no survey was done, and the most such dwellings paid. The rate is much smaller than a survey's; failed doors are paid so that they get recorded for the coverage count.",
+  "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Payment and verification"
  },
  {
   "key": "eligibility.scorecard#0/question-set",
@@ -174,7 +186,9 @@
   "help": "Allowed values: National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
   "allowed_values": "National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which poverty questions the eligibility scorecard asks; its score ranks households for selection and is never shown to the coach or the household. Smallholder uses the Nigeria 2018 PPI as published; Kaduna-adjacent a government eligibility tool.",
+  "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows; Scorecard survey, What it does and Records"
  },
  {
   "key": "eligibility.scorecard#0/regional-questions-slot",
@@ -202,7 +216,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds the program's own regional questions to the scorecard, scored separately and never mixed into the PPI score. Smallholder has it on; Kaduna-adjacent leaves it off because it uses the government tool.",
+  "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows"
  },
  {
   "key": "eligibility.scorecard#0/categorical-flags",
@@ -230,7 +246,9 @@
   "help": "Allowed values: Off; on, with a list",
   "allowed_values": "Off; on, with a list",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Records flags about a household alongside its score, from the program's list, and keeps them on the household record. Smallholder flags female-headed households, a widowed head, a member with a disability, displaced households and many dependents; Kaduna-adjacent leaves it off.",
+  "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows; Scorecard survey, Records"
  },
  {
   "key": "validation.meeting#0/list-source",
@@ -258,7 +276,9 @@
   "help": "Allowed values: Provisional list from the scorecard ranking; register extract",
   "allowed_values": "Provisional list from the scorecard ranking; register extract",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which list the community reviews at the validation meeting: the provisional list cut from the scorecard ranking after area enumeration, or an extract of the imported register. Match it to how the program finds households (Smallholder: provisional list; Kaduna-adjacent: register extract).",
+  "explain_source": "PDD v0.7 §3.4 and v0.5 §3.4 Settings rows; Community validation meeting, Who and when"
  },
  {
   "key": "validation.meeting#0/objection-reasons",
@@ -294,7 +314,9 @@
   "help": "Allowed values: A list",
   "allowed_values": "A list",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The reasons the coach can record when the community objects to a household on the list at the validation meeting, as that household's outcome. Both programs use the same four reasons.",
+  "explain_source": "PDD v0.7 §3.4 and v0.5 §3.4 Settings rows; Community validation meeting, Records"
  },
  {
   "key": "validation.meeting#0/final-selection",
@@ -322,7 +344,9 @@
   "help": "Allowed values: Program staff from the community-refined ranking, with a waiting list; government",
   "allowed_values": "Program staff from the community-refined ranking, with a waiting list; government",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Who makes the final choice of households after the validation meeting. Smallholder has program staff choose from the community-refined ranking, with replacements from a hidden waiting list; in Kaduna-adjacent the government decides.",
+  "explain_source": "PDD v0.7 §3.4 and v0.5 §3.4 Settings rows"
  },
  {
   "key": "validation.meeting#0/separate-discussion-for-another-group",
@@ -350,7 +374,9 @@
   "help": "Allowed values: Off; on, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria.",
   "allowed_values": "Off; on, for a named group (for example displaced households), where the context calls for it. It adds no separate criteria.",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds a second separate discussion at the validation meeting, besides the women-only one, for a named group such as displaced households. It adds no separate criteria; both programs keep it off until the context assessment says otherwise (Trickle Up Round 3).",
+  "explain_source": "PDD v0.7 §3.4 and v0.5 §3.4 Settings rows"
  },
  {
   "key": "enrollment.visit#0/who-is-enrolled",
@@ -378,7 +404,9 @@
   "help": "Allowed values: The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot; every adult woman who eats from the pot",
   "allowed_values": "The woman the household names as responsible for its food and daily running, plus each co-wife who eats from the same pot; every adult woman who eats from the pot",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which women in a selected household become participants. Each enrolled woman has her own paid record, so this sets how many participants a household brings (Smallholder: every adult woman who eats from the pot; Kaduna-adjacent: the woman named as running the household, plus co-wives).",
+  "explain_source": "PDD v0.7 §3.5 and v0.5 §3.5 Settings rows; Enrollment visit, Payment and verification"
  },
  {
   "key": "enrollment.visit#0/a-man-where-there-is-no-adult-woman",
@@ -406,7 +434,9 @@
   "help": "Allowed values: Enrolled; household not enrolled",
   "allowed_values": "Enrolled; household not enrolled",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "What happens when a selected household has no adult woman: a man is enrolled, or the household is not. Where a man is enrolled, wording that assumes a husband is reworded or dropped and he is coached in his own right (Smallholder enrolls him; Kaduna-adjacent does not).",
+  "explain_source": "PDD v0.7 §3.5 and v0.5 §3.5 Settings rows; Enrollment visit, Open questions"
  },
  {
   "key": "enrollment.visit#0/phone-and-id-questions",
@@ -434,7 +464,9 @@
   "help": "Allowed values: Asked here; already asked at the household survey",
   "allowed_values": "Asked here; already asked at the household survey",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the enrollment visit asks the phone and ID questions itself or relies on the answers from the household survey. Smallholder already asks them at the survey; Kaduna-adjacent asks them at enrollment.",
+  "explain_source": "PDD v0.7 §3.5 and v0.5 §3.5 Settings rows"
  },
  {
   "key": "enrollment.visit#0/dwelling-photo",
@@ -462,7 +494,9 @@
   "help": "Allowed values: Taken here; shown from the survey",
   "allowed_values": "Taken here; shown from the survey",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the coach photographs the dwelling at the enrollment visit or is shown the photo taken at the household survey, as she confirms the selected household. Smallholder shows the survey's photo; Kaduna-adjacent takes one at enrollment.",
+  "explain_source": "PDD v0.7 §3.5 and v0.5 §3.5 Settings rows; Enrollment visit, What it does"
  },
  {
   "key": "enrollment.visit#0/not-found-attempts",
@@ -481,7 +515,9 @@
   "help": "Allowed values: A number (tries)",
   "allowed_values": "A number",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many times the coach tries to find a selected household before recording it as not found, which ends the household as Not enrolled. Both programs use 3.",
+  "explain_source": "PDD v0.7 §3.5 and v0.5 §3.5 Settings rows; Enrollment visit, Records"
  },
  {
   "key": "onboarding.checklist#0/account",
@@ -509,7 +545,9 @@
   "help": "Allowed values: Mobile money wallet; bank account",
   "allowed_values": "Mobile money wallet; bank account",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The kind of account in her own name that her transfers and grant are sent to, which must be confirmed before her first transfer. Smallholder uses a mobile money wallet; Kaduna-adjacent a bank account.",
+  "explain_source": "PDD v0.7 §3.6 and v0.5 §3.6 Settings rows; Onboarding checklist, What it does and Gates"
  },
  {
   "key": "onboarding.checklist#0/opened-by",
@@ -541,7 +579,9 @@
   "help": "Allowed values: At a registration day the implementing organization runs; by the coach with her; centrally by the provider",
   "allowed_values": "At a registration day the implementing organization runs; by the coach with her; centrally by the provider",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Who opens each participant's account. Smallholder uses a registration day the implementing organization runs, or the coach at a later visit; in Kaduna-adjacent the provider opens accounts centrally.",
+  "explain_source": "PDD v0.7 §3.6 and v0.5 §3.6 Settings rows"
  },
  {
   "key": "onboarding.checklist#0/account-details-recorded-by",
@@ -569,7 +609,9 @@
   "help": "Allowed values: The coach, number entered twice; import, with only a masked number on phones",
   "allowed_values": "The coach, number entered twice; import, with only a masked number on phones",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How a participant's account number gets into the app: typed by the coach, entered twice, or imported with only a masked number on phones. Kaduna-adjacent imports it, keeping the full number and BVN off phones; Smallholder has the coach record it.",
+  "explain_source": "PDD v0.7 §3.6 and v0.5 §3.6 Settings rows"
  },
  {
   "key": "onboarding.checklist#0/paid-when",
@@ -597,7 +639,9 @@
   "help": "Allowed values: The visit is completed; her account is confirmed",
   "allowed_values": "The visit is completed; her account is confirmed",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the coach's onboarding payment is earned: when the visit is completed, or only once the account is confirmed. Both programs pay on the completed visit (decided 11 Nov): a visit is paid for being done, never for what is recorded.",
+  "explain_source": "PDD v0.7 §3.6 and v0.5 §3.6 Settings rows"
  },
  {
   "key": "onboarding.checklist#0/program-phone",
@@ -625,7 +669,9 @@
   "help": "Allowed values: Given where she has none; not given",
   "allowed_values": "Given where she has none; not given",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the program gives a phone to a participant who has none, since she needs a phone and a SIM in her own name before money is sent. Both programs give one, with lost, broken or taken phones logged and replaced case by case off-platform.",
+  "explain_source": "PDD v0.7 §3.6 and v0.5 §3.6 Settings rows; Onboarding checklist, What it does"
  },
  {
   "key": "consumption.flat-transfer#0/amount",
@@ -644,7 +690,9 @@
   "help": "Allowed values: Set per program",
   "allowed_values": "Set per program",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The flat amount each participant is sent each period so her household can eat without selling assets or spending the grant. Smallholder sets it from a market check before each lean season; Kaduna-adjacent pays ₦10,000.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows; Flat recurring remote transfer, What it does"
  },
  {
   "key": "consumption.flat-transfer#0/schedule",
@@ -672,7 +720,9 @@
   "help": "Allowed values: Every month for a set number of months; set months, such as the lean months of each year",
   "allowed_values": "Every month for a set number of months; set months, such as the lean months of each year",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the food transfers are paid: every month for a set number of months, or only in set months such as the lean months. Kaduna-adjacent pays monthly in months 1 to 10; Smallholder covers about months 5 to 11 and pays none in the Year 2 lean season, so graduation is judged on a lean season without support.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows"
  },
  {
   "key": "consumption.flat-transfer#0/skip-months",
@@ -700,7 +750,9 @@
   "help": "Allowed values: None; months a grant tranche is actually sent",
   "allowed_values": "None; months a grant tranche is actually sent",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the food transfer pauses in a month when a grant tranche is sent. Trickle Up advised against pausing; both programs skip none (decided 12 Nov), which keeps the same total.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows; Flat recurring remote transfer, Open questions"
  },
  {
   "key": "consumption.flat-transfer#0/extra-cycle-on-extension",
@@ -728,7 +780,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether a woman given extended support after missing graduation also gets another cycle of food transfers. Smallholder keeps it off (decided 17 Nov): the extension falls in the harvest and dry season, and a transfer before the reassessment would blur it.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows"
  },
  {
   "key": "consumption.flat-transfer#0/co-wives",
@@ -756,7 +810,9 @@
   "help": "Allowed values: Each enrolled wife receives the full transfer",
   "allowed_values": "Each enrolled wife receives the full transfer",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether each co-wife enrolled from the same household receives the full transfer herself. Both programs say yes.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows"
  },
  {
   "key": "consumption.flat-transfer#0/government-support",
@@ -784,7 +840,9 @@
   "help": "Allowed values: Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full); none",
   "allowed_values": "Top-up rule (topped up to the standard value where government support is verified as regular and meaningful, otherwise paid in full); none",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How the transfer treats a household that already gets government support, which the enrollment visit records. Under the top-up rule the transfer tops it up to the standard value where that support is verified as regular and meaningful; both programs use it, decided off-platform and imported, paying the full amount until then.",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows; Enrollment visit, What it does"
  },
  {
   "key": "consumption.flat-transfer#0/rail",
@@ -812,7 +870,9 @@
   "help": "Allowed values: Mobile money; bank",
   "allowed_values": "Mobile money; bank",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How the food transfer reaches her. The implementing organization sends it off-platform through the payment provider, and the provider's report is imported after each batch (Smallholder: mobile money; Kaduna-adjacent: bank).",
+  "explain_source": "PDD v0.7 §3.7 and v0.5 §3.7 Settings rows; Flat recurring remote transfer, Who and when"
  },
  {
   "key": "savings.vsla#0/group-name-in-the-app",
@@ -831,7 +891,9 @@
   "help": "Allowed values: Free text",
   "allowed_values": "Free text",
   "typing_note": "Free text by definition: the name the app uses for a group.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "What the app calls a savings group, in the program's own words. Smallholder says \"farmer group\"; Kaduna-adjacent says \"Business Savings Group\".",
+  "explain_source": "PDD v0.7 §3.8 and v0.5 §3.8 Settings rows"
  },
  {
   "key": "savings.vsla#0/formed",
@@ -859,7 +921,9 @@
   "help": "Allowed values: Right after enrollment; at a set point in the calendar",
   "allowed_values": "Right after enrollment; at a set point in the calendar",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the coach forms participants into savings groups. Group sessions cannot be recorded until a group exists, so this sets when the weekly meetings start (Smallholder: about a month after enrollment; Kaduna-adjacent: right after).",
+  "explain_source": "PDD v0.7 §3.8 and v0.5 §3.8 Settings rows; Savings group, Gates and Who and when"
  },
  {
   "key": "savings.vsla#0/group-size",
@@ -878,7 +942,9 @@
   "help": "Allowed values: A range (members)",
   "allowed_values": "A range",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many members a savings group has, as a range. Smallholder uses 15 to 25, standard VSLA practice; Kaduna-adjacent allows up to 30.",
+  "explain_source": "PDD v0.7 §3.8 and v0.5 §3.8 Settings rows"
  },
  {
   "key": "savings.vsla#0/per-member-record",
@@ -906,7 +972,9 @@
   "help": "Allowed values: Every session; each quarter",
   "allowed_values": "Every session; each quarter",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How often each member's savings are recorded in the app, so the program can follow them. Smallholder records them every session; Kaduna-adjacent each quarter, with group totals monthly.",
+  "explain_source": "PDD v0.7 §3.8 and v0.5 §3.8 Settings rows; Savings group, What it does"
  },
  {
   "key": "savings.vsla#0/cycle-and-share-out",
@@ -934,7 +1002,9 @@
   "help": "Allowed values: End of a set cycle; timed before main planting",
   "allowed_values": "End of a set cycle; timed before main planting",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When a savings group's cycle ends and members share out what they saved. Kaduna-adjacent shares out at month 12; Smallholder times it before a main planting, and which planting is still open.",
+  "explain_source": "PDD v0.7 §3.8 and v0.5 §3.8 Settings rows"
  },
  {
   "key": "livelihood.costed-menu#0/diversification",
@@ -962,7 +1032,9 @@
   "help": "Allowed values: None; at least two income activities",
   "allowed_values": "None; at least two income activities",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether a woman's farm plan must include more than one income activity. Smallholder requires at least two, one not dependent on the main rainy-season crop, so the plan can meet graduation criterion 2 (decided 17 Nov).",
+  "explain_source": "PDD v0.7 §3.9 Settings row"
  },
  {
   "key": "livelihood.costed-menu#0/grant-ceiling-per-participant",
@@ -981,7 +1053,9 @@
   "help": "Allowed values: Amount",
   "allowed_values": "Amount",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The most a woman's farm plan, and so her grant, can total: the plan's total is her grant, up to this ceiling. The amount is still a placeholder.",
+  "explain_source": "PDD v0.7 §3.9 Settings row; Costed menu plan, What it does; Asset transfer Amount row"
  },
  {
   "key": "livelihood.costed-menu#0/off-menu-activities",
@@ -1009,7 +1083,9 @@
   "help": "Allowed values: Allowed; not allowed",
   "allowed_values": "Allowed; not allowed",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether a woman may propose an activity that is not on her area's menu of costed packages. Smallholder allows it (decided 11 November); staff then update the menu when an off-menu package is approved.",
+  "explain_source": "PDD v0.7 §3.9 Settings row; Costed menu plan, Menu builder"
  },
  {
   "key": "livelihood.costed-menu#0/off-menu-proposal-deadline",
@@ -1028,7 +1104,9 @@
   "help": "Allowed values: Weeks before the grant list is drawn up (weeks before the grant list is drawn up)",
   "allowed_values": "Weeks before the grant list is drawn up",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many weeks before the grant list is drawn up an off-menu proposal must be in. Still a placeholder; the Learn text shows it as {off-menu deadline}.",
+  "explain_source": "PDD v0.7 §3.9 Settings row"
  },
  {
   "key": "livelihood.costed-menu#0/over-more-than-one-visit",
@@ -1056,7 +1134,9 @@
   "help": "Allowed values: Allowed; not allowed",
   "allowed_values": "Allowed; not allowed",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the coach and participant may build the farm plan over more than one visit instead of finishing it in one. The coach is paid once, when the plan is first saved; drafts and revisions are not paid.",
+  "explain_source": "PDD v0.7 §3.9 Settings row; Costed menu plan, Payment and verification"
  },
  {
   "key": "livelihood.costed-menu#0/count-per-package",
@@ -1084,7 +1164,9 @@
   "help": "Allowed values: Shown; not shown",
   "allowed_values": "Shown; not shown",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the farm plan's menu shows, for each package, how many in the area have already chosen it. Smallholder shows it.",
+  "explain_source": "PDD v0.7 §3.9 Settings row"
  },
  {
   "key": "livelihood.costed-menu#0/hard-cap-per-package-per-area",
@@ -1112,7 +1194,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether each package has a hard limit on how many can choose it in one area, rather than only a count shown. Off by default in Smallholder.",
+  "explain_source": "PDD v0.7 §3.9 Settings row"
  },
  {
   "key": "sessions.group#0/frequency",
@@ -1140,7 +1224,9 @@
   "help": "Allowed values: Weekly; weekly with more around planting and harvest",
   "allowed_values": "Weekly; weekly with more around planting and harvest",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How often savings groups meet: weekly, or weekly with extra meetings around planting and harvest. Smallholder adds the extra meetings; Kaduna-adjacent meets weekly.",
+  "explain_source": "PDD v0.7 §3.10 and v0.5 §3.11 Settings rows"
  },
  {
   "key": "sessions.group#0/what-can-happen-today",
@@ -1188,7 +1274,9 @@
   "help": "Allowed values: Any of: core coaching session; topic session; savings meeting; training led by the coach; training led by someone else; share-out; harvest ticks",
   "allowed_values": "Any of: core coaching session; topic session; savings meeting; training led by the coach; training led by someone else; share-out; harvest ticks",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which activities one group session record can hold, from core coaching and topic sessions to the savings meeting, trainings and the share-out. Harvest ticks, which make harvest visits due, are for Smallholder only.",
+  "explain_source": "PDD v0.7 §3.10 and v0.5 §3.11 Settings rows; Group session, Gates"
  },
  {
   "key": "sessions.group#0/missed-sessions-in-a-row-before-a-flagged-visit",
@@ -1207,7 +1295,9 @@
   "help": "Allowed values: A number (sessions in a row)",
   "allowed_values": "A number",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many group sessions in a row a member can miss before the app opens a flagged home visit for her. A woman who cannot attend groups is never marked absent; both programs use 2.",
+  "explain_source": "PDD v0.7 §3.10 and v0.5 §3.11 Settings rows; Group session, Records and Gates"
  },
  {
   "key": "sessions.group#0/core-session-attendance-for-a-grant-tranche",
@@ -1235,7 +1325,9 @@
   "help": "Allowed values: A share of core sessions; none",
   "allowed_values": "A share of core sessions; none",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether a grant tranche requires a share of core sessions attended. Kaduna-adjacent requires 75%; Smallholder sets no attendance condition.",
+  "explain_source": "PDD v0.7 §3.10 and v0.5 §3.11 Settings rows; Group session, Gates"
  },
  {
   "key": "sessions.group#0/rates",
@@ -1263,7 +1355,9 @@
   "help": "Allowed values: Full rate; training-only rate",
   "allowed_values": "Full rate; training-only rate",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "What the coach is paid per group session: the full rate when she leads a session or the savings meeting, a lower rate for a training someone else leads. One form carries one rate (decided 12 Nov); both amounts are still placeholders.",
+  "explain_source": "PDD v0.7 §3.10 and v0.5 §3.11 Settings rows; Group session, Payment and verification"
  },
  {
   "key": "asset-transfer.cash-grant#0/recipient",
@@ -1291,7 +1385,9 @@
   "help": "Allowed values: Participant; business group account",
   "allowed_values": "Participant; business group account",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Who the grant is sent to: the participant's own account, or a business group's account. Kaduna-adjacent pays the business group, which runs a business together; Smallholder pays each participant.",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows"
  },
  {
   "key": "asset-transfer.cash-grant#0/amount",
@@ -1319,7 +1415,9 @@
   "help": "Allowed values: Costed per plan; flat per tranche",
   "allowed_values": "Costed per plan; flat per tranche",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How the grant amount is set: costed from her plan, or a flat amount per tranche. Smallholder pays the farm plan's total up to the grant ceiling; Kaduna-adjacent pays ₦100,000 per member per payment into the group account (decided 12 Nov).",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows"
  },
  {
   "key": "asset-transfer.cash-grant#0/tranches",
@@ -1347,7 +1445,9 @@
   "help": "Allowed values: One; two",
   "allowed_values": "One; two",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the grant is sent in one payment or two. Both programs use two, and the second waits until the first is confirmed.",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows; Cash grant, Conditions row"
  },
  {
   "key": "asset-transfer.cash-grant#0/timing",
@@ -1375,7 +1475,9 @@
   "help": "Allowed values: A release window before main planting; when each tranche's conditions are met",
   "allowed_values": "A release window before main planting; when each tranche's conditions are met",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When each grant payment is sent: in a window before the main planting, or as soon as that tranche's conditions are met. Smallholder ties the payments to the Year 1 and Year 2 main plantings; Kaduna-adjacent pays when conditions are met, expected around months 4 and 8.",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows"
  },
  {
   "key": "asset-transfer.cash-grant#0/conditions",
@@ -1415,7 +1517,9 @@
   "help": "Allowed values: Plan saved or approved; attendance at core sessions; account details present; previous tranche confirmed; business verified as running",
   "allowed_values": "Plan saved or approved; attendance at core sessions; account details present; previous tranche confirmed; business verified as running",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "What must be true before each grant tranche is sent; a tranche goes only when its conditions are met. Smallholder's first tranche needs a confirmed account and a saved plan; Kaduna-adjacent's needs an approved plan and 75% core-session attendance by each member.",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows; Cash grant, Gates"
  },
  {
   "key": "asset-transfer.cash-grant#0/follow-up-due-within",
@@ -1434,7 +1538,9 @@
   "help": "Allowed values: Days (days)",
   "allowed_values": "Days",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many days after a tranche is sent the coach must make the follow-up visit, to check it arrived, who controls it and that the plan is starting. A late visit is still paid, and flagged as late.",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows; Cash grant, What it does and Payment and verification"
  },
  {
   "key": "asset-transfer.cash-grant#0/form",
@@ -1466,7 +1572,9 @@
   "help": "Allowed values: Cash; in kind; mixed",
   "allowed_values": "Cash; in kind; mixed",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the grant is given as cash, in kind, or mixed. Both programs give cash, with in kind or mixed set per area where markets are weak or inputs cannot be bought locally (Trickle Up Round 3).",
+  "explain_source": "PDD v0.7 §3.11 and v0.5 §3.12 Settings rows"
  },
  {
   "key": "coaching.home-visit#0/group-sessions-alongside",
@@ -1494,7 +1602,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether participants also meet in group sessions besides their home visits. With it on, the first coaching visits follow her group forming, and missed sessions can open a flagged visit; both programs have it on.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Who and when"
  },
  {
   "key": "coaching.home-visit#0/routine-schedule",
@@ -1522,7 +1632,9 @@
   "help": "Allowed values: Every two weeks for a set number of months, then monthly; monthly",
   "allowed_values": "Every two weeks for a set number of months, then monthly; monthly",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How often routine home visits fall due, each paid once per scheduled period: every two weeks for a while then monthly, or monthly. Kaduna-adjacent visits monthly, with an extra visit in month 1.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Payment and verification"
  },
  {
   "key": "coaching.home-visit#0/home-visit-track",
@@ -1550,7 +1662,9 @@
   "help": "Allowed values: On, with its schedule; off",
   "allowed_values": "On, with its schedule; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "A separate home-visit schedule for a woman who cannot attend groups. Smallholder visits her every two weeks for 6 months, then monthly; Kaduna-adjacent has no separate schedule, but she still gets the home versions of group sessions (S10).",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows"
  },
  {
   "key": "coaching.home-visit#0/readiness-review",
@@ -1578,7 +1692,9 @@
   "help": "Allowed values: On, at a set month; off",
   "allowed_values": "On, at a set month; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds a home visit at a set month where she and the coach go through the graduation criteria in plain words; the gaps set the focus for the last months. A coaching step only: graduation is never computed from it (Smallholder: about month 21; Kaduna-adjacent: months 9 to 10).",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Form content"
  },
  {
   "key": "coaching.home-visit#0/unscheduled-visits",
@@ -1597,7 +1713,9 @@
   "help": "Allowed values: Maximum paid per woman per month (paid visits per woman per month)",
   "allowed_values": "Maximum paid per woman per month",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The most unscheduled visits paid per woman per month, when the coach sees her between due visits. They are paid only when a coaching step is recorded, and coaches with unusually many are flagged.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Payment and verification"
  },
  {
   "key": "coaching.home-visit#0/other-visits-count-as-the-month-s-visit",
@@ -1629,7 +1747,9 @@
   "help": "Allowed values: Farm plan, grant follow-up, harvest visit",
   "allowed_values": "Farm plan, grant follow-up, harvest visit",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which other visits stand in for that month's routine home visit. Smallholder has it on; Kaduna-adjacent counts only the grant follow-up.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Harvest visit, Payment and verification"
  },
  {
   "key": "coaching.home-visit#0/phone-check-in-in-insecure-areas",
@@ -1657,7 +1777,9 @@
   "help": "Allowed values: On, only in areas the implementing organization marks insecure, flagged for review; off",
   "allowed_values": "On, only in areas the implementing organization marks insecure, flagged for review; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Lets a phone call replace the home visit in areas the implementing organization marks insecure. The call counts as that month's paid visit, with GPS waived, and is flagged so it can be back-checked.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows"
  },
  {
   "key": "coaching.home-visit#0/food-check",
@@ -1685,7 +1807,9 @@
   "help": "Allowed values: Each visit; quarterly",
   "allowed_values": "Each visit; quarterly",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How often home visits ask the food check (the outcome survey's meals questions). Both programs ask it quarterly, so each visit stays focused on coaching.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Form content; Kaduna-adjacent change KA-3.13-monitoring-quarterly"
  },
  {
   "key": "coaching.home-visit#0/transfer-arrived-check",
@@ -1713,7 +1837,9 @@
   "help": "Allowed values: On a sample of visits; off",
   "allowed_values": "On a sample of visits; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether some home visits ask if this month's transfer arrived, how much, and whether she controls it. Both programs ask on a sample of visits (decided 12 Nov); the sampling rate is still a placeholder.",
+  "explain_source": "PDD v0.7 §3.12 and v0.5 §3.13 Settings rows; Home visit, Form content and Open questions"
  },
  {
   "key": "monitoring.harvest-visit#0/due-within",
@@ -1732,7 +1858,9 @@
   "help": "Allowed values: Days from her harvest (days from her harvest)",
   "allowed_values": "Days from her harvest",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many days after her harvest the harvest visit is due. After this window the visit is marked late automatically and flagged, but still paid.",
+  "explain_source": "PDD v0.7 §3.13 Settings row; Harvest visit, Payment and verification"
  },
  {
   "key": "monitoring.harvest-visit#0/non-crop-check-in",
@@ -1760,7 +1888,9 @@
   "help": "Allowed values: On; off",
   "allowed_values": "On; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the harvest visit also checks her activities that are not crops, alongside each crop's harvest, sales, food kept and losses. Smallholder has it on.",
+  "explain_source": "PDD v0.7 §3.13 Settings row; Harvest visit, What it does"
  },
  {
   "key": "outcomes.survey#0/rounds",
@@ -1800,7 +1930,9 @@
   "help": "Allowed values: Baseline; midline; endline; reassessment for women given extended support; follow-up",
   "allowed_values": "Baseline; midline; endline; reassessment for women given extended support; follow-up",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which rounds of the evaluation survey the enumerator runs, so the program can see what changed. Smallholder runs all five, each at the end of a lean season except the reassessment; Kaduna-adjacent runs baseline, endline (month 12) and follow-up.",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows; Outcome survey, What it does"
  },
  {
   "key": "outcomes.survey#0/follow-up-round",
@@ -1828,7 +1960,9 @@
   "help": "Allowed values: On, a set number of months after support ends; off",
   "allowed_values": "On, a set number of months after support ends; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Adds a survey round a set number of months after support ends, for every woman whose support ended, not only graduates. Both programs run it 12 months after.",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows"
  },
  {
   "key": "outcomes.survey#0/baseline-tries-before-she-leaves-the-program",
@@ -1847,7 +1981,9 @@
   "help": "Allowed values: A number (tries)",
   "allowed_values": "A number",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many tries the enumerator makes to reach a participant for her baseline survey. The baseline is a condition of taking part, so a woman not reached after these tries leaves the program before any session or transfer.",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows; Outcome survey, Gates; Standard S3"
  },
  {
   "key": "outcomes.survey#0/program-specific-questions",
@@ -1866,7 +2002,9 @@
   "help": "Allowed values: Extra questions for a program's own criteria or design",
   "allowed_values": "Extra questions for a program's own criteria or design",
   "typing_note": "Free description of a program's extra survey questions.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Extra survey questions a program adds for its own criteria or design. Smallholder adds income by activity, including dry-season crops; Kaduna-adjacent adds whether the business is operating and its profit by month.",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows"
  },
  {
   "key": "graduation.extension#0/criteria",
@@ -1885,7 +2023,9 @@
   "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
   "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
   "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The graduation criteria the enumerator measures, each objective and about her situation, never her taking part (S6). The criteria themselves are their own list; Smallholder has seven.",
+  "explain_source": "PDD v0.7 §3.15 Settings row; Standard S6"
  },
  {
   "key": "graduation.extension#0/rule",
@@ -1904,7 +2044,9 @@
   "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
   "allowed_values": "Required criteria plus a number of the rest",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many criteria a woman must meet to graduate: every required criterion plus a set number of the others. Smallholder: food plus 4 of the other 6 (provisional).",
+  "explain_source": "PDD v0.7 §3.15 Settings row"
  },
  {
   "key": "graduation.extension#0/thresholds",
@@ -1923,7 +2065,9 @@
   "help": "Allowed values: Set after baseline",
   "allowed_values": "Set after baseline",
   "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the amounts inside the criteria, such as savings and asset values, are fixed. They are set after baseline and kept in a lookup table, so they can change then.",
+  "explain_source": "PDD v0.7 §3.15 Settings row"
  },
  {
   "key": "graduation.extension#0/timing",
@@ -1951,7 +2095,9 @@
   "help": "Allowed values: A set month; a set season",
   "allowed_values": "A set month; a set season",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the graduation assessment happens. Smallholder assesses after the Year 2 lean season, which has no lean-season money, at about month 24.",
+  "explain_source": "PDD v0.7 §3.15 Settings row"
  },
  {
   "key": "graduation.extension#0/extension",
@@ -1970,7 +2116,9 @@
   "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
   "allowed_values": "Length; extra consumption cycle on or off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many months of extended support a woman gets if she does not graduate at the assessment, before she is reassessed once. The support targets the gaps the assessment found; Smallholder uses 6 months with no extra transfer cycle (decided 17 Nov).",
+  "explain_source": "PDD v0.7 §3.15 Settings row; Graduation with extension, opening paragraph"
  },
  {
   "key": "graduation.extension#0/closure-visit-due-within",
@@ -1989,7 +2137,9 @@
   "help": "Allowed values: Days of the result (days of the result)",
   "allowed_values": "Days of the result",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many days after her final result the coach's closure visit is due: she shares the result kindly, looks back and plans the next year, whether or not the woman graduated. Smallholder: 14 days.",
+  "explain_source": "PDD v0.7 §3.15 Settings row; Graduation, Closure visit"
  },
  {
   "key": "graduation.extension#0/coach-pay-per-graduate",
@@ -2017,7 +2167,9 @@
   "help": "Allowed values: Off",
   "allowed_values": "Off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether coaches earn extra for each woman who graduates. The library offers only off, and graduation is decided by the enumerator's assessment, never from the coach's records (S6, S7).",
+  "explain_source": "PDD v0.7 §3.15 Settings row; Standards S6 and S7"
  },
  {
   "key": "household-id.registry#0/source",
@@ -2036,7 +2188,9 @@
   "help": "Allowed values: Named register",
   "allowed_values": "Named register",
   "typing_note": "The name of a register: free text.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which government social register the program's household list is imported from, instead of visiting every home. Kaduna-adjacent uses a state social register.",
+  "explain_source": "PDD v0.5 §3.2 Settings row; Registry import, What it does"
  },
  {
   "key": "household-id.registry#0/loaded",
@@ -2064,7 +2218,9 @@
   "help": "Allowed values: Before community validation; after community validation",
   "allowed_values": "Before community validation; after community validation",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the register's households are loaded before or after the community validation meeting. Kaduna-adjacent loads them before, so the community reviews the imported list ahead of eligibility visits.",
+  "explain_source": "PDD v0.5 §3.2 Settings row; Community validation meeting, Who and when"
  },
  {
   "key": "household-id.registry#0/fields-loaded",
@@ -2083,7 +2239,9 @@
   "help": "Allowed values: Mapped per program",
   "allowed_values": "Mapped per program",
   "typing_note": "A field mapping set per program, not a choice from a list.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Which of the register's fields are copied into each household record, mapped per program. Identifiers such as the National Identification Number are not loaded onto phones unless a form needs them.",
+  "explain_source": "PDD v0.5 §3.2 Settings row; Registry import, Settings [FIXED] line"
  },
  {
   "key": "business-groups.formation#0/size",
@@ -2115,7 +2273,9 @@
   "help": "Allowed values: Two; three; two or three",
   "allowed_values": "Two; three; two or three",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many participants form each business group that plans, receives a grant and runs a business together. Kaduna-adjacent allows two or three, and the group's grant grows with each member.",
+  "explain_source": "PDD v0.5 §3.9 Settings row; Cash grant Amount row (v0.5)"
  },
  {
   "key": "business-groups.formation#0/selection",
@@ -2143,7 +2303,9 @@
   "help": "Allowed values: Self-selected, with the coach facilitating but not assigning",
   "allowed_values": "Self-selected, with the coach facilitating but not assigning",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether participants choose their own business group partners, with the coach facilitating but not assigning. Members must belong to the same savings group, and a group is confirmed only once every member has agreed and consulted her family.",
+  "explain_source": "PDD v0.5 §3.9 Settings row; Business group formation, Gates"
  },
  {
   "key": "business-groups.formation#0/group-account",
@@ -2171,7 +2333,9 @@
   "help": "Allowed values: Opened centrally by the provider; none",
   "allowed_values": "Opened centrally by the provider; none",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether each business group gets an account of its own, opened centrally by the provider, for its grant. The details reach the app by import; the coach never records account numbers.",
+  "explain_source": "PDD v0.5 §3.9 Settings row; Business group formation, Records"
  },
  {
   "key": "livelihood.business-plan#0/unit",
@@ -2199,7 +2363,9 @@
   "help": "Allowed values: Business group; individual",
   "allowed_values": "Business group; individual",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the business plan is made by a business group or by one participant. Kaduna-adjacent plans per business group, with all members present.",
+  "explain_source": "PDD v0.5 §3.10 Settings row; Business plan, Who and when"
  },
  {
   "key": "livelihood.business-plan#0/choice",
@@ -2227,7 +2393,9 @@
   "help": "Allowed values: Guided: shortlist and compare options from the area's list",
   "allowed_values": "Guided: shortlist and compare options from the area's list",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether choosing the business is guided, with the group shortlisting and comparing options from its area's options list. That list keeps only options whose startup cost fits the grant and that earn within the expected time.",
+  "explain_source": "PDD v0.5 §3.10 Settings row; Business plan, Off-platform"
  },
  {
   "key": "livelihood.business-plan#0/approval",
@@ -2255,7 +2423,9 @@
   "help": "Allowed values: Coach against the market criteria; none",
   "allowed_values": "Coach against the market criteria; none",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether the coach approves the plan against the market criteria. Approval unlocks the first grant tranche, together with the grant's other conditions.",
+  "explain_source": "PDD v0.5 §3.10 Settings row; Business plan, Gates"
  },
  {
   "key": "livelihood.business-plan#0/options-shown-with-a-count",
@@ -2283,7 +2453,9 @@
   "help": "Allowed values: How many groups in the area have already chosen each option, against the market analysis's estimate",
   "allowed_values": "How many groups in the area have already chosen each option, against the market analysis's estimate",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether each business option shows how many groups in the area have already chosen it, against the market analysis's estimate of how many it can absorb. Kaduna-adjacent has it on (decided 11 November).",
+  "explain_source": "PDD v0.5 §3.10 Settings row; Business plan, Off-platform"
  },
  {
   "key": "monitoring.business-visit#0/visits",
@@ -2302,7 +2474,9 @@
   "help": "Allowed values: A number, with a schedule (visits, with a schedule)",
   "allowed_values": "A number, with a schedule",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many business visits the enumerator makes to each business group, timed from receipt of the first tranche, not calendar months. Kaduna-adjacent makes three: about one and three months after the first tranche, and about two months after the second.",
+  "explain_source": "PDD v0.5 §3.14 Settings row; Business visit, Who and when"
  },
  {
   "key": "monitoring.business-visit#0/decides-a-tranche",
@@ -2330,7 +2504,9 @@
   "help": "Allowed values: Yes, at a named visit; no",
   "allowed_values": "Yes, at a named visit; no",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether one business visit, by checking the business is running, decides if the next grant tranche is sent. Kaduna-adjacent decides at visit 2.",
+  "explain_source": "PDD v0.5 §3.14 Settings row; Business visit, What it does and Gates"
  },
  {
   "key": "monitoring.business-visit#0/repeat-deciding-visit",
@@ -2358,7 +2534,9 @@
   "help": "Allowed values: On, about a set time later; off",
   "allowed_values": "On, about a set time later; off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether a group that does not clear the deciding visit gets a second check a set time later. In Kaduna-adjacent, visit 2b comes about a month later; if not cleared, there is no second tranche and no visit 3.",
+  "explain_source": "PDD v0.5 §3.14 Settings row"
  },
  {
   "key": "graduation.fixed-point#0/criteria",
@@ -2377,7 +2555,9 @@
   "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
   "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
   "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "The graduation criteria the enumerator measures, each objective and about her situation, never her taking part (S6). The criteria themselves are their own list; Kaduna-adjacent has nine.",
+  "explain_source": "PDD v0.5 §3.16 Settings row; Standard S6"
  },
  {
   "key": "graduation.fixed-point#0/rule",
@@ -2396,7 +2576,9 @@
   "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
   "allowed_values": "Required criteria plus a number of the rest",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many criteria a woman must meet to graduate: every required criterion plus a set number of the others. Kaduna-adjacent: criteria 1, 2 and 3 plus 4 of the other 6.",
+  "explain_source": "PDD v0.5 §3.16 Settings row"
  },
  {
   "key": "graduation.fixed-point#0/thresholds",
@@ -2415,7 +2597,9 @@
   "help": "Allowed values: Set after baseline",
   "allowed_values": "Set after baseline",
   "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When the amounts inside the criteria, such as savings and asset values, are fixed. They are set after baseline and kept in a lookup table, so they can change then.",
+  "explain_source": "PDD v0.5 §3.16 Settings row"
  },
  {
   "key": "graduation.fixed-point#0/timing",
@@ -2443,7 +2627,9 @@
   "help": "Allowed values: A set month; a set season",
   "allowed_values": "A set month; a set season",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "When every participant's one graduation assessment happens. Kaduna-adjacent assesses at month 12.",
+  "explain_source": "PDD v0.5 §3.16 Settings row; Fixed-point graduation, opening paragraph"
  },
  {
   "key": "graduation.fixed-point#0/extension",
@@ -2462,7 +2648,9 @@
   "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
   "allowed_values": "Length; extra consumption cycle on or off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Months of extended support for a woman who does not graduate. Fixed-point graduation does not use it: she is referred to services that can continue support and keeps her savings group.",
+  "explain_source": "PDD v0.5 §3.16 Settings row; Fixed-point graduation, opening paragraph"
  },
  {
   "key": "graduation.fixed-point#0/closure-visit-due-within",
@@ -2481,7 +2669,9 @@
   "help": "Allowed values: Days of the result (days of the result)",
   "allowed_values": "Days of the result",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "How many days after her result the coach's closure visit is due: she shares the result kindly, looks back and plans the next year, whether or not the woman graduated. Kaduna-adjacent: 30 days.",
+  "explain_source": "PDD v0.5 §3.16 Settings row; Graduation, Closure visit"
  },
  {
   "key": "graduation.fixed-point#0/coach-pay-per-graduate",
@@ -2509,7 +2699,9 @@
   "help": "Allowed values: Off",
   "allowed_values": "Off",
   "typing_note": "",
-  "only_if_set": false
+  "only_if_set": false,
+  "explain": "Whether coaches earn extra for each woman who graduates. The library offers only off, and graduation is decided by the enumerator's assessment, never from the coach's records (S6, S7).",
+  "explain_source": "PDD v0.5 §3.16 Settings row; Standards S6 and S7"
  },
  {
   "key": "outcomes.survey#0/hdds-local-foods",
@@ -2528,7 +2720,9 @@
   "help": "Local staple names shown in the HDDS food group A. Added in the builds on 23 Nov; ACE's proposal, awaiting Sophie (Q4).",
   "allowed_values": "Local food names",
   "typing_note": "Free text by definition: local food names.",
-  "only_if_set": true
+  "only_if_set": true,
+  "explain": "The local staple food names the outcome survey's dietary diversity (HDDS) questions list in food group A. ACE proposed tuwo, masa and pap; they await Sophie's confirmation (Q4), and the design doc prints this only where a program sets it.",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows; the setting's help (23 Nov builds); open question Q4"
  },
  {
   "key": "outcomes.survey#0/hdds-local-grain",
@@ -2547,6 +2741,8 @@
   "help": "Local staple names shown in the HDDS food group A. Added in the builds on 23 Nov; ACE's proposal, awaiting Sophie (Q4).",
   "allowed_values": "Local food names",
   "typing_note": "Free text by definition: local food names.",
-  "only_if_set": true
+  "only_if_set": true,
+  "explain": "The local grain name the outcome survey's dietary diversity (HDDS) questions list in food group A. ACE proposed acha; it awaits Sophie's confirmation (Q4).",
+  "explain_source": "PDD v0.7 §3.14 and v0.5 §3.15 Settings rows; the setting's help (23 Nov builds); open question Q4"
  }
 ]

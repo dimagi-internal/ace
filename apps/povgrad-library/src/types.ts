@@ -70,6 +70,8 @@ export interface Choice extends RecordMeta {
   allowed_values: string;    // the library's own words (kept for the PDD)
   typing_note: string;       // why a text-kind choice is free text
   only_if_set: boolean;      // listed in a program's PDD only where the program sets it (choices added after the baseline)
+  explain: string;           // plain words: what it controls and why a designer would change it (the (i) popover leads with it)
+  explain_source: string;    // where `explain` comes from, e.g. "PDD v0.7 §3.8 Settings row"
 }
 
 /** A program's value for a choice: the typed value, and the words the PDD prints. */

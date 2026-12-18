@@ -70,10 +70,12 @@ Her list's other new modules: **Escalation and referral** (always on; covered by
 | unit, min, max, range | text, number, number, bool | Number kinds; `range` = the value is `{min, max}` |
 | currency | text | Money kind (`NGN`, or "" when no program states one) |
 | default | json | Always `null`: the library states no defaults |
-| help | longtext | "Allowed values: …" |
+| help | longtext | "Allowed values: …" (the popover's quieter line) |
 | allowed_values | longtext | The library's own words (the PDD prints them) |
 | typing_note | longtext | Why a `text` choice is free text |
 | only_if_set | bool | Printed in a program's PDD only where the program sets it (the 2 HDDS local-food choices added in the 23 Nov builds) |
+| explain | longtext | One or two plain sentences: what the setting controls and why a program designer would change it, written from the library's own words (`scripts/povgrad/choice-explain.ts`). The (i) popover leads with it |
+| explain_source | text | Where `explain` comes from, e.g. `PDD v0.7 §3.8 Settings row; Savings group, Gates` |
 
 Typing of the 96: single_select 41, yes_no 22, number 17, multi_select 5, money 2, **text 9 (90.6% typed)**.
 The 9 left as text: the failed-door rate and cap (two values, both placeholders), the savings group's

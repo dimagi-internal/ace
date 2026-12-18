@@ -22,6 +22,16 @@ const LINEAGE_HEADING = /^### 4\.3 What changes from/;
 // comparison goes through the same pgReadable first: the text compared is still the whole text, word for word
 // (pgReadable only adds markup, and the 'readable markdown' tests below hold it to that).
 const R = (md: string): string => G.pgReadable(md);
+// A program made in the builder names its modules as the builder does (Sophie's 15 Dec names, components.name);
+// v0.7 keeps its PDD's names (components.pdd_name). So v0.7's module headings are mapped to the new names
+// (headings and the modules table) before comparing: a mapping, not a looser comparison (every other word still has to match).
+const MODULE_RENAMES: [string, string][] = (loadLib().components as Rec[])
+  .filter((c) => c.code && c.pdd_name && c.pdd_name !== c.name).map((c) => [String(c.pdd_name), String(c.name)]);
+const renamed = (name: string) => (MODULE_RENAMES.find(([from]) => from === name.trim()) || [name, name])[1];
+const NEW_NAMES = (md: string): string => md
+  .replace(/^(### 3\.\d+ )(.+)$/gm, (_l, num: string, name: string) => num + renamed(name))       // module headings
+  .replace(/^\| ([^|]+?) \| ([a-z-]+\.[a-z-]+) \|$/gm, (_l, name: string, id: string) => `| ${renamed(name)} | ${id} |`) // the modules table
+  .replace(/\(([A-Z][a-z ]+?)(?= module\)|[,):])/g, (_l, name: string) => `(${renamed(name)}`); // "(Coaching, every visit)"
 
 describe('a program built from scratch in the builder matches Smallholder Seasonal v0.7', () => {
   const records = loadLib();
@@ -91,7 +101,7 @@ describe('a program built from scratch in the builder matches Smallholder Season
   });
 
   it('every heading of v0.7\'s design doc (lineage aside), in the same order', () => {
-    expect(headings(scratch.pdd)).toEqual(headings(R(v07.pdd)).filter((h) => !LINEAGE_HEADING.test(h)));
+    expect(headings(scratch.pdd)).toEqual(headings(NEW_NAMES(R(v07.pdd))).filter((h) => !LINEAGE_HEADING.test(h)));
   });
 
   it('the same variant wording (Sophie\'s 10 Dec changes folded in as the library\'s, marked not yet confirmed)', () => {
@@ -99,9 +109,21 @@ describe('a program built from scratch in the builder matches Smallholder Season
     // "the v0.5 survey forms" is lineage
     const modules = (md: string) => unmark(md.slice(md.indexOf('## 3. Modules'), md.indexOf('## 4. Learn')))
       .replace(/ v0\.5 /g, ' ').replace(/ {2,}/g, ' ');
-    expect(modules(scratch.pdd)).toBe(modules(R(v07.pdd)));
+    expect(modules(scratch.pdd)).toBe(modules(NEW_NAMES(R(v07.pdd))));
     expect(scratch.pdd).toContain('in Sophie\'s 10 Dec changes, not yet confirmed by her');
     expect(scratch.pdd).not.toMatch(/since v0\.6/);
+  });
+
+  it('names its modules as the builder does, in headings, the modules table and references; v0.7 keeps its PDD\'s names', () => {
+    expect(MODULE_RENAMES.length).toBe(5);
+    for (const [from, to] of MODULE_RENAMES) {
+      expect(scratch.pdd, to).toMatch(new RegExp(`^### 3\\.\\d+ ${to}$`, 'm'));
+      expect(scratch.pdd, from).not.toMatch(new RegExp(`^### 3\\.\\d+ ${from}$`, 'm'));
+      for (const d of ['pdd', 'learn', 'curriculum']) {
+        expect(scratch[d], `${d}: ${from}`).not.toMatch(new RegExp(`\\(${from}(?= module\\)|[,):])|\\| ${from}(?=: )`));
+      }
+      expect(v07.pdd, from).toMatch(new RegExp(`^### 3\\.\\d+ ${from}$`, 'm'));
+    }
   });
 
   it('the same section 5 items, with the program\'s display names', () => {
@@ -150,7 +172,7 @@ describe('a program built from scratch in the builder matches Smallholder Season
   it('with no settings set (only the focus), the structure is the same and every unset setting is flagged', () => {
     const bare = buildFromScratch(records, { values: false });
     const pack: any = G.buildInputPack(bare.records, bare.key, {});
-    expect(headings(pack.pdd)).toEqual(headings(R(v07.pdd)).filter((h) => !LINEAGE_HEADING.test(h)));
+    expect(headings(pack.pdd)).toEqual(headings(NEW_NAMES(R(v07.pdd))).filter((h) => !LINEAGE_HEADING.test(h)));
     expect(pack.program_json.lessons).toEqual(v07.program_json.lessons);
     // plain words in each value cell, and the instructions tell ACE what they mean
     expect(pack.pdd).toContain('| Paid surveys per coach per day | A number | To decide |');
