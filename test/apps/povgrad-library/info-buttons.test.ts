@@ -31,7 +31,7 @@ describe('info text comes from the library', () => {
       for (const l of info.lines) expect(String(l).trim().length, c.key).toBeGreaterThan(0);
       expect(info.lines[0], c.key).toContain(String(c.explain).trim().replace(/\.$/, ''));
       if (String(c.help || '').trim()) expect(info.quiet, c.key).toContain(String(c.help).trim().replace(/\.$/, ''));
-      expect(info.quiet, c.key).toMatch(/Default: /);
+      expect(info.quiet, c.key).toMatch(/Default: |If you leave it unset, the design doc marks it "To decide"/);
       if (c.unit) expect(info.quiet).toContain(c.unit);
       // internal keys only under Reference
       expect([...info.lines, info.quiet].join(' ')).not.toContain(c.key);
