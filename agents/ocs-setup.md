@@ -96,11 +96,12 @@ possible when CCC-301 ships.
   (an identity reference for the operator), a chat-test prompt whose answer is
   opp-specific, and the **run-level check: the token inside the public link**
   (`/c/<token>/`). Every run of an opp gets its own bot built from the same PDD,
-  so the chat-test prompt confirms the *opportunity*, never the *run* — and the
-  public chat page renders neither the bot's name nor the opportunity. The
-  link's token is per-chatbot (OCS allows one public link per chatbot), so it is
-  the only discriminator a reader holding the link can actually see; name it as
-  such (ace#2488, ace#3592). The `/c/<token>/` link carries **no** `public_id`:
+  so the chat-test prompt confirms the *opportunity*, never the *run*. The
+  `/c/<token>/` page's heading (and `<title>`) shows the bot's run-scoped name,
+  `ACE - <opp-name> (<run-id>)`, so the run id is visible there too (ace#3739).
+  The link's token is per-chatbot (OCS allows one public link per chatbot) and
+  does not depend on the page layout: name it as the run check, and the heading
+  may be cited beside it (ace#2488, ace#3592, ace#3739). The `/c/<token>/` link carries **no** `public_id`:
   `public_id` stays an embed credential, and is the visible run check only on
   the legacy `/a/<team>/chatbots/<public_id>/start/` URL of pre-2026-10-16 runs
 
