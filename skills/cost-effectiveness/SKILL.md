@@ -34,7 +34,7 @@ never by copying it back into this file.
 - **Products:** the tool's answer for each scenario, in the run folder; a short defence (the
   headline at the price the funder judges by, the weakest input, what survives an argument, what
   is not counted); the explorer link for each scenario (`explorer_path`); and the Sheet, via
-  `build-targeting-model`, which gets a **Cost-effectiveness** sheet with live formulas.
+  `build-targeting-model`, which gets a **Cost-effectiveness (linear what-if)** sheet: a price tried there scales the multiple linearly, so a figure quoted at another price is a fresh `cea_model_run`.
 - **Auto:** run the scenarios, write the defence, hand off to `build-targeting-model`.
 - **Review:** stop after the defence for the operator to confirm the scenarios before anything is
   built.
