@@ -28,9 +28,12 @@
  *     — never `brought-in` / `changes-brought-in`),
  *   - it carries the three ids `discard_hq_changes` needs, and
  *   - every `parts` line is a menu or form the settings pass writes: a menu
- *     (every module is gridded) or a form with an image upload (camera-only).
- * Anything else — an unknown part shape, an app-level part, a form without a
- * photo — halts with the list. Discarding also reverts the settings pass's
+ *     (every module is gridded) or a form with an image upload (camera-only),
+ *     or the app-level part `A setting this app writes` when the footprint
+ *     says the pass applied the app menu flags (`appSettings: true`, from the
+ *     app-hq-settings summary `app_menu_flags: applied`; ace#3728).
+ * Anything else — an unknown part shape, an app-level part the pass did not
+ * write, a form without a photo — halts with the list. Discarding also reverts the settings pass's
  * writes, so `app-hq-settings` must be re-run after every discard.
  */
 
@@ -52,6 +55,12 @@ export interface HqSettingsFootprint {
   menus: string[];
   /** Forms carrying an image upload — Step 3 patches only these. */
   photoForms: string[];
+  /**
+   * The pass applied the app menu flags (`commcare_set_app_menu_display`;
+   * summary `app_menu_flags: applied`), which Nova reports as the app-level
+   * part `A setting this app writes`. Absent or false → that part halts.
+   */
+  appSettings?: boolean;
 }
 
 export interface DiscardEntry {
@@ -74,6 +83,8 @@ export type HqChangedVerdict =
   | { action: 'halt'; foreign: ForeignChange[] };
 
 const PART = /^The (menu|form) “([^”]+)”/;
+/** The part Nova's `upload_app_to_hq` reports for an app-level settings write (ace#3728). */
+const APP_SETTINGS_PART = 'A setting this app writes';
 
 function sinceIsPublished(since: unknown): boolean {
   if (since === undefined || since === null) return true;
@@ -106,6 +117,7 @@ export function classifyHqChanged(
     const parts = Array.isArray(c.parts) ? c.parts : [];
     if (parts.length === 0) reasons.push('no parts listed');
     for (const p of parts) {
+      if (footprint.appSettings === true && typeof p === 'string' && p.trim() === APP_SETTINGS_PART) continue;
       const m = typeof p === 'string' ? PART.exec(p.trim()) : null;
       if (!m) {
         reasons.push(`part not attributable: ${JSON.stringify(p)}`);

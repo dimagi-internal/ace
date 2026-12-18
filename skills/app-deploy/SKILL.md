@@ -299,7 +299,9 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
    `lib/hq-changed-attribution.ts`, where `footprint` is the settings pass's
    reach on THIS HQ app, read from a `run-form-walk --draft-only --with-fields`
    of it: `menus` = every module name, `photoForms` = every form with a
-   `kind: image` field.
+   `kind: image` field, and `appSettings: true` only when this app's
+   `app-hq-settings` summary records `app_menu_flags: applied` (Nova reports
+   that app-level write as the part `A setting this app writes`; ace#3728).
    - `discard` → re-call the upload with its `discard_hq_changes` (keep any
      `confirm_*` you already sent), record the discarded entries (`name` +
      `parts`) under `nova_discarded_hq_changes` in the Step 5 summary, and
