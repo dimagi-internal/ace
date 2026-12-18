@@ -223,7 +223,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
 
 let infoSeq = 0
 /**
- * A quiet (i) button that opens a short popover: `info` is { title, lines, reference } (logic.js
+ * A quiet (i) button that opens a short popover: `info` is { title, lines, quiet?, reference } (logic.js
  * choiceInfo / componentInfo / variantInfo / SETTINGS_INFO). Keyboard: Enter/Space open, Escape closes
  * and returns focus; a click outside closes. Internal keys sit under a "Reference" fold.
  */
@@ -274,6 +274,7 @@ export function InfoButton({ info, label }) {
           style={pos ? { left: pos.left + 'px', top: pos.top + 'px', width: pos.width + 'px' } : { visibility: 'hidden' }}>
           <div class="info-title">{info.title}</div>
           {info.lines.map((l) => <p class="info-line">{l}</p>)}
+          {info.quiet ? <p class="info-quiet">{info.quiet}</p> : null}
           {info.reference && info.reference.length ? (
             <details class="info-ref">
               <summary>Reference</summary>

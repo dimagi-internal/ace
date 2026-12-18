@@ -663,7 +663,9 @@
    "help": "Allowed values: Farming; trades and services",
    "allowed_values": "Farming; trades and services",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Whether the markets and services walk asks about farming (main crops, a dry-season cycle, how women farm) or about trades and services (which trades women run, which look crowded, what people travel elsewhere to buy). Pick the one that matches how the program's households earn: Smallholder walks for farming, Kaduna-adjacent for trades and services.",
+   "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows; the walk's Form content"
   },
   {
    "key": "community-entry.walk#0/compound-count",
@@ -691,7 +693,9 @@
    "help": "Allowed values: On; off",
    "allowed_values": "On; off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Adds a count of compounds to the markets and services walk. Smallholder switches it on because the count feeds the household survey's coverage count; Kaduna-adjacent leaves it off.",
+   "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows"
   },
   {
    "key": "community-entry.walk#0/health-facilities",
@@ -719,7 +723,9 @@
    "help": "Allowed values: On; off",
    "allowed_values": "On; off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Adds the community's health facilities to the markets and services walk. Switch it on only where staff will use the answers to build the services directory.",
+   "explain_source": "PDD v0.7 §3.1 and v0.5 §3.1 Settings rows"
   },
   {
    "key": "household-id.enumeration#0/come-back-attempts",
@@ -738,7 +744,9 @@
    "help": "Allowed values: A number (tries)",
    "allowed_values": "A number",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many times the coach may go back to a dwelling where no survey was done yet; the app keeps the count on the dwelling's record. A dwelling with no survey is paid once, however many tries it takes.",
+   "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Records and Payment and verification"
   },
   {
    "key": "household-id.enumeration#0/paid-surveys-per-coach-per-day",
@@ -757,7 +765,9 @@
    "help": "Allowed values: A number (surveys a day)",
    "allowed_values": "A number",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "The most household surveys a coach is paid for in one day. Each consenting cooking unit counts as its own paid survey, up to this cap (Smallholder uses 25).",
+   "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Payment and verification"
   },
   {
    "key": "household-id.enumeration#0/failed-door-rate-per-dwelling-and-cap",
@@ -776,7 +786,9 @@
    "help": "Allowed values: Rate; number",
    "allowed_values": "Rate; number",
    "typing_note": "Two values in one (a pay rate and a cap), both still placeholders.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "What a coach is paid for a dwelling where no survey was done, and the most such dwellings paid. The rate is much smaller than a survey's; failed doors are paid so that they get recorded for the coverage count.",
+   "explain_source": "PDD v0.7 §3.2 Settings row; Area enumeration, Payment and verification"
   },
   {
    "key": "eligibility.scorecard#0/question-set",
@@ -812,7 +824,9 @@
    "help": "Allowed values: National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
    "allowed_values": "National PPI as published; national PPI customized to the region; the program's or government's own eligibility tool; an adapted scorecard where no PPI exists",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Which poverty questions the eligibility scorecard asks; its score ranks households for selection and is never shown to the coach or the household. Smallholder uses the Nigeria 2018 PPI as published; Kaduna-adjacent a government eligibility tool.",
+   "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows; Scorecard survey, What it does and Records"
   },
   {
    "key": "eligibility.scorecard#0/regional-questions-slot",
@@ -840,7 +854,9 @@
    "help": "Allowed values: On; off",
    "allowed_values": "On; off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Adds the program's own regional questions to the scorecard, scored separately and never mixed into the PPI score. Smallholder has it on; Kaduna-adjacent leaves it off because it uses the government tool.",
+   "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows"
   },
   {
    "key": "eligibility.scorecard#0/categorical-flags",
@@ -868,7 +884,9 @@
    "help": "Allowed values: Off; on, with a list",
    "allowed_values": "Off; on, with a list",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Records flags about a household alongside its score, from the program's list, and keeps them on the household record. Smallholder flags female-headed households, a widowed head, a member with a disability, displaced households and many dependents; Kaduna-adjacent leaves it off.",
+   "explain_source": "PDD v0.7 §3.3 and v0.5 §3.3 Settings rows; Scorecard survey, Records"
   },
   {
    "key": "graduation.extension#0/criteria",
@@ -887,7 +905,9 @@
    "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
    "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
    "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "The graduation criteria the enumerator measures, each objective and about her situation, never her taking part (S6). The criteria themselves are their own list; Smallholder has seven.",
+   "explain_source": "PDD v0.7 §3.15 Settings row; Standard S6"
   },
   {
    "key": "graduation.extension#0/rule",
@@ -906,7 +926,9 @@
    "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
    "allowed_values": "Required criteria plus a number of the rest",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many criteria a woman must meet to graduate: every required criterion plus a set number of the others. Smallholder: food plus 4 of the other 6 (provisional).",
+   "explain_source": "PDD v0.7 §3.15 Settings row"
   },
   {
    "key": "graduation.extension#0/thresholds",
@@ -925,7 +947,9 @@
    "help": "Allowed values: Set after baseline",
    "allowed_values": "Set after baseline",
    "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "When the amounts inside the criteria, such as savings and asset values, are fixed. They are set after baseline and kept in a lookup table, so they can change then.",
+   "explain_source": "PDD v0.7 §3.15 Settings row"
   },
   {
    "key": "graduation.extension#0/timing",
@@ -953,7 +977,9 @@
    "help": "Allowed values: A set month; a set season",
    "allowed_values": "A set month; a set season",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "When the graduation assessment happens. Smallholder assesses after the Year 2 lean season, which has no lean-season money, at about month 24.",
+   "explain_source": "PDD v0.7 §3.15 Settings row"
   },
   {
    "key": "graduation.extension#0/extension",
@@ -972,7 +998,9 @@
    "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
    "allowed_values": "Length; extra consumption cycle on or off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many months of extended support a woman gets if she does not graduate at the assessment, before she is reassessed once. The support targets the gaps the assessment found; Smallholder uses 6 months with no extra transfer cycle (decided 17 Nov).",
+   "explain_source": "PDD v0.7 §3.15 Settings row; Graduation with extension, opening paragraph"
   },
   {
    "key": "graduation.extension#0/closure-visit-due-within",
@@ -991,7 +1019,9 @@
    "help": "Allowed values: Days of the result (days of the result)",
    "allowed_values": "Days of the result",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many days after her final result the coach's closure visit is due: she shares the result kindly, looks back and plans the next year, whether or not the woman graduated. Smallholder: 14 days.",
+   "explain_source": "PDD v0.7 §3.15 Settings row; Graduation, Closure visit"
   },
   {
    "key": "graduation.extension#0/coach-pay-per-graduate",
@@ -1019,7 +1049,9 @@
    "help": "Allowed values: Off",
    "allowed_values": "Off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Whether coaches earn extra for each woman who graduates. The library offers only off, and graduation is decided by the enumerator's assessment, never from the coach's records (S6, S7).",
+   "explain_source": "PDD v0.7 §3.15 Settings row; Standards S6 and S7"
   },
   {
    "key": "household-id.registry#0/source",
@@ -1038,7 +1070,9 @@
    "help": "Allowed values: Named register",
    "allowed_values": "Named register",
    "typing_note": "The name of a register: free text.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Which government social register the program's household list is imported from, instead of visiting every home. Kaduna-adjacent uses a state social register.",
+   "explain_source": "PDD v0.5 §3.2 Settings row; Registry import, What it does"
   },
   {
    "key": "household-id.registry#0/loaded",
@@ -1066,7 +1100,9 @@
    "help": "Allowed values: Before community validation; after community validation",
    "allowed_values": "Before community validation; after community validation",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Whether the register's households are loaded before or after the community validation meeting. Kaduna-adjacent loads them before, so the community reviews the imported list ahead of eligibility visits.",
+   "explain_source": "PDD v0.5 §3.2 Settings row; Community validation meeting, Who and when"
   },
   {
    "key": "household-id.registry#0/fields-loaded",
@@ -1085,7 +1121,9 @@
    "help": "Allowed values: Mapped per program",
    "allowed_values": "Mapped per program",
    "typing_note": "A field mapping set per program, not a choice from a list.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Which of the register's fields are copied into each household record, mapped per program. Identifiers such as the National Identification Number are not loaded onto phones unless a form needs them.",
+   "explain_source": "PDD v0.5 §3.2 Settings row; Registry import, Settings [FIXED] line"
   },
   {
    "key": "graduation.fixed-point#0/criteria",
@@ -1104,7 +1142,9 @@
    "help": "Allowed values: A list, each objective, about her situation and measured by the enumerator (S6)",
    "allowed_values": "A list, each objective, about her situation and measured by the enumerator (S6)",
    "typing_note": "The criteria are their own records (the graduation criteria list); this setting only points to them.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "The graduation criteria the enumerator measures, each objective and about her situation, never her taking part (S6). The criteria themselves are their own list; Kaduna-adjacent has nine.",
+   "explain_source": "PDD v0.5 §3.16 Settings row; Standard S6"
   },
   {
    "key": "graduation.fixed-point#0/rule",
@@ -1123,7 +1163,9 @@
    "help": "Allowed values: Required criteria plus a number of the rest (of the other criteria, besides the required ones)",
    "allowed_values": "Required criteria plus a number of the rest",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many criteria a woman must meet to graduate: every required criterion plus a set number of the others. Kaduna-adjacent: criteria 1, 2 and 3 plus 4 of the other 6.",
+   "explain_source": "PDD v0.5 §3.16 Settings row"
   },
   {
    "key": "graduation.fixed-point#0/thresholds",
@@ -1142,7 +1184,9 @@
    "help": "Allowed values: Set after baseline",
    "allowed_values": "Set after baseline",
    "typing_note": "The threshold amounts live in the graduation criteria themselves; this setting only says when they are set.",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "When the amounts inside the criteria, such as savings and asset values, are fixed. They are set after baseline and kept in a lookup table, so they can change then.",
+   "explain_source": "PDD v0.5 §3.16 Settings row"
   },
   {
    "key": "graduation.fixed-point#0/timing",
@@ -1170,7 +1214,9 @@
    "help": "Allowed values: A set month; a set season",
    "allowed_values": "A set month; a set season",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "When every participant's one graduation assessment happens. Kaduna-adjacent assesses at month 12.",
+   "explain_source": "PDD v0.5 §3.16 Settings row; Fixed-point graduation, opening paragraph"
   },
   {
    "key": "graduation.fixed-point#0/extension",
@@ -1189,7 +1235,9 @@
    "help": "Allowed values: Length; extra consumption cycle on or off (months of extended support)",
    "allowed_values": "Length; extra consumption cycle on or off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Months of extended support for a woman who does not graduate. Fixed-point graduation does not use it: she is referred to services that can continue support and keeps her savings group.",
+   "explain_source": "PDD v0.5 §3.16 Settings row; Fixed-point graduation, opening paragraph"
   },
   {
    "key": "graduation.fixed-point#0/closure-visit-due-within",
@@ -1208,7 +1256,9 @@
    "help": "Allowed values: Days of the result (days of the result)",
    "allowed_values": "Days of the result",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "How many days after her result the coach's closure visit is due: she shares the result kindly, looks back and plans the next year, whether or not the woman graduated. Kaduna-adjacent: 30 days.",
+   "explain_source": "PDD v0.5 §3.16 Settings row; Graduation, Closure visit"
   },
   {
    "key": "graduation.fixed-point#0/coach-pay-per-graduate",
@@ -1236,7 +1286,9 @@
    "help": "Allowed values: Off",
    "allowed_values": "Off",
    "typing_note": "",
-   "only_if_set": false
+   "only_if_set": false,
+   "explain": "Whether coaches earn extra for each woman who graduates. The library offers only off, and graduation is decided by the enumerator's assessment, never from the coach's records (S6, S7).",
+   "explain_source": "PDD v0.5 §3.16 Settings row; Standards S6 and S7"
   }
  ],
  "blocks": [

@@ -46,7 +46,9 @@ export const COLLECTIONS: Record<string, CollectionSpec> = {
     options: json('Options: [{value, label}] (select and yes/no kinds)', 16), unit: t('Unit (number kind)'),
     min: num('Minimum'), max: num('Maximum'), range: bool('A range (min and max)'), currency: t('Currency (money kind)'),
     default: json('Default value (null = none)', 4), help: long('Help', 2000), allowed_values: long('Allowed values, as the library words them', 2000),
-    typing_note: long('Why it is free text (text kind)', 2000), only_if_set: bool('Shown only where a program sets it') } },
+    typing_note: long('Why it is free text (text kind)', 2000), only_if_set: bool('Shown only where a program sets it'),
+    explain: long('What it controls and why a designer would change it, in plain words', 2000),
+    explain_source: t('Where the explanation comes from (e.g. PDD v0.7 §3.8 Settings row)') } },
   blocks: { label: 'Building blocks', title_field: 'title', fields: {
     key: req('Key', { help: 'type.name[@program or @revision]' }), type: { type: 'enum', label: 'Type', options: BLOCK_TYPES, required: true },
     title: req('Title'), summary: long('Summary (one line)', 2000), body: long('Body (markdown, {{tokens}})', 50000),

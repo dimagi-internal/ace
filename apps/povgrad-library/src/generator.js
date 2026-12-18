@@ -213,9 +213,20 @@ function pgPlainWords(md) {
   }).join(' ').replace(/\*\*/g, '').replace(/`/g, '').replace(/(^|\s)- /g, ' ').replace(/[;.](?=\s|$)/g, '').replace(/\s+/g, ' ').trim()
 }
 // A generator's last step: the struck wording framed, and, for a program made in the builder, readable markdown.
-function pgFinish(md, program) {
+function pgFinish(md, program, renames) {
   var out = pgFrameStruck(md)
-  return pgIsBuilderMade(program) ? pgReadable(out) : out
+  return pgIsBuilderMade(program) ? pgReadable(pgModuleRefs(out, renames)) : out
+}
+// A program made in the builder names its modules as the builder does: the module headings come from
+// lib.modules, and a reference to a module in the library's text ("(Coaching, every visit)", "(Training and
+// coaching sessions module)", a table cell "| Outcome measurement: rounds") is renamed with them. `renames`: [[pdd name, name]].
+function pgModuleRefs(md, renames) {
+  var out = String(md)
+  pgArr(renames).forEach(function (r) {
+    out = out.replace(new RegExp('\\(' + r[0] + '(?= module\\)|[,):])', 'g'), '(' + r[1])
+      .replace(new RegExp('\\| ' + r[0] + '(?=: )', 'g'), '| ' + r[1])
+  })
+  return out
 }
 
 // "shared sections H1 to H7" in the PDD header: the range this program actually uses.
@@ -416,7 +427,7 @@ function generatePdd(lib, programKey) {
   rows = [['Item', 'Value']]
   v.specifics.forEach(function (s) { var val = pgFill(s.value, t); rows.push([s.item, String(s.value).indexOf('{{') >= 0 && !val.trim() ? 'Not set' : val]) })
   out.push(pgTable(rows))
-  return pgFinish(out.join('\n\n') + '\n', v.program)
+  return pgFinish(out.join('\n\n') + '\n', v.program, lib.module_renames)
 }
 
 // ---- The common build document -------------------------------------------------------------------
@@ -441,7 +452,7 @@ function generateCommon(lib, programKey) {
   pgArr(lib.shared_sections).slice().sort(pgByOrder).forEach(function (h) {
     out.push('### ' + h.code + '. ' + h.title); para(h.text)
   })
-  return pgFinish(out.join('\n\n') + '\n', v.program)
+  return pgFinish(out.join('\n\n') + '\n', v.program, lib.module_renames)
 }
 
 // ---- The Learn lesson text -----------------------------------------------------------------------
@@ -459,7 +470,7 @@ function generateLearn(lib, programKey) {
     para(l.text)
   })
   para(ix.libTexts['learn.back'])
-  return pgFinish(out.join('\n\n') + '\n', programKey ? ix.programs[programKey] : null)
+  return pgFinish(out.join('\n\n') + '\n', programKey ? ix.programs[programKey] : null, lib.module_renames)
 }
 
 // ---- A program's curriculum ------------------------------------------------------------------------
@@ -472,7 +483,7 @@ function generateCurriculum(lib, programKey) {
     if (s.kind !== 'front') out.push('### ' + s.title)
     if (s.text && s.text.trim()) out.push(s.text.trim())
   })
-  return pgFinish(out.join('\n\n') + '\n', v.program)
+  return pgFinish(out.join('\n\n') + '\n', v.program, lib.module_renames)
 }
 
 // ---- The catalogue → document projection -------------------------------------------------------
@@ -763,7 +774,11 @@ function pgDocLib(cat, programKey) {
   var progByKey = pgKeyed(programs)
   var body = function (k) { return blockByKey[k] ? blockByKey[k].body : '' }
   var lib = {}
-  lib.modules = comps.map(function (c) { return { code: c.code, name: c.pdd_name || c.name, order: c.library_order, intro: c.intro || '' } })
+  // module names: a program made in the builder uses the names the builder shows (Sophie's 15 Dec list,
+  // components.name); the imported originals and her revisions keep their PDDs' names (pdd_name)
+  var builderMade = pgIsBuilderMade(progByKey[programKey])
+  lib.modules = comps.map(function (c) { return { code: c.code, name: builderMade ? c.name : (c.pdd_name || c.name), order: c.library_order, intro: c.intro || '' } })
+  lib.module_renames = builderMade ? comps.filter(function (c) { return c.pdd_name && c.pdd_name !== c.name }).map(function (c) { return [c.pdd_name, c.name] }) : []
   lib.options = pgArr(cat.variants).filter(function (v) { return compByKey[v.component] }).map(function (v) {
     return {
       option_id: v.key, module: (compByKey[v.component] || {}).code, name: v.name, id_note: v.id_note || '',

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadGenerator, loadLib, type Rec } from '../../../scripts/povgrad/lib.js';
+import { CHOICE_EXPLAIN } from '../../../scripts/povgrad/choice-explain.js';
 // @ts-expect-error plain JS module
 import * as L from '../../../apps/povgrad-library/web/src/logic.js';
 
@@ -21,23 +22,26 @@ const WEB = resolve(__dirname, '../../../apps/povgrad-library/web');
 const textOf = (info: any) => [info.title, ...info.lines].join(' ').trim();
 
 describe('info text comes from the library', () => {
-  it('every setting has a title and non-empty lines, help first when the library has it', () => {
+  it('every setting has a title, its plain explanation first, and the allowed values in the quiet line', () => {
     expect(choices.length).toBeGreaterThan(50);
     for (const c of choices) {
       const info = L.choiceInfo(c, lib.byKey.variants[c.variant]);
       expect(info.title, c.key).toBe(c.label);
       expect(info.lines.length, c.key).toBeGreaterThan(0);
       for (const l of info.lines) expect(String(l).trim().length, c.key).toBeGreaterThan(0);
-      if (String(c.help || '').trim()) expect(info.lines[0]).toContain(String(c.help).trim().replace(/\.$/, ''));
-      if (c.unit) expect(info.lines.join(' ')).toContain(c.unit);
+      expect(info.lines[0], c.key).toContain(String(c.explain).trim().replace(/\.$/, ''));
+      if (String(c.help || '').trim()) expect(info.quiet, c.key).toContain(String(c.help).trim().replace(/\.$/, ''));
+      expect(info.quiet, c.key).toMatch(/Default: /);
+      if (c.unit) expect(info.quiet).toContain(c.unit);
       // internal keys only under Reference
-      expect(info.lines.join(' ')).not.toContain(c.key);
+      expect([...info.lines, info.quiet].join(' ')).not.toContain(c.key);
       expect(info.reference.find((r: string[]) => r[0] === 'Key')[1]).toBe(c.key);
+      expect(info.reference.find((r: string[]) => r[0] === 'Explained from')[1]).toBe(c.explain_source);
     }
   });
 
-  it('a setting with no help text gets one generated line from its kind and options', () => {
-    const c = { ...choices.find((x) => x.kind === 'single_select' && x.options.length >= 2), help: '' };
+  it('a setting with no explanation or help text gets one generated line from its kind and options', () => {
+    const c = { ...choices.find((x) => x.kind === 'single_select' && x.options.length >= 2), help: '', explain: '' };
     const info = L.choiceInfo(c);
     expect(info.lines[0]).toBe('Pick one: ' + L.listWords(c.options.map((o: any) => o.label)) + '.');
     expect(L.choiceKindLine({ kind: 'number', range: true })).toMatch(/range/);
@@ -61,6 +65,41 @@ describe('info text comes from the library', () => {
 
   it('the four Program Settings fields carry their help', () => {
     for (const k of ['coach', 'group', 'focus', 'curriculum']) expect(L.SETTINGS_INFO[k].lines.join(' ').length).toBeGreaterThan(40);
+  });
+});
+
+// Every setting explains itself in plain words (choices.explain, from scripts/povgrad/choice-explain.ts):
+// what it controls and why a designer would change it, never just its allowed values again.
+const words = (s: string) => new Set(String(s).toLowerCase().match(/[a-z0-9₦%]+/g) || []);
+describe('every setting has a plain-language explanation', () => {
+  it('is non-empty, one or two sentences, with its source', () => {
+    for (const c of choices) {
+      const e = String(c.explain || '').trim();
+      expect(e.length, c.key).toBeGreaterThan(40);
+      expect(e.length, c.key).toBeLessThan(420);
+      expect(String(c.explain_source || ''), c.key).toMatch(/^PDD v0\.[57] §3\.\d+/);
+      const sentences = e.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
+      expect(sentences.length, c.key).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('is never the allowed values (or the label) restated', () => {
+    for (const c of choices) {
+      const e = String(c.explain).trim();
+      expect(e, c.key).not.toMatch(/^allowed values/i);
+      expect(e.toLowerCase(), c.key).not.toBe(String(c.allowed_values).toLowerCase());
+      expect(e.toLowerCase(), c.key).not.toBe(String(c.help).toLowerCase());
+      // it says something beyond them: at least 8 words that are not in the allowed values, help or label
+      const known = new Set([...words(c.allowed_values), ...words(c.help), ...words(c.label)]);
+      const fresh = [...words(e)].filter((w) => !known.has(w));
+      expect(fresh.length, c.key).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it('every setting is explained, and no explanation names a setting the library lacks', () => {
+    const keys = new Set(choices.map((c) => c.key));
+    for (const k of Object.keys(CHOICE_EXPLAIN)) expect(keys.has(k), k).toBe(true);
+    expect(Object.keys(CHOICE_EXPLAIN).length).toBe(choices.length);
   });
 });
 

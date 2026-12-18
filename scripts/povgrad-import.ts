@@ -24,6 +24,7 @@ import {
   CHOICE_TYPES, COMPONENTS, FORM_SECTIONS, INSTRUMENTS, LESSON_TAGS, OPEN_QUESTION_LINKS, PHASES, VARIANTS, type ChoiceKind,
 } from './povgrad/catalogue-meta.js';
 import { LATEST, LATEST_DIR, applyLatest } from './povgrad-apply-deltas.js';
+import { withExplain } from './povgrad/choice-explain.js';
 import { DATED_STATUS, promoteComponents, promoteRules } from './povgrad/promote.js';
 import {
   type Block, type Lib, type Rec, DATA_DIR, SOURCE_DIR, commonHeading, curriculumHeading, learnHeading,
@@ -649,12 +650,12 @@ export function buildCatalogue(src: Lib, flags: Rec[]): Catalogue {
     const key = String(d.key);
     const t = typeChoice(key, String(d.allowed_values), valuesByKey[key] || []);
     typed[key] = t;
-    cat.choices.push({
+    cat.choices.push(withExplain({
       key, variant: d.option, table: d.form, order: d.order, label: d.name, kind: t.kind, options: t.options,
       unit: t.unit, min: t.min, max: t.max, range: t.range, currency: t.currency, default: null,
       help: `Allowed values: ${d.allowed_values}${t.unit ? ` (${t.unit})` : ''}`, allowed_values: d.allowed_values,
       typing_note: t.why_text, only_if_set: false,
-    });
+    }));
   }
 
   // ---- blocks --------------------------------------------------------------------------------

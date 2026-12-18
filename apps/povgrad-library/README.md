@@ -95,6 +95,15 @@ detail drawers, labelled Reference.
   `summary`/`adds`; the Program Settings help), or one line generated from a setting's kind and options; internal
   keys sit under a Reference fold (`logic.js` `choiceInfo`, `componentInfo`, `variantInfo`, `SETTINGS_INFO`). The
   Design | Documents (generated) switch never wraps or shrinks out of the header.
+- **Plain-language settings and module names (2.9.0).** Each of the 98 settings explains itself in one or two plain
+  sentences: what it controls and why a program designer would change it (`choices.explain`, with `explain_source`
+  naming where in the library it comes from: the v0.7 and v0.5 PDDs' Settings rows, their value notes, the variant's
+  own sections, the Standards and open questions; written in `scripts/povgrad/choice-explain.ts`, copied by the
+  import). The setting's (i) popover leads with it; the allowed values, unit and default follow in one quieter line,
+  and the Reference fold also says what it was explained from. A program made in the builder names its modules in its
+  documents as the builder does (Sophie's 15 Dec names: Group sessions, Individual coaching, Livelihood check, Outcome
+  surveys, Productive asset transfer) in headings, the contents rail, the modules table and module references; the
+  imported originals and Sophie's revisions keep their PDDs' names.
 - **Simple by default (2.6.0).** The builder opens calm: each component is one compact row (icon, name, a short
   purpose line, a quiet chip naming how it runs, changeable from the chip, and its switch), and its settings, open
   questions, wording to confirm and changes sit behind a small **Adjust settings (optional)** with a count ("12 settings ·

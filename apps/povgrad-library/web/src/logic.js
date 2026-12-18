@@ -673,7 +673,7 @@ export function specificsWith(G, records, programKey, item, value) {
 export function isGeneratedSpecific(s) { return /\{\{(coach|group|curriculum_title)\}\}/.test(String(s.value)) }
 
 // ---- Info buttons: what each setting, component and way of running is, from the library's own words ----
-// Only text the catalogue already holds (choices.help/unit/range/default, components.purpose/description,
+// Only text the catalogue already holds (choices.explain/help/unit/range/default, components.purpose/description,
 // variants.when_to_choose/summary/adds, the Program Settings help); where a setting has none, one line
 // generated from its kind and options. Internal keys go under "Reference".
 
@@ -700,23 +700,31 @@ export function choiceKindLine(choice) {
 function sentence(s) { const t = String(s || '').trim(); return !t ? '' : /[.!?)"]$/.test(t) ? t : t + '.' }
 
 /**
- * A setting's info: { title, lines, reference }. `help` first (the library's words), then the unit, the
- * range and the default shown plainly; the kind line when there is no help text.
+ * A setting's info: { title, lines, quiet, reference }. `lines` lead with the plain-language explanation
+ * (`choice.explain`: what it controls and why a designer would change it) and the typing note; `quiet` is
+ * one quieter line with the allowed values (`help`), unit, range, currency and default. A setting with no
+ * explanation falls back to its help text (or the kind line) as the first line.
  */
 export function choiceInfo(choice, variant) {
   const lines = []
+  const explain = String(choice.explain || '').trim()
   const help = String(choice.help || '').trim()
-  lines.push(help ? sentence(help) : choiceKindLine(choice))
+  const quiet = []
+  if (explain) {
+    lines.push(sentence(explain))
+    quiet.push(help ? sentence(help) : choiceKindLine(choice))
+  } else lines.push(help ? sentence(help) : choiceKindLine(choice))
   if (choice.typing_note) lines.push(sentence(choice.typing_note))
-  if (choice.unit) lines.push('Unit: ' + choice.unit + '.')
-  if (choice.range) lines.push('Set as a range: from and to.')
-  if (choice.kind === 'money' && choice.currency) lines.push('Currency: ' + choice.currency + '.')
-  if (choice.default != null && choice.default !== '') lines.push('Default: ' + (typeof choice.default === 'object' ? JSON.stringify(choice.default) : String(choice.default)) + '.')
-  else lines.push('Default: left for ACE to fill in and list for you to confirm.')
-  if (choice.only_if_set) lines.push('Printed in the design doc only when this program sets it.')
+  if (choice.unit) quiet.push('Unit: ' + choice.unit + '.')
+  if (choice.range) quiet.push('Set as a range: from and to.')
+  if (choice.kind === 'money' && choice.currency) quiet.push('Currency: ' + choice.currency + '.')
+  if (choice.default != null && choice.default !== '') quiet.push('Default: ' + (typeof choice.default === 'object' ? JSON.stringify(choice.default) : String(choice.default)) + '.')
+  else quiet.push('Default: left for ACE to fill in and list for you to confirm.')
+  if (choice.only_if_set) quiet.push('Printed in the design doc only when this program sets it.')
   const reference = [['Key', choice.key], ['Kind', choice.kind]]
   if (variant) reference.push(['Part of', variant.name + ' (' + variant.key + ')'])
-  return { title: choice.label, lines: lines.filter(Boolean), reference }
+  if (choice.explain_source) reference.push(['Explained from', choice.explain_source])
+  return { title: choice.label, lines: lines.filter(Boolean), quiet: quiet.filter(Boolean).join(' '), reference }
 }
 
 /** A component's info: its purpose and description; why it is always on. */
