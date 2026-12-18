@@ -565,3 +565,60 @@ describe('connect-opp-setup-eval per-unit caps (ace#3214)', () => {
     expect(f.autoSurfaced.some((a) => /payment-unit count/.test(a.message))).toBe(false);
   });
 });
+
+// ── ace#3737: a prose scalar naming the LARGEST per-unit cap is an upper bound ──
+// Verbatim daily/total cap rows from trickleup-povgrad/20261217-0038 (Phase 4).
+const LARGEST_CAP_PDD = `# PDD
+## Program Parameters
+| Key | Value | Source |
+|---|---|---|
+| daily_cap_per_flw | 25 [PROPOSED] (household survey, the largest; every other unit 1 to 10 per § Payment units); every cap is per payment unit and Connect holds no per-worker cap across units | derived |
+| total_cap_per_flw | 3100 (largest per-unit cap; per-unit caps in § Payment units) [PROPOSED] | derived |
+| payment_unit_count | 2 | derived |
+| opportunity_currency | NGN | read |
+| opportunity_start_date | 2026-11-02 | read |
+| opportunity_end_date | 2027-02-26 | read |
+`;
+const largestBase = {
+  ...liveBase,
+  target: 'trickleup-povgrad/20261217-0038',
+  pddText: LARGEST_CAP_PDD,
+  products: { opportunity: { id: OPP_ID } },
+  paymentUnits: [
+    { id: 1, name: 'Markets and services walk', payment_unit_uuid: 'b1' },
+    { id: 2, name: 'Survey a household', payment_unit_uuid: 'b2' },
+  ],
+  createdPaymentUnits: [
+    { id: 21, name: 'Markets and services walk', amount: 2000, max_daily: 2, max_total: 5, required_deliver_units: [9101] },
+    { id: 22, name: 'Survey a household', amount: 2000, max_daily: 25, max_total: 200, required_deliver_units: [9102] },
+  ],
+  deliverUnits: [
+    { id: 1, server_id: 9101, name: 'Markets and services walk', slug: 'markets_walk' },
+    { id: 2, server_id: 9102, name: 'Household survey', slug: 'household_survey' },
+  ],
+  payableDeliverSlugs: ['markets_walk', 'household_survey'],
+};
+
+describe('connect-opp-setup-eval largest-per-unit cap scalars (ace#3737)', () => {
+  it('positive control: PUs under the stated largest cap raise no mismatch WARN and keep full payment_unit_fit', () => {
+    const f = checkOppConfigFacts(largestBase);
+    expect(f.autoSurfaced.filter((a) => a.severity === 'WARN')).toEqual([]);
+    expect(f.dimensions.payment_unit_fit.score).toBe(10);
+  });
+
+  it('a PU above the largest cap is surfaced as INFO, never a per-unit mismatch WARN', () => {
+    const created = largestBase.createdPaymentUnits.map((r) => (r.id === 22 ? { ...r, max_total: 5000 } : r));
+    const f = checkOppConfigFacts({ ...largestBase, createdPaymentUnits: created });
+    expect(f.autoSurfaced.filter((a) => a.severity === 'WARN')).toEqual([]);
+    expect(f.dimensions.payment_unit_fit.score).toBe(10);
+    expect(f.autoSurfaced.some((a) => a.severity === 'INFO' && /Survey a household.*max_total 5000.*3100/.test(a.message))).toBe(true);
+  });
+
+  it('negative control: a plain scalar cap is still compared as a uniform cap', () => {
+    const pdd = LARGEST_CAP_PDD
+      .replace(/\| daily_cap_per_flw \|[^\n]*/, '| daily_cap_per_flw | 25 | read |')
+      .replace(/\| total_cap_per_flw \|[^\n]*/, '| total_cap_per_flw | 3100 | read |');
+    const warns = checkOppConfigFacts({ ...largestBase, pddText: pdd }).autoSurfaced.filter((a) => a.severity === 'WARN').map((a) => a.message);
+    expect(warns).toContain('PU "Markets and services walk" max_daily 2 ≠ PDD daily_cap_per_flw 25');
+  });
+});

@@ -146,6 +146,16 @@ export function parsePerUnitValues(raw: string | null | undefined): Map<string, 
   return out.size >= 2 ? out : null;
 }
 
+/**
+ * A scalar cap the PDD qualifies as the LARGEST per-unit cap, or as per payment unit
+ * (`25 (household survey, the largest; ... per § Payment units)`, `3100 (largest per-unit cap)`).
+ * It is an upper bound on every PU, never a uniform value each PU must equal (ace#3737).
+ */
+export function isUpperBoundCap(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  return /\blargest\b|\bper[\s-]+payment[\s-]+unit\b|\bper[\s-]+unit\s+caps?\b|§\s*payment\s+units/i.test(raw);
+}
+
 /** Does unit key `key` name `candidate` — exact, or as a whole `_`-token run inside it? */
 function keyFits(key: string, candidate: string): boolean {
   if (!key || !candidate) return false;
@@ -276,8 +286,14 @@ export function checkOppConfigFacts(input: OppConfigInput): OppFactsResult {
   const dailyPer = parsePerUnitValues(dailyRaw);
   const totalPer = parsePerUnitValues(totalRaw);
   const amountPer = parsePerUnitValues(param(input.pddText, 'flw_payment_per_milestone'));
-  const dailyCap = dailyPer ? null : num(dailyRaw);
-  const totalCap = totalPer ? null : num(totalRaw);
+  // A scalar qualified as the largest per-unit cap bounds each PU from above; it is never an equality (ace#3737).
+  const dailyBound = !dailyPer && isUpperBoundCap(dailyRaw) ? num(dailyRaw) : null;
+  const totalBound = !totalPer && isUpperBoundCap(totalRaw) ? num(totalRaw) : null;
+  const dailyCap = dailyPer || dailyBound !== null ? null : num(dailyRaw);
+  const totalCap = totalPer || totalBound !== null ? null : num(totalRaw);
+  if (dailyBound !== null || totalBound !== null) {
+    auto.push({ severity: 'INFO-SKIPPED', message: 'PDD cap scalar is the largest per-unit cap (per-unit caps live in § Payment units) — each PU is checked against it as an upper bound only; exact per-unit caps are unverified' });
+  }
   const duMap = parseDeliverUnitMap(param(input.pddText, 'deliver_unit_map') ?? undefined);
   const unresolved = new Set<string>();
   const perUnit = (per: Map<string, number> | null, field: string, row: Record<string, unknown>, name: string): number | null => {
@@ -312,6 +328,12 @@ export function checkOppConfigFacts(input: OppConfigInput): OppFactsResult {
       if (wantTotal !== null && num(row.max_total) !== null && num(row.max_total) !== wantTotal) {
         pu -= 2;
         auto.push({ severity: 'WARN', message: `PU "${name}" max_total ${String(row.max_total)} ≠ PDD total_cap_per_flw ${wantTotal}` });
+      }
+      for (const [field, bound, live] of [['daily_cap_per_flw', dailyBound, row.max_daily], ['total_cap_per_flw', totalBound, row.max_total]] as const) {
+        const have = num(live);
+        if (bound !== null && have !== null && have > bound) {
+          auto.push({ severity: 'INFO', message: `PU "${name}" ${field === 'daily_cap_per_flw' ? 'max_daily' : 'max_total'} ${have} is above the PDD's largest per-unit ${field} ${bound} — check it against § Payment units` });
+        }
       }
       if (wantAmount !== null && amount !== null && amount !== wantAmount) {
         pu -= 2;
