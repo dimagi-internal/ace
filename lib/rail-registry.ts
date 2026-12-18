@@ -188,6 +188,7 @@ export const RAILS: Readonly<Record<string, RailProvenance>> = {
   'test/docs/dispatched-questions-pointed-home.test.ts': { issues: ['ace#3279'] },
   'test/docs/enter-code-install-media-free-only.test.ts': { issues: ['ace#3364'], observed: 'smallholder-seasonal/20261101-1504' },
   'test/docs/labs-select-opportunity-logout-first.test.ts': { issues: ['ace#3452'] },
+  'test/docs/ocs-public-page-shows-bot-name.test.ts': { issues: ['ace#3739'], observed: 'trickleup-povgrad/20261217-0038' },
   'test/docs/parked-draft-is-thread-lock.test.ts': { issues: ['ace#3444', 'dimagi-internal/canopy#1268'] },
   'test/docs/canopy-routes-callers.test.ts': { issues: ['ace#2389', 'dimagi-internal/canopy-web#1265'] },
   'test/docs/turn-mode-respects-envelope.test.ts': { issues: ['ace#2389'] },
