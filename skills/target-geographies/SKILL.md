@@ -14,7 +14,7 @@ judgement that surrounds it — vetting a new source, defending the number,
 producing the artifacts — lives in its sibling skills, and this one hands off
 rather than half-doing them.
 
-The data and arithmetic are in the Connect Labs `targeting_*` MCP tools. What
+The data and arithmetic are in the Connect Labs `indicators_*` and `cea_*` MCP tools. What
 this skill carries is what those tools cannot: which question to ask, and how to
 read the answer without overclaiming.
 
@@ -85,9 +85,10 @@ Every row except the optional Phase 1 PDD is an explicit argument or a live labs
    care); a place with no figure stays in, and a limit never changes a multiple. `cost_basis=observed`
    moves a country's price per person toward what delivered opportunities cost there, weighted by how
    much delivery stands behind it: evidence from small early programmes, not a price, and off by default.
-   Kangaroo Care's risk is scaled to each place's neonatal mortality by default, a Labs reading:
-   the model's owner holds it at 13% everywhere, so say so, and `place_risk=0` gives the model's
-   own. Read what the plan says about itself before quoting it: `plan.check` (the plan if place
+   Kangaroo Care's risk follows the model owner's rule by default (agreed 9 Dec 2026): the
+   published model's own figure where it sets the country (Uganda), otherwise 4 x the place's
+   newborn mortality; `place_risk=0` gives the model's single 13% everywhere. Read the rule from
+   the scenario's `place_risk` choice, not from here. Read what the plan says about itself before quoting it: `plan.check` (the plan if place
    figures are only half believed), `plan.reliability` (deaths averted as mortality is redrawn
    within its published interval, and how often each place is chosen), `plan.regional_proxy`
    (people whose low-birthweight count rests on a regional rate) and `plan.births_off` (people in

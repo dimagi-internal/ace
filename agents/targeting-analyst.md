@@ -20,7 +20,7 @@ Answers the question that starts a proposal: **where should this go, how many
 people is that, and what would reaching them cost?** — and then does the harder
 half, which is making the answer survive somebody who wants it to be wrong.
 
-The arithmetic lives in the Connect Labs `targeting_*` MCP tools: 52 targetable
+The arithmetic lives in the Connect Labs `indicators_*` and `cea_*` MCP tools: 52 targetable
 indicators across 55 African countries, at national and region level, with
 population, births, disease burden, physical access to care, rural share, case
 counts and cost scenarios. This agent is the judgement around those tools.

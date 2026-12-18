@@ -223,7 +223,7 @@ per Monday–Sunday week.
 
 | Atom | Typical callers |
 |---|---|
-| `targeting_*` | `target-geographies`, `cost-effectiveness`, `defend-a-figure`, `scan-data-sources`, `build-targeting-model` (agent: `targeting-analyst`) |
+| `indicators_*`, `cea_*` | `target-geographies`, `cost-effectiveness`, `defend-a-figure`, `scan-data-sources`, `build-targeting-model` (agent: `targeting-analyst`) |
 | `microplans_*` / `campaign_build_national` | (no skill yet) |
 
 ### Supply chain
