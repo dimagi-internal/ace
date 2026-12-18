@@ -1666,7 +1666,9 @@ code-level phrase that stays as written.
 
     1. From the `get_app` / `get_form` responses already fetched in Step 4a,
        build the form's field tree with each field's `id`, `kind`, flattened
-       `label` text, and `children` for groups/repeats.
+       `label` text, `children` for groups/repeats, and each group's
+       `field_list` as Nova returns it (only `field_list: true` is one screen;
+       ace#3729).
     2. Feed it to the pure helper — do NOT eyeball the counts:
 
        ```ts
