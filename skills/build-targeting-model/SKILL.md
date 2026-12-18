@@ -31,14 +31,14 @@ Every row except the optional Phase 1 PDD is an explicit argument or a live labs
 | Connect Labs MCP | `cea_market_size` | cost basis and unit price |
 | Connect Labs MCP | `indicators_methodology` | source URLs, licences, cross-check verdicts |
 | Phase 1 (optional) | `1-design/idea-to-pdd.md` | the intervention and its pricing basis |
-| `cost-effectiveness` (optional) | `cea_model_run` per scenario | a **Cost-effectiveness** sheet: the ranking as values, with price and units of value per death as yellow input cells and the multiple as a formula (deaths averted x units per death / spend / benchmark), and the uncounted benefits, so the funder can change the price live |
+| `cost-effectiveness` (optional) | `cea_model_run` per scenario | a **Cost-effectiveness (linear what-if)** sheet: the ranking as values, with price and units of value per death as yellow input cells and the multiple as a formula (deaths averted x units per death / spend / benchmark), and the uncounted benefits, so the funder can try a price live. It is a linear approximation, not the model: see § The workbook |
 
 ## Products
 
 - A Google Doc via `drive_create_doc_from_markdown` — claim, defence, methods
   considered, Sources table with live links
 - `<country>-<indicator>-targeting-model.xlsx` via `drive_upload_binary` — five
-  sheets, described below
+  sheets (six with the Cost-effectiveness what-if), described below
 - `<phase>/build-targeting-model_summary.md` — what was produced and the links
 
 ## Terminology
@@ -80,6 +80,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 **connect_labs** (remote HTTP, PAT auth)
 - `indicators_select` — built
 - `cea_market_size` — built
+- `cea_model_run` — built (via `cost-effectiveness`; also the real rerun at another price)
 - `indicators_methodology` — built
 
 **ace-gdrive**
@@ -95,11 +96,27 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 | **Threshold comparison** | The same selection at each threshold under discussion, so the reader can see what the cutoff is buying. |
 | **Method comparison** | What every method reports, with the conservative figure named rather than left to be inferred. |
 | **Sources & caveats** | Source, vintage, licence, live URL, and each cross-check's verdict. |
+| **Cost-effectiveness (linear what-if)** | Only when `cost-effectiveness` ran. The `cea_model_run` results as values, price and units of value per death as yellow inputs, the multiple as a formula. Title the sheet and its first row as a linear what-if. |
 
 The cost columns are the load-bearing part: `=IF(Assumptions!$B$6="birth", E2, ...)`
 to pick the denominator from the basis cell, and `=H2*Assumptions!$B$5` for the
 cost itself. Hard-coded costs are the single most common reason a model gets
 returned.
+
+**The Cost-effectiveness sheet is a linear what-if, and must say so on the sheet.**
+Its multiple formula holds deaths averted fixed at the value `cea_model_run` returned
+and scales only the spend, so a new price moves the multiple in exact proportion. The
+model itself does not work that way: a rerun at another price recomputes every row
+of its chain from the new input, so the two can diverge as the price
+moves away from the one the run used. Put this in the sheet's first row, in words a
+funder reads: *"Linear what-if: deaths averted are held at the model's figure at
+$<price>. For a real figure at another price, rerun the model."* Beside it give the
+`explorer_path` link from the run, which opens the Labs model with these inputs. For
+any figure that leaves the conversation at a different price, rerun `cea_model_run`
+with that price as an override (list the input keys with `include: ["inputs"]`; CHC's
+price is `cost`) and quote the rerun, never the sheet's what-if. The multiples
+themselves always come from Labs (`cea_model_run` / `cea_market_size`); the workbook
+never recomputes them from its own inputs.
 
 ## Mode Behavior
 
