@@ -272,6 +272,64 @@ describe('checkScreenShape', () => {
     });
   });
 
+  describe('Nova field_list decides whether a group is one screen (ace#3729)', () => {
+    // Nova's add_fields schema: "field_list: Groups only. true shows the
+    // group's questions together on one screen on Android; false shows one per
+    // screen. ... A new group with a label starts at true ... On an edit, null
+    // is false." Live: trickleup-povgrad/20261217-0038 Coach Deliver, group
+    // `ppi` (label "", no field_list key) compiled to `<group ref="/data/ppi">`
+    // with no field-list appearance — nine questions, nine screens.
+    const ppi = (extra: Partial<ScreenField>): ScreenField => ({
+      ...group('ppi', questions(SCREEN_INPUT_MAX + 1), ''),
+      ...extra,
+    });
+
+    it('does not treat an unlabelled group with no field_list as one screen', () => {
+      expect(checkScreenShape([ppi({})])).toEqual({ screensChecked: 0, findings: [] });
+    });
+
+    it('does not treat field_list: false (or null) as one screen, even when labelled', () => {
+      for (const field_list of [false, null] as const) {
+        const report = checkScreenShape([ppi({ label: 'PPI', field_list })]);
+        expect(report).toEqual({ screensChecked: 0, findings: [] });
+      }
+    });
+
+    it('flags the same group when field_list is true', () => {
+      const report = checkScreenShape([ppi({ field_list: true })]);
+      expect(report.screensChecked).toBe(1);
+      expect(report.findings).toHaveLength(1);
+      expect(report.findings[0]).toMatchObject({
+        groupId: 'ppi',
+        kind: 'oversized-screen',
+        severity: 'violation',
+        inputCount: SCREEN_INPUT_MAX + 1,
+      });
+    });
+
+    it('keeps the Nova default for a labelled group with no field_list key', () => {
+      const report = checkScreenShape([group('g', questions(SCREEN_INPUT_MAX + 1), 'Household')]);
+      expect(report.findings.map((f) => f.kind)).toEqual(['oversized-screen']);
+    });
+
+    it('still checks field-list groups nested inside a non-field-list group', () => {
+      const outer = ppi({
+        children: [group('inner', questions(SCREEN_INPUT_MAX + 1), 'Inner'), ...questions(2, 'x')],
+      });
+      (outer.children![0] as ScreenField).field_list = true;
+      const report = checkScreenShape([outer]);
+      expect(report.screensChecked).toBe(1);
+      expect(report.findings.map((f) => f.groupId)).toEqual(['inner']);
+    });
+
+    it('does not flag a repeat inside a non-field-list group', () => {
+      const report = checkScreenShape([
+        ppi({ children: [{ id: 'r', kind: 'repeat', children: questions(2) }] }),
+      ]);
+      expect(report.findings).toEqual([]);
+    });
+  });
+
   it('reports zero screens for a form with no groups', () => {
     const report = checkScreenShape(questions(5));
     expect(report).toEqual({ screensChecked: 0, findings: [] });

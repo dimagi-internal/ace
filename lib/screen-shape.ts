@@ -96,6 +96,12 @@ export interface ScreenField {
   label?: string;
   /** Children of a `group` / `repeat`. */
   children?: ScreenField[];
+  /**
+   * Nova's per-group `field_list` flag, passed through from `get_form`. Only
+   * `true` renders the group as ONE screen; `false` / `null` renders one
+   * question per screen (see `isFieldListGroup`).
+   */
+  field_list?: boolean | null;
 }
 
 export type ScreenFindingKind =
@@ -124,6 +130,26 @@ export interface ScreenShapeOptions {
   warnAbove?: number;
   violationAbove?: number;
   longPassageChars?: number;
+}
+
+/**
+ * Does this group render as ONE CommCare field-list screen?
+ *
+ * Nova carries the answer on the group as `field_list` (ace#3729). Its
+ * `add_fields` schema: "true shows the group's questions together on one
+ * screen on Android; false shows one per screen ... A new group with a label
+ * starts at true ... On an edit, null is false." So `true` is a screen and
+ * `false` / `null` is not. A snapshot without the key takes Nova's creation
+ * default: a screen unless the label is explicitly empty. Live evidence for
+ * the empty-label case: trickleup-povgrad/20261217-0038, group `ppi` (label
+ * `""`, no key) compiled to `<group ref="/data/ppi">` with no field-list
+ * appearance, i.e. nine questions on nine screens.
+ */
+export function isFieldListGroup(f: ScreenField): boolean {
+  if (f.kind !== 'group') return false;
+  if (f.field_list === true) return true;
+  if (f.field_list === false || f.field_list === null) return false;
+  return f.label === undefined || f.label.trim() !== '';
 }
 
 /** Is this field a question the user actually answers? */
@@ -177,9 +203,11 @@ function longestLabelChars(children: ScreenField[]): number {
 /**
  * Walk a form's field tree and flag screens that have become too long.
  *
- * Only GROUPS are screens: a field at the form root renders on its own screen,
- * so the root level is never flagged. Repeat bodies are walked too, since a
- * repeat's own children render together per row.
+ * Only field-list GROUPS are screens (`isFieldListGroup`): a field at the form
+ * root, or inside a group whose `field_list` is off, renders on its own
+ * screen, so neither is flagged; field-list groups nested inside such a group
+ * are still checked. Repeat bodies are walked too, since a repeat's own
+ * children render together per row.
  */
 export function checkScreenShape(
   fields: ScreenField[],
@@ -194,6 +222,13 @@ export function checkScreenShape(
 
   const visit = (items: ScreenField[]): void => {
     for (const f of items) {
+      if (f.kind === 'group' && !isFieldListGroup(f)) {
+        // One question per screen (ace#3729): nothing here shares a screen,
+        // but a field-list group inside it still does.
+        visit(f.children ?? []);
+        continue;
+      }
+
       if (f.kind === 'group') {
         const children = f.children ?? [];
         screensChecked++;
