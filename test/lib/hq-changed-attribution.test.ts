@@ -89,6 +89,46 @@ describe('classifyHqChanged', () => {
   });
 });
 
+describe('the settings pass’s app-level write (ace#3728)', () => {
+  // trickleup-povgrad/20261217-0038 Coach Deliver: 18 menus + the app-level
+  // part Nova reports for `commcare_set_app_menu_display`.
+  const menus = Array.from({ length: 18 }, (_, i) => `Module ${i + 1}`);
+  const coach = (): HqRemoteChange => ({
+    kind: 'app',
+    nova_resource_id: '0106a2fc-75b9-4ad3-8823-59c30cbe7314',
+    observed_digest: 'digest-coach',
+    name: 'Smallholder Seasonal (from scratch) — Coach Deliver app',
+    baseline_known: true,
+    since: { kind: 'published' },
+    parts: [...menus.map((m) => `The menu “${m}”`), 'A setting this app writes'],
+  });
+
+  it('app menu flags applied → the app-level part is ours → discard', () => {
+    expect(classifyHqChanged([coach()], { menus, photoForms: [], appSettings: true })).toEqual({
+      action: 'discard',
+      discard_hq_changes: [
+        { kind: 'app', nova_resource_id: '0106a2fc-75b9-4ad3-8823-59c30cbe7314', observed_digest: 'digest-coach' },
+      ],
+    });
+  });
+
+  it('app menu flags not applied (or unknown) → the app-level part still halts', () => {
+    expect(classifyHqChanged([coach()], { menus, photoForms: [] }).action).toBe('halt');
+    expect(classifyHqChanged([coach()], { menus, photoForms: [], appSettings: false }).action).toBe('halt');
+  });
+
+  it('appSettings never admits any other unshaped part', () => {
+    const c = coach();
+    c.parts = [...(c.parts as string[]), 'The app’s settings', 'A setting someone else writes'];
+    expect(classifyHqChanged([c], { menus, photoForms: [], appSettings: true }).action).toBe('halt');
+  });
+});
+
+it('app-deploy names the appSettings footprint field (ace#3728)', () => {
+  const src = readFileSync(join(__dirname, '..', '..', 'skills/app-deploy/SKILL.md'), 'utf8');
+  expect(src).toMatch(/appSettings/);
+});
+
 describe('skills wire the hq_changed branch (ace#3409)', () => {
   const REPO = join(__dirname, '..', '..');
   const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
