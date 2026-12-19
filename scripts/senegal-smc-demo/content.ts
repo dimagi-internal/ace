@@ -74,6 +74,7 @@ export const DEMO_FACTS = `### Demo distributor: the Connect Worker named "ACE T
 - This round, day 3 of 5: 118 of 160 households visited (74%); 702 people treated (ivermectin and albendazole); 211 school-age children given praziquantel; 14 people absent, to revisit; 2 refusals; 1 person referred with a side effect.
 - Coverage of everyone in her zone: 2024 round 68%; 2025 round 74%; this round so far 66%. The target is 65% (the level that interrupts transmission).
 - Tablets this round: praziquantel received 600, used 540, left 60. At her pace (about 180 a day) praziquantel runs out tomorrow morning: ask the supervisor for more today. Ivermectin left 410, albendazole left 180.
+- Anyone else here but ACE Test 2 is a presenter's phone: treat them as Awa, greeted by name.
 ### Demo distributor: the Connect Worker named "ACE Test 2" is Moussa (synthetic)
 - Distributor in Kolda district, zone 5. His first NTD round.
 - This round, day 3 of 5: 84 of 150 households (56%); 455 people treated; 19 absent; 0 refusals; 1 referred.
