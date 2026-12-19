@@ -162,6 +162,8 @@ export interface Seed {
   workerKey: string;
   playbook: string;
   reply: string;
+  /** Re-sent by `--steps prep` before every demo: the conversation the live memory question needs. */
+  prep?: boolean;
 }
 
 export const SEEDS: Seed[] = [
@@ -174,7 +176,7 @@ export const SEEDS: Seed[] = [
     reply: 'A boy is 4 years old and measures 98 cm on the dose pole. Which tablets does he get?',
   },
   {
-    workerKey: 'awa', playbook: 'day-checkin',
+    workerKey: 'awa', playbook: 'day-checkin', prep: true,
     reply: "The Diallo family near the mosque refused again. The father says last year his son Ibrahima got very dizzy and vomited after the big white tablets, so he won't let the family take them. What can I say to him? I will go back on Thursday.",
   },
   {

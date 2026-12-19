@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTEXT, PERSONAS, SEEDS, WORKER_TOOLS, demoPlaybooks } from '../../scripts/senegal-smc-demo/content.js';
+import { CONTEXT, LIVE_QUESTIONS, PERSONAS, SEEDS, WORKER_TOOLS, demoPlaybooks } from '../../scripts/senegal-smc-demo/content.js';
 
 describe('senegal-smc-demo content', () => {
   it('keeps the program context within labs\' 4,096-character limit (playbooks.py context.program)', () => {
@@ -19,6 +19,17 @@ describe('senegal-smc-demo content', () => {
       expect(outbound.has(s.playbook)).toBe(true);
       expect(PERSONAS.some((p) => p.key === s.workerKey)).toBe(true);
     }
+  });
+
+  it('prep re-sends exactly the conversation the live memory question asks about', () => {
+    // The coach reads only the last 3 conversation summaries (labs canopy_bridge/brief.py), and
+    // PersonalID deletes messages after 7 days: prep must keep the refusal story among them, and
+    // stay small (every extra seed pushes it along).
+    const prep = SEEDS.filter((s) => s.prep);
+    expect(prep).toHaveLength(1);
+    expect(prep[0].workerKey).toBe('awa');
+    expect(prep[0].reply).toMatch(/refused/);
+    expect(LIVE_QUESTIONS.memory).toMatch(/refused/);
   });
 
   it('keeps openings within labs\' 2,000-character limit', () => {

@@ -4,6 +4,15 @@
  * open conversations first, and `--steps seeds` sends the seeds again.
  *
  *   npx tsx scripts/senegal-smc-demo/setup.ts --program <connect int id> [--steps settings,playbooks,seeds] [--only awa]
+ *   npx tsx scripts/senegal-smc-demo/setup.ts --program 538 --steps prep     # before every demo
+ *
+ * `prep` makes the live demo work whatever happened since the last one. PersonalID deletes
+ * messages (and their cards) 7 days after delivery, by design (connect-id messaging/tasks.py
+ * MESSAGE_RETENTION_DAYS), and the coach reads only the last 3 conversation summaries
+ * (labs messaging/canopy_bridge/brief.py), which every demo pushes along. So prep closes the
+ * personas' open conversations (the demo starts a new one), re-sends only the conversation the
+ * memory question needs (SEEDS `prep: true`), and waits until labs has summarised it. Exit 0 =
+ * ready to demo; exit 1 names what is not.
  *
  * The program's Connect int id comes from labs_context (search the program name);
  * a fresh program is invisible to labs for up to an hour (connect-program-setup § 6a).
@@ -43,6 +52,11 @@ async function main(): Promise<void> {
     }
   }
 
+  if (steps.has('prep')) {
+    await prep(labs, program);
+    return;
+  }
+
   if (!steps.has('seeds')) return;
   await labs.call('worker_sync', { opportunity_id: CONNECT.opportunityIntId });
   const names = await usernames(labs, program, as ? [as] : PERSONAS.filter((p) => !only || p.key === only).map((p) => p.workerName));
@@ -71,6 +85,65 @@ async function main(): Promise<void> {
     }
   }
   await labs.call('connect_web_release', {});
+}
+
+/** Close every open conversation the personas have on the program, so the next message starts a new one. */
+async function closeOpen(labs: LabsClient, program: number, username: string, reason: string): Promise<number> {
+  const open = await labs.call('messaging_thread_list', { worker: username, state: 'open', limit: 200 });
+  let n = 0;
+  for (const t of (open.threads ?? []) as any[]) {
+    if (t.program_id !== program) continue;
+    await labs.call('messaging_thread_close', { thread_id: t.id, reason });
+    n += 1;
+  }
+  return n;
+}
+
+/** Wait until labs has summarised a closed conversation (its `summarize_closed_threads` runs every 10 minutes). */
+async function awaitSummary(labs: LabsClient, threadId: number, timeoutMs = 20 * 60_000): Promise<string> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const t = await labs.call('messaging_thread_get', { thread_id: threadId });
+    const s = ((t.summaries ?? []) as any[])[0];
+    if (s?.text) return String(s.text);
+    await sleep(30_000);
+  }
+  throw new Error(`labs has not summarised thread ${threadId} after ${timeoutMs / 60_000} minutes: the memory question would miss it`);
+}
+
+/** Before a demo: fresh conversations, the memory seed re-sent and summarised. */
+async function prep(labs: LabsClient, program: number): Promise<void> {
+  await labs.call('worker_sync', { opportunity_id: CONNECT.opportunityIntId });
+  const names = await usernames(labs, program, PERSONAS.map((p) => p.workerName));
+  const pool = (await labs.call('connect_web_workers', {})).workers as any[];
+  const seeded: Array<{ thread: number; who: string }> = [];
+  for (const persona of PERSONAS) {
+    const username = names.get(persona.workerName);
+    if (!username) throw new Error(`labs has no record of ${persona.workerName} in program ${program} yet`);
+    const closed = await closeOpen(labs, program, username, 'demo prep: start the demo in a new conversation');
+    log(`${persona.workerName}: closed ${closed} open conversation(s)`);
+    const seeds = SEEDS.filter((s) => s.workerKey === persona.key && s.prep);
+    if (!seeds.length) continue;
+    await labs.worker.checkout(pool.find((w) => w.name === persona.workerName), { takeOver: true });
+    for (const seed of seeds) {
+      const threadId = await start(labs, program, seed.playbook, username);
+      const channel = await awaitChannel(labs);
+      const before = ((await labs.call('messaging_thread_get', { thread_id: threadId })).messages ?? []).length;
+      await labs.call('connect_web_messages_send', { channel, text: seed.reply });
+      const answer = await awaitAgentReply(labs, threadId, before + 1);
+      log(`${persona.workerName}: re-sent ${seed.playbook} (thread ${threadId}); coach: ${String(answer.text ?? '').slice(0, 100).replace(/\n/g, ' ')}`);
+      await sleep(5_000);
+      await labs.call('messaging_thread_close', { thread_id: threadId, reason: 'demo prep: seeded' });
+      seeded.push({ thread: threadId, who: persona.workerName });
+    }
+    await labs.call('connect_web_release', {});
+  }
+  for (const s of seeded) {
+    log(`waiting for labs to summarise thread ${s.thread} (up to 20 minutes)...`);
+    const text = await awaitSummary(labs, s.thread);
+    log(`  summarised: ${text.slice(0, 140)}`);
+  }
+  log('READY: open the demo page; every NTD step starts a new conversation.');
 }
 
 async function usernames(labs: LabsClient, program: number, want: string[]): Promise<Map<string, string>> {
