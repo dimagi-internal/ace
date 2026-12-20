@@ -319,6 +319,8 @@ export class RutfWorkerDriver {
     const s = new FormSession(this.labs, form.session_id!, form);
     await s.fill(stockRules(sachets, this.now, daysAgo));
     await this.submitAt(oppId, 'deliver', s, daysAgo, 0, undefined, []);
+    // The form writes the new balance from the one on the phone: sync before the next form reads it.
+    await this.awaitSync(oppId);
     this.log(`    received ${sachets} RUTF sachets (dated ${daysAgo} day(s) ago)`);
   }
 

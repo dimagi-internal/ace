@@ -35,6 +35,12 @@ function inOrder(values: string[]): (q: Question) => string {
   };
 }
 
+/** The dispensing question must equal the form's own count ("Give *14* RUTF sachets now"). */
+export function sachetsShown(q: Question): number {
+  const n = /Give\W*(\d+)\W*RUTF sachets/.exec(plainLabel(q.label ?? ''))?.[1];
+  return n ? Number(n) : WEEKLY_SACHETS;
+}
+
 const SCREEN_OKS = [ok('FLW Working Hours'), ok('IMPORTANT NOTE')];
 
 /** "Register a New Family": head = father, one child aged 6–59 months. */
@@ -105,7 +111,7 @@ export function screeningRules(c: Child, now: Date, daysAgo: number): AnswerRule
     { match: /hand 4 ORS sachets/, answer: all },
     { match: /CHILD ENROLLED/, answer: (q: Question) => q.choices?.[0]?.value },
     { match: /Schedule the next visit|Visit must be between/, answer: isoDaysAhead(7, now) },
-    { match: /RUTF sachets in total|RUTF sachets now/, answer: WEEKLY_SACHETS },
+    { match: /RUTF sachets in total|RUTF sachets now/, answer: sachetsShown },
     { match: /last receive the deworming medicine/, answer: isoDaysAgo(daysAgo + 60, now) },
     ...['instructions on how to deliver zinc', 'instructions to deliver ORS'].map((m) => ({ match: m, answer: pick('No') })),
   ];
@@ -134,7 +140,7 @@ export function visitRules(v: Visit, now: Date, daysAgo: number): AnswerRule[] {
     { match: /missing or unaccounted/, answer: WEEKLY_SACHETS - empties },
     { match: /Schedule the next visit/, answer: isoDaysAhead(7, now) },
     { match: /special treatment food/, answer: (q: Question) => q.choices?.[0]?.value },
-    { match: /RUTF sachets now|RUTF sachets in total/, answer: WEEKLY_SACHETS },
+    { match: /RUTF sachets now|RUTF sachets in total/, answer: sachetsShown },
   ];
 }
 

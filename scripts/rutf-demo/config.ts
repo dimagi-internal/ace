@@ -122,8 +122,8 @@ export const HADIZA: Persona = {
         enrol: { daysAgo: 28, muac: 11.2, kg: 7.1 },
         followUps: [
           { daysAgo: 21, muac: 11.4, kg: 7.3, empties: 14 },
-          { daysAgo: 14, muac: 11.6, kg: 7.5, empties: 13 },
-          { daysAgo: 7, muac: 11.9, kg: 7.8, empties: 14 },
+          { daysAgo: 14, muac: 11.6, kg: 7.6, empties: 13 },
+          { daysAgo: 7, muac: 11.9, kg: 7.9, empties: 14 },
         ],
       },
     },
@@ -147,6 +147,6 @@ export const RECRUIT: Persona = {
 export const PERSONAS: Persona[] = [HADIZA, RECRUIT];
 
 /** What Hadiza records live on Zainab's 5th visit (README § The live demo). */
-export const LIVE_VISIT: Visit = { daysAgo: 0, muac: 12.1, kg: 8.0, empties: 14 };
+export const LIVE_VISIT: Visit = { daysAgo: 0, muac: 12.3, kg: 8.1, empties: 14 };
 /** RUTF handed over at each weekly visit: 2 a day for 7 days (the form's own rule). */
 export const WEEKLY_SACHETS = 14;

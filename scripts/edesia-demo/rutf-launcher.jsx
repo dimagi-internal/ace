@@ -80,14 +80,14 @@ function WorkflowUI() {
     },
     {
       title: 'Live phone walkthrough',
-      note: 'In connect-web, as a worker for the made-up partner Bauchi Community Nutrition (Nigeria, NGN). Reset by ACE: scripts/rutf-demo/reset.ts. Before the visit, save the four photos to your computer: the form asks for each one.',
+      note: 'In connect-web, as a worker for the made-up partner Bauchi Community Nutrition (Nigeria, NGN). ACE resets it before each demo. Before the visit, save the four photos to your computer: the form asks for each one.',
       stops: [
         { href: cw('ACE Test 9', 1), title: '1 · Hadiza’s opportunity', sub: 'ACE Test 9 · trained, certified, two children in treatment', icon: I.flw,
           todo: 'Use › Community RUTF Treatment – Bauchi. Confirm the NGN 8,000 payment.' },
-        { href: L.photos, title: '2 · The four visit photos', sub: 'MUAC 12.1 cm · scale 8.0 kg · 14 empty sachets · 14 in the home', icon: I.box,
+        { href: L.photos, title: '2 · The four visit photos', sub: 'MUAC 12.3 cm · scale 8.1 kg · 14 empty sachets · 14 in the home', icon: I.box,
           todo: 'Download all four before the visit.' },
-        { href: cw('ACE Test 9', 3), title: '3 · Live visit: Zainab, week 5', sub: 'Visits Due › Zainab Abdullahi › Visit Form', icon: I.child,
-          todo: 'MUAC 12.1, weight 8.0 kg, 14 empty sachets back; give 14. Attach each photo. Back home: stock is low, the low-stock alert shows.' },
+        { href: cw('ACE Test 9', 3), title: '3 · Live visit: Zainab, week 5', sub: 'Start a visit › Visits Due › Zainab › Start visit › Visit Form', icon: I.child,
+          todo: 'Record the location (anywhere works). MUAC 12.3, weight 8.1 kg, 14 empty sachets back; give 14. Attach each photo. Then Start a visit again: stock is under 14, so only the low-stock alert shows.' },
         { href: cw('ACE Test 9', 4, true), title: '4 · Messages', sub: 'Visit verified · NGN 8,000 sent · RUTF stock low', icon: I.phone,
           ask: 'Musa’s mother says his older brother has been eating some of the sachets. What should I do?' },
         { href: cw('ACE Test', 5, true), title: '5 · A job offer', sub: 'ACE Test · a new recruit, invited only', icon: I.opp,

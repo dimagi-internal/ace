@@ -42,7 +42,7 @@ Short checklist cards when a child may be unwell; a card with a small chart (MUA
 Supervisor: Aisha Bello (Bauchi Community Nutrition). Workers reach her through this chat by asking for a person.`;
 
 export const DEMO_CASE_FACTS = `### Hadiza's caseload (demo)
-- Zainab Abdullahi (girl, 14 months; mother Fatima): enrolled 4 weeks ago at MUAC 11.2 cm, 7.1 kg. Weekly visits: 11.4 cm / 7.3 kg; 11.6 cm / 7.5 kg; 11.9 cm / 7.8 kg. Empty sachets back: 14, 13, 14 of 14. Visit 5 due today. Recovery needs MUAC 12.5 cm on two visits in a row.
+- Zainab Abdullahi (girl, 14 months; mother Fatima): enrolled 4 weeks ago at MUAC 11.2 cm, 7.1 kg. Weekly visits: 11.4 cm / 7.3 kg; 11.6 cm / 7.6 kg; 11.9 cm / 7.9 kg. Empty sachets back: 14, 13, 14 of 14. Visit 5 due today. Recovery needs MUAC 12.5 cm on two visits in a row.
 - Musa Garba (boy, 20 months; mother Hauwa): enrolled 2 weeks ago at MUAC 11.0 cm, 8.2 kg; last week 11.1 cm / 8.3 kg, 14 of 14 empties back. Visit 3 due today.
 ### Hadiza's earnings (demo)
 - 2 family registrations (NGN 1,000), 2 enrolment visits (NGN 4,000), 4 weekly visits (NGN 6,000): NGN 11,000 earned.
@@ -165,8 +165,9 @@ export class RutfMessaging {
     }
   }
 
-  async start(playbook: string, username: string): Promise<number | null> {
-    const args = { program_id: PROGRAM, playbook, workers: [username] };
+  /** Start a playbook for one worker on THIS opportunity (left to itself, labs may pick an earlier reset's). */
+  async start(playbook: string, username: string, oppIntId: number): Promise<number | null> {
+    const args = { program_id: PROGRAM, playbook, workers: [{ username, opportunity_id: oppIntId }] };
     const preview = await this.labs.call('messaging_start', args);
     const one = [...(preview.eligible ?? preview.workers ?? [])].find((w: any) => w.username === username);
     if (!one || one.eligible === false) throw new Error(`${playbook} → ${username} not eligible: ${JSON.stringify(preview).slice(0, 600)}`);
@@ -201,7 +202,7 @@ export class RutfMessaging {
   }
 
   /** Close open threads, then send each persona the seeds its phone does not already show. */
-  async seed(driver: RutfWorkerDriver, personas: Persona[], oppIntId: number): Promise<void> {
+  async seed(driver: RutfWorkerDriver, personas: Persona[], oppIntId: number, opts: { force?: boolean } = {}): Promise<void> {
     const names = new Map<string, string>();
     for (const p of personas) names.set(p.workerName, await this.username(p, oppIntId));
     const openings = new Map(demoPlaybooks().map((b) => [b.key, String(b.playbook.opening ?? '')]));
@@ -214,15 +215,17 @@ export class RutfMessaging {
       await driver.checkout(p);
       const ch = ((await this.labs.call('connect_web_messages_channels', {})).channels as any[]).find((c) => c.name === CHANNEL_NAME);
       const msgs = ch && ch.consent !== false ? ((await this.labs.call('connect_web_messages_read', { channel: ch.channel_id })).messages ?? []) : [];
-      const shown = seedsAlreadyShown(mine.map((s) => ({ playbook: s.playbook, opening: openings.get(s.playbook) ?? '', reply: !!s.reply })), msgs);
+      const shown = opts.force ? 0 : seedsAlreadyShown(mine.map((s) => ({ playbook: s.playbook, opening: openings.get(s.playbook) ?? '', reply: !!s.reply })), msgs);
       for (const seed of mine.slice(shown)) {
         let threadId: number | null = null;
-        const deadline = Date.now() + 120_000;
+        // Labs learns of a fresh opportunity's workers only from a sync, which takes minutes.
+        const deadline = Date.now() + 360_000;
         for (;;) {
-          try { threadId = await this.start(seed.playbook, username); break; } catch (e) {
+          try { threadId = await this.start(seed.playbook, username, oppIntId); break; } catch (e) {
             if (Date.now() > deadline) throw e;
             await this.labs.call('worker_sync', { opportunity_id: oppIntId });
-            await sleep(20_000);
+            await this.labs.call('worker_sync', { username, discover: true });
+            await sleep(30_000);
           }
         }
         this.log(`  ${seed.playbook} → ${p.workerName} (thread ${threadId})`);

@@ -6,6 +6,9 @@
  * Kangaroo Care demo's reasoning (scripts/edesia-demo/README.md § Why a fresh
  * opportunity and fresh app copies).
  */
+import { readFileSync, writeFileSync } from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import type { AceConnectClient } from '../edesia-demo/clients.js';
 import { planOpportunityBudget } from '../../lib/opportunity-seats.js';
 import { CONNECT, HQ, PERSONAS } from './config.js';
@@ -29,6 +32,22 @@ export function createName(stamp: string): string {
 
 export function opportunityBudget(): number {
   return planOpportunityBudget({ paymentUnits: [...CONNECT.paymentUnits], testLogins: CONNECT.seats }).total_budget;
+}
+
+/** The visit forms' home-distance gate, widened from 20 m to 20,000 km (see relaxHomeDistance). */
+export function relaxDistanceGate(xml: string): string {
+  return xml.replace(/(relevant="\/data\/gps_block\/distance_btw_hh_child &gt; )20"/g, '$120000000"');
+}
+
+/** The forms of an HQ app (HQ application API, ACE's EU API key). */
+async function hqAppForms(appId: string): Promise<Array<{ unique_id: string; name: string }>> {
+  const user = process.env.ACE_HQ_EU_USERNAME, key = process.env.ACE_HQ_EU_API_KEY;
+  if (!user || !key) throw new Error('ACE_HQ_EU_USERNAME / ACE_HQ_EU_API_KEY are not in the plugin-data .env');
+  const res = await fetch(`${HQ.baseUrl}/a/${HQ.domain}/api/application/v1/${appId}/`, { headers: { Authorization: `ApiKey ${user}:${key}` } });
+  if (!res.ok) throw new Error(`HQ application API ${res.status}`);
+  const app: any = await res.json();
+  const label = (n: any) => (typeof n === 'string' ? n : n?.en ?? '');
+  return (app.modules ?? []).flatMap((m: any) => (m.forms ?? []).map((f: any) => ({ unique_id: f.unique_id, name: `${label(m.name)} › ${label(f.name)}` })));
 }
 
 export function isoDaysAgo(days: number, now: Date): string {
@@ -65,14 +84,39 @@ export class RutfConnectSetup {
     }
   }
 
-  private async copyAndRelease(sourceId: string, name: string, stamp: string): Promise<string> {
+  private async copyAndRelease(sourceId: string, name: string, stamp: string, opts: { anywhere?: boolean } = {}): Promise<string> {
     const copy = await this.c.call('commcare_linked_app_copy', {
       server: HQ.server, upstream_domain: HQ.domain, upstream_app_id: sourceId, downstream_domain: HQ.domain, name, linked: false,
     });
+    if (opts.anywhere) await this.relaxHomeDistance(copy.id);
     const build = await this.c.call('commcare_make_build', { server: HQ.server, domain: HQ.domain, app_id: copy.id, comment: `RUTF demo reset ${stamp}` });
     await this.c.call('commcare_release_build', { server: HQ.server, domain: HQ.domain, app_id: copy.id, build_id: build.build_id });
     this.log(`  ${name}: ${copy.id} (build ${build.version}, released)`);
     return copy.id;
+  }
+
+  /**
+   * The ONE change the demo copy makes to the live app: a visit form refuses a GPS reading more
+   * than 20 m from the home (gps_block/lbl_msg_distance_btw_child, constraint 1=2). The demo is
+   * shown in a browser far from Bauchi, where connect-web's location is the presenter's, so the
+   * demo copy only blocks beyond 20,000 km. Every other check stays as the live app has it.
+   */
+  async relaxHomeDistance(appId: string): Promise<number> {
+    const forms = await hqAppForms(appId);
+    let n = 0;
+    for (const f of forms) {
+      const file = path.join(os.tmpdir(), `rutf-demo-${f.unique_id}.xml`);
+      const src = await this.c.call('commcare_get_form_source', { server: HQ.server, domain: HQ.domain, app_id: appId, form_unique_id: f.unique_id, write_to_path: file });
+      const xml = readFileSync(file, 'utf8');
+      const out = relaxDistanceGate(xml);
+      if (out === xml) continue;
+      writeFileSync(file, out);
+      await this.c.call('commcare_patch_xform', { server: HQ.server, domain: HQ.domain, app_id: appId, form_unique_id: f.unique_id, new_xform_xml_path: file, sha1: src.sha1 });
+      n++;
+      this.log(`  ${f.name}: home-distance check relaxed (demo only)`);
+    }
+    if (!n) throw new Error(`no form in app ${appId} carries the 20 m home-distance check: has the live app changed?`);
+    return n;
   }
 
   async createOpportunity(stamp: string, now: Date): Promise<{ id: string; int_id?: number }> {
@@ -87,7 +131,7 @@ export class RutfConnectSetup {
     if (need) await this.c.call('connect_update_program', { organization_slug: CONNECT.pmOrg, program_id: CONNECT.programId, budget: need });
 
     const learnAppId = await this.copyAndRelease(HQ.learnAppId, HQ.learnCopyName, stamp);
-    const deliverAppId = await this.copyAndRelease(HQ.deliverAppId, HQ.deliverCopyName, stamp);
+    const deliverAppId = await this.copyAndRelease(HQ.deliverAppId, HQ.deliverCopyName, stamp, { anywhere: true });
     const app = (id: string) => ({ hq_server_url: HQ.baseUrl, api_key: HQ.apiKeyRef, cc_domain: HQ.domain, cc_app_id: id });
     const opp = await this.c.call('connect_create_opportunity', {
       organization_slug: CONNECT.pmOrg,

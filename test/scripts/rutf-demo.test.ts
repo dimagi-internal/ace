@@ -30,8 +30,8 @@ describe('rutf-demo opportunity matching', () => {
 
 describe('rutf-demo photos', () => {
   it('matches each Visit Form photo question to the drawing of the number entered', () => {
-    expect(photoFor('Take a photo of the MUAC', LIVE_VISIT)).toBe('rutf-live/muac-121.jpg');
-    expect(photoFor('Weight photo', LIVE_VISIT)).toBe('rutf-live/scale-800.jpg');
+    expect(photoFor('Take a photo of the MUAC', LIVE_VISIT)).toBe('rutf-live/muac-123.jpg');
+    expect(photoFor('Weight photo', LIVE_VISIT)).toBe('rutf-live/scale-810.jpg');
     expect(photoFor('Photo of the empty sachets', LIVE_VISIT)).toBe('rutf-live/empty-14.jpg');
     expect(photoFor('Photo of the RUTF sachets in the home', LIVE_VISIT)).toBe(`rutf-live/full-${WEEKLY_SACHETS}.jpg`);
     expect(photoFor('Child name')).toBeNull();
@@ -39,7 +39,7 @@ describe('rutf-demo photos', () => {
 
   it('has every photo the story needs on disk (make-photos.ts draws them)', () => {
     const need = photosNeeded(HADIZA.families, LIVE_VISIT);
-    expect(need).toContain('rutf-live/muac-121.jpg');
+    expect(need).toContain('rutf-live/muac-123.jpg');
     for (const p of need) expect(existsSync(path.join(PHOTOS, p)), p).toBe(true);
   });
 });
@@ -96,5 +96,24 @@ describe('settleAssessment', () => {
 
   it('refuses a drawn question the key cannot answer', () => {
     expect(() => settleAssessment(xml.replace('q2', 'q9'), key)).toThrow(/q9/);
+  });
+});
+
+describe('sachetsShown', () => {
+  it('answers the dispensing question with the count the form shows', async () => {
+    const { sachetsShown } = await import('../../scripts/rutf-demo/plan.js');
+    expect(sachetsShown({ ix: '1', type: 'int', label: '📦 **Give *13* RUTF sachets now**' })).toBe(13);
+    expect(sachetsShown({ ix: '1', type: 'int', label: 'How many sachets?' })).toBe(14);
+  });
+});
+
+describe('relaxDistanceGate', () => {
+  it('widens only the home-distance message from 20 m to 20,000 km', async () => {
+    const { relaxDistanceGate } = await import('../../scripts/rutf-demo/setup.js');
+    const xml = '<bind nodeset="/data/gps_block/lbl_msg_distance_btw_child" constraint="1 = 2" relevant="/data/gps_block/distance_btw_hh_child &gt; 20"/><bind relevant="/data/x &gt; 20"/>';
+    const out = relaxDistanceGate(xml);
+    expect(out).toContain('distance_btw_hh_child &gt; 20000000"');
+    expect(out).toContain('/data/x &gt; 20"');
+    expect(relaxDistanceGate(out)).toBe(out);
   });
 });

@@ -6,6 +6,7 @@
  *   npx tsx scripts/rutf-demo/reset.ts --steps create                    # prints the opportunity to continue on
  *   npx tsx scripts/rutf-demo/reset.ts --steps workers,messaging,verify --opportunity <uuid>
  *   npx tsx scripts/rutf-demo/reset.ts --steps workers --opportunity <uuid> --phase families   # learn|stock|families|payment
+ *   npx tsx scripts/rutf-demo/reset.ts --steps messaging --opportunity <uuid> --reseed   # send the seeds again even if the phone shows them
  *
  * Restores (README.md): a fresh demo opportunity in "Community RUTF Treatment –
  * Nigeria (Demo)", held by the made-up Bauchi Community Nutrition, on fresh
@@ -94,7 +95,7 @@ async function main() {
       log('\n3. Messaging');
       await driver.checkout(personas[0]);
       const intId = Number((await driver.listed(oppId!))?.id);
-      await messaging.seed(driver, personas, intId);
+      await messaging.seed(driver, personas, intId, { force: process.argv.includes('--reseed') });
     }
     if (steps.includes('verify')) {
       log('\n4. Verify');
@@ -131,7 +132,8 @@ async function restoreWorker(driver: RutfWorkerDriver, p: Persona, oppId: string
     const closed = await driver.closeStaleCases(oppId);
     if (closed) log(`    closed ${closed} case(s) left from earlier resets`);
   }
-  if (phases.has('stock')) {
+  // The families replay dispenses RUTF, and under 14 sachets the app hides its menus: restock first, always.
+  if (phases.has('stock') || phases.has('families')) {
     await driver.setStock(oppId, 0);
     for (const s of p.stock ?? []) await driver.receiveStock(oppId, s.sachets, s.daysAgo);
   }
@@ -170,8 +172,10 @@ async function verify(labs: LabsClient, driver: RutfWorkerDriver, oppId: string)
   const d = o.delivery ?? {};
   const pays = (o.payments ?? []) as Array<{ amount: string; state: string }>;
   rows.push([!!o.learn?.passed && !!o.claimed, `Hadiza = ${HADIZA.workerName}: certified (score ${o.learn?.latest_score}), claimed ${!!o.claimed}`]);
-  const expected = HADIZA.families.reduce((n, f) => n + 2 + f.child.followUps.length, 0);
-  rows.push([(d.visits ?? 0) >= expected, `  ${d.visits ?? 0} deliveries (want ${expected}), NGN ${Number(d.accrued ?? 0).toLocaleString()} accrued`]);
+  // Every story visit pays once (Connect's visit count is not a count of these): check the earnings.
+  const unit = (slug: string) => CONNECT.paymentUnits.find((u) => u.deliverUnitSlug === slug)!.amount;
+  const earned = HADIZA.families.reduce((n, f) => n + unit('family_registration') + unit('visit_sam_enrollment') + f.child.followUps.length * unit('visit_default'), 0);
+  rows.push([Number(d.accrued ?? 0) === earned, `  NGN ${Number(d.accrued ?? 0).toLocaleString()} accrued (want ${earned.toLocaleString()}), ${d.visits ?? 0} deliveries`]);
   rows.push([pays.some((x) => Number(x.amount) === HADIZA.payment!.amount && x.state === 'unconfirmed'), `  payments: ${pays.map((x) => `NGN ${Number(x.amount).toLocaleString()} ${x.state}`).join('; ') || 'none'}`]);
   const due = await driver.caseList(oppId, 'Visits Due');
   const zainab = HADIZA.families[0].child.name.split(' ')[0];
