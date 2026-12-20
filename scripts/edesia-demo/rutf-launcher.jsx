@@ -51,6 +51,12 @@ function WorkflowUI() {
     })).map(function (s) { return Object.assign(s, { tint: tint, bg: bg }); });
   }
   var S = { tint: '#b45309', bg: '#fffbeb' };
+  // Live walkthrough: connect-web's worker picker showing one pool worker (opens on Aiki).
+  var L = { photos: 'https://drive.google.com/drive/folders/1qsfaLH9lLDk5FI4ELrq9gkvTbMwISouN', channel: 'Community RUTF Treatment' };
+  function cw(worker, step, messages) {
+    return '/connect-web/workers/?from=rutf-demo&step=' + step + '&worker=' + encodeURIComponent(worker) +
+      (messages ? '&then=messages&channel=' + encodeURIComponent(L.channel) : '');
+  }
   var GROUPS = [
     { title: 'RUTF on a phone', stops: levels('phone', '#c2410c', '#fff7ed') },
     { title: 'RUTF on a desktop', stops: levels('desk', '#7c3aed', '#f5f3ff') },
@@ -72,7 +78,22 @@ function WorkflowUI() {
           todo: 'Show when the network runs dry at protocol.', ask: 'When do we need the next order, and how many cartons?' },
       ].map(function (s) { return Object.assign(s, S); }),
     },
-    { title: 'Live phone walkthrough', note: 'Filled by the live-walkthrough session.', stops: [] },
+    {
+      title: 'Live phone walkthrough',
+      note: 'In connect-web, as a worker for the made-up partner Bauchi Community Nutrition (Nigeria, NGN). Reset by ACE: scripts/rutf-demo/reset.ts. Before the visit, save the four photos to your computer: the form asks for each one.',
+      stops: [
+        { href: cw('ACE Test 9', 1), title: '1 · Hadiza’s opportunity', sub: 'ACE Test 9 · trained, certified, two children in treatment', icon: I.flw,
+          todo: 'Use › Community RUTF Treatment – Bauchi. Confirm the NGN 8,000 payment.' },
+        { href: L.photos, title: '2 · The four visit photos', sub: 'MUAC 12.1 cm · scale 8.0 kg · 14 empty sachets · 14 in the home', icon: I.box,
+          todo: 'Download all four before the visit.' },
+        { href: cw('ACE Test 9', 3), title: '3 · Live visit: Zainab, week 5', sub: 'Visits Due › Zainab Abdullahi › Visit Form', icon: I.child,
+          todo: 'MUAC 12.1, weight 8.0 kg, 14 empty sachets back; give 14. Attach each photo. Back home: stock is low, the low-stock alert shows.' },
+        { href: cw('ACE Test 9', 4, true), title: '4 · Messages', sub: 'Visit verified · NGN 8,000 sent · RUTF stock low', icon: I.phone,
+          ask: 'Musa’s mother says his older brother has been eating some of the sachets. What should I do?' },
+        { href: cw('ACE Test', 5, true), title: '5 · A job offer', sub: 'ACE Test · a new recruit, invited only', icon: I.opp,
+          todo: 'Use › the job offer message › accept: Learn starts.' },
+      ].map(function (s) { return Object.assign(s, { tint: '#0f766e', bg: '#f0fdfa' }); }),
+    },
   ];
 
   var font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -102,7 +123,7 @@ function WorkflowUI() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(330px, 100%), 1fr))', gap: 12 }}>
                 {g.stops.map(function (s) {
                   return (
-                    <a key={s.href} href={s.href} style={{ display: 'flex', alignItems: 'center', gap: 14, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: '16px 14px', minHeight: 76, textDecoration: 'none', color: '#111827', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                    <a key={s.href} href={s.href} target={/^https?:/.test(s.href) ? '_blank' : undefined} rel="noreferrer" style={{ display: 'flex', alignItems: 'center', gap: 14, background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: '16px 14px', minHeight: 76, textDecoration: 'none', color: '#111827', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
                       <div style={{ flex: '0 0 48px', width: 48, height: 48, borderRadius: 14, background: s.bg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon d={s.icon} color={s.tint} /></div>
                       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
                         <div style={{ fontSize: 17, fontWeight: 650, lineHeight: 1.25 }}>{s.title}</div>
@@ -116,7 +137,7 @@ function WorkflowUI() {
                 })}
               </div>
             ) : (
-              <div style={{ border: '2px dashed #e5e7eb', borderRadius: 16, padding: '18px 14px', color: '#9ca3af', fontSize: 14, textAlign: 'center' }}>Coming: the live phone walkthrough stops.</div>
+              null
             )}
           </div>
         );
