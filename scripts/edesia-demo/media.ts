@@ -21,6 +21,7 @@ import { LABS } from './config.js';
 
 const PHOTO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'photos');
 
+/** A photo under `photos/` (a name may carry a subfolder, e.g. `rutf-live/muac-112.jpg`). */
 export function photoPath(name: string): string {
   return path.join(PHOTO_DIR, name);
 }
@@ -98,7 +99,7 @@ export class MediaUploader {
     const fd = new FormData();
     fd.set('session_id', args.sessionId);
     fd.set('ix', args.ix);
-    fd.set('file', new Blob([readFileSync(photoPath(args.photo))], { type: 'image/jpeg' }), args.photo);
+    fd.set('file', new Blob([readFileSync(photoPath(args.photo))], { type: 'image/jpeg' }), path.basename(args.photo));
     const res = await fetch(`${LABS.baseUrl}/connect-web/api/opportunities/${args.opportunityId}/${args.appKind}/answer-media/`, {
       method: 'POST',
       body: fd,

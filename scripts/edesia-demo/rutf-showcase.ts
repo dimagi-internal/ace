@@ -233,7 +233,7 @@ function sachet(x: number, y: number, r: number, empty: boolean): string {
     <text x="0" y="48" font-family="sans-serif" font-size="9" fill="${ink}" opacity="0.8" text-anchor="middle">Ready-to-use</text>
     <text x="0" y="60" font-family="sans-serif" font-size="9" fill="${ink}" opacity="0.8" text-anchor="middle">therapeutic food</text></g>`;
 }
-function sachets(n: number, empty: boolean): string {
+export function sachets(n: number, empty: boolean): string {
   const rnd = jitter(n * (empty ? 7 : 3) + 1);
   const cols = n <= 8 ? 4 : n <= 15 ? 5 : 6;
   const rows = Math.ceil(n / cols);
@@ -247,7 +247,7 @@ function sachets(n: number, empty: boolean): string {
   }
   return frame(`${mat()}${s}`);
 }
-function scalePhoto(kg: number): string {
+export function scalePhoto(kg: number): string {
   // A child seated in a weighing pan hanging from a Salter-type spring scale with a
   // digital readout (drawn), so the reading is unambiguous on a phone.
   return frame(`<rect width="800" height="600" fill="#cdb48f"/><rect y="420" width="800" height="180" fill="#a98458"/>
@@ -264,7 +264,7 @@ function scalePhoto(kg: number): string {
     <path d="M350 340 Q400 320 450 340 L440 400 Q400 420 360 400 Z" fill="#f0c24b"/>
     <path d="M352 350 L318 372 M448 350 L482 372" stroke="#6b4226" stroke-width="14" stroke-linecap="round"/>`);
 }
-function muacPhoto(cm: number): string {
+export function muacPhoto(cm: number): string {
   const band = cm < 11.5 ? '#d6463b' : cm < 12.5 ? '#f2c230' : '#3fa34d';
   const label = cm < 11.5 ? 'RED' : cm < 12.5 ? 'YELLOW' : 'GREEN';
   return frame(`<rect width="800" height="600" fill="#d9c7a7"/>
