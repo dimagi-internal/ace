@@ -8,6 +8,12 @@ allowed-tools: [Read, Write, Edit, Bash, Glob, Grep, Agent, AskUserQuestion]
 
 Run the full ACE lifecycle for a Connect opportunity.
 
+**Not for a programme that already runs on Connect.** A change to it is program work
+(`skills/partner-on-connect-program`); simulating it in another country, app or set of
+partners is `skills/simulate-existing-programme`. `/ace:run` builds a new programme from
+scratch (new apps, a new Connect programme and opportunity), which is the wrong thing for
+an existing one (ace#3755).
+
 - Phase 5 (OCS) and Phase 6 (apps) run **shallow** QA only. Deep
   quality assessment is a separate command — see /ace:qa-deep <opp>.
   Phase 8 activation will refuse to proceed without fresh deep

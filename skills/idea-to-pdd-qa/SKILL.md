@@ -1,9 +1,9 @@
 ---
 name: idea-to-pdd-qa
 description: >
-  Pass/fail structural check of a PDD (missing sections, malformed archetype, etc.). Static, no
-  LLM. Use before grading a PDD.
+  Internal /ace:run step — Pass/fail structural check of a run's PDD before it is graded.
 disable-model-invocation: false
+user-invocable: false
 ---
 
 # Idea-to-PDD QA
