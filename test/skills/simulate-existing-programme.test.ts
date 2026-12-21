@@ -36,13 +36,17 @@ describe('simulate an existing programme', () => {
     expect(SKILL).toMatch(/synthetic_clone_opp` with a `transplant` block/);
     expect(SKILL).toMatch(/A fresh `\/ace:run` build for a programme that exists/);
     expect(SKILL).toMatch(/Copying an existing synthetic clone, or hand-writing a manifest/);
-    expect(SKILL).toMatch(/Asking for a full-level labs token/);
+    expect(SKILL).toMatch(/Asking for a labs token to run the clone/);
   });
 
-  it('asks for no-user-visit only, sends the link at once and never blocks on it', () => {
-    expect(SKILL).toMatch(/\*\*no-user-visit\*\* \(labs `SYNTHETIC_TOOLS`\)/);
-    expect(SKILL).toMatch(/Asking for `--level full` for this work is a defect/);
-    expect(SKILL).toMatch(/Send the `approve_url` the moment you have it/);
+  it('a clone of sources ACE cannot read is started by the person on the page, never via a token', () => {
+    expect(SKILL).toMatch(/synthetic_programme_definition_set\(program_id, definition_yaml, target_app_json\)/);
+    expect(SKILL).toMatch(/\*\*Regenerate\*\* button to press/);
+    expect(SKILL).toMatch(/Never ask for a labs token to start it/);
+    expect(SKILL).toMatch(/Asking for `--level full` for this work is a defect, and so is asking for any token to start a\s+clone/);
+    // The old instruction to request a token for the write must not come back.
+    expect(SKILL).not.toMatch(/Send the `approve_url` the moment you have it/);
+    expect(SKILL).not.toMatch(/reason that names the write/);
   });
 
   it('never invents a figure: every declared change cites its source', () => {
