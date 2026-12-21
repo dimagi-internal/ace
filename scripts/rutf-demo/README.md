@@ -1,8 +1,8 @@
 # RUTF live phone walkthrough (Edesia)
 
 The "Live phone walkthrough" section of the RUTF demo page
-(<https://labs.connect.dimagi.com/labs/p/user/ace/rutf-demo/>,
-`scripts/edesia-demo/rutf-launcher.jsx`): the live Nigeria RUTF app, run in
+(the RUTF section of <https://labs.connect.dimagi.com/labs/p/user/ace/demo/>,
+`scripts/edesia-demo/demo-launcher.jsx`): the live Nigeria RUTF app, run in
 connect-web as a worker for a made-up partner, with one follow-up visit done live.
 It follows the Kangaroo Care demo reset (`scripts/edesia-demo/`) and reuses its
 clients, form driver, backdating and photo uploader.

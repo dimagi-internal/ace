@@ -211,7 +211,8 @@ only when the card states no figure.
 ## RUTF demo (Edesia, 14 Dec 2026): data review and launcher
 
 A separate, synthetic-only demo: no HQ app, Connect opportunity or test worker is touched.
-The launcher is <https://labs.connect.dimagi.com/labs/p/user/ace/rutf-demo/>.
+Its stops are the RUTF section of the shared demo launcher <https://labs.connect.dimagi.com/labs/p/user/ace/demo/>
+(the standalone /rutf-demo/ page was retired on 21 Dec 2026).
 
 - `rutf-showcase.ts`: the four showcase children on synthetic opportunity 10243 (program
   10242), all Worker 13, each one story (recovering; sachets not coming back; MUAC falling,
@@ -220,9 +221,9 @@ The launcher is <https://labs.connect.dimagi.com/labs/p/user/ace/rutf-demo/>.
   payload (connect-labs#3645). The photos live in the labs stock-image folder's `rutf-full`,
   `rutf-empty`, `rutf-scale` and `rutf-muac` subfolders.
 - `rutf-dashboard.jsx`: workflow 14086 (run 14088), programme → partner → worker → child,
-  `layout=phone|desk`; the child view is a visit review with each photo beside its number.
-- `rutf-launcher.jsx`: the launcher page. Its "Live phone walkthrough" group is for the
-  live-walkthrough session to fill.
+  `layout=phone|desk` (phone draws the page inside a phone-sized frame on a desktop screen); the child view is a visit review with each photo beside its number.
+- `demo-launcher.jsx`: the whole /demo/ launcher (Connect, Kangaroo care, RUTF, Messaging). RUTF has
+  its own Desktop | Phone switch.
 - `rutf-publish.ts patch|dashboard|launcher`: pushes each of the above to labs.
 
 A regeneration of program 10242 replaces its visits and drops the patch: run

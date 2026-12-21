@@ -13,6 +13,14 @@ function WorkflowUI({ pipelines, workers, definition }) {
   var sel = { opp: qs.get('opp'), w: qs.get('w'), kase: qs.get('case') };
   var layout = qs.get('layout') || (window.innerWidth < 760 ? 'phone' : 'desk');
   var phone = layout === 'phone';
+  // On a desktop screen, layout=phone draws the page inside a phone-sized frame, so the
+  // phone and desktop views look different side by side (a full-width single column did not).
+  var font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  var framed = phone && window.innerWidth >= 520;
+  var shell = framed
+    ? { fontFamily: font, width: 390, maxWidth: '100%', boxSizing: 'border-box', margin: '8px auto 24px', padding: '16px 10px 22px', background: '#f9fafb',
+        border: '10px solid #111827', borderRadius: 40, boxShadow: '0 18px 40px rgba(15,23,42,0.22)', minHeight: 760 }
+    : { fontFamily: font, maxWidth: phone ? 480 : 1100, margin: '0 auto', padding: '0 4px 24px' };
   var photoState = React.useState(null);
   var big = photoState[0], setBig = photoState[1];
 
@@ -99,7 +107,6 @@ function WorkflowUI({ pipelines, workers, definition }) {
   }
 
   // ── pieces ─────────────────────────────────────────────────────────────────
-  var font = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   var card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: phone ? 12 : 16, boxShadow: '0 1px 2px rgba(0,0,0,0.04)' };
   function Tile(p) {
     return (
@@ -213,7 +220,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
       );
     }
     return (
-      <div style={{ fontFamily: font, maxWidth: 1100, margin: '0 auto', padding: '0 4px 24px' }}>
+      <div style={shell}>
         <Crumbs />
         <Header title={c.name} sub={wname(c.username) + ' · ' + c.treat.length + ' treatment visits, ' + nice(c.first) + ' – ' + nice(c.last) + (SHOWCASE[c.id] ? ' · ' + SHOWCASE[c.id] : '')} />
         <div style={{ marginBottom: 10 }}><Chip flag={c.flag} /></div>
@@ -266,7 +273,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
     mine.sort(function (a, b) { return (SHOWCASE[b.id] ? 1 : 0) - (SHOWCASE[a.id] ? 1 : 0) || (a.flag === 'ok') - (b.flag === 'ok') || (a.last < b.last ? 1 : -1); });
     var s = sum(mine);
     return (
-      <div style={{ fontFamily: font, maxWidth: 1100, margin: '0 auto', padding: '0 4px 24px' }}>
+      <div style={shell}>
         <Crumbs />
         <Header title={wname(sel.w)} sub={s.children + ' children in RUTF treatment · ' + s.visits + ' treatment visits'} />
         <Tiles items={[
@@ -293,7 +300,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
   if (sel.opp) {
     wrows.sort(function (a, b) { return (a.retRate == null ? 1 : a.retRate) - (b.retRate == null ? 1 : b.retRate); });
     return (
-      <div style={{ fontFamily: font, maxWidth: 1100, margin: '0 auto', padding: '0 4px 24px' }}>
+      <div style={shell}>
         <Crumbs />
         <Header title="Partner: RUTF Nigeria (synthetic)" sub={wrows.length + ' community workers · ' + all.children + ' children · lowest sachet return first'} />
         <Tiles items={[
@@ -340,7 +347,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
   var maxW = Math.max.apply(null, wk.map(function (k) { return weeks[k]; }).concat([1]));
   var featured = children.filter(function (c) { return SHOWCASE[c.id]; });
   return (
-    <div style={{ fontFamily: font, maxWidth: 1100, margin: '0 auto', padding: '0 4px 24px' }}>
+    <div style={shell}>
       <Crumbs />
       <Header title="RUTF programme" sub={'Nigeria · ' + fmt(all.children) + ' children treated with RUTF since ' + nice(children.reduce(function (m, c) { return c.first < m ? c.first : m; }, '9999')) } />
       <Tiles items={[
