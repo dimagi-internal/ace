@@ -98,6 +98,18 @@ without this offer, is never the first reply.
    pipelines, indicator definitions, app structure, solicitations, the org directory,
    targeting) and never a real visit row. Ask for full access only when the job needs
    visit data; that also needs the person's passkey.
+   **App structure never needs full access, and neither does a synthetic transplant**
+   (`synthetic_clone_opp`: labs profiles on the server with the person's own Connect
+   login and keeps only aggregates; connect-labs `docs/SYNTHETIC_OPPS.md` § Which token).
+   In the somalia-chc run (2026-12-20) ACE asked five times for full access "to read app
+   structure"; all five expired, and one no-user-visit request was approved at once.
+   Name the narrowest level and the exact reason: *what* it reads, and any write it makes.
+   **Never block a turn on the approval.** Post the `approve_url` the moment `ask` returns:
+   in the reply on the thread, or to the parent session if you were dispatched
+   (`report_back_to_parent` / `canopy_sessions_send`). Then go on with every step that does
+   not need the token, and `collect` with a short `--wait` (or on the next turn). A turn
+   that sits in a long wait holds up every message queued behind it. In the somalia-chc
+   session, messages queued behind one 6-hour turn.
 2. **Pick labs' helper by where the person is.** Both live in connect-labs
    `.claude/skills/labs-token-setup/`; run from a checkout, or fetch the one file with
    `gh api repos/dimagi-internal/connect-labs/contents/.claude/skills/labs-token-setup/<file>`.

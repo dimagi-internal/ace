@@ -93,6 +93,12 @@ the follow-up visit". These are modifications to existing objects. They are **no
 Never route one into `/ace:run`, which creates a fresh opportunity and a fresh app and would
 leave the partner with two of each.
 
+**Simulating the programme elsewhere is not a build either.** "Show CHC in Somalia with
+these four partners" is answered with the programme's own measured data on an adapted app:
+`skills/simulate-existing-programme` (labs transplant). Never start `/ace:run`, copy an
+existing synthetic clone, or hand-write a manifest for a programme that already runs on
+Connect (ace#3755).
+
 **What counts as a change:** any write to an object listed in the context doc's Scope, Apps,
 AI coaches and bots, or Metrics. That covers an app edit plus re-release, an opportunity's
 verification flags, payment units, dates or budget, the Learn passing score, a bot's prompt,

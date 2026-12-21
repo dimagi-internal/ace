@@ -316,6 +316,21 @@ to find what exists first: `marketplace_rounds_list`, `workflow_template_list` /
 `workflow_template_get` (public templates are readable, followers name the live
 opportunities), `labs_context`.
 
+## Simulating an existing programme
+
+When a programme already runs on Connect and someone wants it in another country, on an
+adapted app or with other partners, labs **transplants** it: `synthetic_clone_opp` with a
+`transplant` block. It measures the real opportunities (answer distributions, worker personas,
+timing), then generates labs-only data on the target app, in the target places, at a declared
+size, one "(simulated)" clone per partner, each with a provenance record (connect-labs
+`docs/SYNTHETIC_OPPS.md` § Transplant). The procedure is
+[`skills/simulate-existing-programme`](../../skills/simulate-existing-programme/SKILL.md).
+
+- The whole transplant runs on the **no-user-visit** token level (labs `SYNTHETIC_TOOLS`), and
+  so does reading app structure. Never ask for full access for it.
+- Do not copy an existing synthetic clone (it keeps its source's app and map), and do not
+  hand-write a manifest for a programme labs can measure.
+
 ## Changing live labs objects
 
 | Change | How | Limits |
