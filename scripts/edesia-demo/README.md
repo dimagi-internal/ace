@@ -228,8 +228,13 @@ Its stops are the RUTF section of the shared demo launcher <https://labs.connect
   Manager Dashboard CBI uses (workflow 27846 on real opportunity 2230), read on 21 Dec 2026 with a read-only
   token Beth approved. Its seven pipelines are copies on 10243 (14621–14627). Real data the original embeds (FLW
   names, CBI's HQ referral export, exported supervisor observations) is removed; FLWs are put in a community by
-  their number. Thin on synthetic data: RUTF stock planning (no stock balances), the screening map (no GPS) and
-  supervisor observations (they come from opportunity 2348, which has no synthetic twin).
+  their number. Supervisor observations stay empty (they come from opportunity 2348, which has no synthetic twin).
+- `rutf-stock-gps.ts`: adds what the dashboard's RUTF stock planning and screening map read and the generator does
+  not emit: a sachet ledger per worker (300 opening, 300-sachet restocks, two workers with unexplained drops), visit
+  times and ids, and a GPS point per child round settlements in its worker's community. Re-run after
+  `rutf-publish.ts patch` whenever program 10242 is regenerated. A patch clears the visit cache: reload it with
+  `data_describe load_missing`, and do not pin the cache (`workflow_ensure_visit_cache` hold) before patching, or the
+  dashboard keeps serving the pinned visits until the hold runs out.
 - `rutf-publish.ts patch|dashboard|launcher`: pushes each of the above to labs.
 
 A regeneration of program 10242 replaces its visits and drops the patch: run
