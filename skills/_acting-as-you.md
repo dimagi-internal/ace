@@ -103,6 +103,9 @@ without this offer, is never the first reply.
    login and keeps only aggregates; connect-labs `docs/SYNTHETIC_OPPS.md` § Which token).
    In the somalia-chc run (2026-12-20) ACE asked five times for full access "to read app
    structure"; all five expired, and one no-user-visit request was approved at once.
+   **A token is never the way to START a clone** of sources ACE cannot read: ACE saves the
+   definition and the person presses Regenerate on `/labs/synthetic/` under their own
+   session (`skills/simulate-existing-programme` step 6; Jonathan, 2026-12-21).
    Name the narrowest level and the exact reason: *what* it reads, and any write it makes.
    **Never block a turn on the approval.** Post the `approve_url` the moment `ask` returns:
    in the reply on the thread, or to the parent session if you were dispatched

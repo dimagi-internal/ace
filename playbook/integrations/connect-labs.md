@@ -328,6 +328,10 @@ size, one "(simulated)" clone per partner, each with a provenance record (connec
 
 - The whole transplant runs on the **no-user-visit** token level (labs `SYNTHETIC_TOOLS`), and
   so does reading app structure. Never ask for full access for it.
+- **When ACE cannot read the sources, the person starts the clone, never ACE via a token.**
+  ACE saves the definition without running it (`synthetic_programme_definition_set`,
+  connect-labs#3795) and sends one link, `/labs/synthetic/`, naming the programme whose
+  **Regenerate** button to press; it runs under their own session (connect-labs#3481).
 - Do not copy an existing synthetic clone (it keeps its source's app and map), and do not
   hand-write a manifest for a programme labs can measure.
 

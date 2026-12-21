@@ -41,10 +41,12 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
    source's app and map: opp 10120 was an empty shell, and opp 10170 had the wrong app version
    and Nigerian GPS. A hand-written manifest invents the distributions the real programme
    already measured. Both lose the one claim worth making: *measured from real opportunities*.
-3. **Asking for a full-level labs token.** App structure, targeting, microplans and the whole
-   transplant run on the **no-user-visit** level. Profiling reads visits on the server with the
-   person's own Connect login and keeps only aggregates (§ Access). Five full-level requests
-   expired unanswered; one no-user-visit request was approved quickly.
+3. **Asking for a labs token to run the clone.** When ACE cannot read the sources, the person
+   starts the clone themselves, under their own signed-in session, with **Regenerate** on
+   `/labs/synthetic/` (or the clone page for a template); ACE only saves the definition
+   (step 6). Six token requests expired unanswered before Jonathan said so (2026-12-21):
+   *"STOP asking for a labs token for the clone."* A token, at no-user-visit level, is for
+   reads ACE cannot do itself, never for starting a clone.
 
 ## Inputs
 
@@ -78,16 +80,12 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
      opportunities, apps and partners. If the programme runs on Connect, nothing in this skill
      builds a new app, programme or opportunity on Connect.
    - ACE's labs account (`ace@dimagi-ai.com`) does not see most real programmes; CHC's S4
-     opportunities 2364-2373 answer nothing to it. When the sources are missing, **at once**
-     ask the owner for a temporary **no-user-visit** token (`_acting-as-you.md` § Short-lived
-     access). Pass `request_agent_token.py ask https://labs.connect.dimagi.com --reason "..."`,
-     with a reason that names the write: *"one synthetic_clone_opp transplant: measure opps
-     <ids>, create <n> labs-only (simulated) clones"*.
-   - **Send the `approve_url` the moment you have it**: to the parent session if you were
-     dispatched (`canopy_sessions_send` / `report_back_to_parent`), else in your reply on the
-     thread. Then do steps 2-5 while it waits. Never sit in a long `collect --wait` while other
-     messages are queued behind your turn: collect with a short wait, and again on the next
-     turn (the request waits 30 minutes).
+     opportunities 2364-2373 answer nothing to it. That does not block the work and needs no
+     token: **the person starts the clone on the page** (step 6). Say early whose click it
+     will be, and do steps 2-5 meanwhile.
+   - If you need a READ you cannot do (an app's structure on a real opportunity), ask for a
+     temporary **no-user-visit** token (`_acting-as-you.md` § Short-lived access), naming the
+     read. Never ask for a token to start a clone.
 2. **Pick the source opportunities and say why.** Choose real opportunities of the same app
    family that are as close as possible to the target: newest app version, the same delivery
    archetype, and enough visits to measure. Record each id and the reason. One source can
@@ -126,14 +124,22 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
      size the cap cannot carry and names the workers it needs). Example: S4's rule of at most
      10 paid visits a day, with 5,000 children in one week of 6 worked days, needs at least
      ⌈5000 ÷ 60⌉ = 84 workers.
-6. **Queue the transplant as one call, and say whose account it runs as.**
-   - Write the `definition_yaml` (shape below), then run the who-am-I check
-     (`_acting-as-you.md`) on the connection you will use.
-   - Call `synthetic_clone_opp(definition_yaml=…, target_app_json=…)`. Use ACE's account when
-     ACE can see the sources; otherwise use the temporary token, whose request named this write.
-     The job keeps running after the token expires, because it uses the person's stored Connect
-     login.
-   - Then delete the token file.
+6. **Start the transplant: ACE when it can read the sources, else the person on the page.**
+   - Write the `definition_yaml` (shape below).
+   - **ACE can read every source:** call `synthetic_clone_opp(definition_yaml=…,
+     target_app_json=…)` as ACE.
+   - **ACE cannot read the sources (the usual case):** save the definition on a labs-only
+     programme WITHOUT running it, with
+     `synthetic_programme_definition_set(program_id, definition_yaml, target_app_json)`
+     (connect-labs#3795; make the programme first with `synthetic_clone_to_labs_only` if there
+     is none). Pass `target_app_json` (the HQ application API response, fetched with ACE's HQ
+     API key) so the run does not depend on the person's HQ access. Then send the person ONE
+     link, `https://labs.connect.dimagi.com/labs/synthetic/`, naming the programme whose
+     **Regenerate** button to press and one line on what it generates. It runs under their
+     signed-in session (`regenerate_programme_from_page`, connect-labs#3481), and the job keeps
+     going after they leave the page. Never ask for a labs token to start it.
+   - Keep the definition easy to change: a later `synthetic_programme_definition_set` replaces
+     it (attributed, undoable), and the next Regenerate uses the new one.
 7. **Check the result, not just the state.** Poll `synthetic_job_status` until it finishes, then
    read each clone's `transplant` summary:
    - coverage: share of visits inside the worker's area. Expect 1.0.
@@ -182,11 +188,13 @@ transplant:
 |---|---|
 | App structure (`get_opportunity_apps`, HQ application API) | no-user-visit |
 | Targeting, microplans, boundaries | no-user-visit |
-| The whole transplant (`synthetic_clone_opp`, `synthetic_programme_regenerate`, `synthetic_job_status`, `synthetic_fidelity_vs_source`) | **no-user-visit** (labs `SYNTHETIC_TOOLS`) |
+| The whole transplant (`synthetic_clone_opp`, `synthetic_programme_regenerate`, `synthetic_job_status`, `synthetic_fidelity_vs_source`) | **no-user-visit** (labs `SYNTHETIC_TOOLS`), when ACE can read the sources |
+| Starting a clone of sources ACE cannot read | **no token**: `synthetic_programme_definition_set`, then the person presses Regenerate on `/labs/synthetic/` |
 | The step-by-step tools (`synthetic_profile_opp`, `synthetic_generate_*`) | full, and not needed here |
 
 Labs records the decision in connect-labs `docs/SYNTHETIC_OPPS.md` § Which token (2026-12-21).
-Asking for `--level full` for this work is a defect.
+Asking for `--level full` for this work is a defect, and so is asking for any token to start a
+clone (connect-labs `docs/SYNTHETIC_OPPS.md` § Sources an agent cannot read).
 
 ## MCP Tools Used
 
@@ -196,13 +204,14 @@ Asking for `--level full` for this work is a defect.
   `solicitation_area_search`
 - ace-connect (only to adapt the app in step 3): `commcare_linked_app_copy`,
   `commcare_patch_xform`, `commcare_make_build`, `commcare_release_build`
-- canopy-web: `canopy_sessions_send` / `report_back_to_parent` (step 1's approve link)
+- connect-labs: `synthetic_programme_definition_set`, `synthetic_clone_to_labs_only` (step 6, the person's click)
+- canopy-web: `canopy_sessions_send` / `report_back_to_parent` (step 6's Regenerate link)
 - ace-gdrive: `drive_create_doc_from_markdown` (the summary)
 
 ## Mode Behavior
 
-- **Auto:** steps 1-9 without pausing. The approve link goes out the moment it exists, and the
-  turn continues with other work. The clones are labs-only and labelled, so no outward-facing
+- **Auto:** steps 1-9 without pausing. The Regenerate link goes out the moment the definition is
+  saved, and the turn continues with other work. The clones are labs-only and labelled, so no outward-facing
   checkpoint applies; nothing contacts a real organisation.
 - **Review:** present the source choice (step 2), the field map (step 4) and the sizes
   (step 5) before step 6, then continue on approval.
