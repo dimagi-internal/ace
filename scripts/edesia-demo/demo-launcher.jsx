@@ -141,6 +141,15 @@ function WorkflowUI(props) {
     {
       key: 'rutf', title: 'RUTF', note: 'From the factory to the child · synthetic data, drawn photos',
       groups: [
+        { title: 'The manager dashboard CBI uses',
+          note: 'A synthetic copy of the real RUTF Manager Dashboard (workflow 27846), on the same synthetic data as below.',
+          rows: [[
+            { title: 'RUTF Manager Dashboard', sub: 'Enrolment against target, treatment results, each FLW’s caseload, commodities',
+              href: '/labs/workflow/14628/run/?run_id=14631&opportunity_id=' + R.opp,
+              todo: 'Overview first (are we on track?), then the FLWs and Clinical tabs.',
+              ask: 'Are we on track to enrol 500 children, and which FLWs are falling behind?' },
+          ]],
+        },
         { title: 'Programme to child', toggle: 'rutf',
           note: 'Every sachet handed over, every empty one back, every weighing, with its photo.',
           rows: rutfRows(rmode) },
@@ -296,7 +305,7 @@ function WorkflowUI(props) {
 
   function Tools(p) {
     var s = p.s, n = urlsOf(s).length;
-    if (!n) return null;
+    if (!n || (n === 1 && !s.toggle && !s.openLabel)) return null;
     return (
       <div className="lx-tools">
         {opened === p.k && n > 1 ? <span className="lx-hint">Only one tab? Allow pop-ups for labs in the address bar, then click again.</span> : null}

@@ -224,6 +224,12 @@ Its stops are the RUTF section of the shared demo launcher <https://labs.connect
   `layout=phone|desk` (phone draws the page inside a phone-sized frame on a desktop screen); the child view is a visit review with each photo beside its number.
 - `demo-launcher.jsx`: the whole /demo/ launcher (Connect, Kangaroo care, RUTF, Messaging). RUTF has
   its own Desktop | Phone switch.
+- `rutf-manager-dashboard.jsx`: workflow 14628 (run 14631) on opportunity 10243, a synthetic copy of the RUTF
+  Manager Dashboard CBI uses (workflow 27846 on real opportunity 2230), read on 21 Dec 2026 with a read-only
+  token Beth approved. Its seven pipelines are copies on 10243 (14621–14627). Real data the original embeds (FLW
+  names, CBI's HQ referral export, exported supervisor observations) is removed; FLWs are put in a community by
+  their number. Thin on synthetic data: RUTF stock planning (no stock balances), the screening map (no GPS) and
+  supervisor observations (they come from opportunity 2348, which has no synthetic twin).
 - `rutf-publish.ts patch|dashboard|launcher`: pushes each of the above to labs.
 
 A regeneration of program 10242 replaces its visits and drops the patch: run
