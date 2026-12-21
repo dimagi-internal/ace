@@ -7,8 +7,8 @@
  * sent. 19 such entries built up on the cloud runner between 2026-11-23 and 2026-11-30.
  *
  * Help is answered by canopy, which may be absent here, so this test asserts only on the ledger.
- * The control is a real (non-dry-run) argv, so PATH and HOME are emptied of canopy to keep it
- * from ever sending.
+ * PATH and HOME are emptied of canopy so nothing can be sent. The positive control (a completed
+ * send IS logged) lives in ace-email-ledger-after-send.test.ts, since a row now needs canopy's exit 0.
  */
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -39,13 +39,5 @@ function ledgerAfter(args: string[]): string {
 describe('ace-email help requests do not touch the send ledger', () => {
   it.each([['--help'], ['-h'], ['forward', '--help'], []])('argv %j logs nothing', (...args) => {
     expect(ledgerAfter(args as string[])).toBe('');
-  });
-
-  it('control: a real send argv is still logged', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-email-body-'));
-    const body = path.join(dir, 'body.txt');
-    fs.writeFileSync(body, 'Hello, no links here.\n');
-    const out = ledgerAfter(['--to', 'someone@example.org', '--subject', 'x', '--body-file', body]);
-    expect(out).toContain('someone@example.org');
   });
 });
