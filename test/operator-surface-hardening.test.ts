@@ -69,9 +69,11 @@ describe('A4 — an inbound subject never reaches a shell (#1114)', () => {
     expect(src).toMatch(/is empty/);
   });
 
-  it('still hands the value to canopy through execvp argv, not a shell', () => {
+  it('still hands the value to canopy as a list argv, not a shell', () => {
     const src = read('bin/ace-email');
-    expect(src).toMatch(/os\.execvp\("canopy"/);
+    // A child process since ace#3624 (so the ledger sees canopy's exit), still an argv LIST.
+    expect(src).toMatch(/\["canopy", \*_ENGINE_ARGS\]/);
+    expect(src).toMatch(/subprocess\.call\(_CMD\)/);
     expect(src).not.toMatch(/shell=True/);
   });
 });

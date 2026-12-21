@@ -22,12 +22,16 @@ describe('send ledger: narrowed replies', () => {
     const ledger = path.join(dir, 'pending-sends.jsonl');
     const body = path.join(dir, 'body.txt');
     fs.writeFileSync(body, 'Hello, no links here.\n');
-    // No canopy on PATH and an empty HOME: nothing can be sent, whatever the argv.
+    // A fake canopy that reports success: the ledger logs only completed sends (ace#3624), and
+    // nothing real can be sent.
+    const bin = path.join(dir, 'bin');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'canopy'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     const env = {
       ...process.env,
       ACE_SEND_LEDGER: ledger,
       HOME: dir,
-      PATH: path.dirname(process.execPath) + ':/usr/bin:/bin',
+      PATH: `${bin}:${path.dirname(process.execPath)}:/usr/bin:/bin`,
     };
     spawnSync(
       'python3',

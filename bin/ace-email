@@ -40,7 +40,7 @@ derives `--subject` from inbound mail as `Re: <their subject>`, and
 command — so a crafted subject containing `"; curl ...|sh; #` is a shell
 injection into the operator's own machine. The body was already file-passed for
 exactly this reason; the subject was not. This shim reads the file and hands the
-value to canopy through `execvp` argv, where no shell is involved.
+value to canopy as a list argv (`subprocess.call`), where no shell is involved.
 
 RUN-PAGE CHECK (ace#2378). ace-web is the human surface for a run; Google Drive
 is ACE's storage. A body that links `docs.google.com` / `drive.google.com` but
@@ -98,28 +98,28 @@ def _load_keyring_env():
                 os.environ[key] = value
 
 
-def _exec_via_canopy_runtime(args):
-    """Fallback when `canopy` isn't on PATH: run the engine via uv from canopy's
+def _canopy_runtime_cmd(args):
+    """Fallback when `canopy` isn't on PATH: the argv that runs the engine via uv from canopy's
     installed-plugin runtime (resolved by canopy's own scripts/canopy-runtime.sh).
-    Returns (falls through) on any failure so the caller can print the final error."""
+    Returns None on any failure so the caller can print the final error."""
     try:
         if shutil.which("uv") is None:
-            return
+            return None
         registry = os.path.expanduser("~/.claude/plugins/installed_plugins.json")
         with open(registry) as f:
             install_path = json.load(f)["plugins"]["canopy@canopy"][0]["installPath"]
         resolver = os.path.join(install_path, "scripts", "canopy-runtime.sh")
         if not os.path.isfile(resolver):
-            return
+            return None
         proc = subprocess.run(
             ["bash", resolver], capture_output=True, text=True, timeout=60
         )
         runtime_root = proc.stdout.strip()
         if proc.returncode != 0 or not runtime_root:
-            return
-        os.execvp("uv", ["uv", "run", "--project", runtime_root, "canopy", *args])
+            return None
+        return ["uv", "run", "--project", runtime_root, "canopy", *args]
     except Exception:
-        return
+        return None
 
 
 def _resolve_subject_file(argv):
@@ -128,7 +128,7 @@ def _resolve_subject_file(argv):
     canopy's engine takes `--subject TEXT` only, and adding a file form
     upstream would not help the injection this closes: the danger is the Bash
     command line the MODEL writes, which is upstream of both. Reading it here
-    means the untrusted bytes never appear in a shell command — `execvp` below
+    means the untrusted bytes never appear in a shell command — `subprocess.call` below
     takes an argv LIST, so nothing re-parses them.
     """
     out = []
@@ -478,16 +478,18 @@ SEND_LEDGER = os.environ.get(
 
 
 def _record_send_attempt(argv, verb):
-    """Log that a send is about to happen, so it cannot be silently lost (ace#3426).
+    """Log a send that canopy completed, so it cannot be silently lost (ace#3426).
 
     A send is only half the work: the other half is recording it where the next turn looks
     (the run's comms-log, or the thread's board card). On 2026-11-13 a card still read
     "approve the parked reply" the morning after that reply had gone out, so a turn opened
     on stale instructions and nearly re-sent it.
 
-    This runs immediately BEFORE exec, after every rail, and never on --dry-run: the shim
-    hands the process to canopy, so there is no after. `bin/ace-pending-sends` lists what
-    has not been acknowledged; `--ack` clears one once it is recorded.
+    This runs AFTER canopy exits 0, never on --dry-run. It used to run before an exec, so an
+    attempt canopy refused (a missing review receipt, a canopy-side rail) was logged as a send
+    and the next turn had to work out by hand which rows were real (ace#3624, ace#3648).
+    `bin/ace-pending-sends` lists what has not been acknowledged; `--ack` clears one once it
+    is recorded.
     """
     if "--dry-run" in argv:
         return
@@ -541,14 +543,22 @@ _check_labs_workflow_urls(ARGS)
 _check_no_internal_plumbing(ARGS)
 _check_platform_name(ARGS)
 _check_links_verified(ARGS)
-_record_send_attempt(ARGS, VERB)
-
 _load_keyring_env()
 
-try:
-    os.execvp("canopy", ["canopy", "email", VERB, "--repo", REPO, *ARGS])
-except FileNotFoundError:
-    _exec_via_canopy_runtime(["email", VERB, "--repo", REPO, *ARGS])
+# canopy runs as a child (stdio inherited), not via exec, so the ledger sees the outcome: only a
+# send canopy completed (exit 0) is logged. A refused attempt leaves no row (ace#3624).
+_ENGINE_ARGS = ["email", VERB, "--repo", REPO, *ARGS]
+_CMD = (
+    ["canopy", *_ENGINE_ARGS]
+    if shutil.which("canopy")
+    else _canopy_runtime_cmd(_ENGINE_ARGS)
+)
+if _CMD:
+    _rc = subprocess.call(_CMD)
+    if _rc == 0:
+        _record_send_attempt(ARGS, VERB)
+    sys.exit(_rc)
+else:
     sys.exit(
         "canopy CLI not on PATH — the shared email engine lives there (canopy ≥ 0.2.255).\n"
         "Install it (`uv tool install canopy` from the canopy checkout) or run "
