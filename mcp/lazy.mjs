@@ -225,6 +225,10 @@ eachLine(process.stdin, (line) => {
   }
   if (m.method === 'notifications/initialized') return undefined // said to the server when it starts
   if (m.method === 'ping' && !ready) return answer(m.id, {})
+  // Claude Code asks `server/discover` (a later protocol) first. Passed on, it started every server in every session.
+  if (!hello && m.method && m.id !== undefined) {
+    return say({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: 'Method not found' } })
+  }
   if (m.method === 'tools/list' && !called && !m.params?.cursor) return fromKept(m.id, (k) => k.tools)
   if (m.id === undefined && !child) return undefined // a notification about nothing running
   return toServer(line, m.method ? m.id : undefined)

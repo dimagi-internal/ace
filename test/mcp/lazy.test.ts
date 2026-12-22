@@ -131,6 +131,16 @@ describe('mcp/lazy.mjs', () => {
     expect(starts(), 'still kept').toBe(1);
   }, 30_000);
 
+  it('answers what a client asks before `initialize` itself, without starting the server', async () => {
+    await client().hello();
+    const c = client();
+    // Claude Code 2.1.356 opens every server with this probe, then falls back to `initialize`.
+    expect((await c.ask('server/discover')).error.code).toBe(-32601);
+    expect(await c.hello()).toEqual(['a', 'die']);
+    await new Promise((r) => setTimeout(r, 500));
+    expect(starts(), 'only the first session, which had nothing kept').toBe(1);
+  }, 10_000);
+
   it('asks again when the code changed', async () => {
     await client().hello();
     writeFileSync(path.join(root, 'mcp/tiny-server.ts'), server(['a', 'b']));
