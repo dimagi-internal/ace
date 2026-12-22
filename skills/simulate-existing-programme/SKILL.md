@@ -171,11 +171,23 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
 
       `days.yaml` names the programme, each partner's opportunity and microplan ids, the item to
       follow, and each day's heading (shape: the script's header). It writes one simulation state
-      per day and `coverage.json`, the coverage of every work area. Coverage is measured from
+      per day, `coverage.json` (every work area at the end) and `coverage_by_day.json` (every
+      work area at the end of each day). Coverage is measured from
       visit GPS against the plan; the script prints how many visits fall outside it.
     - Write a day's heading AFTER reading that day's numbers, so the text says what happened.
     - Freeze each day as a saved run and show it with `simulation-build` steps 2-4. Put
-      `coverage.json` on the partners' map layer with `map_view_set` (`merge: true`).
+      `coverage.json` and `coverage_by_day.json` on the partners' map layer as `coverage` and
+      `coverage_by_day` with `map_view_set` (`merge: true`). The map then has a button per day, and
+      `/labs/maps/<slug>/?layers=<layer>&at=<lat>,<lon>,<zoom>&day=YYYY-MM-DD` opens one day.
+      Check a day's legend counts against the counts the script printed.
+    - **Choose the partners first.** The campaign's first step is a simulated private call with the
+      microplans attached (`source_plan_ids`), seeded responses, scores and awards
+      (`solicitation-seed-responses`). Nobody is contacted, and if a real open call exists, never
+      present the private one as its outcome.
+    - **Show the people too.** One worker-review workflow per partner, with a saved run on the
+      first, a middle and the last day. A run's `period_end` is exclusive: to include 8 December,
+      end it on 9 December. Call `pipeline_preview` before `workflow_save_snapshot`, or the run
+      freezes with no rows. Check each run's visits against that day's report.
     - After any Regenerate, run the script again, and check that worker stock (issued, used,
       left) still balances and that nobody is below zero before re-freezing.
     - **Say what does not react.** Labs generates the visits first and reads stock use from

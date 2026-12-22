@@ -17,7 +17,7 @@
  *     "2026-12-04": {heading: Hand out the starting stock, body: Every worker collects 30 co-packs.}
  *
  * Writes `<out>/<date>.json` (a SimState each) and `<out>/coverage.json` (`{"<plan>:<work area>":
- * covered | partly | not_reached}`), and prints each day's headline and how many visits fell
+ * covered | partly | not_reached}`), `<out>/coverage_by_day.json` (the same per date; an area with no visit yet is left out until the last day), and prints each day's headline and how many visits fell
  * outside the plan. Write the headings after reading those numbers, then run it again.
  */
 import fs from 'node:fs';
@@ -25,7 +25,7 @@ import path from 'node:path';
 
 import { parse as parseYaml } from 'yaml';
 
-import { dayState, partnerDays, type DayText, type Partner, type Visit } from '../lib/campaign-days.js';
+import { coverageByDay, dayState, partnerDays, type DayText, type Partner, type Visit } from '../lib/campaign-days.js';
 import { makeLabsCall } from '../lib/labs-rpc.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { assertSimState } from '../lib/simulation-state.js';
@@ -86,6 +86,13 @@ async function main() {
   }
   const ends = partners.map((p) => partnerDays(p, dates));
   fs.writeFileSync(path.join(out, 'coverage.json'), JSON.stringify(Object.assign({}, ...ends.map((e) => e.areas))));
+  const byDay = coverageByDay(partners, dates);
+  fs.writeFileSync(path.join(out, 'coverage_by_day.json'), JSON.stringify(byDay));
+  const total = partners.reduce((n, p) => n + p.areas.length, 0);
+  for (const [d, areas] of Object.entries(byDay)) {
+    const n = (c: string) => Object.values(areas).filter((x) => x === c).length;
+    console.log(`${d}: areas covered ${n('covered')}, partly ${n('partly')}, no visit ${total - n('covered') - n('partly')}`);
+  }
   partners.forEach((p, i) => console.log(`${p.label}: ${ends[i].outside} of ${p.visits.length} visits outside the plan`));
 }
 

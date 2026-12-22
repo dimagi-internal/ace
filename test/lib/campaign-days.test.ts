@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dayState, matchVisits, partnerDays, type Partner } from '../../lib/campaign-days.js';
+import { coverageByDay, dayState, matchVisits, partnerDays, type Partner } from '../../lib/campaign-days.js';
 import { assertSimState } from '../../lib/simulation-state.js';
 
 const v = (date: string, lon: number, child: string, status = 'approved') => ({ date, status, lat: 3, lon, child });
@@ -30,6 +30,12 @@ describe('campaign days', () => {
     expect(days['2026-12-06']).toEqual({ children: 5, rejected: 1, met: 3, planned: 5 });
     expect(areas).toEqual({ '1:A': 'covered', '1:B': 'partly', '1:C': 'not_reached' });
     expect(outside).toBe(1);
+  });
+  it('gives the map each day as it stood that day, and starts at the first visit', () => {
+    const days = coverageByDay([partner()], ['2026-12-04', '2026-12-05', '2026-12-06']);
+    expect(Object.keys(days)).toEqual(['2026-12-05', '2026-12-06']);
+    expect(days['2026-12-05']).toEqual({ '1:A': 'covered' }); // the rest are not started, not missed
+    expect(days['2026-12-06']).toEqual(partnerDays(partner(), ['2026-12-05', '2026-12-06']).areas);
   });
   it('writes a report the freeze accepts, showing only what was known that day', () => {
     const s = assertSimState(dayState([partner()], '2026-12-05', ['2026-12-05'], { heading: 'Start', body: 'First visits.' }, text));
