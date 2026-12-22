@@ -117,8 +117,8 @@ describe('infra/capabilities/test-worker/capability.yaml', () => {
     expect(dirs).toEqual(['android-emulator', 'test-worker']);
   });
 
-  it('declares worker-1..10 and 12..14 — the workers signed up in PersonalID (+74260000101..110, 112..114; 111 is someone else\'s)', () => {
-    expect(manifest.slots).toEqual([...Array.from({ length: 10 }, (_, i) => `worker-${i + 1}`), 'worker-12', 'worker-13', 'worker-14']);
+  it('declares worker-1..10 and 12..16 — the workers signed up in PersonalID (+74260000101..110, 112..116; 111 is someone else\'s)', () => {
+    expect(manifest.slots).toEqual([...Array.from({ length: 10 }, (_, i) => `worker-${i + 1}`), 'worker-12', 'worker-13', 'worker-14', 'worker-15', 'worker-16']);
   });
 
   it('pool credentials are canopy-web slot data, not env: no ACE_E2E_WORKERS / connect-test-workers anywhere', () => {
