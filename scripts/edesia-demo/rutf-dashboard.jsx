@@ -364,7 +364,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
               </div>
             );
           })}</div>
-          <Foot>Synthetic demo data · real program photos · no real children</Foot>
+          <Foot>Made-up names and numbers · real program photos</Foot>
         </Body>
         {big ? (
           <div onClick={function () { setBig(null); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}>
