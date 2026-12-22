@@ -47,7 +47,8 @@ Once it opens, the login is an outside Editor of an artifact in another organisa
 - `publish_files` with `remove` answers `404 not found, or not an artifact of yours` for an outside
   Editor, though access is fine (2026-12-22). Save the same files without `remove`.
 - **A deck slide left out of `order` still shows, at the END of the deck.** To retire one you cannot delete,
-  save its file with `<section hidden id="…">`: it is skipped, and the owner's login can delete it later.
+  save its file with `<section hidden id="…">`: it is skipped. This is a limit of `publish_files`, seen twice on 2026-12-22, not of the Editor role:
+  never tell a person that an Editor cannot delete slides. They can try it in the slide app, or the owner's login can `remove` the file.
 
 ## Slides that look right in a preview and wrong in the app
 
