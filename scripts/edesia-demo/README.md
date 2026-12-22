@@ -216,8 +216,10 @@ Its stops are the RUTF section of the shared demo launcher <https://labs.connect
 
 - `rutf-showcase.ts`: the four showcase children on synthetic opportunity 10243 (program
   10242), all Worker 13, each one story (recovering; sachets not coming back; MUAC falling,
-  referred; a weight the scale photo contradicts). `photos` draws the JPEGs (the value is in
-  the blob id: `synth-rutf-scale-690` = 6.90 kg); `patch` prints the `synthetic_visits_patch`
+  referred; a weight the scale photo contradicts). `photos <folder>` cuts
+  Beth's real sachet and scale photos (Drive folder 15lrPSBL-nULLTsrwqgQWiA5u_BYBy3fW, never committed: this
+  repo is public) and draws the MUAC tapes (the value is in the blob id: `synth-rutf-scale-10680` = variant 1
+  of 6.80 kg); `patch` prints the `synthetic_visits_patch`
   payload (connect-labs#3645). The photos live in the labs stock-image folder's `rutf-full`,
   `rutf-empty`, `rutf-scale` and `rutf-muac` subfolders.
 - `rutf-dashboard.jsx`: workflow 14086 (run 14088), programme → partner → worker → child,

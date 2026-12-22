@@ -46,7 +46,8 @@ function WorkflowUI({ pipelines, workers, definition }) {
   function nice(s) { var d = new Date(day(s) + 'T00:00:00'); return isNaN(d) ? day(s) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); }
   function blob(v) { return v ? String(v).replace(/\.jpg$/, '') : null; }
   function img(v) { var b = blob(v); return b ? '/audit/image/' + OPP + '/' + b + '/' : null; }
-  function photoValue(v) { var m = /-(\d+)$/.exec(blob(v) || ''); return m ? Number(m[1]) : null; }
+  // Scale blob ids are variant * 10000 + kg * 100 (rutf-showcase.ts).
+  function photoValue(v) { var m = /-(\d+)$/.exec(blob(v) || ''); return m ? Number(m[1]) % 10000 : null; }
 
   var workerName = {};
   (workers || []).forEach(function (w) { workerName[w.username] = w.name || w.username; });
@@ -314,7 +315,7 @@ function WorkflowUI({ pipelines, workers, definition }) {
       var u = img(p.v), open = function () { setBig({ u: u, t: p.label + ': ' + p.value }); };
       return (
         <div style={{ minWidth: 0 }}>
-          {u ? <button type="button" aria-label={'Enlarge photo: ' + p.label} onClick={open} style={{ display: 'block', width: '100%', aspectRatio: phone ? '1 / 1' : '4 / 3', padding: 0, borderRadius: 10, overflow: 'hidden', background: '#f1f5f9', border: p.warn ? '2px solid ' + BAD : '1px solid ' + LINE, cursor: 'zoom-in' }}><img src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /></button>
+          {u ? <button type="button" aria-label={'Enlarge photo: ' + p.label} onClick={open} style={{ display: 'block', width: '100%', aspectRatio: phone ? '1 / 1' : '4 / 3', padding: 0, borderRadius: 10, overflow: 'hidden', background: '#f1f5f9', border: p.warn ? '2px solid ' + BAD : '1px solid ' + LINE, cursor: 'zoom-in' }}><img src={u} alt="" style={{ width: '100%', height: '100%', objectFit: p.whole ? 'contain' : 'cover', display: 'block' }} /></button>
             : <div style={{ aspectRatio: phone ? '1 / 1' : '4 / 3', borderRadius: 10, background: '#f1f5f9', color: FAINT, fontSize: phone ? 9.5 : 12, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>no photo</div>}
           <div style={{ fontSize: phone ? 13 : 16, fontWeight: 700, color: p.warn ? BAD : INK, marginTop: 5, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>{p.value}</div>
           <div style={{ fontSize: phone ? 10.5 : 12, color: MUTED }}>{p.label}</div>
@@ -355,15 +356,15 @@ function WorkflowUI({ pipelines, workers, definition }) {
                   {!phone ? <span style={{ fontSize: 12, color: FAINT }}>{'visit ' + r.id}</span> : null}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: phone ? 8 : 14 }}>
-                  <Photo label={phone ? 'given' : 'Sachets handed over'} value={fmt(num(r.sachets_given))} v={r.photo_full} />
-                  <Photo label={phone ? 'empties' : 'Empties brought back'} value={num(r.empties_expected) ? fmt(num(r.empties_returned)) + ' of ' + fmt(num(r.empties_expected)) : '–'} v={r.photo_empty} warn={miss >= 3} note={miss >= 3 ? miss + ' sachets not accounted for' : null} />
+                  <Photo label={phone ? 'given' : 'Sachets handed over'} value={fmt(num(r.sachets_given))} v={r.photo_full} whole />
+                  <Photo label={phone ? 'empties' : 'Empties brought back'} value={num(r.empties_expected) ? fmt(num(r.empties_returned)) + ' of ' + fmt(num(r.empties_expected)) : '–'} v={r.photo_empty} whole warn={miss >= 3} note={miss >= 3 ? miss + ' sachets not accounted for' : null} />
                   <Photo label={phone ? 'weight' : 'Weight recorded'} value={fmt(wk, 2) + ' kg'} v={r.photo_scale} warn={scaleOff} note={scaleOff ? 'Scale photo shows ' + fmt(pv / 100, 2) + ' kg' : null} />
                   <Photo label={phone ? 'MUAC' : 'MUAC recorded'} value={fmt(num(r.muac_cm), 1) + ' cm'} v={r.photo_muac} warn={refer} note={refer ? 'MUAC falling: referred' : null} />
                 </div>
               </div>
             );
           })}</div>
-          <Foot>Synthetic demo data · drawn photos · no real children</Foot>
+          <Foot>Synthetic demo data · real program photos of sachets and scales, MUAC tapes drawn · no real children</Foot>
         </Body>
         {big ? (
           <div onClick={function () { setBig(null); }} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', zIndex: 50, padding: 16 }}>
