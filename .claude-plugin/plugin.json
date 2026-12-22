@@ -16,9 +16,9 @@
   ],
   "mcpServers": {
     "ace-gdrive": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "tsx",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/lazy.mjs",
         "${CLAUDE_PLUGIN_ROOT}/mcp/google-drive-server.ts"
       ],
       "env": {
@@ -27,9 +27,9 @@
       }
     },
     "ace-ocs": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "tsx",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/lazy.mjs",
         "${CLAUDE_PLUGIN_ROOT}/mcp/ocs-server.ts"
       ],
       "env": {
@@ -38,9 +38,9 @@
       }
     },
     "ace-connect": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "tsx",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/lazy.mjs",
         "${CLAUDE_PLUGIN_ROOT}/mcp/connect-server.ts"
       ],
       "env": {
@@ -49,9 +49,9 @@
       }
     },
     "ace-mobile": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "tsx",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/lazy.mjs",
         "${CLAUDE_PLUGIN_ROOT}/mcp/mobile-server.ts"
       ],
       "env": {
@@ -60,9 +60,9 @@
       }
     },
     "ace-decisions": {
-      "command": "npx",
+      "command": "node",
       "args": [
-        "tsx",
+        "${CLAUDE_PLUGIN_ROOT}/mcp/lazy.mjs",
         "${CLAUDE_PLUGIN_ROOT}/mcp/decisions-server.ts"
       ],
       "env": {
