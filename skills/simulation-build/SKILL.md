@@ -121,6 +121,10 @@ Write the frame table: simulated time, what has happened, which surfaces show. A
 `calendar.day1` so the last frame's date is on or before today (a simulation never writes
 records dated in the future). Simulated time is the only time the viewer shows.
 
+For a campaign that has simulated visits, do not write the daily numbers by hand:
+`scripts/simulation-campaign-days.ts` reads visits, plan coverage and worker stock from Labs and
+writes one state per day (`simulate-existing-programme` step 10).
+
 ### 2. Set up the simulation copy and its monitor workflow (once)
 
 Never write simulated records into a live study's state. On Labs:
