@@ -38,6 +38,8 @@ function WorkflowUI(props) {
     { id: 'a00f18d2-1e4b-2528-3446-333fc7f41fd4', w: 'flw_001', title: 'Growing well',
       sub: 'Baby Ivan · +935 g in 22 days', ask: 'What went well with this baby, and how do we keep it going?' },
   ];
+  // Clickable mocks of the two worker apps: pages of programme 380 (workflows 28229 and 28231).
+  var KC_APP = '/labs/p/programme/380/';
   var PHONE = '/labs/workflow/13242/run/?run_id=' + D.phoneRun + '&program_id=' + D.programme;
   var DESK_WORKER = '/labs/workflow/12008/run/?run_id=' + D.deskWorkerRun + '&owning_program_id=' + D.programme +
     '&flw=' + D.opp + '%3A%3A' + D.worker + '&source_run=' + D.deskRun + '&source_wf=12000';
@@ -135,8 +137,17 @@ function WorkflowUI(props) {
       ]],
     },
     {
-      key: 'kmc', title: 'Kangaroo care', note: 'Programme to baby · synthetic data as of ' + D.asOf, toggle: 'kmc',
-      rows: kmcRows(mode),
+      key: 'kmc', title: 'Kangaroo care', note: 'The worker’s apps, then programme to baby',
+      groups: [
+        { title: 'The worker’s apps',
+          note: 'Clickable phone mocks of the two apps a worker uses. Nothing is submitted.',
+          rows: [[
+            { title: 'Learn', sub: 'Learn Kangaroo Care: the training a worker takes first', href: KC_APP + 'kc-learn-mock/?present=1' },
+            { title: 'Deliver', sub: 'Deliver Kangaroo Care: home visits, with demo families and babies', href: KC_APP + 'kc-deliver-mock/?present=1' },
+          ]] },
+        { title: 'Programme to baby', toggle: 'kmc', note: 'Synthetic data as of ' + D.asOf,
+          rows: kmcRows(mode) },
+      ],
     },
     {
       key: 'rutf', title: 'RUTF', note: 'From the factory to the child · synthetic data; sachet and scale photos are real',
