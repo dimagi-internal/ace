@@ -205,6 +205,13 @@ ace-tsx scripts/simulation-check.ts --dir <local dir>/<sim-id>
 ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws> --prune
 ```
 
+**Capture and check in parallel.** Give each batch of three to five frames its own `--out`, run the
+batches at once, then copy their `frames/` into one folder with any batch's `simulation.yaml`. A
+recaptured frame loses its link checks: check it again before upload.
+
+**A saved run draws inside an iframe**, so an ad-hoc screenshot script that waits for text on the
+page never finds it. Wait a fixed 7-8 seconds (`wait_ms` here) and look at the picture.
+
 `simulation-check-links.ts` opens every link once (panel links, saved runs, `manage_links`,
 gallery pages), with the labs session for Labs and the Connect session for Connect and CommCare
 HQ, and stamps `status` + `checked_at`; a link that opens on a known empty state is
@@ -237,7 +244,10 @@ and 390px:
   scrolls sideways at 390px;
 - the numbers move forward in time (an earlier frame showing a later state means a step ran
   out of order).
-Open each saved run link yourself. Only then send the link (`skills/_verify-before-send.md`).
+Open each saved run link yourself. **Any deck or document that quotes the simulation, or live Labs
+counts beside it, takes each number from the Labs page it links to**, on the day it is written: a
+separate count of the same rows can differ (grouping organisations by hand gave 25 where the page
+says 26). Only then send the link (`skills/_verify-before-send.md`).
 
 **Sharing outside the workspace.** ace-web can make a read-only link for one simulation (the
 workbench's Share control). Anyone with it sees every screen, including test workers'

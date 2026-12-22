@@ -78,6 +78,22 @@ export function partnerDays(p: Partner, dates: string[]): { days: Record<string,
   return { days, areas, outside: at.filter((k) => k === null).length };
 }
 
+/**
+ * Every area's coverage at the end of each day visits were made, for the map layer's
+ * `coverage_by_day`. Read from the same visits as the day's report, so the map and the report agree.
+ * An area with no visit yet is left out until the last day: the map draws it as not started, and
+ * only the last day may call it not reached.
+ */
+export function coverageByDay(partners: Partner[], dates: string[]): Record<string, Record<string, AreaCoverage>> {
+  const first = partners.flatMap((p) => p.visits.map((v) => v.date)).sort()[0];
+  const campaign = dates.filter((d) => first && d >= first).sort();
+  const last = campaign[campaign.length - 1];
+  return Object.fromEntries(campaign.map((d) => {
+    const areas = partners.flatMap((p) => Object.entries(partnerDays(p, campaign.filter((x) => x <= d)).areas));
+    return [d, Object.fromEntries(areas.filter(([, c]) => d === last || c !== 'not_reached'))];
+  }));
+}
+
 const TONES: Tone[] = ['a', 'b', 'c', 'd', 'muted'];
 const n0 = (n: number) => Math.round(n).toLocaleString('en-US');
 const short = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
