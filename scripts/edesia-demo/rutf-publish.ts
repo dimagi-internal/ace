@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/edesia-demo/rutf-publish.ts patch       # apply rutf-showcase.ts's patch (synthetic_visits_patch)
  *   npx tsx scripts/edesia-demo/rutf-publish.ts dashboard   # create/update the RUTF dashboard workflow from rutf-dashboard.jsx
+ *   npx tsx scripts/edesia-demo/rutf-publish.ts manager     # update the synthetic RUTF Manager Dashboard (14628) from rutf-manager-dashboard.jsx
  *   npx tsx scripts/edesia-demo/rutf-publish.ts launcher    # update /labs/p/user/ace/demo/ (whole launcher, RUTF section included) from demo-launcher.jsx
  *
  * `dashboard` keeps one workflow (DASHBOARD_WF, once created) and replaces its render.
@@ -18,6 +19,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const PIPELINE = 14085; // "RUTF visits (sachets, weight, MUAC, photos)" on opportunity 10243
 export const DASHBOARD_WF: number | null = Number(process.env.RUTF_DASHBOARD_WF || 14086) || null;
 // The RUTF stops live in the shared Connect demo launcher (Beth, 21 Dec 2026); /rutf-demo/ was retired.
+export const MANAGER_WF = 14628; // "RUTF Manager Dashboard (synthetic)"
 export const LAUNCHER = { slug: 'demo' };
 
 async function main() {
@@ -56,13 +58,22 @@ async function main() {
     console.log(JSON.stringify(out));
     return;
   }
+  if (cmd === 'manager') {
+    const code = readFileSync(path.join(HERE, 'rutf-manager-dashboard.jsx'), 'utf8');
+    const wf = await labs.raw('workflow_get', { workflow_id: MANAGER_WF, opportunity_id: OPPORTUNITY, include_render_code: false });
+    const out = await labs.raw('workflow_update_render_code', {
+      workflow_id: MANAGER_WF, opportunity_id: OPPORTUNITY, component_code: code, expected_version: wf.render_code_version,
+    });
+    console.log(JSON.stringify(out));
+    return;
+  }
   if (cmd === 'launcher') {
     const code = readFileSync(path.join(HERE, 'demo-launcher.jsx'), 'utf8');
     const out = await labs.raw('personal_page_update', { slug: LAUNCHER.slug, render_code: code, note: 'rutf-publish.ts launcher' });
     console.log(JSON.stringify(out).slice(0, 400));
     return;
   }
-  console.error('usage: rutf-publish.ts patch|dashboard|launcher');
+  console.error('usage: rutf-publish.ts patch|dashboard|manager|launcher');
   process.exit(2);
 }
 

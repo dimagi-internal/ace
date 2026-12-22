@@ -502,12 +502,12 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
         if (activeTab !== 'stock') return null;
         return (
             <div className="space-y-3">
-                <div className="bg-white rounded-lg shadow-sm p-3 flex gap-2 flex-wrap">
+                <div className="bg-white rounded-xl border border-gray-200 p-3 flex gap-2 flex-wrap">
                     {STOCK_SUBS.map(function (x) {
                         var on = stockSub === x[0];
                         // The weekly plan is what managers use most, so it stands out even when not selected.
                         var main = x[0] === 'weekly';
-                        var cls = on ? (main ? "bg-green-600 text-white border-green-600" : "bg-blue-600 text-white border-blue-600")
+                        var cls = on ? (main ? "bg-green-600 text-white border-green-600" : "bg-indigo-600 text-white border-indigo-600")
                             : (main ? "bg-green-50 text-green-800 border-green-400 font-semibold" : "bg-white text-gray-600 border-gray-300");
                         return (
                             <button key={x[0]} onClick={function () { setStockSub(x[0]); }}
@@ -531,7 +531,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
             );
         }
         if (stockData.status !== 'ok') {
-            return <div className="bg-white rounded-lg shadow-sm p-6 text-sm text-gray-600">Loading RUTF stock data…</div>;
+            return <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-600">Loading RUTF stock data…</div>;
         }
         // A supervisor filter hands the FLW stock tabs only that supervisor's FLWs; the programme
         // stock tab always covers the whole programme.
@@ -813,7 +813,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
         mapInstanceRef.current = map;
         map.on('load', function () {
             window.ConnectMap.pins(map, MAP_LAYER_ID, { type: 'FeatureCollection', features: [] }, {
-                prop: 'sam_confirmed', confirmedColor: '#16a34a', absentColor: '#3b82f6',
+                prop: 'sam_confirmed', confirmedColor: '#16a34a', absentColor: '#6366f1',
                 radius: 6, strokeWidth: 1,
             });
             map.on('mouseenter', MAP_LAYER_ID, function () { map.getCanvas().style.cursor = 'pointer'; });
@@ -1231,7 +1231,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     labels: weightPoints.map(function (r) { return String(r.visit_date).slice(0, 10); }),
                     datasets: [{
                         label: 'Weight (kg)', data: weightPoints.map(function (r) { return r.weight_kg; }),
-                        borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2,
+                        borderColor: '#6366f1', backgroundColor: '#6366f1', tension: 0.2,
                     }],
                 },
                 options: { responsive: true, maintainAspectRatio: false },
@@ -1344,7 +1344,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
             data: {
                 labels: dailyCounts.labels,
                 datasets: [
-                    { label: 'Screenings', data: dailyCounts.screenings, backgroundColor: '#3b82f6' },
+                    { label: 'Screenings', data: dailyCounts.screenings, backgroundColor: '#6366f1' },
                     { label: 'Visits', data: dailyCounts.visits, backgroundColor: '#16a34a' },
                 ],
             },
@@ -1719,7 +1719,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
             data: {
                 labels: trends.weekLabels,
                 datasets: [
-                    { label: 'Screenings', data: trends.screenings, backgroundColor: '#3b82f6' },
+                    { label: 'Screenings', data: trends.screenings, backgroundColor: '#6366f1' },
                     { label: 'Follow-up visits', data: trends.visits, backgroundColor: '#16a34a' },
                 ],
             },
@@ -2179,7 +2179,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
             type: 'line',
             data: {
                 labels: weekly.labels,
-                datasets: [{ label: '% of scheduled visits done on time', data: weekly.onTimePct, borderColor: '#2563eb', backgroundColor: '#2563eb', tension: 0.2, spanGaps: true }],
+                datasets: [{ label: '% of scheduled visits done on time', data: weekly.onTimePct, borderColor: '#4f39f6', backgroundColor: '#4f39f6', tension: 0.2, spanGaps: true }],
             },
             options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } },
         });
@@ -2236,14 +2236,14 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 
     function periodBar(note) {
         return (
-            <div className="bg-white rounded-lg shadow-sm p-3">
+            <div className="bg-white rounded-xl border border-gray-200 p-3">
                 <div className="flex gap-2 flex-wrap items-center">
                     <span className="text-xs text-gray-500">Period:</span>
                     {PERIODS.map(function (x) {
                         var on = period === x[0];
                         return (
                             <button key={x[0]} onClick={function () { setPeriod(x[0]); }}
-                                className={"px-3 py-1.5 text-xs font-medium rounded-full border " + (on ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-300")}>{x[1]}</button>
+                                className={"px-3 py-1.5 text-xs font-medium rounded-full border " + (on ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-300")}>{x[1]}</button>
                         );
                     })}
                 </div>
@@ -2378,7 +2378,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 onClick={function () { setActiveTab(id); }}
                 style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 className={"px-3 py-2 text-sm font-medium rounded-t-lg border-b-2 " +
-                    (active ? "border-blue-600 text-blue-700 bg-white" : "border-transparent text-gray-500 hover:text-gray-700")}
+                    (active ? "border-indigo-600 text-indigo-700 bg-white" : "border-transparent text-gray-500 hover:text-gray-700")}
             >{label}</button>
         );
     }
@@ -2390,7 +2390,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 key={id}
                 onClick={function () { setCommunity(id); setSelectedFlw(''); setSelectedChildId(null); }}
                 className={"px-3 py-1.5 text-xs font-medium rounded-full border " +
-                    (active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50")}
+                    (active ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50")}
             >{label}</button>
         );
     }
@@ -2402,7 +2402,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 key={id}
                 onClick={function () { setSexFilter(id); setSelectedChildId(null); }}
                 className={"px-3 py-1.5 text-xs font-medium rounded-full border " +
-                    (active ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50")}
+                    (active ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-300 hover:bg-gray-50")}
             >{label}</button>
         );
     }
@@ -2472,7 +2472,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 </div>
             )}
 
-            <div className="bg-white rounded-lg shadow-sm p-4">
+            <div className="bg-white rounded-xl border border-gray-200 p-4">
                 <h1 className="text-xl font-bold text-gray-900">{definition.name}</h1>
                 <p className="text-sm text-gray-600 mt-1">
                     How the programme is doing: enrolment against the target, treatment results, and each FLW's work.
@@ -2520,7 +2520,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 {periodBar('The period changes the screening, enrolment, visit, exit and referral figures. Figures marked "now" always show today.')}
 
                 <h2 className="text-lg font-semibold text-gray-900 px-1">1. Are we on track?</h2>
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <div className="flex items-baseline justify-between flex-wrap gap-2 mb-2">
                         <h2 className="text-lg font-semibold text-gray-900"><DefLabel defKey="samTarget">Enrolment progress</DefLabel></h2>
                         <div className="text-sm text-gray-600">
@@ -2531,7 +2531,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     <div className="relative w-full bg-gray-100 rounded-full h-4 overflow-hidden">
                         <div className="h-4 rounded-full" style={{
                             width: Math.max(samProgressPct, enrolledTotal > 0 ? 1.5 : 0) + '%',
-                            background: 'linear-gradient(to right, #3b82f6, #22c55e)',
+                            background: '#a5b4fc',
                         }}></div>
                         <div className="absolute top-0 bottom-0 border-l-2 border-dashed border-gray-600"
                             style={{ left: Math.min(100, (rampToday / ENROL_TARGET) * 100) + '%' }} title="Expected by today"></div>
@@ -2551,7 +2551,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     <Kpi label={<DefLabel defKey="inTreatment">In treatment</DefLabel>} value={sc.active} color="green" subtitle={'now' + (notSeenInTreatment ? ' · ' + notSeenInTreatment + ' not seen in 4+ weeks' : '')} />
                 </div>
                 {period !== 'all' && (
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <div className="text-sm font-semibold text-gray-700">Visits due {range.label}</div>
                         <div className="text-xs text-gray-500 mb-3">
                             Each visit an FLW scheduled for a date in this period. On time means within {OVERDUE_DAYS} days of that date. A referral visit recorded only in HQ counts as the visit, and a child at a facility after a referral has no visit due until they come back. {periodStats.followups} follow-up visits were done {range.label} in all.
@@ -2567,16 +2567,16 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 )}
 
                 <h2 className="text-lg font-semibold text-gray-900 px-1 pt-2">2. Will we have enough RUTF?</h2>
-                <div className="bg-white rounded-lg shadow-sm p-4 space-y-3">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
                     {stockView('headline', 'manager')}
-                    <button className="text-sm text-blue-700 underline" onClick={function () { setShowProgStock(!showProgStock); }}>
+                    <button className="text-sm text-indigo-700 underline" onClick={function () { setShowProgStock(!showProgStock); }}>
                         {showProgStock ? 'Hide' : 'Show'} the full programme stock: every sachet from the store to households, and sachets per child
                     </button>
                     {showProgStock && stockView('programme', 'manager')}
                 </div>
 
                 <h2 className="text-lg font-semibold text-gray-900 px-1 pt-2">3. Are children getting better?</h2>
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <div className="text-sm font-semibold text-gray-700">Where enrolled children are now</div>
                     <div className="text-xs text-gray-500 mb-3">These add up to the {sc.enrolled} children enrolled to date.</div>
                     <div className="mb-3">{REFERRAL_NOTE}</div>
@@ -2591,7 +2591,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <div className="flex items-center justify-between flex-wrap gap-2 mb-1">
                         <div className="text-sm font-semibold text-gray-700">Treatment results {range.label}</div>
                         <DefLabel defKey="reachedOutcome"><span className="text-xs text-gray-500">{periodStats.reached} children finished treatment {range.label}</span></DefLabel>
@@ -2676,7 +2676,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                 </div>
 
                 <h2 className="text-lg font-semibold text-gray-900 px-1 pt-2">5. Referrals {range.label}</h2>
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <div className="mb-3">{REFERRAL_NOTE}</div>
                     <div style={grid(150)}>
                         <Kpi small={true} color="amber" label={<DefLabel defKey="referredAtScreening">At Screening</DefLabel>} value={sexOn ? '—' : periodStats.refScreening}
@@ -2713,7 +2713,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     </div>
                 )}
 
-                <div className="bg-white rounded-lg shadow-sm p-3 flex flex-wrap gap-2 items-center">
+                <div className="bg-white rounded-xl border border-gray-200 p-3 flex flex-wrap gap-2 items-center">
                     <input
                         type="text"
                         value={search}
@@ -2733,7 +2733,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     <span className="text-xs text-gray-500">{displayed.length} of {merged.length} FLWs</span>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <h2 className="text-lg font-semibold text-gray-900">Caseload by FLW</h2>
                         <p className="text-xs text-gray-500 mt-1">Children are credited to the FLW who enrolled them.</p>
@@ -2818,7 +2818,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     )}
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <h2 className="text-lg font-semibold text-gray-900">Work rate by FLW</h2>
                     </div>
@@ -2880,7 +2880,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                         </ul>
                     </div>
                 )}
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <h2 className="text-lg font-semibold text-gray-900">Each FLW's children</h2>
                         <p className="text-xs text-gray-500 mt-1">
@@ -2992,14 +2992,14 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 
             {/* ---------------- Supervision ---------------- */}
             <div style={{ display: activeTab === 'supervision' ? 'block' : 'none' }} className="space-y-4">
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <h2 className="text-lg font-semibold text-gray-900">How the nurse supervisors are following up</h2>
                     <p className="text-sm text-gray-600 mt-1">
                         Children flagged for a nurse on the supervisor dashboard, and whether a supervisor has recorded a visit, call or referral for them, or decided no follow-up was needed.
                         A follow-up counts until the child's next visit. If that visit is flagged for the same thing, the child stays followed up for {FOLLOW_HOLD_DAYS} days; a danger sign or a new kind of flag opens the child again at once.
                         {SUPERVISOR_ROSTER.length ? ' Grouped by supervisor.' : ' Grouped by community until CBI sends each supervisor\'s FLW list.'}
                     </p>
-                    <a className="inline-block mt-2 text-sm text-blue-700 underline" href={SUPERVISOR_URL} target="_blank" rel="noopener">Open the supervisor dashboard</a>
+                    <a className="inline-block mt-2 text-sm text-indigo-700 underline" href={SUPERVISOR_URL} target="_blank" rel="noopener">Open the supervisor dashboard</a>
                     {supState.status === 'loading' && <div className="mt-2 text-xs text-gray-500">Reading the supervisors' follow-ups…</div>}
                     {supState.status === 'error' && (
                         <div className="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
@@ -3022,11 +3022,11 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                         subtitle={supervision.tot.checked + ' checked'} />
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <div className="font-semibold text-gray-900">By {SUPERVISOR_ROSTER.length ? 'supervisor' : 'community'}</div>
                         <details className="mt-1 text-xs text-gray-600">
-                            <summary className="cursor-pointer text-blue-700">What the columns mean</summary>
+                            <summary className="cursor-pointer text-indigo-700">What the columns mean</summary>
                             <div className="mt-1 space-y-1">
                                 <div>
                                     <b>Needs a nurse:</b> children in treatment, or referred and not back, who have at least one of these at their latest visit, and whom no supervisor
@@ -3107,7 +3107,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     var COLOR = { open: 'red', open_again: 'amber', chase: 'amber', followed: 'green' };
                     var PREFIX = { open_again: 'Earlier follow-up', chase: 'Chase', followed: 'Follow-up' };
                     return (
-                        <div className="bg-white rounded-lg shadow-sm">
+                        <div className="bg-white rounded-xl border border-gray-200">
                             <div className="px-4 py-3 border-b border-gray-100">
                                 <div className="font-semibold text-gray-900">Status of each case</div>
                                 <div className="text-xs text-gray-500">
@@ -3119,7 +3119,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                                         var on = caseFilter === f[0];
                                         return (
                                             <button key={f[0]} onClick={function () { setCaseFilter(f[0]); }}
-                                                className={"px-3 py-1.5 text-xs font-medium rounded-full border " + (on ? "bg-blue-600 text-white border-blue-600" : "bg-white text-gray-600 border-gray-300")}>{f[1] + ' (' + (counts[f[0]] || 0) + ')'}</button>
+                                                className={"px-3 py-1.5 text-xs font-medium rounded-full border " + (on ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-300")}>{f[1] + ' (' + (counts[f[0]] || 0) + ')'}</button>
                                         );
                                     })}
                                 </div>
@@ -3154,7 +3154,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     );
                 })()}
 
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <div className="font-semibold text-gray-900">Children who need a nurse, not yet followed up</div>
                         <div className="text-xs text-gray-500">Danger signs first, then the longest waiting.</div>
@@ -3181,7 +3181,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     )}
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <div className="font-semibold text-gray-900">Follow-ups recorded by supervisors {range.label}</div>
                         <div className="text-xs text-gray-500">
@@ -3230,7 +3230,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     <Kpi label={<DefLabel defKey="pctMuacPhoto">MUAC readings with a photo</DefLabel>} value={fmtPct(totals.pct_muac_with_photo)}
                         color={ragHigher(totals.pct_muac_with_photo, BANDS.photo)} subtitle={'Green ' + BANDS.photo.green + '%+, red below ' + BANDS.photo.red + '%'} />
                 </div>
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <div className="text-sm font-semibold text-gray-700 mb-2">Data checks</div>
                     <div className="space-y-1 text-sm">
                         <div className="flex justify-between gap-2"><span>Recovered in fewer than 3 visits (should be 0)</span><b className={dataChecks.fast ? 'text-red-700' : 'text-green-700'}>{dataChecks.fast} of {dataChecks.recovered}</b></div>
@@ -3351,14 +3351,14 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                             </div>
                         );
                     })()}
-                    <div className="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded px-3 py-2 mt-2">
+                    <div className="text-xs text-indigo-800 bg-indigo-50 border border-indigo-200 rounded px-3 py-2 mt-2">
                         This list shows every flagged reading, including ones a nurse supervisor has already checked. "Measurements that look wrong" at the top of this tab
                         counts only the ones not yet checked; supervisors mark them on the{' '}
                         <a className="underline font-medium" href={'/labs/workflow/27240/run?run_id=27243&opportunity_id=10243'} target="_blank" rel="noopener">supervisor dashboard</a>.
                     </div>
                     {dataChecks.measure.flags.length > 0 && (
                         <div className="mt-2">
-                            <button className="text-sm text-blue-700 underline" onClick={function () { setShowMeasureFlags(!showMeasureFlags); }}>
+                            <button className="text-sm text-indigo-700 underline" onClick={function () { setShowMeasureFlags(!showMeasureFlags); }}>
                                 {showMeasureFlags ? 'Hide' : 'Show'} the {dataChecks.measure.flags.length} flagged readings
                             </button>
                             {showMeasureFlags && (
@@ -3387,30 +3387,30 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 
             {/* ---------------- Week by week: the pace of the programme ---------------- */}
             <div style={{ display: activeTab === 'trends' ? 'block' : 'none' }} className="space-y-4">
-                <div className="bg-white rounded-lg shadow-sm p-4 text-sm text-gray-600">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-600">
                     The pace of the programme, one week at a time (weeks start on Monday; the latest week is still in progress).
                     The Overview shows where things stand; this tab shows which way they are moving.
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <div className="text-sm font-semibold text-gray-700 mb-1">New enrolments each week</div>
                         <div className="text-xs text-gray-500 mb-3">The dashed line is how many a week the CIFF ramp needs; bars below it put enrolment behind.</div>
                         <div style={{ height: '240px' }}><canvas ref={weekEnrolRef}></canvas></div>
                     </div>
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <div className="text-sm font-semibold text-gray-700 mb-1">Visits done on time each week</div>
                         <div className="text-xs text-gray-500 mb-3">
                             Of the visits FLWs scheduled for that week, the share done within {OVERDUE_DAYS} days of the date. Visits not yet due are left out.
                         </div>
                         <div style={{ height: '240px' }}><canvas ref={weekOnTimeRef}></canvas></div>
                     </div>
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <div className="text-sm font-semibold text-gray-700 mb-1">Screenings and follow-up visits each week</div>
                         <div className="text-xs text-gray-500 mb-3">How much fieldwork FLWs are doing.</div>
                         {sexOn && <div className="text-sm text-amber-700 mb-2">Can't be split by gender: most screenings don't record the child.</div>}
                         <div style={{ height: '240px', display: sexOn ? 'none' : 'block' }}><canvas ref={trendWeeklyRef}></canvas></div>
                     </div>
-                    <div className="bg-white rounded-lg shadow-sm p-4">
+                    <div className="bg-white rounded-xl border border-gray-200 p-4">
                         <div className="text-sm font-semibold text-gray-700 mb-1">Share of screenings that found SAM, each week</div>
                         <div className="text-xs text-gray-500 mb-3">A falling share can mean FLWs are screening more children who are not malnourished.</div>
                         {sexOn && <div className="text-sm text-amber-700 mb-2">Can't be split by gender: most screenings don't record the child.</div>}
@@ -3426,7 +3426,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
             <div style={{ display: activeTab === 'commodities' ? 'block' : 'none' }} className="space-y-4">
                 {periodBar('The period changes every figure on this tab. The community and gender filters do not apply here.')}
                 {!comm ? (
-                    <div className="bg-white rounded-lg shadow-sm p-4 text-sm text-gray-500">Loading the commodities data…</div>
+                    <div className="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-500">Loading the commodities data…</div>
                 ) : (function () {
                     var t = comm.t;
                     function pc(a, b) { return b ? Math.round(1000 * a / b) / 10 + '%' : '–'; }
@@ -3447,18 +3447,18 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                             'Caregiver refused at ' + pc(t.vaRef, t.chc) + '. An enrolling child gets vitamin A through RUTF instead' + (t.enrVa ? '; ' + n(t.enrVa) + ' enrolling children were given a dose anyway.' : '.')],
                         ['Deworming', t.dw, t.chc, 'screenings, child not enrolled', '#0d9488',
                             n(t.chc - t.dwElig) + ' not eligible (age, or a recent dose). An enrolling child is dewormed at Visit 2, which has not been recorded yet' + (t.enrDw ? '; ' + n(t.enrDw) + ' were given a dose at enrolment anyway.' : '.')],
-                        ['ORS + zinc pack, at enrolment', t.ors, t.enr, 'enrolments', '#2563eb', 'Take-home pack: 4 ORS sachets and 10 zinc tablets.'],
+                        ['ORS + zinc pack, at enrolment', t.ors, t.enr, 'enrolments', '#4f39f6', 'Take-home pack: 4 ORS sachets and 10 zinc tablets.'],
                         ['Amoxicillin (presumptive)', t.amox, t.enr, 'enrolments', '#db2777', 'Five-day course every SAM child starts at enrolment.'],
                         ['RUTF, first ration', t.rutfEnr, t.enr, 'enrolments', '#16a34a', n(t.sachEnr) + ' sachets.'],
                         ['RUTF, follow-up ration', t.rutfFu, t.fu, 'follow-up visits', '#16a34a', n(t.sachFu) + ' sachets.'],
-                        ['ORS + zinc, during treatment', t.orsNew, t.diarr, 'follow-up visits with diarrhoea', '#2563eb', 'A new supply when none was given for this episode, or it ran out.'],
+                        ['ORS + zinc, during treatment', t.orsNew, t.diarr, 'follow-up visits with diarrhoea', '#4f39f6', 'A new supply when none was given for this episode, or it ran out.'],
                         ['AL for malaria', t.alYes, t.alAsked, 'positive tests at follow-ups, asked', '#7c3aed',
                             'Asked at follow-ups since early December.' + (t.alUnasked ? ' ' + n(t.alUnasked) + ' earlier positive tests were before the question, so not known.' : '') + (t.mrdtPosEnr ? ' ' + n(t.mrdtPosEnr) + ' positive at enrolment, where the app does not ask.' : '')],
                         ['Paracetamol', t.paraYes, t.paraAsked, 'visits with fever, asked', '#6b7280', 'Asked only when the child has a fever.'],
                     ];
                     return (
                         <div className="space-y-4">
-                            <div className="bg-white rounded-lg shadow-sm p-4">
+                            <div className="bg-white rounded-xl border border-gray-200 p-4">
                                 <h2 className="text-lg font-semibold text-gray-900">What was given, {range.label}</h2>
                                 <p className="text-xs text-gray-500 mt-1">
                                     Each commodity is counted against the visits where the app offers it. Each submission counts once; rejected visits are left out.
@@ -3496,7 +3496,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                                 </p>
                             </div>
 
-                            <div className="bg-white rounded-lg shadow-sm p-4">
+                            <div className="bg-white rounded-xl border border-gray-200 p-4">
                                 <h2 className="text-lg font-semibold text-gray-900">By FLW</h2>
                                 <p className="text-xs text-gray-500 mt-1">Vitamin A and deworming are shares of each FLW's screenings where the child was not enrolled.</p>
                                 <div className="mt-3" style={{ overflowX: 'auto' }}>
@@ -3542,12 +3542,12 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 
             {/* ---------------- Clinical: a child's path through treatment ---------------- */}
             <div style={{ display: activeTab === 'clinical' ? 'block' : 'none' }} className="space-y-4">
-                <div className="bg-white rounded-lg shadow-sm p-4 text-sm text-gray-600">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 text-sm text-gray-600">
                     How children are doing, in the order a child goes through treatment: at enrolment, during treatment, and when they leave.
                     Colours follow the M&amp;E framework's lines; grey means the framework sets no line, or too few children to judge yet (under {MIN_SAMPLE}).
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <h2 className="text-lg font-semibold text-gray-900 mb-1">1. Who comes into the programme</h2>
                     <p className="text-xs text-gray-500 mb-3">
                         Every child screened, and the smaller group of them who are enrolled for treatment. These describe the children, so they are not rated.
@@ -3672,7 +3672,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <h2 className="text-lg font-semibold text-gray-900 mb-1">Girls and boys</h2>
                     <p className="text-xs text-gray-500 mb-3">
                         Enrolled children by gender, where they are now, and the recovery rate of those who have finished treatment. Screened children who were not
@@ -3712,7 +3712,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     </p>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <h2 className="text-lg font-semibold text-gray-900 mb-1">2. During treatment</h2>
                     <p className="text-xs text-gray-500 mb-3">Whether children are gaining, and how often FLWs find a danger sign at a follow-up visit.</p>
                     <div style={grid(170)}>
@@ -3755,7 +3755,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                         </div>
                         {highRisk.list.length > 0 && (
                             <div className="mt-2">
-                                <button className="text-sm text-blue-700 underline" onClick={function () { setShowHighRisk(!showHighRisk); }}>
+                                <button className="text-sm text-indigo-700 underline" onClick={function () { setShowHighRisk(!showHighRisk); }}>
                                     {showHighRisk ? 'Hide' : 'Show'} the {highRisk.list.length} children
                                 </button>
                                 {showHighRisk && (
@@ -3805,7 +3805,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                                     <div key={v.visitNumber} className="flex items-center gap-2">
                                         <div className="text-xs text-gray-500" style={{ width: '3.5rem', flexShrink: 0 }}>Visit {v.visitNumber}</div>
                                         <div className="flex-1 bg-gray-100 rounded h-6 relative overflow-hidden">
-                                            <div className="bg-blue-400 h-6 rounded" style={{ width: v.barPct + '%' }}></div>
+                                            <div className="bg-indigo-400 h-6 rounded" style={{ width: v.barPct + '%' }}></div>
                                             <div className="absolute inset-0 flex items-center px-2 text-xs font-medium text-gray-800">
                                                 {v.count} {v.count === 1 ? 'child' : 'children'}
                                             </div>
@@ -3817,7 +3817,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
                     </div>
                 </div>
 
-                <div className="bg-white rounded-lg shadow-sm p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4">
                     <h2 className="text-lg font-semibold text-gray-900 mb-1">3. Leaving treatment and after</h2>
                     <p className="text-xs text-gray-500 mb-3">
                         How long treatment takes, and whether recovered children stay well. Recovery, death and default rates are on the Overview.
@@ -3861,16 +3861,16 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 
             {/* ---------------- Map ---------------- */}
             <div style={{ display: activeTab === 'map' ? 'block' : 'none' }} className="space-y-3">
-                <div className="bg-white rounded-lg shadow-sm p-3 flex items-center justify-between flex-wrap gap-2">
+                <div className="bg-white rounded-xl border border-gray-200 p-3 flex items-center justify-between flex-wrap gap-2">
                     <div className="text-sm text-gray-600">
                         Screening map: {screeningPoints.length} screening{screeningPoints.length === 1 ? '' : 's'} with a GPS location{sexOn ? ' (only children enrolled as ' + sexLabel + ')' : ''}
                     </div>
                     <div className="flex items-center gap-4 text-xs text-gray-600">
                         <span className="flex items-center gap-1"><span style={{ width: 10, height: 10, borderRadius: 999, background: '#16a34a', display: 'inline-block' }}></span> SAM found</span>
-                        <span className="flex items-center gap-1"><span style={{ width: 10, height: 10, borderRadius: 999, background: '#3b82f6', display: 'inline-block' }}></span> No SAM</span>
+                        <span className="flex items-center gap-1"><span style={{ width: 10, height: 10, borderRadius: 999, background: '#6366f1', display: 'inline-block' }}></span> No SAM</span>
                     </div>
                 </div>
-                <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
                     <div ref={mapRef} style={{ height: isMobile ? '380px' : '520px', width: '100%' }}></div>
                 </div>
             </div>
@@ -3885,7 +3885,7 @@ function WorkflowUI({ definition, instance, workers, pipelines, links, actions, 
 function Badge(props) {
     var color = props.color || 'gray';
     var cls = {
-        gray: 'bg-gray-100 text-gray-700', blue: 'bg-blue-100 text-blue-700',
+        gray: 'bg-gray-100 text-gray-700', blue: 'bg-indigo-100 text-indigo-700',
         green: 'bg-green-100 text-green-700', amber: 'bg-amber-100 text-amber-800',
         purple: 'bg-purple-100 text-purple-700', red: 'bg-red-100 text-red-700',
     }[color] || 'bg-gray-100 text-gray-700';
@@ -3896,12 +3896,12 @@ function Kpi(props) {
     var color = props.color || 'gray';
     var bg = {
         gray: 'bg-white', red: 'bg-red-50 border-red-200', yellow: 'bg-yellow-50 border-yellow-200',
-        green: 'bg-green-50 border-green-200', blue: 'bg-blue-50 border-blue-200', purple: 'bg-purple-50 border-purple-200',
+        green: 'bg-green-50 border-green-200', blue: 'bg-indigo-50 border-indigo-200', purple: 'bg-purple-50 border-purple-200',
         amber: 'bg-amber-50 border-amber-200',
     }[color] || 'bg-white';
     var valueSize = props.small ? 'text-xl' : 'text-2xl';
     return (
-        <div className={"p-3 rounded-lg shadow-sm border " + bg} style={{ minWidth: 0 }}>
+        <div className={"p-3 rounded-xl border " + bg} style={{ minWidth: 0 }}>
             <div className={valueSize + " font-bold text-gray-900"}>{props.value}</div>
             <div className="text-sm text-gray-600">{props.label}</div>
             {props.subtitle && <div className="text-xs text-gray-500 mt-0.5">{props.subtitle}</div>}
@@ -4694,7 +4694,7 @@ function StockPanel(props) {
         data: {
           labels: model.days.map(fmtDate),
           datasets: [
-            { type: 'line', label: 'Held by FLWs', data: model.onHand, borderColor: '#1d4ed8', backgroundColor: '#1d4ed8', yAxisID: 'y', tension: 0.2, pointRadius: 0, borderWidth: 2 },
+            { type: 'line', label: 'Held by FLWs', data: model.onHand, borderColor: '#4338ca', backgroundColor: '#4338ca', yAxisID: 'y', tension: 0.2, pointRadius: 0, borderWidth: 2 },
             { label: 'Received', data: model.dailyIn, backgroundColor: '#86efac', yAxisID: 'y' },
             { label: 'Given out', data: model.dailyUse, backgroundColor: '#fca5a5', yAxisID: 'y' },
           ],
@@ -4732,7 +4732,7 @@ function StockPanel(props) {
         onClick={function () {
           setTab(p.id);
         }}
-        className={'px-4 py-2 text-sm font-medium border-b-2 ' + (active ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900')}
+        className={'px-4 py-2 text-sm font-medium border-b-2 ' + (active ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-600 hover:text-gray-900')}
       >
         {p.children}
       </button>
@@ -4840,7 +4840,7 @@ function StockPanel(props) {
   // One handoff in the chain of custody: where the sachets that reached this step went next.
   function Step(p) {
     return (
-      <div className="bg-white p-4 rounded-lg border border-gray-200">
+      <div className="bg-white p-4 rounded-xl border border-gray-200">
         <div className="flex items-baseline gap-2">
           <span className="text-xs font-semibold text-gray-500">STEP {p.n}</span>
           <span className="font-semibold text-gray-900">
@@ -4853,7 +4853,7 @@ function StockPanel(props) {
     );
   }
 
-  var COLOR = { path: '#14b8a6', held: '#60a5fa', waiting: '#d1d5db', loss: '#f97316', query: '#f59e0b' };
+  var COLOR = { path: '#14b8a6', held: '#a5b4fc', waiting: '#d1d5db', loss: '#f97316', query: '#f59e0b' };
   var c = prog.counts;
   var hh = prog.hh;
   var spareHigh = prog.left - prog.needHigh.total;
@@ -4867,7 +4867,7 @@ function StockPanel(props) {
     affordV >= NON_RESPONSE_VISIT || (finishedV !== null && affordV >= finishedV)
       ? 'bg-green-50 border-green-200 text-green-800'
       : finishedV === null
-      ? 'bg-blue-50 border-blue-200 text-blue-800'
+      ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
       : 'bg-red-50 border-red-200 text-red-800';
   function spareText(n) {
     return n >= 0 ? fmt(n) + ' spare' : fmt(-n) + ' short';
@@ -4891,7 +4891,7 @@ function StockPanel(props) {
     <div className="space-y-8">
       <Section title="1. Will we have enough?" intro="How far the programme has got towards its 500 cases, and whether the stock left covers the rest.">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="bg-white p-4 rounded-xl border border-gray-200">
             <div className="text-sm font-semibold text-gray-900">Cases</div>
             <div className="mt-2 text-3xl font-bold text-gray-900">
               {fmt(c.enrolled)} <span className="text-base font-normal text-gray-600">of {fmt(TARGET_CASES)} cases reached</span>
@@ -4922,7 +4922,7 @@ function StockPanel(props) {
                 : ''}
             </div>
           </div>
-          <div className="bg-white p-4 rounded-lg border border-gray-200">
+          <div className="bg-white p-4 rounded-xl border border-gray-200">
             <div className="text-sm font-semibold text-gray-900">RUTF sachets</div>
             <div className="mt-2 text-3xl font-bold text-gray-900">
               {fmt(prog.left)} <span className="text-base font-normal text-gray-600">of {fmt(START_STOCK)} left</span>
@@ -5031,7 +5031,7 @@ function StockPanel(props) {
           ]}
           note="At each follow-up visit the FLW collects the empty sachets, counts the full sachets left, and records how many sachets the household could not show at all (neither empty nor full), with a reason if the caregiver gives one (lost, shared, sold or spoiled). Together these should equal the ration given. Where they do not, including checks where the FLW recorded sachets as not returned although the empty and full sachets already made up the whole ration, the difference is shown on its own: a counting or entry slip at the check rather than RUTF going astray."
         />
-        <div className="bg-white p-4 rounded-lg border border-gray-200">
+        <div className="bg-white p-4 rounded-xl border border-gray-200">
           <div className="font-semibold text-gray-900">Day by day: stock held by FLWs, received and given out</div>
           <div className="text-xs text-gray-500 mb-2">
             The line is what all FLWs hold together at the end of each day; the bars are what they received and what they gave out that day.
@@ -5043,7 +5043,7 @@ function StockPanel(props) {
       </Section>
 
       <Section title="3. What did the RUTF achieve?" intro="The same sachets given out, split by who they were for.">
-        <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-gray-600">
               <tr>
@@ -5131,7 +5131,7 @@ function StockPanel(props) {
         onClick={function () {
           setCommunity(id);
         }}
-        className={'px-3 py-1.5 text-xs font-medium rounded-full border ' + (active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50')}
+        className={'px-3 py-1.5 text-xs font-medium rounded-full border ' + (active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50')}
       >
         {label}
       </button>
@@ -5165,10 +5165,10 @@ function StockPanel(props) {
   }
   function GroupHeader(p) {
     return (
-      <tr className="border-t border-gray-300 bg-blue-50">
-        <td colSpan={p.cols} className="px-3 py-2 font-semibold text-blue-900">
+      <tr className="border-t border-gray-300 bg-indigo-50">
+        <td colSpan={p.cols} className="px-3 py-2 font-semibold text-indigo-900">
           {communityLabel(p.community)}
-          <span className="font-normal text-blue-800">
+          <span className="font-normal text-indigo-800">
             {' '}
             · {p.count} FLW{p.count === 1 ? '' : 's'}
           </span>
@@ -5191,7 +5191,7 @@ function StockPanel(props) {
       {unmatchedNames.length === 1 ? 'that FLW is' : 'those FLWs are'} missing: {unmatchedNames.join(', ')}.
     </div>
   ) : null) : (
-    <div className="bg-white p-4 rounded-lg border border-gray-200 space-y-3">
+    <div className="bg-white p-4 rounded-xl border border-gray-200 space-y-3">
       <div className="flex gap-2 flex-wrap">
         {communityBtn('all', 'All communities')}
         {COMMUNITY_FILTERS.map(function (f) {
@@ -5244,7 +5244,7 @@ function StockPanel(props) {
   var weeklyTab = !w ? null : (
     <div className="space-y-6">
       {filterBar}
-      <div className="bg-white p-4 rounded-lg border border-gray-200 flex items-center gap-2 text-sm">
+      <div className="bg-white p-4 rounded-xl border border-gray-200 flex items-center gap-2 text-sm">
         <label className="text-gray-600">Week:</label>
         <select
           value={w.mon}
@@ -5267,7 +5267,7 @@ function StockPanel(props) {
         </select>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
         <HowTo title={'1. Check each FLW’s stock for the week of ' + fmtDate(w.mon) + ': what they should be holding on ' + weekEnd}>
           Count each FLW&rsquo;s sachets and compare them with the last column. <b>Lowered between visits</b>: the phone balance went down with no visit to explain it, so ask the FLW
           why (CBI to confirm where those sachets went). <b>App difference</b>: a known app error, not the FLW&rsquo;s doing.
@@ -5312,7 +5312,7 @@ function StockPanel(props) {
         </table>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
         <HowTo title={'2. Decide how much to issue each FLW for next week, ' + fmtDate(w.nextMon) + ' – ' + fmtDate(w.nextSun)}>
           The <b>To issue</b> column is how many sachets to give each FLW on Monday. Reading left to right, it works out how many children each FLW will see next week, how many new children they
           need to enrol to get back to the target caseload, the sachets all of that needs, and then takes off what the FLW should still hold on Monday. Change the target caseload, enrolment rate or buffer
@@ -5537,7 +5537,7 @@ function StockPanel(props) {
         <Tile value={fmt(Math.abs(flwTotals.mismatch))} label="Count didn’t add up" sub={'In ' + fmt(flwTotals.mismatchChecks) + ' of ' + fmt(flwTotals.checks) + ' household checks'} tone={flwTotals.mismatch ? 'bg-yellow-50 border-yellow-200' : 'bg-white border-gray-200'} />
         <Tile value={staleCount} label={'Balances older than ' + STALE_DAYS + ' days'} sub="No stock-changing visit since; the balance may be out of date" />
       </div>
-      <div className="bg-white rounded-lg border border-gray-200 overflow-x-auto">
+      <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
         <HowTo title="Which FLWs to follow up on stock, and why">
           FLWs with the most stock to explain are at the top. <b>Lowered between visits</b> is where the FLW&rsquo;s phone balance went down with no Screening or Visit Form to explain it
           {hqStatus === 'ok' ? ' (the part they recorded on the Stock Management form is shown under it)' : ''}; <b>Not returned by household</b>{' '}
@@ -5572,7 +5572,7 @@ function StockPanel(props) {
               return (
                 <React.Fragment key={r.username}>
                   <tr
-                    className={'border-t border-gray-100 cursor-pointer hover:bg-gray-50 ' + (isOpen ? 'bg-blue-50' : '')}
+                    className={'border-t border-gray-100 cursor-pointer hover:bg-gray-50 ' + (isOpen ? 'bg-indigo-50' : '')}
                     onClick={function () {
                       setOpenWorker(isOpen ? null : r.username);
                     }}
@@ -5700,7 +5700,7 @@ function StockPanel(props) {
     affordV >= NON_RESPONSE_VISIT || (finishedV !== null && affordV >= finishedV)
       ? 'bg-green-50 border-green-200 text-green-800'
       : finishedV === null
-      ? 'bg-blue-50 border-blue-200 text-blue-800'
+      ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
       : 'bg-red-50 border-red-200 text-red-800',
   ];
   var headline = (
@@ -5939,7 +5939,7 @@ function ObservationsPanel(props) {
             </div>
 
             {isManager && (
-                <div className="bg-white rounded-lg shadow-sm">
+                <div className="bg-white rounded-xl border border-gray-200">
                     <div className="px-4 py-3 border-b border-gray-100">
                         <h3 className="text-base font-semibold text-gray-900">Observations by supervisor</h3>
                         <p className="text-xs text-gray-500 mt-1">Each nurse supervisor covers one community, so this is one row per supervisor.</p>
@@ -5971,7 +5971,7 @@ function ObservationsPanel(props) {
                 </div>
             )}
 
-            <div className="bg-white rounded-lg shadow-sm">
+            <div className="bg-white rounded-xl border border-gray-200">
                 <div className="px-4 py-3 border-b border-gray-100">
                     <h3 className="text-base font-semibold text-gray-900">Observations per FLW</h3>
                     <p className="text-xs text-gray-500 mt-1">
@@ -6011,7 +6011,7 @@ function ObservationsPanel(props) {
                 </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-sm p-4">
+            <div className="bg-white rounded-xl border border-gray-200 p-4">
                 <h3 className="text-base font-semibold text-gray-900">What to coach</h3>
                 <p className="text-xs text-gray-500 mt-1 mb-2">
                     Observed visits where the supervisor's own reading did not match the FLW's, the technique was not right, or the FLW missed a danger sign or slow growth. Most recent first.
