@@ -67,11 +67,11 @@ function WorkflowUI(props) {
   var R = { opp: 10243, wf: 14086, run: 14088, worker: 'flw_013', supplyProg: 10172, supplyOpp: 10173, reviewRun: 14089, forecastRun: 14090,
     photos: 'https://drive.google.com/drive/folders/1qsfaLH9lLDk5FI4ELrq9gkvTbMwISouN', channel: 'Community RUTF Treatment' };
   var KIDS = [
-    { id: 'ab1974d8-e12e-83e7-4501-3c299f5482df', title: 'Recovering well', sub: 'Aisha · MUAC 11.0 → 12.7 cm, every empty sachet back, discharged',
+    { id: 'ab1974d8-e12e-83e7-4501-3c299f5482df', title: 'Recovering well', sub: 'Aisha · MUAC 10.8 → 12.7 cm, every empty sachet back, discharged',
       ask: 'What went well for Aisha, and what does recovery look like in the numbers?' },
     { id: '92720fb0-39b3-cb82-53f0-3cb8c63d8bd4', title: 'Sachets not coming back', sub: 'Usman · 14 a week given, 8–13 empties back, weight flat',
       ask: 'Usman gets 14 sachets a week. Where could they be going, and what should the worker do?' },
-    { id: '2558c3f2-9cff-91d0-a284-e9cc299aa578', title: 'MUAC falling: refer', sub: 'Hauwa · eats every sachet, MUAC slides to 10.9 cm',
+    { id: '2558c3f2-9cff-91d0-a284-e9cc299aa578', title: 'MUAC falling: refer', sub: 'Hauwa · eats every sachet, MUAC slides to 10.2 cm',
       ask: 'Hauwa takes all her RUTF but is not getting better. What should happen next?' },
     { id: '530e5a93-1a5c-8bae-d591-4269e246230a', title: 'Weight not credible', sub: 'Yusuf · 9.2 kg recorded on 6 Nov; the scale photo shows 6.8',
       ask: 'Is the weight recorded for Yusuf on 6 November believable?' },
@@ -150,7 +150,7 @@ function WorkflowUI(props) {
       ],
     },
     {
-      key: 'rutf', title: 'RUTF', note: 'From the factory to the child · synthetic data; sachet and scale photos are real',
+      key: 'rutf', title: 'RUTF', note: 'From the factory to the child · synthetic data; sachet, scale and MUAC photos are real',
       groups: [
         { title: 'The manager dashboard CBI uses',
           note: 'A synthetic copy of the real RUTF Manager Dashboard (workflow 27846), on the same synthetic data as below.',

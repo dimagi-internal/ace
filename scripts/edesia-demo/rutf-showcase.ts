@@ -6,22 +6,23 @@
  *
  *   Aisha  recovering well          weight and MUAC climb, every sachet comes back empty
  *   Usman  sachets not coming back  14 given each week, 8-13 empties returned, weight flat
- *   Hauwa  MUAC falling: refer      eats every sachet, MUAC slides to 10.9 cm, referred
+ *   Hauwa  MUAC falling: refer      eats every sachet, MUAC slides to 10.2 cm, referred
  *   Yusuf  weight not credible      one visit records 9.2 kg; the scale photo shows 6.8
  *
- *   npx tsx scripts/edesia-demo/rutf-showcase.ts photos <folder>   # cut the real photos, draw the MUAC tapes
+ *   npx tsx scripts/edesia-demo/rutf-showcase.ts photos <folder>   # cut the real photos
  *   npx tsx scripts/edesia-demo/rutf-showcase.ts patch             # print the synthetic_visits_patch payload
  *
- * Sachets and scales are real programme photos (Beth Geoffroy, 22 Dec 2026; Drive folder
- * 15lrPSBL-nULLTsrwqgQWiA5u_BYBy3fW; <folder> holds its full/, empty/ and scale/). They are
- * NOT committed: this repo is public. MUAC tapes are drawn (no photo was supplied). The
- * visits' weights and empties were set to what the photos show, so photo and number agree
+ * Sachets, scales and MUAC tapes are real programme photos (Beth Geoffroy, 22 Dec 2026; Drive folder
+ * 15lrPSBL-nULLTsrwqgQWiA5u_BYBy3fW; <folder> holds its full/, empty/, scale/ and muac/). They are
+ * NOT committed: this repo is public. The
+ * visits' weights, MUAC and empties were set to what the photos show, so photo and number agree
  * (except Yusuf's one visit, where the disagreement IS the story). There are fewer photos
  * than visits, so one repeats, cropped or turned (the variant).
  *
  * Blob ids carry the value: synth-rutf-scale-10680 is variant 1 of 6.80 kg
  * (variant * 10000 + kg * 100), synth-rutf-full-2014 is variant 2 of 14 sachets
- * (variant * 1000 + count), synth-rutf-muac-114 is 11.4 cm
+ * (variant * 1000 + count), synth-rutf-muac-1114 is
+ * variant 1 of 11.4 cm (variant * 1000 + cm * 10)
  * (connect-labs corpora rutf-full / rutf-empty / rutf-scale / rutf-muac, PR #3645).
  * Upload the JPEGs to the labs stock-image folder's <corpus>/ subfolders, then apply
  * the patch with synthetic_visits_patch(opportunity_id=10243, ...). A regeneration of
@@ -62,17 +63,17 @@ type Child = {
 export const CHILDREN: Child[] = [
   {
     key: 'aisha', entity: 'ab1974d8-e12e-83e7-4501-3c299f5482df', name: 'Aisha Musa',
-    title: 'Recovering well', sub: 'Aisha · 6.3 → 9.0 kg, MUAC 11.0 → 12.7 cm, discharged',
+    title: 'Recovering well', sub: 'Aisha · 6.3 → 9.0 kg, MUAC 10.8 → 12.7 cm, discharged',
     ask: 'What went well for Aisha, and what does recovery look like in the numbers?',
-    screenings: [{ id: '1095930211178527044', muac: 11.0 }],
+    screenings: [{ id: '1095930211178527044', muac: 10.8 }],
     visits: [
-      { id: '838054333843520699', kg: 6.3, muac: 11.0, given: 14 },
-      { id: '247885442510758910', date: '2026-09-22', kg: 6.45, muac: 11.1, given: 14, empties: 14 },
-      { id: '543954325257366288', kg: 6.8, muac: 11.3, given: 14, empties: 14 },
-      { id: '821858708077708822', date: '2026-10-06', kg: 7.1, muac: 11.5, given: 14, empties: 14 },
-      { id: '522073755612117870', date: '2026-10-13', kg: 7.7, muac: 11.7, given: 14, empties: 14 },
-      { id: '1076460902981767964', date: '2026-10-20', kg: 7.9, muac: 11.9, given: 14, empties: 14 },
-      { id: '388190152643191049', date: '2026-10-27', kg: 8.0, muac: 12.1, given: 14, empties: 14 },
+      { id: '838054333843520699', kg: 6.3, muac: 10.8, given: 14 },
+      { id: '247885442510758910', date: '2026-09-22', kg: 6.45, muac: 11.4, given: 14, empties: 14 },
+      { id: '543954325257366288', kg: 6.8, muac: 11.4, given: 14, empties: 14 },
+      { id: '821858708077708822', date: '2026-10-06', kg: 7.1, muac: 11.8, given: 14, empties: 14 },
+      { id: '522073755612117870', date: '2026-10-13', kg: 7.7, muac: 11.8, given: 14, empties: 14 },
+      { id: '1076460902981767964', date: '2026-10-20', kg: 7.9, muac: 12.0, given: 14, empties: 14 },
+      { id: '388190152643191049', date: '2026-10-27', kg: 8.0, muac: 12.0, given: 14, empties: 14 },
       { id: '81607830333741046', date: '2026-11-03', kg: 8.45, muac: 12.3, given: 14, empties: 14 },
       { id: '649951458155986093', date: '2026-11-10', kg: 8.7, muac: 12.5, given: 14, empties: 14 },
       { id: '1028173251750156838', date: '2026-11-17', kg: 9.0, muac: 12.7, given: 0, empties: 14, outcome: 'recovered' },
@@ -82,50 +83,50 @@ export const CHILDREN: Child[] = [
     key: 'usman', entity: '92720fb0-39b3-cb82-53f0-3cb8c63d8bd4', name: 'Usman Bello',
     title: 'Sachets not coming back', sub: 'Usman · 14 given a week, 8-13 empties back, weight flat',
     ask: 'Usman gets 14 sachets a week. Where are they going, and what should the worker do?',
-    screenings: [{ id: '1042971537717493392', muac: 11.2 }, { id: '587893328486802058', muac: 11.2 }],
+    screenings: [{ id: '1042971537717493392', muac: 11.4 }, { id: '587893328486802058', muac: 11.4 }],
     visits: [
-      { id: '534682330477227525', kg: 6.3, muac: 11.2, given: 14 },
-      { id: '77057019817468346', kg: 6.3, muac: 11.2, given: 14, empties: 13 },
-      { id: '1047952039872449469', kg: 6.45, muac: 11.3, given: 14, empties: 13 },
-      { id: '910072028431929479', kg: 6.3, muac: 11.2, given: 14, empties: 8 },
-      { id: '1151232335570380695', date: '2026-11-08', kg: 6.45, muac: 11.3, given: 14, empties: 8 },
-      { id: '105311193169056630', date: '2026-11-15', kg: 6.3, muac: 11.3, given: 14, empties: 8 },
-      { id: '991194474036437456', date: '2026-11-22', kg: 6.45, muac: 11.3, given: 14, empties: 8 },
+      { id: '534682330477227525', kg: 6.3, muac: 11.4, given: 14 },
+      { id: '77057019817468346', kg: 6.3, muac: 11.4, given: 14, empties: 13 },
+      { id: '1047952039872449469', kg: 6.45, muac: 11.4, given: 14, empties: 13 },
+      { id: '910072028431929479', kg: 6.3, muac: 11.4, given: 14, empties: 8 },
+      { id: '1151232335570380695', date: '2026-11-08', kg: 6.45, muac: 11.4, given: 14, empties: 8 },
+      { id: '105311193169056630', date: '2026-11-15', kg: 6.3, muac: 11.4, given: 14, empties: 8 },
+      { id: '991194474036437456', date: '2026-11-22', kg: 6.45, muac: 11.4, given: 14, empties: 8 },
       { id: '242993798118109573', date: '2026-11-29', kg: 6.45, muac: 11.4, given: 14, empties: 8 },
     ],
   },
   {
     key: 'hauwa', entity: '2558c3f2-9cff-91d0-a284-e9cc299aa578', name: 'Hauwa Sani',
-    title: 'MUAC falling: refer', sub: 'Hauwa · eats every sachet, MUAC 11.4 → 10.9 cm',
+    title: 'MUAC falling: refer', sub: 'Hauwa · eats every sachet, MUAC 11.4 → 10.2 cm',
     ask: 'Hauwa takes all her RUTF but is not getting better. What should happen next?',
     screenings: [
-      { id: '1066194524532514905', muac: 11.5 }, { id: '1103093147864181741', muac: 11.5 }, { id: '1080491044568290384', muac: 11.4 },
+      { id: '1066194524532514905', muac: 11.8 }, { id: '1103093147864181741', muac: 11.8 }, { id: '1080491044568290384', muac: 11.4 },
     ],
     visits: [
       { id: '138947602252841746', kg: 7.1, muac: 11.4, given: 14 },
       { id: '973949089092767827', date: '2026-10-17', kg: 7.1, muac: 11.4, given: 14, empties: 14 },
-      { id: '759629894148587273', date: '2026-10-24', kg: 7.1, muac: 11.3, given: 14, empties: 14 },
-      { id: '201377366267747526', date: '2026-10-31', kg: 6.8, muac: 11.3, given: 14, empties: 14 },
-      { id: '135592439398096734', date: '2026-11-07', kg: 6.8, muac: 11.2, given: 14, empties: 14 },
-      { id: '795537500733414391', date: '2026-11-14', kg: 6.8, muac: 11.1, given: 14, empties: 14 },
-      { id: '1139467488416285835', date: '2026-11-21', kg: 6.45, muac: 11.0, given: 14, empties: 14, refer: true },
-      { id: '930476252425828492', date: '2026-11-28', kg: 6.3, muac: 10.9, given: 0, empties: 14, refer: true, outcome: 'referred' },
+      { id: '759629894148587273', date: '2026-10-24', kg: 7.1, muac: 11.4, given: 14, empties: 14 },
+      { id: '201377366267747526', date: '2026-10-31', kg: 6.8, muac: 11.4, given: 14, empties: 14 },
+      { id: '135592439398096734', date: '2026-11-07', kg: 6.8, muac: 11.4, given: 14, empties: 14 },
+      { id: '795537500733414391', date: '2026-11-14', kg: 6.8, muac: 10.8, given: 14, empties: 14, refer: true },
+      { id: '1139467488416285835', date: '2026-11-21', kg: 6.45, muac: 10.8, given: 14, empties: 14, refer: true },
+      { id: '930476252425828492', date: '2026-11-28', kg: 6.3, muac: 10.2, given: 0, empties: 14, refer: true, outcome: 'referred' },
     ],
   },
   {
     key: 'yusuf', entity: '530e5a93-1a5c-8bae-d591-4269e246230a', name: 'Yusuf Abdullahi',
     title: 'Weight gain not credible', sub: 'Yusuf · +2.4 kg in a week; the scale photo says 6.8',
     ask: 'Is the weight recorded for Yusuf on 6 November believable? What does the photo show?',
-    screenings: [{ id: '952851747855635188', muac: 11.3 }, { id: '336657613099893318', muac: 11.4 }],
+    screenings: [{ id: '952851747855635188', muac: 11.4 }, { id: '336657613099893318', muac: 11.4 }],
     visits: [
       { id: '247627805339794763', kg: 6.3, muac: 11.4, given: 14 },
-      { id: '173905482055224369', kg: 6.45, muac: 11.5, given: 14, empties: 14 },
-      { id: '120786430244135272', kg: 6.45, muac: 11.6, given: 14, empties: 14 },
-      { id: '264437318898691364', kg: 6.8, muac: 11.7, given: 14, empties: 13 },
-      { id: '677919325705541728', kg: 9.2, scaleShows: 6.8, muac: 11.8, given: 14, empties: 14 },
-      { id: '425929241724716840', kg: 7.1, muac: 11.9, given: 14, empties: 14 },
-      { id: '546621460091635724', date: '2026-11-20', kg: 7.1, muac: 12.0, given: 14, empties: 14 },
-      { id: '369608464681534127', date: '2026-11-27', kg: 7.7, muac: 12.1, given: 14, empties: 14 },
+      { id: '173905482055224369', kg: 6.45, muac: 11.4, given: 14, empties: 14 },
+      { id: '120786430244135272', kg: 6.45, muac: 11.8, given: 14, empties: 14 },
+      { id: '264437318898691364', kg: 6.8, muac: 11.8, given: 14, empties: 13 },
+      { id: '677919325705541728', kg: 9.2, scaleShows: 6.8, muac: 12.0, given: 14, empties: 14 },
+      { id: '425929241724716840', kg: 7.1, muac: 12.0, given: 14, empties: 14 },
+      { id: '546621460091635724', date: '2026-11-20', kg: 7.1, muac: 12.3, given: 14, empties: 14 },
+      { id: '369608464681534127', date: '2026-11-27', kg: 7.7, muac: 12.3, given: 14, empties: 14 },
     ],
   },
 ];
@@ -139,17 +140,17 @@ const Q = {
   screenMuac: 'form.anthropometric_appetite.muac_measurement.muac_photo',
 };
 
-const n3 = (n: number) => String(Math.round(n)).padStart(3, '0');
 export const blob = {
   full: (n: number, variant: number) => `synth-rutf-full-${variant * 1000 + n}`,
   empty: (n: number, variant: number) => `synth-rutf-empty-${variant * 1000 + n}`,
   scale: (kg: number, variant: number) => `synth-rutf-scale-${variant * 10000 + Math.round(kg * 100)}`,
-  muac: (cm: number) => `synth-rutf-muac-${n3(cm * 10)}`,
+  muac: (cm: number, variant: number) => `synth-rutf-muac-${variant * 1000 + Math.round(cm * 10)}`,
 };
 
 type Cut = { file: string; crop?: [left: number, top: number, width: number, height: number]; turn?: 90 | 180 };
-/** Real photos by what they show (counted by eye, not taken from the file name), one entry per variant. */
-export const REAL: Record<'full' | 'empty' | 'scale', Record<string, Cut[]>> = {
+type Kind = 'full' | 'empty' | 'scale' | 'muac';
+/** Real photos by what they show (counted and read by eye, not taken from the file name), one entry per variant. */
+export const REAL: Record<Kind, Record<string, Cut[]>> = {
   full: { 14: [1, 2, 3].map((n) => ({ file: `rutf_full_0${n}_count14.jpg` })) },
   empty: {
     14: [1, 2, 3, 4].map((n) => ({ file: `rutf_empty_0${n}_count14.jpg` })),
@@ -169,12 +170,25 @@ export const REAL: Record<'full' | 'empty' | 'scale', Record<string, Cut[]>> = {
     870: [{ file: 'rutf_scale_8.70kg.jpg' }],
     900: [{ file: 'rutf_scale_9.00kg.jpg' }],
   },
+  // Square cuts centered on the tape's window, so the reading shows in a small tile.
+  muac: {
+    102: [{ file: 'rutf_muac_10.2cm.jpg', crop: [0, 94, 228, 228] }],
+    108: [{ file: 'rutf_muac_10.8cm.jpg', crop: [0, 122, 281, 281] }, { file: 'rutf_muac_10.8cm.jpg', crop: [0, 158, 210, 210] }],
+    114: [{ file: 'rutf_muac_11.4cm.jpg', crop: [0, 50, 375, 375] }, { file: 'rutf_muac_11.4cm.jpg', crop: [95, 105, 265, 265] }],
+    118: [{ file: 'rutf_muac_11.8cm.jpg', crop: [0, 125, 375, 375] }, { file: 'rutf_muac_11.8cm.jpg', crop: [55, 215, 285, 285] }],
+    // Named 12.2, but the arrows point at 12.0.
+    120: [{ file: 'rutf_muac_12.0cm.jpg', crop: [0, 125, 375, 375] }, { file: 'rutf_muac_12.2cm.jpg', crop: [0, 110, 281, 281] }],
+    // Named 12.4, but the arrows point at 12.3.
+    123: [{ file: 'rutf_muac_12.4cm.jpg', crop: [0, 0, 376, 376] }, { file: 'rutf_muac_12.4cm.jpg', crop: [10, 45, 285, 285] }],
+    125: [{ file: 'rutf_muac_12.5cm.jpg', crop: [70, 0, 375, 375] }],
+    127: [{ file: 'rutf_muac_12.7cm.jpg', crop: [0, 0, 281, 281] }],
+  },
 };
 
 /** Hands out a child's photo variants in turn, so one never repeats two visits running where a second exists. */
 function variantPicker() {
   const used: Record<string, number> = {};
-  return (kind: 'full' | 'empty' | 'scale', value: number) => {
+  return (kind: Kind, value: number) => {
     const cuts = REAL[kind][value];
     if (!cuts) throw new Error(`no real ${kind} photo shows ${value}`);
     const key = `${kind}-${value}`;
@@ -188,15 +202,15 @@ export function patchPayload() {
   const entity_names: Record<string, string> = {};
   for (const c of CHILDREN) {
     entity_names[c.entity] = c.name;
+    const pick = variantPicker();
     for (const s of c.screenings) {
       visits.push({
         visit_id: s.id,
         fields: { 'form.anthropometric_appetite.muac_measurement.muac_cm': s.muac },
-        photos: [{ blob_id: blob.muac(s.muac), question: Q.screenMuac }],
+        photos: [{ blob_id: blob.muac(s.muac, pick('muac', Math.round(s.muac * 10))), question: Q.screenMuac }],
       });
     }
     let prevGiven = 0;
-    const pick = variantPicker();
     for (const v of c.visits) {
       const fields: Record<string, unknown> = {
         [`${V2}.anthropometric_appetite.weight.weight_kg`]: v.kg,
@@ -213,7 +227,7 @@ export function patchPayload() {
       const shows = v.scaleShows ?? v.kg;
       const photos = [
         { blob_id: blob.scale(shows, pick('scale', Math.round(shows * 100))), question: Q.scale },
-        { blob_id: blob.muac(v.muac), question: Q.muac },
+        { blob_id: blob.muac(v.muac, pick('muac', Math.round(v.muac * 10))), question: Q.muac },
       ];
       if (v.given > 0) photos.unshift({ blob_id: blob.full(v.given, pick('full', v.given)), question: Q.full });
       const rw = `${V2}.rutf_adherence.rutf_in_the_past_week`;
@@ -242,7 +256,7 @@ export function patchPayload() {
   return { opportunity_id: OPPORTUNITY, entity_names, visits };
 }
 
-// ── Drawing (MUAC here; sachets and scales for the live walkthrough, scripts/rutf-demo) ────────────────────────────────────────────────────────────────────
+// ── Drawing (the live walkthrough's photos, scripts/rutf-demo) ────────────────────────────────────────────────────────────────────
 const grain = `<filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="table" tableValues="0 0.08"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="multiply"/></filter>`;
 function frame(inner: string, bg = '#b98b5e'): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600"><defs>${grain}
@@ -324,28 +338,19 @@ export function muacPhoto(cm: number): string {
 
 async function makePhotos(src: string) {
   const { default: sharp } = await import('sharp');
-  const { chromium } = await import('playwright');
   const want = new Set((patchPayload().visits as { photos: { blob_id: string }[] }[]).flatMap((v) => v.photos.map((p) => p.blob_id)));
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   for (const id of want) {
     const [, corpus, kind, num] = /^synth-(rutf-([a-z]+))-(\d+)$/.exec(id)!;
     const out = path.join(OUT, corpus, `${corpus}_${num}.jpg`);
     mkdirSync(path.dirname(out), { recursive: true });
-    if (kind === 'muac') {
-      await page.setContent(`<body style="margin:0">${muacPhoto(Number(num) / 10)}</body>`);
-      await page.screenshot({ path: out, type: 'jpeg', quality: 82 });
-    } else {
-      const base = kind === 'scale' ? 10000 : 1000;
-      const cut = REAL[kind as keyof typeof REAL][Number(num) % base][Math.floor(Number(num) / base) - 1];
-      let im = sharp(path.join(src, kind, cut.file));
-      if (cut.crop) im = im.extract({ left: cut.crop[0], top: cut.crop[1], width: cut.crop[2], height: cut.crop[3] });
-      if (cut.turn) im = im.rotate(cut.turn);
-      await im.jpeg({ quality: 90 }).toFile(out); // re-encoding drops any metadata
-    }
+    const base = kind === 'scale' ? 10000 : 1000;
+    const cut = REAL[kind as keyof typeof REAL][Number(num) % base][Math.floor(Number(num) / base) - 1];
+    let im = sharp(path.join(src, kind, cut.file));
+    if (cut.crop) im = im.extract({ left: cut.crop[0], top: cut.crop[1], width: cut.crop[2], height: cut.crop[3] });
+    if (cut.turn) im = im.rotate(cut.turn);
+    await im.jpeg({ quality: 90 }).toFile(out); // re-encoding drops any metadata
     process.stdout.write(`${corpus}/${path.basename(out)}\n`);
   }
-  await browser.close();
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
