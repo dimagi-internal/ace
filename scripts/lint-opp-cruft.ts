@@ -25,6 +25,7 @@
  * Exit status: 0 if clean, 1 if any candidate found, 2 on harness error.
  */
 
+import { isMain } from '../lib/is-main.js';
 import { google } from '../lib/google-shim.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -279,7 +280,7 @@ async function main() {
   process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(`FAIL state-yaml-cruft: ${e.message ?? e}`);
     process.exit(2);

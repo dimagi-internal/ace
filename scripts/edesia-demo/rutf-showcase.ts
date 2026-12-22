@@ -21,6 +21,7 @@
  * the patch with synthetic_visits_patch(opportunity_id=10243, ...). A regeneration of
  * program 10242 drops the patch: re-apply it.
  */
+import { isMain } from '../../lib/is-main.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -305,7 +306,7 @@ async function drawPhotos() {
   await browser.close();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const cmd = process.argv[2];
   if (cmd === 'photos') drawPhotos().catch((e) => { console.error(e); process.exit(1); });
   else if (cmd === 'patch') {

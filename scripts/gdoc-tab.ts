@@ -15,6 +15,7 @@
  * Content rules (headings, bullets, bold, links; no pipe tables) are those of
  * lib/markdown-docs-tab.ts. Prints {documentId, tabId, title, url} as JSON.
  */
+import { isMain } from '../lib/is-main.js';
 import * as fs from 'node:fs';
 import { google } from '../lib/google-shim.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
@@ -101,7 +102,7 @@ async function main(): Promise<number> {
   return 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().then(
     (code) => process.exit(code),
     (err) => {

@@ -15,6 +15,7 @@
  * confirm; a new recruit (ACE Test) invited only; the messages (job offer,
  * payment, low stock, visit verified). Exit 0 only when the checklist is green.
  */
+import { isMain } from '../../lib/is-main.js';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -195,7 +196,7 @@ async function verify(labs: LabsClient, driver: RutfWorkerDriver, oppId: string)
   return ok;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => { process.stderr.write(`\nRESET FAILED: ${(e as Error).stack ?? e}\n`); process.exit(1); });
 }
 void sleep;

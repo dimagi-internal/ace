@@ -17,6 +17,7 @@
  * ACE opening a link is NOT the reader opening it: a page ACE reaches through its own org
  * membership may be closed to the reader. Name who can open each link in its `access` note.
  */
+import { isMain } from '../lib/is-main.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -127,7 +128,7 @@ async function main() {
   console.log(JSON.stringify({ checked: urls.length, by_status: byStatus }, null, 2));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

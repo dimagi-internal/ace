@@ -41,6 +41,7 @@
  *   5 retired ACE_WEB_BASE set to a different host than ACE_WEB_BASE_URL
  */
 
+import { isMain } from '../lib/is-main.js';
 import { createServer } from 'node:http';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -249,7 +250,7 @@ async function main(): Promise<number> {
 }
 
 // Only run main when invoked as a script (not when imported by tests).
-const isDirectInvocation = import.meta.url === `file://${process.argv[1]}`;
+const isDirectInvocation = isMain(import.meta.url);
 if (isDirectInvocation) {
   main().then((code) => process.exit(code));
 }

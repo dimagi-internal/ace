@@ -20,7 +20,8 @@
  * Idempotent: a missing file or a missing key is `absent`, not an error, so the
  * doctor can call it unconditionally inside its fail branch.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const KEY = 'plugin:nova:nova';
 
@@ -57,7 +58,7 @@ export function clearNovaNeedsAuthEntry(file) {
 }
 
 // Only run as a CLI when invoked directly, so the test can import the function.
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const { file } = parseArgs(process.argv.slice(2));
   process.stdout.write(clearNovaNeedsAuthEntry(file) + '\n');
 }

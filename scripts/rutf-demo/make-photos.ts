@@ -7,6 +7,7 @@
  *
  *   npx tsx scripts/rutf-demo/make-photos.ts
  */
+import { isMain } from '../../lib/is-main.js';
 import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -49,4 +50,4 @@ async function main() {
   await browser.close();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });
+if (isMain(import.meta.url)) main().catch((e) => { console.error(e); process.exit(1); });

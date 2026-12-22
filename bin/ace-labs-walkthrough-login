@@ -101,7 +101,7 @@ case "$RESULT_JSON" in
     ;;
 esac
 
-STATE_PATH="$(echo "$RESULT_JSON" | python3 -c "import json,sys; print(json.load(sys.stdin)['statePath'])")"
+STATE_PATH="$(echo "$RESULT_JSON" | node -e "console.log(JSON.parse(require('fs').readFileSync(0,'utf8')).statePath)")"
 log "labs storageState written to $STATE_PATH"
 
 # Extract labs cookies from the storageState JSON, write Netscape jar

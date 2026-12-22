@@ -1,4 +1,5 @@
 #!/usr/bin/env npx tsx
+import { isMain } from '../lib/is-main.js';
 import { parseDecisionsYaml } from "../lib/decisions-schema.js";
 import { renderDecisionsLog } from "../lib/decisions-renderer.js";
 
@@ -72,7 +73,7 @@ export async function runDecisionsRender(
 }
 
 // CLI entry point — only when invoked directly as a script.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   const arg = process.argv[2];
   if (!arg) {
     console.error("Usage: npx tsx scripts/decisions-render.ts <run-folder-fileId>");

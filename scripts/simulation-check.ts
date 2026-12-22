@@ -10,6 +10,7 @@
  * link on a wrong page, and (warning) the same capture repeated across steps. Prints
  * {ok, errors, warnings}; exits 1 on any error.
  */
+import { isMain } from '../lib/is-main.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -54,4 +55,4 @@ function main() {
   process.exit(out.ok ? 0 : 1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

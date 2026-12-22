@@ -1,4 +1,5 @@
 #!/usr/bin/env npx tsx
+import { isMain } from '../lib/is-main.js';
 import { parseDecisionsYaml, serializeDecisionsLog } from "../lib/decisions-schema.js";
 import { parseDocumentStructure } from "../lib/decisions-parser.js";
 import { mergeDecisions, type ChangeReport } from "../lib/decisions-sync.js";
@@ -68,7 +69,7 @@ export async function runDecisionsSync(
   return { gdocId: gdocFile.id, report };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   console.error("Direct CLI mode not yet wired — invoke via /ace:step decisions-sync <opp>/<run-id> instead.");
   process.exit(2);
 }

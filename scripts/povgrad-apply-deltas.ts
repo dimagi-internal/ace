@@ -20,6 +20,7 @@
  * in the live apps) is reconstructed from her email wording or the approval documents and marked
  * `reconstructed — confirm with Sophie`; where even that is impossible the delta is skipped with a reason.
  */
+import { isMain } from '../lib/is-main.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Lib, type Rec, SOURCE_DIR, loadGenerator } from './povgrad/lib.js';
@@ -450,4 +451,4 @@ function main() {
   });
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

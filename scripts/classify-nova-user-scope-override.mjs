@@ -21,6 +21,9 @@
 // PAT. It arrives on STDIN — never argv (visible in `ps`) and never a shell variable
 // — and this script prints ONLY the classification token, never any input line.
 
+import { realpathSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
 /**
  * @param {string} mcpGetOutput raw `claude mcp get nova` stdout
  * @returns {'workaround'|'stale'} `workaround` = carries a static Authorization
@@ -40,7 +43,7 @@ export function classifyNovaUserScopeOverride(mcpGetOutput) {
 }
 
 // CLI: read stdin, print the token. Used by bin/ace-doctor's nova_shell_env probe.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   let buf = '';
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', (c) => {

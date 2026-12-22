@@ -25,6 +25,7 @@
  *
  * Writes as ace@ (lib/ace-google-auth.ts). The parent must be on a Shared Drive.
  */
+import { isMain } from '../lib/is-main.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
@@ -196,7 +197,7 @@ async function main() {
   console.log(JSON.stringify({ opp, sim_id: simId, folder_id: target, files: log.length, synced, log }, null, 2));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(e);
     process.exit(1);

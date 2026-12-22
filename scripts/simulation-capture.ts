@@ -40,6 +40,7 @@
  * `shown_on: device | browser`, `screen`, `signed_in_as`, `played_by`, and when it was really
  * captured. A panel copied from a file must give `shown_on` and `captured_on`.
  */
+import { isMain } from '../lib/is-main.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -322,7 +323,7 @@ async function main() {
   console.log(JSON.stringify({ out: root, captured: report }, null, 2));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

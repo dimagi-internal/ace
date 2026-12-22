@@ -10,6 +10,7 @@
  *   npx tsx scripts/povgrad-build.ts --install out.json # also write the manifest install_workspace_app takes (fixtures and
  *                                                       # scenarios inline) and out.files.json, its `files` (the bundle, base64)
  */
+import { isMain } from '../lib/is-main.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { APP_DIR, type Lib, type Rec, loadLib } from './povgrad/lib.js';
@@ -166,4 +167,4 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

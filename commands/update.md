@@ -41,11 +41,11 @@ fi
 # Resolve the marketplace from known_marketplaces.json (ace#3143)
 ACE_ROOT="${CLAUDE_PLUGIN_ROOT:-$(node -e "
   try {
-    const d = JSON.parse(require(\"fs\").readFileSync(\"$REG\",\"utf8\"));
+    const d = JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\"));
     const e = d.plugins[\"ace@ace\"]; const v = Array.isArray(e) ? e[0] : e;
     console.log(v && v.installPath || \"\");
   } catch(_) {}
-" 2>/dev/null)}"
+" "$REG" 2>/dev/null)}"
 LOC="$ACE_ROOT/scripts/ace-marketplace-location.mjs"
 if [ -f "$LOC" ]; then
   eval "$(node "$LOC")"
@@ -56,20 +56,20 @@ echo "Marketplace: $MARKETPLACE (source: $SOURCE_TYPE)"
 
 IV="$(node -e "
   try {
-    const d = JSON.parse(require(\"fs\").readFileSync(\"$REG\",\"utf8\"));
+    const d = JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\"));
     const e = d[\"ace@ace\"] || (d.plugins && d.plugins[\"ace@ace\"]);
     const v = Array.isArray(e) ? e[0] : e;
     console.log(v && v.version || \"unknown\");
   } catch(_) { console.log(\"unknown\"); }
-" 2>/dev/null)"
+" "$REG" 2>/dev/null)"
 SHA="$(node -e "
   try {
-    const d = JSON.parse(require(\"fs\").readFileSync(\"$REG\",\"utf8\"));
+    const d = JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\"));
     const e = d[\"ace@ace\"] || (d.plugins && d.plugins[\"ace@ace\"]);
     const v = Array.isArray(e) ? e[0] : e;
     console.log((v && v.gitCommitSha || \"unknown\").slice(0,8));
   } catch(_) { console.log(\"unknown\"); }
-" 2>/dev/null)"
+" "$REG" 2>/dev/null)"
 
 # Directory source (canopy runner): the checkout is NOT ours to pull. The
 # canopy fleet session-start hook resets it to origin/main and re-syncs the
@@ -80,11 +80,11 @@ if [ "$MODE" = "directory" ]; then
   [ -n "$RSHA" ] && RV="$(git -C "$MARKETPLACE" show "$RSHA:VERSION" 2>/dev/null | tr -d "[:space:]")"
   FULLSHA="$(node -e "
     try {
-      const d = JSON.parse(require(\"fs\").readFileSync(\"$REG\",\"utf8\"));
+      const d = JSON.parse(require(\"fs\").readFileSync(process.argv[1],\"utf8\"));
       const e = d.plugins[\"ace@ace\"]; const v = Array.isArray(e) ? e[0] : e;
       console.log(v && v.gitCommitSha || \"\");
     } catch(_) {}
-  " 2>/dev/null)"
+  " "$REG" 2>/dev/null)"
   echo "Installed: v$IV ($SHA)"
   echo "GitHub:    v${RV:-unknown} (${RSHA:0:8})"
   echo ""

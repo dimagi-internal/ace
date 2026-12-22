@@ -67,19 +67,21 @@ export function aceEnvValue(key: string): string | null {
  * The canopy CLI to ask, or null when there is none. `ACE_CANOPY_BIN` overrides the lookup
  * (tests point it at a fake, or at a path that does not exist).
  */
-export function canopyExe(): string | null {
+export function canopyExe(platform: NodeJS.Platform = process.platform): string | null {
   const override = process.env.ACE_CANOPY_BIN;
   if (override !== undefined) return fs.existsSync(override) ? override : null;
+  // Windows installs `canopy.exe`, and a stat for `canopy` does not find it.
+  const name = platform === 'win32' ? 'canopy.exe' : 'canopy';
   for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
     if (!dir) continue;
-    const p = path.join(dir, 'canopy');
+    const p = path.join(dir, name);
     try {
       if (fs.statSync(p).isFile()) return p;
     } catch {
       /* next dir */
     }
   }
-  const local = path.join(os.homedir(), '.local', 'bin', 'canopy');
+  const local = path.join(os.homedir(), '.local', 'bin', name);
   return fs.existsSync(local) ? local : null;
 }
 

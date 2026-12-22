@@ -38,7 +38,7 @@ _canopy_client() {
   fi
   command -v uv >/dev/null 2>&1 || return 1
   local reg="$HOME/.claude/plugins/installed_plugins.json" install resolver runtime
-  install="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["plugins"]["canopy@canopy"][0]["installPath"])' "$reg" 2>/dev/null)" || return 1
+  install="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).plugins["canopy@canopy"][0].installPath)' "$reg" 2>/dev/null)" || return 1
   resolver="$install/scripts/canopy-runtime.sh"
   [ -f "$resolver" ] || return 1
   runtime="$(_to bash "$resolver" 2>/dev/null)" || return 1
@@ -52,6 +52,6 @@ if CLIENT="$(_canopy_client)" && [ -n "$CLIENT" ]; then
   exit 0
 fi
 
-DECLARED="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("gog_client",""))' "$ROOT/config/agent.json" 2>/dev/null)"
+DECLARED="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).gog_client ?? "")' "$ROOT/config/agent.json" 2>/dev/null)"
 echo "ace-gog-client: \`canopy email client\` unavailable (canopy missing or < 0.2.572) — using the declared gog_client '${DECLARED:-canopy}'" >&2
 printf '%s\n' "${DECLARED:-canopy}"

@@ -53,6 +53,7 @@
  * Exit 0 = a verified token is in .env; 1 = could not get one.
  */
 
+import { isMain } from '../lib/is-main.js';
 import { chromium } from 'playwright';
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
@@ -243,7 +244,7 @@ async function main(): Promise<void> {
   process.exit(await ensure());
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.log(`WARN ace_web_token: could not get ACE's ace-web token — ${(e as Error).message}`);
     process.exit(1);
