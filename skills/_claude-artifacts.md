@@ -44,6 +44,9 @@ Once it opens, the login is an outside Editor of an artifact in another organisa
 - `list_files` / `read_file` refuse it. Read with `read_shared_artifact` (`files: ["*"]` plus the
   title); the person may be asked to approve the read.
 - Save with `publish_files` or `edit_version`, passing `base_version`, `shared_live` and `artifact_title`.
+- `publish_files` with `remove` answers `404 not found, or not an artifact of yours` for an outside
+  Editor, though access is fine (2026-12-22). Save the same files without `remove`. For a deck, a slide left out
+  of `order` in `project/deck.json` no longer shows; its file stays until the owner's login removes it.
 
 ## When you make or change one
 
