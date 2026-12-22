@@ -45,8 +45,17 @@ Once it opens, the login is an outside Editor of an artifact in another organisa
   title); the person may be asked to approve the read.
 - Save with `publish_files` or `edit_version`, passing `base_version`, `shared_live` and `artifact_title`.
 - `publish_files` with `remove` answers `404 not found, or not an artifact of yours` for an outside
-  Editor, though access is fine (2026-12-22). Save the same files without `remove`. For a deck, a slide left out
-  of `order` in `project/deck.json` no longer shows; its file stays until the owner's login removes it.
+  Editor, though access is fine (2026-12-22). Save the same files without `remove`.
+- **A deck slide left out of `order` still shows, at the END of the deck.** To retire one you cannot delete,
+  save its file with `<section hidden id="…">`: it is skipped, and the owner's login can delete it later.
+
+## Slides that look right in a preview and wrong in the app
+
+The slide app keeps only colour, bold, italic, underline, sup, sub and links INSIDE a line of text. Font size, padding
+and backgrounds on an inline element are dropped, and table cells lose their font sizes (2026-12-22: pills and
+tables rendered plain). So give a pill, a tag or a big number its own block element, build tables as rows of blocks,
+keep text at 24px or more, and crop a screenshot until its text can be read at slide size. Check each slide at full
+size, not as a thumbnail.
 
 ## When you make or change one
 
