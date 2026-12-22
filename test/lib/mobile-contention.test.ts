@@ -303,3 +303,16 @@ describe('resolveAvdPoolFreedom (#1909 / ace#1821 risk finding)', () => {
     expect(resolveAvdPoolFreedom([])).toEqual([]);
   });
 });
+
+describe('a launcher that has not started its server', () => {
+  const at = 'Tue Sep  1 13:26:23 2026';
+  const root = '/Users/a/.claude/plugins/cache/ace/ace/0.13.900/mcp';
+  const launcher = (pid: number) => `a ${pid} 1 ${at} node ${root}/lazy.mjs ${root}/mobile-server.ts`;
+  const server = (pid: number, ppid: number) => `a ${pid} ${ppid} ${at} node --import tsx ${root}/mobile-server.ts`;
+
+  it('is not a session using a device; the server it starts is', () => {
+    const rows = parsePsRows([launcher(10), server(11, 10), launcher(20), launcher(30), server(31, 30)].join('\n'));
+    const sessions = parseMobileSessions(rows, 11);
+    expect(sessions.map((s) => [s.pid, s.isSelf])).toEqual([[11, true], [31, false]]);
+  });
+});

@@ -98,6 +98,11 @@ function isAceMcpCommand(command: string): boolean {
   return /\/ace\/ace\//.test(command) || /\/plugins\/cache\/ace\//.test(command) || /ace-ace/.test(command);
 }
 
+/** `mcp/lazy.mjs`, which stands in for a server until one of its tools is called. It never reads .env. */
+function isLauncher(command: string): boolean {
+  return /\/mcp\/lazy\.mjs\b/.test(command);
+}
+
 function resolveEnvPath(): string {
   if (process.env.ACE_ENV_FRESHNESS_ENV_PATH) return process.env.ACE_ENV_FRESHNESS_ENV_PATH;
   const dataDir =
@@ -132,6 +137,8 @@ function main(): void {
 
   const fixture = process.env.ACE_ENV_FRESHNESS_PS_FIXTURE;
   let procs: McpProc[] = [];
+  // The servers themselves, which are what read .env: a launcher's child once it is needed.
+  let servers: McpProc[] = [];
   let claudeAncestorFound = true;
 
   if (fixture) {
@@ -141,6 +148,7 @@ function main(): void {
     procs = rows
       .filter((r) => isAceMcpCommand(r.command))
       .map((r) => ({ pid: r.pid, command: r.command, startedMs: r.startedMs }));
+    servers = procs.filter((p) => !isLauncher(p.command));
     claudeAncestorFound = procs.length > 0 || rows.length > 0;
   } else {
     const claudePid = findClaudeAncestor(process.ppid);
@@ -150,10 +158,17 @@ function main(): void {
       procs = rows
         .filter((r) => r.ppid === claudePid && isAceMcpCommand(r.command))
         .map((r) => ({ pid: r.pid, command: r.command, startedMs: r.startedMs }));
+      const launchers = new Set(procs.filter((p) => isLauncher(p.command)).map((p) => p.pid));
+      servers = [
+        ...procs.filter((p) => !launchers.has(p.pid)),
+        ...rows
+          .filter((r) => launchers.has(r.ppid) && isAceMcpCommand(r.command))
+          .map((r) => ({ pid: r.pid, command: r.command, startedMs: r.startedMs })),
+      ];
     }
   }
 
-  const result = classifyEnvFreshness({ envMtimeMs, procs, claudeAncestorFound });
+  const result = classifyEnvFreshness({ envMtimeMs, procs: servers, claudeAncestorFound });
 
   // ace#970 — same process list, one extra existsSync per child. A subprocess
   // running from a pruned plugin-cache dir dies on its next lazy module load,

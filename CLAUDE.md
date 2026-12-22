@@ -116,6 +116,8 @@ This repo uses emdash. In a worktree (`git rev-parse --git-dir` contains `/workt
 
 ### MCP changes need a full Claude restart (not just `/reload-plugins`)
 
+ACE's own servers are started by `mcp/lazy.mjs`, which answers `tools/list` from what the server said last time and runs the server only when one of its tools is called (most sessions never call one, and all five together hold ~700 MB). The list is kept per version of the code, so an edit under `mcp/` or `lib/` is asked for again. A server that has started keeps its code and `.env` until the restart below. *Enforced:* `test/mcp/lazy.test.ts`.
+
 MCP subprocesses bind their tool list, schemas and module code at startup. A full quit-and-reopen is required after: editing anything under `mcp/` and merging it; an upstream MCP (labs, OCS, Connect) deploying a new schema mid-session; `/ace:update` to a version whose MCP code differs; and **`/ace:setup --force-env` or any other `.env` rewrite** — every server reads `.env` once at import, so **run setup FIRST, restart AFTER** (ace#880; *enforced:* `/ace:doctor`'s `env_freshness` probe, `lib/env-freshness.ts`, names stale pids; `bin/ace-setup` prints the restart banner; if it still warns after a quit, `kill` the pid it names). Symptom of skipping it: schema-valid payloads rejected, new atoms missing from `ToolSearch`, deprecated ones still resolving. The live `tools/list` (e.g. curl the labs MCP) is the canonical contract.
 
 **Check the running subprocess, not the version files** — a session that auto-updated at startup can have rewritten them after spawning its MCP children:

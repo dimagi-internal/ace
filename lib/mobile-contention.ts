@@ -121,11 +121,18 @@ export interface ContentionResult {
 /** Marks a command line as an ace-mobile MCP. */
 const MOBILE_SERVER_RE = /\/mcp\/mobile-server\.ts\b/;
 
+/**
+ * `mcp/lazy.mjs` names the server it stands in for, and every session has one.
+ * It is not a mobile server: it becomes a contender when it starts the real one,
+ * which is then the root of its own chain.
+ */
+const LAUNCHER_RE = /\/mcp\/lazy\.mjs\b/;
+
 /** `.../plugins/cache/ace/ace/<version>/...` */
 const PLUGIN_VERSION_RE = /\/cache\/ace\/ace\/(\d+\.\d+\.\d+)\//;
 
 export function isMobileServerCommand(command: string): boolean {
-  return MOBILE_SERVER_RE.test(command);
+  return MOBILE_SERVER_RE.test(command) && !LAUNCHER_RE.test(command);
 }
 
 export function pluginVersionFromCommand(command: string): string | null {

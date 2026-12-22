@@ -33,13 +33,13 @@ function envFileWithMtime(offsetSeconds: number): string {
   return p;
 }
 
-function run(envPath: string): string {
+function run(envPath: string, fixture = FIXTURE): string {
   return execFileSync('npx', ['tsx', SCRIPT], {
     encoding: 'utf8',
     timeout: 60_000,
     env: {
       ...process.env,
-      ACE_ENV_FRESHNESS_PS_FIXTURE: FIXTURE,
+      ACE_ENV_FRESHNESS_PS_FIXTURE: fixture,
       ACE_ENV_FRESHNESS_ENV_PATH: envPath,
     },
   });
@@ -123,5 +123,14 @@ describe('doctor-env-freshness — cache_freshness (#970)', () => {
       expect(out).toMatch(/Cannot find module/);
       expect(out).toMatch(/does NOT respawn/);
     }
+  });
+});
+
+describe('doctor-env-freshness — a launcher waiting to start its server', () => {
+  it('is never stale: it has not read .env, and the server it starts will', () => {
+    const root = '/Users/a/.claude/plugins/cache/ace/ace/0.13.900/mcp';
+    const fixture = join(mkdtempSync(join(tmpdir(), 'ace-envfresh-')), 'ps.txt');
+    writeFileSync(fixture, `10 1 Thu Aug 13 14:35:15 2026 node ${root}/lazy.mjs ${root}/connect-server.ts\n`);
+    expect(run(envFileWithMtime(45), fixture)).not.toMatch(/WARN env_freshness/);
   });
 });
