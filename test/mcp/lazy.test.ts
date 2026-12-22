@@ -1,8 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, copyFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync, copyFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createInterface } from 'node:readline';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /** `mcp/lazy.mjs`: a session that never calls a server's tools never runs the server. */
@@ -13,29 +12,37 @@ let open: ChildProcess[];
 /** A tiny real server that writes down each time it starts, and dies when asked to. */
 const server = (tools: string[]) => `
 import { appendFileSync } from 'node:fs';
-import { createInterface } from 'node:readline';
 appendFileSync(process.env.STARTS as string, 'x');
 const say = (id: unknown, result: unknown) => console.log(JSON.stringify({ jsonrpc: '2.0', id, result }));
-createInterface({ input: process.stdin }).on('line', (line) => {
+let rest = '';
+process.stdin.setEncoding('utf8').on('data', (chunk) => { const parts = (rest + chunk).split('\\n'); rest = parts.pop()!; parts.forEach(take); });
+function take(line: string) {
   const m = JSON.parse(line);
   if (m.method === 'initialize') say(m.id, { protocolVersion: m.params.protocolVersion, capabilities: { tools: { listChanged: true } }, serverInfo: { name: 'tiny', version: '1' } });
   if (m.method === 'tools/list') say(m.id, { tools: ${JSON.stringify(tools.map((name) => ({ name, inputSchema: { type: 'object' } })))} });
   if (m.method === 'tools/call') { if (m.params.name === 'die') process.exit(3); say(m.id, { content: [{ type: 'text', text: m.params.name }] }); }
-});
+}
 `;
 
-function client() {
+function client(data = path.join(root, 'data')) {
   const p = spawn('node', [path.join(root, 'mcp/lazy.mjs'), path.join(root, 'mcp/tiny-server.ts')], {
-    env: { ...process.env, CLAUDE_PLUGIN_DATA: path.join(root, 'data'), STARTS: path.join(root, 'starts'), MCP_LAZY_UNUSED_MS: '100' },
+    env: { ...process.env, HOME: root, CLAUDE_PLUGIN_DATA: data, STARTS: path.join(root, 'starts'), MCP_LAZY_UNUSED_MS: '100' },
+    cwd: root,
     stdio: ['pipe', 'pipe', 'inherit'],
   });
   open.push(p);
   const said: any[] = [];
   const waiting = new Map<number, (m: any) => void>();
-  createInterface({ input: p.stdout! }).on('line', (l) => {
-    const m = JSON.parse(l);
-    if (waiting.has(m.id)) waiting.get(m.id)!(m);
-    else said.push(m);
+  // Split as an MCP client does, on "\n" alone; readline also breaks at U+2028.
+  let rest = '';
+  p.stdout!.setEncoding('utf8').on('data', (chunk) => {
+    const parts = (rest + chunk).split('\n');
+    rest = parts.pop()!;
+    for (const l of parts) {
+      const m = JSON.parse(l);
+      if (waiting.has(m.id)) waiting.get(m.id)!(m);
+      else said.push(m);
+    }
   });
   let id = 0;
   const ask = (method: string, params: object = {}) => new Promise<any>((done) => {
@@ -76,6 +83,52 @@ describe('mcp/lazy.mjs', () => {
     expect(starts()).toBe(2);
     await c.ask('tools/call', { name: 'a' });
     expect(starts(), 'one server for the whole session').toBe(2);
+  }, 30_000);
+
+  it('passes on a message holding U+2028 / U+2029, which are not line ends in JSON', async () => {
+    const c = client();
+    await c.hello();
+    const name = 'one\u2028two\u2029three é';
+    expect((await c.ask('tools/call', { name })).result.content[0].text).toBe(name);
+  }, 10_000);
+
+  it('keeps the list across a release that changed only the version', async () => {
+    const release = (v: string, dep: string) => {
+      writeFileSync(path.join(root, 'package.json'), `{"type":"module",\n"version": "${v}",\n"x": 1}`);
+      writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({
+        version: v, packages: { '': { version: v }, 'node_modules/d': { version: dep, integrity: `sha512-${dep}` } },
+      }, null, 2));
+    };
+    release('0.1.1', '1.0.0');
+    await client().hello();
+    release('0.1.2', '1.0.0');
+    await client().hello();
+    expect(starts(), 'a version bump alone').toBe(1);
+    release('0.1.2', '2.0.0');
+    await client().hello();
+    expect(starts(), 'a changed package').toBe(2);
+  }, 30_000);
+
+  it('removes the lists of code changed long ago, and only its own', async () => {
+    const kept = path.join(root, 'data', 'mcp-tools');
+    mkdirSync(kept, { recursive: true });
+    const long = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+    for (const f of ['tiny-server-ts-old.json', 'tiny-server-ts-new.json', 'other-server-ts-old.json']) writeFileSync(path.join(kept, f), '{}');
+    for (const f of ['tiny-server-ts-old.json', 'other-server-ts-old.json']) utimesSync(path.join(kept, f), long, long);
+    await client().hello();
+    const left = readdirSync(kept);
+    expect(left).not.toContain('tiny-server-ts-old.json');
+    expect(left).toEqual(expect.arrayContaining(['tiny-server-ts-new.json', 'other-server-ts-old.json']));
+    expect(left).toHaveLength(3);
+  }, 30_000);
+
+  it('does not make a folder named ${CLAUDE_PLUGIN_DATA} where the session works', async () => {
+    // Claude Code can hand the variable over unsubstituted (lib/plugin-data-dir.ts).
+    const literal = '${CLAUDE_PLUGIN_DATA}';
+    await client(literal).hello();
+    expect(existsSync(path.join(root, literal))).toBe(false);
+    await client(literal).hello();
+    expect(starts(), 'still kept').toBe(1);
   }, 30_000);
 
   it('asks again when the code changed', async () => {

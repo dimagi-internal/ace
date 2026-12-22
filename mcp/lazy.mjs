@@ -17,22 +17,39 @@
  */
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-import { createInterface } from 'node:readline'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = dirname(here)
 const server = resolve(here, process.argv[2] ?? '')
 /** A server started only to learn its tools is stopped after this long without a call. */
 const UNUSED_MS = Number(process.env.MCP_LAZY_UNUSED_MS ?? 5000)
+/** Each change to the code leaves a list behind; one written longer ago than this is removed. */
+const KEEP_MS = 14 * 24 * 3600 * 1000
 const INIT = 'lazy:initialize'
 const LIST = 'lazy:tools'
 
 const say = (message) => process.stdout.write(JSON.stringify(message) + '\n')
 const answer = (id, result) => say({ jsonrpc: '2.0', id, result })
+
+/**
+ * One call per line, a line ending at "\n" alone. Not node:readline: it also breaks at U+2028 and
+ * U+2029, which JSON leaves as they are inside a string, so a message holding one was lost.
+ */
+function eachLine(stream, take, ended = () => {}) {
+  let rest = ''
+  stream.setEncoding('utf8')
+  stream.on('data', (chunk) => {
+    if (!chunk.includes('\n')) { rest += chunk; return }
+    const lines = (rest + chunk).split('\n')
+    rest = lines.pop()
+    lines.forEach(take)
+  })
+  stream.on('close', ended)
+}
 
 /** Everything the server is made of: its folder's code, the shared code beside it and the packages it is locked to. */
 function codeHash() {
@@ -44,13 +61,21 @@ function codeHash() {
     for (const f of files) hash.update(f).update(readFileSync(join(part, f)))
   }
   for (const f of ['package.json', 'package-lock.json']) {
-    // The version alone changes with every release.
-    if (existsSync(join(root, f))) hash.update(readFileSync(join(root, f), 'utf8').replace(/"version": "[^"]*",?/, ''))
+    // A release changes only the version, which the lock file holds twice. A changed package still
+    // counts: its `resolved` and `integrity` change with it.
+    if (existsSync(join(root, f))) hash.update(readFileSync(join(root, f), 'utf8').replace(/"version": "[^"]*",?/g, ''))
   }
   return hash.digest('hex').slice(0, 24)
 }
 
-const dir = join(process.env.CLAUDE_PLUGIN_DATA || join(homedir(), '.cache', 'mcp-lazy', basename(root)), 'mcp-tools')
+/** Claude Code can hand the variable over unsubstituted (lib/plugin-data-dir.ts); then it comes from the install path. */
+function dataDir() {
+  const given = process.env.CLAUDE_PLUGIN_DATA
+  if (given && !given.includes('${')) return given
+  const [, plugins, marketplace, plugin] = /^(.*[\\/]plugins)[\\/]cache[\\/]([^\\/]+)[\\/]([^\\/]+)[\\/]/.exec(here) ?? []
+  return plugins ? join(plugins, 'data', `${plugin}-${marketplace}`) : join(homedir(), '.cache', 'mcp-lazy', basename(root))
+}
+const dir = join(dataDir(), 'mcp-tools')
 let keptAt = null
 let kept = null
 
@@ -70,6 +95,10 @@ function keep(next) {
     const tmp = `${keptAt}.${process.pid}`
     writeFileSync(tmp, JSON.stringify(next))
     renameSync(tmp, keptAt)
+    const mine = `${basename(server).replace(/\W+/g, '-')}-`
+    for (const f of readdirSync(dir).filter((f) => f.startsWith(mine))) {
+      if (Date.now() - statSync(join(dir, f)).mtimeMs > KEEP_MS) rmSync(join(dir, f), { force: true })
+    }
   } catch (e) {
     process.stderr.write(`lazy: could not keep the tools of ${basename(server)}: ${e.message}\n`)
   }
@@ -99,7 +128,7 @@ function start() {
   mine.stdin.on('error', () => {}) // it ended: `exit` says so to whoever waits
   mine.on('error', (e) => ended(mine, e.message))
   mine.on('exit', (code, signal) => ended(mine, `it ended (${signal ?? code})`))
-  createInterface({ input: mine.stdout }).on('line', (line) => fromServer(mine, line))
+  eachLine(mine.stdout, (line) => fromServer(mine, line))
   const params = hello ?? { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'lazy', version: '1' } }
   mine.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: INIT, method: 'initialize', params }) + '\n')
 }
@@ -111,6 +140,7 @@ function ended(who, why) {
   waiting = []
   for (const id of owed) say({ jsonrpc: '2.0', id, error: { code: -32000, message: `${basename(server)}: ${why}` } })
   owed.clear()
+  onListed = [] // whoever waited for the list was just told
 }
 
 let greeting = null
@@ -185,27 +215,25 @@ function fromKept(id, pick) {
   start()
 }
 
-createInterface({ input: process.stdin })
-  .on('line', (line) => {
-    let m
-    try { m = JSON.parse(line) } catch { return }
-    if (m.method === 'initialize') {
-      hello = m.params
-      kept = readKept(m.params?.protocolVersion)
-      return fromKept(m.id, (k) => k.initialize)
-    }
-    if (m.method === 'notifications/initialized') return undefined // said to the server when it starts
-    if (m.method === 'ping' && !ready) return answer(m.id, {})
-    if (m.method === 'tools/list' && !called && !m.params?.cursor) return fromKept(m.id, (k) => k.tools)
-    if (m.id === undefined && !child) return undefined // a notification about nothing running
-    return toServer(line, m.method ? m.id : undefined)
-  })
-  .on('close', () => {
-    child?.stdin.end()
-    const last = child
-    if (!last) process.exit(0)
-    last.on('exit', () => process.exit(0))
-    setTimeout(() => last.kill('SIGTERM'), 1000)
-    setTimeout(() => { last.kill('SIGKILL'); process.exit(0) }, 3000)
-  })
+eachLine(process.stdin, (line) => {
+  let m
+  try { m = JSON.parse(line) } catch { return }
+  if (m.method === 'initialize') {
+    hello = m.params
+    kept = readKept(m.params?.protocolVersion)
+    return fromKept(m.id, (k) => k.initialize)
+  }
+  if (m.method === 'notifications/initialized') return undefined // said to the server when it starts
+  if (m.method === 'ping' && !ready) return answer(m.id, {})
+  if (m.method === 'tools/list' && !called && !m.params?.cursor) return fromKept(m.id, (k) => k.tools)
+  if (m.id === undefined && !child) return undefined // a notification about nothing running
+  return toServer(line, m.method ? m.id : undefined)
+}, () => {
+  child?.stdin.end()
+  const last = child
+  if (!last) process.exit(0)
+  last.on('exit', () => process.exit(0))
+  setTimeout(() => last.kill('SIGTERM'), 1000)
+  setTimeout(() => { last.kill('SIGKILL'); process.exit(0) }, 3000)
+})
 for (const s of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.on(s, () => { child?.kill(s); process.exit(0) })
