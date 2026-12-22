@@ -37,7 +37,8 @@ const answer = (id, result) => say({ jsonrpc: '2.0', id, result })
 /** Everything the server is made of: its folder's code, the shared code beside it and the packages it is locked to. */
 function codeHash() {
   const hash = createHash('sha256').update(basename(server))
-  for (const part of [here, join(root, 'lib'), join(root, 'src', 'shared')].filter((p) => existsSync(p))) {
+  // The folders a server here imports from.
+  for (const part of [here, ...['lib', 'src', 'scripts'].map((d) => join(root, d))].filter((p) => existsSync(p))) {
     const files = readdirSync(part, { recursive: true }).map(String)
       .filter((f) => /\.(ts|mts|js|mjs|json)$/.test(f) && !f.includes('node_modules')).sort()
     for (const f of files) hash.update(f).update(readFileSync(join(part, f)))
