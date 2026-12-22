@@ -70,3 +70,8 @@ __pycache__/
 # scratch scratch dir used by ad-hoc calibration walks — never a deliverable
 tmp/
 .DS_Store
+
+# Real RUTF programme photos (this repo is public; they live in Drive)
+scripts/edesia-demo/photos/rutf/rutf-full/
+scripts/edesia-demo/photos/rutf/rutf-empty/
+scripts/edesia-demo/photos/rutf/rutf-scale/

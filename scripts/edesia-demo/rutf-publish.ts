@@ -41,7 +41,7 @@ async function main() {
         name: 'RUTF Programme (demo)',
         description:
           'RUTF programme on synthetic data: programme, partner, worker and child, phone or desktop (layout=phone|desk). ' +
-          'Child view is a visit review with each drawn photo (sachets handed over, empties returned, scale, MUAC) beside the number it records.',
+          'Child view is a visit review with each photo (sachets handed over, empties returned, scale, MUAC) beside the number it records.',
         statuses: [{ id: 'active', label: 'Active', color: 'green' }],
         config,
         pipeline_sources: [{ pipeline_id: PIPELINE, alias: 'visits' }],
