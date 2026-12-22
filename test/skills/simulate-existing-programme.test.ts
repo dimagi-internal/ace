@@ -75,4 +75,11 @@ describe('simulate an existing programme', () => {
     expect(rule).toMatch(/App structure never needs full access, and neither does a synthetic transplant/);
     expect(rule).toMatch(/Never block a turn on the approval/);
   });
+
+  it('plays the campaign day by day from the visits, and says stock-outs do not cost visits', () => {
+    expect(SKILL).toMatch(/scripts\/simulation-campaign-days\.ts/);
+    expect(SKILL).toMatch(/after reading that day's numbers/i);
+    expect(SKILL).toMatch(/a worker who runs out does not lose visits/);
+    expect(read('skills', 'simulation-build', 'SKILL.md')).toMatch(/simulation-campaign-days\.ts/);
+  });
 });

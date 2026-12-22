@@ -161,6 +161,27 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
    definition re-measures the sources and rebuilds every clone under the same ids, so reports
    and links keep working.
 
+10. **Play the campaign day by day, from the visits, and check coverage against the plan.** One
+    end-of-campaign total is not a simulation over time.
+    - Compute every day's numbers with the script; never type them:
+
+      ```bash
+      "$(ace-root)/bin/ace-tsx" scripts/simulation-campaign-days.ts --plan days.yaml --out <dir>
+      ```
+
+      `days.yaml` names the programme, each partner's opportunity and microplan ids, the item to
+      follow, and each day's heading (shape: the script's header). It writes one simulation state
+      per day and `coverage.json`, the coverage of every work area. Coverage is measured from
+      visit GPS against the plan; the script prints how many visits fall outside it.
+    - Write a day's heading AFTER reading that day's numbers, so the text says what happened.
+    - Freeze each day as a saved run and show it with `simulation-build` steps 2-4. Put
+      `coverage.json` on the partners' map layer with `map_view_set` (`merge: true`).
+    - After any Regenerate, run the script again, and check that worker stock (issued, used,
+      left) still balances and that nobody is below zero before re-freezing.
+    - **Say what does not react.** Labs generates the visits first and reads stock use from
+      them, so a worker who runs out does not lose visits. Never present a stock-out as the cause
+      of a coverage gap in a simulated campaign.
+
 ### Definition shape
 
 ```yaml
@@ -202,6 +223,8 @@ clone (connect-labs `docs/SYNTHETIC_OPPS.md` § Sources an agent cannot read).
   `synthetic_job_status`, `synthetic_programme_regenerate`, `synthetic_fidelity_vs_source`,
   `labs_config_get`, `targeting_current`, `microplans_list_plans`, `microplans_plan_work_areas`,
   `solicitation_area_search`
+- connect-labs (step 10, through the script): `microplans_plan_work_areas`, `data_query`,
+  `supply_chain_worker_stock`; then `map_view_set`
 - ace-connect (only to adapt the app in step 3): `commcare_linked_app_copy`,
   `commcare_patch_xform`, `commcare_make_build`, `commcare_release_build`
 - connect-labs: `synthetic_programme_definition_set`, `synthetic_clone_to_labs_only` (step 6, the person's click)
@@ -210,7 +233,7 @@ clone (connect-labs `docs/SYNTHETIC_OPPS.md` § Sources an agent cannot read).
 
 ## Mode Behavior
 
-- **Auto:** steps 1-9 without pausing. The Regenerate link goes out the moment the definition is
+- **Auto:** steps 1-10 without pausing. The Regenerate link goes out the moment the definition is
   saved, and the turn continues with other work. The clones are labs-only and labelled, so no outward-facing
   checkpoint applies; nothing contacts a real organisation.
 - **Review:** present the source choice (step 2), the field map (step 4) and the sizes

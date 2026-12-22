@@ -77,7 +77,9 @@ function WorkflowUI({ definition, instance, view }) {
     }, [c, x]);
     return <div style={{ flex: p.wide ? '1 1 100%' : '1 1 300px', minWidth: 280 }}>
       <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{c.title}</div>
-      <div style={{ height: p.legend ? 230 : 190 }}><canvas ref={ref}></canvas></div>
+      {/* Chart.js sizes the canvas from this box: it must be positioned, or the chart keeps its first
+          width when the page narrows and runs over the chart beside it (somalia-chc, 22 Dec 2026). */}
+      <div style={{ position: 'relative', width: '100%', minWidth: 0, height: p.legend ? 230 : 190 }}><canvas ref={ref} style={{ position: 'absolute', left: 0, top: 0 }}></canvas></div>
     </div>;
   }
 
