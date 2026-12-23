@@ -19,6 +19,7 @@ import { chromium } from 'playwright';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { safeErrorFrames, safeErrorText } from '../lib/safe-error.js';
 import { hqOAuthLogin } from '../mcp/connect/auth/hq-oauth-login.js';
 import { labsOAuthLogin } from '../mcp/connect-labs/auth/labs-oauth-login.js';
 import {
@@ -177,7 +178,9 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  log(`ERROR: ${err.message}`);
-  if (err.stack) log(err.stack);
+  // Never err.message / err.stack: both can hold the request's cookie header.
+  log(`ERROR: ${safeErrorText(err)}`);
+  const frames = safeErrorFrames(err);
+  if (frames) log(frames);
   process.exit(3);
 });

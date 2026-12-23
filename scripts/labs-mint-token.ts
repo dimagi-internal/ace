@@ -32,6 +32,7 @@
 
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
+import { safeErrorFrames, safeErrorText } from '../lib/safe-error.js';
 
 const ENV_FILE = process.env.CLAUDE_PLUGIN_DATA
   ? `${process.env.CLAUDE_PLUGIN_DATA}/.env`
@@ -246,7 +247,8 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(`FATAL: ${err.message}`);
-  if (err.stack) console.error(err.stack);
+  console.error(`FATAL: ${safeErrorText(err)}`);
+  const frames = safeErrorFrames(err);
+  if (frames) console.error(frames);
   process.exit(1);
 });
