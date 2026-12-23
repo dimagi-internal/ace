@@ -10,6 +10,9 @@
 function WorkflowUI({ definition, instance, view }) {
   var st = (view && view.state && view.state.sim) || (instance && instance.state && instance.state.sim) || null;
   var TONE = { a: '#4f46e5', b: '#0891b2', c: '#d97706', d: '#db2777', muted: '#9ca3af', good: '#16a34a', bad: '#dc2626', ink: '#111827' };
+  // Marked cells: a pale fill of the tone with dark text of the same hue (all over 4.5:1).
+  var MARK = { good: ['#dcfce7', '#166534'], bad: ['#fee2e2', '#991b1b'], c: ['#fef3c7', '#92400e'], a: ['#e0e7ff', '#3730a3'],
+    b: ['#cffafe', '#155e75'], d: ['#fce7f3', '#9d174d'], muted: ['#f3f4f6', '#374151'], ink: ['#e5e7eb', '#111827'] };
   var card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 12, padding: 20, marginBottom: 16 };
   var h2 = { fontSize: 18, fontWeight: 700, color: '#111827', margin: '0 0 4px' };
   var sub = { fontSize: 13, color: '#6b7280', margin: '0 0 12px' };
@@ -84,7 +87,8 @@ function WorkflowUI({ definition, instance, view }) {
   }
 
   function Table(p) {
-    var t = p.t, al = t.align || [];
+    var t = p.t, al = t.align || [], marks = {};
+    (t.marks || []).forEach(function (m) { marks[m[0] + ':' + m[1]] = m[2]; });
     return <div style={{ flex: '1 1 320px', minWidth: 0 }}>
       {t.title ? <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{t.title}</div> : null}
       <div style={{ overflowX: 'auto' }}>
@@ -92,12 +96,58 @@ function WorkflowUI({ definition, instance, view }) {
           {t.columns && t.columns.length ? <thead><tr>{t.columns.map(function (h, i) { return <th key={i} style={Object.assign({}, th, { textAlign: al[i] || 'left' })}>{h}</th>; })}</tr></thead> : null}
           <tbody>{t.rows.map(function (r, i) {
             return <tr key={i}>{r.map(function (v, j) {
-              return <td key={j} style={Object.assign({}, td, { textAlign: al[j] || 'left', fontVariantNumeric: 'tabular-nums' })}>{v === null || v === undefined ? '–' : String(v)}</td>;
+              var mk = MARK[marks[i + ':' + j]];
+              return <td key={j} style={Object.assign({}, td, { textAlign: al[j] || 'left', fontVariantNumeric: 'tabular-nums' }, mk ? { background: mk[0], color: mk[1], fontWeight: 600 } : null)}>{v === null || v === undefined ? '–' : String(v)}</td>;
             })}</tr>;
           })}</tbody>
         </table>
       </div>
       {t.footnote ? <div style={{ fontSize: 12, color: '#6b7280', marginTop: 6 }}>{t.footnote}</div> : null}
+    </div>;
+  }
+
+  // One small map, drawn to its own extent: longitude is shrunk by cos(latitude), so distances
+  // read the same both ways. Points stay the same size whatever the scale, and the bar says how far
+  // apart things are.
+  function MiniMap(p) {
+    var m = p.m, W = 300, H = 220, PAD = 14, all = (m.outline || []).slice();
+    (m.shapes || []).forEach(function (s) { all = all.concat(s.ring); });
+    (m.points || []).forEach(function (q) { all.push(q.at); });
+    var lons = all.map(function (q) { return q[0]; }), lats = all.map(function (q) { return q[1]; });
+    var x0 = Math.min.apply(null, lons), x1 = Math.max.apply(null, lons), y0 = Math.min.apply(null, lats), y1 = Math.max.apply(null, lats);
+    var kx = Math.cos((y0 + y1) / 2 * Math.PI / 180);
+    var k = Math.min((W - 2 * PAD) / Math.max((x1 - x0) * kx, 1e-9), (H - 2 * PAD - 12) / Math.max(y1 - y0, 1e-9));
+    var ox = (W - (x1 - x0) * kx * k) / 2, oy = (H - 12 - (y1 - y0) * k) / 2;
+    function xy(q) { return [ox + (q[0] - x0) * kx * k, oy + (y1 - q[1]) * k]; }
+    function d(ring) { return 'M' + ring.map(function (q) { var a = xy(q); return a[0].toFixed(1) + ' ' + a[1].toFixed(1); }).join('L') + 'Z'; }
+    function look(key) { var l = p.legend[key]; var c = TONE[l.tone]; return { fill: l.hollow ? '#fff' : c, stroke: l.hollow ? c : '#fff' }; }
+    var mPerPx = 110574 / k, bar = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].filter(function (b) { return b / mPerPx <= 80; }).pop() || 5;
+    return <div style={{ flex: '1 1 ' + (p.big ? 460 : 210) + 'px', maxWidth: p.big ? 720 : 300, minWidth: 0 }}>
+      <div style={{ fontSize: 14, fontWeight: 700 }}>{m.title}</div>
+      {m.note ? <div style={{ fontSize: 12, color: '#4b5563' }}>{m.note}</div> : null}
+      <svg viewBox={'0 0 ' + W + ' ' + H} role="img" aria-label={m.title + (m.note ? ': ' + m.note : '')} style={{ width: '100%', height: 'auto', background: '#f9fafb', borderRadius: 8, marginTop: 4, display: 'block' }}>
+        {m.outline ? <path d={d(m.outline)} fill="#fff" stroke="#9ca3af" strokeWidth="1" /> : null}
+        {(m.shapes || []).map(function (s, i) { var c = look(s.key); var h = p.legend[s.key].hollow; return <path key={'s' + i} d={d(s.ring)} fill={h ? 'none' : c.fill} stroke={h ? c.stroke : '#fff'} strokeWidth={h ? 1.4 : 0.4} />; })}
+        {(m.points || []).map(function (q, i) {
+          var a = xy(q.at), c = look(q.key);
+          return <g key={'p' + i}><circle cx={a[0]} cy={a[1]} r={q.label ? 6 : 4.2} fill={c.fill} stroke={c.stroke} strokeWidth={p.legend[q.key].hollow ? 1.6 : 0.8} />
+            {q.label ? <text x={a[0]} y={a[1] + 2.6} textAnchor="middle" fontSize="7.5" fontWeight="700" fill={p.legend[q.key].hollow ? '#111827' : '#fff'}>{q.label}</text> : null}</g>;
+        })}
+        <line x1={W - PAD - bar / mPerPx} x2={W - PAD} y1={H - 7} y2={H - 7} stroke="#4b5563" strokeWidth="1.5" />
+        <text x={W - PAD - bar / mPerPx - 4} y={H - 4} textAnchor="end" fontSize="9" fill="#4b5563">{bar >= 1000 ? bar / 1000 + ' km' : bar + ' m'}</text>
+      </svg>
+    </div>;
+  }
+
+  function Maps(p) {
+    var by = {};
+    p.s.legend.forEach(function (l) { by[l.key] = l; });
+    return <div>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 12 }}>{p.s.legend.map(function (l) {
+        return <div key={l.key} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#374151' }}>
+          <span style={{ width: 12, height: 12, borderRadius: 6, boxSizing: 'border-box', background: l.hollow ? '#fff' : TONE[l.tone], border: '2px solid ' + TONE[l.tone] }}></span>{l.label}</div>;
+      })}</div>
+      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>{p.s.maps.map(function (m, i) { return <MiniMap key={i} m={m} legend={by} big={p.s.maps.length < 3} />; })}</div>
     </div>;
   }
 
@@ -111,12 +161,16 @@ function WorkflowUI({ definition, instance, view }) {
       body = <Tiles tiles={s.tiles} />;
     } else if (s.kind === 'charts') {
       var n = s.charts.length;
+      // One legend for charts that share their series; a chart with other series shows its own.
+      function names(c) { return c.series.map(function (x) { return x.name; }).join('|'); }
       body = <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>{s.charts.map(function (c, i) {
-        return <Chart key={i} c={c} x={s.x} legend={i === 0} wide={s.wide_last && i === n - 1 && n % 2 === 1} />;
+        return <Chart key={i} c={c} x={s.x} legend={i === 0 || names(c) !== names(s.charts[0])} wide={s.wide_last && i === n - 1 && n % 2 === 1} />;
       })}</div>;
     } else if (s.kind === 'table') {
       // The card already shows the section's title; the table must not repeat it.
       body = <Table t={Object.assign({}, s, { title: null })} />;
+    } else if (s.kind === 'maps') {
+      body = <Maps s={s} />;
     } else if (s.kind === 'tables') {
       body = <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>{s.tables.map(function (t, i) { return <Table key={i} t={t} />; })}</div>;
     }

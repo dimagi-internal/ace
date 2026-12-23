@@ -32,6 +32,22 @@ describe('assertSimState', () => {
     expect(() => assertSimState(bad)).toThrow(/1 cells for 2 columns/);
     expect(() => assertSimState({ heading: 'x', sections: [{ kind: 'map' }] })).toThrow(/unknown kind/);
   });
+  it('refuses a marked cell outside its table', () => {
+    const s = structuredClone(OK);
+    (s.sections[2] as any).marks = [[0, 1, 'bad']];
+    expect(() => assertSimState(s)).not.toThrow();
+    (s.sections[2] as any).marks = [[1, 0, 'bad']];
+    expect(() => assertSimState(s)).toThrow(/outside the table/);
+    (s.sections[2] as any).marks = [[0, 0, 'red']];
+    expect(() => assertSimState(s)).toThrow(/unknown mark tone/);
+  });
+  it('checks a map: every key in the legend, every place a longitude and latitude', () => {
+    const at = (point: unknown) => ({ heading: 'x', sections: [{ kind: 'maps', legend: [{ key: 'done', label: 'Finished', tone: 'good' }],
+      maps: [{ title: 'Ward A', outline: [[9, 12], [9.1, 12], [9.1, 12.1]], points: [point] }] }] });
+    expect(() => assertSimState(at({ at: [9.05, 12.05], key: 'done' }))).not.toThrow();
+    expect(() => assertSimState(at({ at: [9.05, 12.05], key: 'late' }))).toThrow(/not in the legend/);
+    expect(() => assertSimState(at({ at: [905, 12.05], key: 'done' }))).toThrow(/longitude, latitude/);
+  });
   it('needs a heading', () => {
     expect(() => assertSimState({ sections: [] })).toThrow(/heading/);
   });
@@ -42,7 +58,7 @@ describe('the generic simulation report', () => {
     const src = fs.readFileSync(TEMPLATE, 'utf8');
     expect(src).toContain('view.state.sim');
     expect(src).toContain('This run has no simulation state yet');
-    for (const kind of ['text', 'tiles', 'charts', 'table', 'tables']) expect(src).toContain(`s.kind === '${kind}'`);
+    for (const kind of ['text', 'tiles', 'charts', 'table', 'tables', 'maps']) expect(src).toContain(`s.kind === '${kind}'`);
     // Inline styles only: Labs drops Tailwind utilities it does not use itself (ace#1662).
     expect(src).not.toMatch(/className=/);
     expect(src).toContain('window.LabsReport');
