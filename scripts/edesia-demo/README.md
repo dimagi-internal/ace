@@ -224,6 +224,11 @@ Its stops are the RUTF section of the shared demo launcher <https://labs.connect
   `rutf-empty`, `rutf-scale` and `rutf-muac` subfolders.
 - `rutf-dashboard.jsx`: workflow 14086 (run 14088), programme → partner → worker → child,
   `layout=phone|desk` (phone draws the page inside a phone-sized frame on a desktop screen); the child view is a visit review with each photo beside its number.
+- `rutf-phone-apps.ts` + `phone-app/`: the RUTF Learn and Deliver apps on a phone, as personal pages
+  /labs/p/user/ace/rutf-learn-app/ and /rutf-deliver-app/. `ccz.ts` turns the released app (`commcare_download_ccz`) into
+  data, `phone.jsx` runs it (the Kangaroo Care Deliver mock's CommCare engine, plus repeats, nested menus and Yes/No
+  grids), `rutf-seed.ts` holds the made-up families. A photo question gets the real photo nearest the number typed. After
+  a change to the apps: download both again and `publish`. The built pages hold the real photos: never commit them.
 - `demo-launcher.jsx`: the whole /demo/ launcher (Connect, Kangaroo care, RUTF, Messaging). RUTF has
   its own Desktop | Phone switch.
 - `rutf-manager-dashboard.jsx`: workflow 14628 (run 14631) on opportunity 10243, a synthetic copy of the RUTF
