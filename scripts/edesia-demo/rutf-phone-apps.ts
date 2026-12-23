@@ -63,6 +63,11 @@ export function withoutSwitchedOff<A extends { suite: any; forms: any }>(app: A)
   return { ...app, suite: { ...app.suite, menus, entries }, forms };
 }
 
+/** The number the demo shows in place of CBI's real complaints hotline: all zeros, so nobody presenting rings a person. */
+export const DEMO_HOTLINE = '07000000000';
+/** The app's forms with any Nigerian mobile number written in them swapped for DEMO_HOTLINE. */
+export const withDemoHotline = <F>(forms: F): F => JSON.parse(JSON.stringify(forms).replace(/(?<![\d.])0[789][01]\d{8}(?!\d)/g, DEMO_HOTLINE));
+
 /** The template without its indentation and comment lines. */
 const lean = (code: string) => code.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
 
@@ -74,6 +79,7 @@ export function assemble(template: string, data: unknown, forms: unknown): strin
 
 export async function buildPage(key: PageKey, ccz: Uint8Array, fixtures: Record<string, unknown[]>, photoDir?: string) {
   const page = PAGES[key], app = withoutSwitchedOff(parseCcz(ccz));
+  app.forms = withDemoHotline(app.forms);
   const images: Record<string, string> = { 'hq_logo_android_home.png': uri('webp', await sharp(path.join(DIR, 'phone-app/commcare-logo.png')).resize({ height: 100 }).webp({ quality: 80, effort: 6 }).toBuffer()) };
   const icons = new Set([...app.suite.menus.map((m) => m.icon), ...Object.values(app.suite.entries).map((e: any) => e.icon)]);
   for (const name of imagesUsed(app)) {
