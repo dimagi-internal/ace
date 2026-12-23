@@ -58,14 +58,15 @@ function WorkflowUI(props) {
       '&then=messages&channel=' + encodeURIComponent('NTD Campaign Coach');
   }
 
-  // ── RUTF (Edesia): programme to child on synthetic data, the supply chain, and a live phone walkthrough.
+  // ── RUTF (Edesia): the worker's two apps on a phone, programme to child on synthetic data, and the supply chain.
   // Data review: synthetic opportunity 10243 (program 10242, clone of real opp 2230, visits
   // 15 Sep – 4 Dec 2026), dashboard workflow 14086, run 14088. The four showcase children are all
   // Worker 13 (flw_013); names, numbers and photos come from ACE's
   // scripts/edesia-demo/rutf-showcase.ts (re-apply `rutf-publish.ts patch` after any regeneration of 10242).
   // Supply chain: synthetic program 10172 (opp 10173), Stock Review run 14089, Forecast run 14090.
-  var R = { opp: 10243, wf: 14086, run: 14088, worker: 'flw_013', supplyProg: 10172, supplyOpp: 10173, reviewRun: 14089, forecastRun: 14090,
-    photos: 'https://drive.google.com/drive/folders/1qsfaLH9lLDk5FI4ELrq9gkvTbMwISouN', channel: 'Community RUTF Treatment' };
+  var R = { opp: 10243, wf: 14086, run: 14088, worker: 'flw_013', supplyProg: 10172, supplyOpp: 10173, reviewRun: 14089, forecastRun: 14090, channel: 'Community RUTF Treatment' };
+  // The two worker apps on a phone: ACE's own pages, built by scripts/edesia-demo/rutf-phone-apps.ts.
+  var RUTF_APP = '/labs/p/user/ace/';
   var KIDS = [
     { id: 'ab1974d8-e12e-83e7-4501-3c299f5482df', title: 'Recovering well', sub: 'Aisha · MUAC 10.8 → 12.7 cm, every empty sachet back, discharged',
       ask: 'What went well for Aisha, and what does recovery look like in the numbers?' },
@@ -152,6 +153,14 @@ function WorkflowUI(props) {
     {
       key: 'rutf', title: 'RUTF', note: 'From the factory to the child · synthetic data; sachet, scale and MUAC photos are real',
       groups: [
+        { title: 'The worker’s apps',
+          note: 'CBI’s own RUTF apps, every screen and rule, on a demo phone with made-up families. Nothing is submitted; reload to start again.',
+          rows: [[
+            { title: 'Learn', sub: 'RUTF Learn: the seven modules and the final assessment', href: RUTF_APP + 'rutf-learn-app/',
+              todo: 'Start › any module. The assessment needs 80% to pass.' },
+            { title: 'Deliver', sub: 'RUTF Deliver: register, screen, visit, refer, count stock', href: RUTF_APP + 'rutf-deliver-app/',
+              todo: 'Start › Visits Due › Zainab › Continue › Visit Form. MUAC 12.3, weight 8.0, 14 empties back; tap Take Picture for each photo.' },
+          ]] },
         { title: 'The manager dashboard CBI uses',
           note: 'A synthetic copy of the real RUTF Manager Dashboard (workflow 27846), on the same synthetic data as below.',
           rows: [[
@@ -182,20 +191,11 @@ function WorkflowUI(props) {
               todo: 'Show when the network runs dry at protocol.', ask: 'When do we need the next order, and how many cartons?' },
           ]],
         },
-        { title: 'Live phone walkthrough',
-          note: 'In connect-web, as a worker for the made-up partner Bauchi Community Nutrition. ACE resets it before each demo. Save the four photos first: the form asks for each one.',
-          openOnly: [cw('ACE Test 9', 1)], openLabel: 'Open the phone',
+        { title: 'Messages',
+          note: 'The worker’s real chat, in connect-web. ACE resets it before each demo.',
           rows: [[
-            { n: '1', title: 'Hadiza’s opportunity', sub: 'ACE Test 9 · trained, certified, two children in treatment', href: cw('ACE Test 9', 1),
-              todo: 'Use › Community RUTF Treatment – Bauchi. Confirm the NGN 8,000 payment.' },
-            { n: '2', title: 'The four visit photos', sub: 'MUAC 12.3 cm · scale 8.1 kg · 14 empties · 14 in the home', href: R.photos,
-              todo: 'Download all four before the visit.' },
-            { n: '3', title: 'Live visit: Zainab, week 5', sub: 'Start a visit › Visits Due › Zainab › Visit Form', href: cw('ACE Test 9', 3),
-              todo: 'MUAC 12.3, weight 8.1 kg, 14 empties back; give 14; attach each photo. Start a visit again: only the low-stock alert shows.' },
-            { n: '4', title: 'Messages', sub: 'Visit verified · NGN 8,000 sent · RUTF stock low', href: cw('ACE Test 9', 4, true),
+            { title: 'Hadiza’s messages', sub: 'ACE Test 9 · visit verified, NGN 8,000 sent, RUTF stock low', href: cw('ACE Test 9', 4, true),
               ask: 'Musa’s mother says his older brother has been eating some of the sachets. What should I do?' },
-            { n: '5', title: 'A job offer', sub: 'ACE Test · a new recruit, invited only', href: cw('ACE Test', 5, true),
-              todo: 'Use › the job offer message › accept: Learn starts.' },
           ]],
         },
       ],
