@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { PAGES, assemble, photoKey, withoutSwitchedOff } from '../../scripts/edesia-demo/rutf-phone-apps.js';
+import { DEMO_HOTLINE, PAGES, assemble, photoKey, withDemoHotline, withoutSwitchedOff } from '../../scripts/edesia-demo/rutf-phone-apps.js';
 import { DELIVER_SEED, LEARN_SEED, ZAINAB_KG } from '../../scripts/edesia-demo/phone-app/rutf-seed.js';
 
 const DIR = 'scripts/edesia-demo';
@@ -36,6 +36,10 @@ describe('the page', () => {
     const out = withoutSwitchedOff(app);
     expect(Object.keys(out.suite.entries)).toEqual(['a', 'c']);
     expect(Object.keys(out.forms)).toEqual(['1', '3']);
+  });
+  it('shows a made-up hotline, never the real one', () => {
+    const forms = { f: { label: { text: 'Hotline\n📞 **08012345678**' }, xmlns: 'http://x/A080123456789', n: 14 } };
+    expect(withDemoHotline(forms)).toEqual({ f: { ...forms.f, label: { text: `Hotline\n📞 **${DEMO_HOTLINE}**` } } });
   });
   it('evaluates the app’s own rules', () => {
     const E = engine();
