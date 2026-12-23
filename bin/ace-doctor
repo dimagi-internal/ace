@@ -2593,6 +2593,9 @@ emit_line_probe nova_whole_app_latency
 # interactive `gog login --client ace` on a machine whose mail worked fine
 # (jjackson/ace#1147).
 GOG_SERVICES="gmail,calendar,drive,docs,slides,sheets,forms"
+# The account comes from config/agent.json, not from .env: the block that first sets it is skipped on a
+# machine with no .env, which then blamed agent.json and blocked a turn whose mail worked.
+GMAIL_ACCT="${GMAIL_ACCT:-$(agent_json_field email)}"
 GMAIL_CLIENT_DECLARED="$(agent_json_field gog_client)"
 GMAIL_CLIENT_VAL="$(bash "$ROOT/bin/ace-gog-client" --root "$ROOT" 2>/dev/null)"
 # The printed remedy depends on HOW this machine runs ace (bin/ace-gog-hint asks

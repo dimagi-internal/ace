@@ -121,3 +121,18 @@ describe('env_drift compares against the vault, not a stale side file', () => {
     expect(doctor).toContain('was NOT compared');
   });
 });
+
+describe('gog_auth does not depend on .env', () => {
+  // 2026-12-23: with no .env the account stayed empty, so gog_auth reported
+  // "config/agent.json email or gog_client not set [TURN-BLOCKING]" over a correct agent.json.
+  it('reads the account from config/agent.json when the .env block never ran', () => {
+    const doctor = read('bin/ace-doctor');
+    const fn = doctor.match(/^agent_json_field\(\) \{[\s\S]*?^\}/m)?.[0];
+    const start = doctor.indexOf('\nGOG_SERVICES=');
+    const block = doctor.slice(start, doctor.indexOf('\nGMAIL_CLIENT_DECLARED=', start));
+    expect(fn).toBeTruthy();
+    expect(start).toBeGreaterThan(0);
+    const out = sh(`ROOT="${ROOT}"; unset GMAIL_ACCT\n${fn}\n${block}\nprintf %s "$GMAIL_ACCT"`);
+    expect(out).toBe(JSON.parse(read('config/agent.json')).email);
+  });
+});
