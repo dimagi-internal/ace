@@ -76,10 +76,10 @@ describe('simulate an existing programme', () => {
     expect(rule).toMatch(/Never block a turn on the approval/);
   });
 
-  it('plays the campaign day by day from the visits, and says stock-outs do not cost visits', () => {
+  it('plays the campaign day by day from the visits, and names a stock-out as a cause only when the step is on', () => {
     expect(SKILL).toMatch(/scripts\/simulation-campaign-days\.ts/);
     expect(SKILL).toMatch(/after reading that day's numbers/i);
-    expect(SKILL).toMatch(/a worker who runs out does not lose visits/);
+    expect(SKILL).toMatch(/Only claim that a stock-out cost visits when `stock_outs` is on/);
     expect(read('skills', 'simulation-build', 'SKILL.md')).toMatch(/simulation-campaign-days\.ts/);
   });
 });
