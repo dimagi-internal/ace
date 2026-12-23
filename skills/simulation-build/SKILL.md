@@ -142,8 +142,9 @@ Never write simulated records into a live study's state. On Labs:
 **Any other programme** (no follow-up study: a coaching evaluation, a supply chain, a pilot)
 freezes its numbers in the generic simulation report instead of a study monitor. The model that
 steps the programme writes each step's numbers as a `SimState` (lib/simulation-state.ts: header
-tiles, then sections of text, tiles, line charts and tables), and one workflow per program draws
-them (templates/labs/simulation-state.jsx):
+tiles, then sections of text, tiles, line charts, tables and small maps), and one workflow per
+program draws them (templates/labs/simulation-state.jsx). `marks` on a table shades the cells that are
+over a limit; a `maps` section draws outlines and coloured points, one small map per place:
 
 ```bash
 ace-tsx scripts/simulation-freeze.ts create --program <id> --opp <any opp of the program> --name "<title>"

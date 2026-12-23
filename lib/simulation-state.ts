@@ -4,7 +4,7 @@
  *
  * A simulation of any program freezes one Labs saved run per step. Before this, each simulation
  * needed a hand-written report (render code that knew its program's fields). Now the step's model
- * writes a `SimState` (header tiles + sections of text, tiles, line charts and tables) and
+ * writes a `SimState` (header tiles + sections of text, tiles, line charts, tables and small maps) and
  * scripts/simulation-freeze.ts saves it as a run of one generic workflow per program.
  */
 
@@ -36,6 +36,19 @@ export interface TableBlock {
   rows: (string | number | null)[][];
   align?: ('left' | 'right')[];
   footnote?: string;
+  /** Cells to colour, as [row, column, tone]: a value over its limit, a decision made. */
+  marks?: [number, number, Tone][];
+}
+
+export type LonLat = [number, number];
+
+/** One small map: an optional outline (a ward), filled shapes (work areas, buildings) and points. */
+export interface SimMap {
+  title: string;
+  note?: string;
+  outline?: LonLat[];
+  shapes?: { ring: LonLat[]; key: string }[];
+  points?: { at: LonLat; key: string; label?: string }[];
 }
 
 export type Section =
@@ -43,7 +56,15 @@ export type Section =
   | { kind: 'tiles'; title?: string; note?: string; tiles: Tile[] }
   | { kind: 'charts'; title?: string; note?: string; x: string[]; charts: Chart[]; wide_last?: boolean }
   | ({ kind: 'table'; note?: string } & TableBlock)
-  | { kind: 'tables'; title?: string; note?: string; tables: TableBlock[] };
+  | { kind: 'tables'; title?: string; note?: string; tables: TableBlock[] }
+  | {
+      kind: 'maps';
+      title?: string;
+      note?: string;
+      /** What each `key` on the maps means, drawn once above them. */
+      legend: { key: string; label: string; tone: Tone; hollow?: boolean }[];
+      maps: SimMap[];
+    };
 
 export interface SimState {
   /** Small line above the heading: the program, the study. */
@@ -81,6 +102,37 @@ function table(t: TableBlock, at: string): void {
     if (!Array.isArray(r)) throw new Error(`${at} row ${i + 1}: not a list`);
     if (width !== undefined && r.length !== width) throw new Error(`${at} row ${i + 1}: ${r.length} cells for ${width} columns`);
   });
+  (t.marks ?? []).forEach(([r, c, tone]) => {
+    if (t.rows[r]?.[c] === undefined) throw new Error(`${at}: mark [${r}, ${c}] is outside the table`);
+    if (!TONES.has(tone)) throw new Error(`${at}: unknown mark tone ${tone}`);
+  });
+}
+
+function lonLat(p: unknown, at: string): void {
+  const [lon, lat] = Array.isArray(p) ? p : [];
+  if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90) {
+    throw new Error(`${at}: ${JSON.stringify(p)} is not a [longitude, latitude] pair`);
+  }
+}
+
+function maps(sec: Extract<Section, { kind: 'maps' }>, at: string): void {
+  if (!Array.isArray(sec.legend) || !sec.legend.length) throw new Error(`${at}: maps need a legend`);
+  sec.legend.forEach((l) => {
+    text(l.label, `${at} legend label`);
+    if (!TONES.has(l.tone)) throw new Error(`${at} legend "${l.label}": unknown tone ${l.tone}`);
+  });
+  const keys = new Set(sec.legend.map((l) => l.key));
+  sec.maps.forEach((m) => {
+    text(m.title, `${at} map title`);
+    const where = `${at} map "${m.title}"`;
+    if (!m.shapes?.length && !m.points?.length) throw new Error(`${where}: nothing to draw`);
+    (m.outline ?? []).forEach((p) => lonLat(p, `${where} outline`));
+    [...(m.shapes ?? []), ...(m.points ?? [])].forEach((x) => {
+      if (!keys.has(x.key)) throw new Error(`${where}: "${x.key}" is not in the legend`);
+    });
+    (m.shapes ?? []).forEach((s) => s.ring.forEach((p) => lonLat(p, `${where} shape`)));
+    (m.points ?? []).forEach((p) => lonLat(p.at, `${where} point`));
+  });
 }
 
 /** Checks a step's state before it is frozen; throws with where the problem is. */
@@ -117,6 +169,9 @@ export function assertSimState(s: unknown): SimState {
         break;
       case 'tables':
         sec.tables.forEach((t, j) => table(t, `${at} table ${j + 1}`));
+        break;
+      case 'maps':
+        maps(sec, at);
         break;
       default:
         throw new Error(`${at}: unknown kind ${JSON.stringify((sec as { kind?: unknown }).kind)}`);
