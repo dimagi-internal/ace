@@ -184,6 +184,15 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
       microplans attached (`source_plan_ids`), seeded responses, scores and awards
       (`solicitation-seed-responses`). Nobody is contacted, and if a real open call exists, never
       present the private one as its outcome.
+    - **Need, then areas, then the choice.** Where an organisation can work is an input to choosing
+      it, never a step after the award. In this order: (1) a ranked need map from the best public
+      source (`map_view_set`, a choropleth with `ranked`, `columns` and `reasons`: what it measures,
+      why this source, what is missing), set on the call with `targeting_call_need_map_set`;
+      (2) every bidder's areas for that call, not only the winners' (`targeting_submit` with
+      `solicitation_id` and `synthetic: true`), each on an organisation created for the simulation,
+      never a real one; (3) the choice, read off `/solicitations/<id>/area-answers/`. Show the page
+      they fill in from `…/area-answers/form/?org=<slug>` (signed in, saves nothing), never a
+      private link.
     - **Show the people too.** One worker-review workflow per partner, with a saved run on the
       first, a middle and the last day. A run's `period_end` is exclusive: to include 8 December,
       end it on 9 December. Call `pipeline_preview` before `workflow_save_snapshot`, or the run
