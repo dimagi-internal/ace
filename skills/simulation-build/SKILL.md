@@ -57,9 +57,9 @@ phone screens from those days). Per panel, shown under its image in ace-web:
   capture is stamped with the real time automatically. The simulated day is never the capture
   date, and the reader is shown both.
 
-**Every step that issues, assigns or watches work links where a person does it** (Jon,
+**Every step that plans, unlocks, assigns or watches work links where a person does it** (Jon,
 2026-12-09: "there needs to be clear links to the MGMT pages of the works areas and progress in
-labs or prod"). Issue a batch, assign work areas, fieldwork days and weeks, draw or assign back
+labs or prod"). Confirm the plan, unlock a week, fieldwork days and weeks, draw or assign back
 checks, and close fieldwork each carry `manage_links` (shown prominently in the step, never only in
 the all-links list): Connect's microplanning page (work-area upload and assignment, `/a/<org>/
 microplanning/<opp>/`), each worker's work areas (`/a/<org>/opportunity/<opp>/workers/work-areas/`),
@@ -68,9 +68,15 @@ and the Labs monitor run. Where the step IS one of those pages, its main panel s
 link as ACE before listing it, and say in `access` who else can.
 
 **Fieldwork is driven by the study's own actions**, the same ones the monitor's buttons run
-(`microplans_followup_action`: `issue_batch`, `assign`, `draw_backchecks`, `assign_backchecks`,
-`close_fieldwork`), each dated with `at`. Assignment makes a work plan (proximity territories,
-routed days capped at six interviews, distance flags), and `microplans_followup_simulate_visits`
+(`microplans_followup_action`: `confirm_plan`, `unlock_batch`, `draw_backchecks`,
+`assign_backchecks`, `close_fieldwork`), each dated with `at`. **Plan the whole study once, then
+unlock it week by week** (Jon, 2026-12-23: "we would do the whole plan all at once (and confirm its
+feasible) and then we would see the progress week over week"). `confirm_plan` (`enumerators`,
+`start`) plans every batch before fieldwork (proximity territories, routed days capped at six
+interviews, distance flags), refuses a plan the team cannot finish, and sends every household to
+Connect as an unassigned work area. `unlock_batch` assigns one batch as planned, which is what puts
+it in the enumerators' app. `issue_batch` and `assign` remain only for older studies without a
+confirmed plan (connect-labs#3917). Then `microplans_followup_simulate_visits`
 then walks that plan day by day, so the monitor's daily trendlines, map and distance panel have
 something real to show. In a live study, Labs uploads and assigns the work areas through Connect's
 token API (connect-labs#3561; `playbook/integrations/connect-api.md` § Work areas). It falls back to
@@ -259,7 +265,7 @@ it off when they are done.
 
 - connect-labs: `microplans_followup_create`, `microplans_followup_action`,
   `microplans_followup_dataset`, `microplans_followup_simulate_visits`,
-  `microplans_followup_draw_backchecks`, `microplans_followup_issue_batch`,
+  `microplans_followup_draw_backchecks`, `microplans_followup_rewind`,
   `microplans_followup_monitor`, `workflow_create_from_template`, `workflow_update_definition`,
   `workflow_create_run`, `workflow_save_snapshot`, `get_solicitation` (the generic report through
   `scripts/simulation-freeze.ts`: `workflow_create`, `workflow_create_run`,
