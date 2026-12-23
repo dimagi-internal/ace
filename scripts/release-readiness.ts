@@ -164,6 +164,7 @@ import { hqDomainFromRunState, hqEnterpriseFlipSteps } from '../lib/hq-enterpris
 import { Sessions } from './browser-sessions.js';
 import { execFileSync, spawn } from 'node:child_process';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
+import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 // Before any credential read (ACE_WEB_*, ACE_HQ_*) — ace#1957.
 loadPluginEnv(import.meta.url);
@@ -246,7 +247,7 @@ async function aceWebMembershipFor(ws: string): Promise<AceWebMembership | null>
       pending_invites: invites.map((i) => ({ email: String(i.email ?? '').toLowerCase(), role: String(i.role ?? '') })),
     };
   } catch (e) {
-    return { members: [], pending_invites: [], error: (e as Error).message };
+    return { members: [], pending_invites: [], error: safeErrorText(e) };
   }
 }
 
@@ -298,7 +299,7 @@ async function readInventory(runFolderId: string): Promise<RunFile[]> {
           try {
             rf.text = await readText(f.id as string, f.mimeType ?? undefined);
           } catch (e) {
-            process.stderr.write(`inventory: could not read ${p}: ${(e as Error).message}\n`);
+            process.stderr.write(`inventory: could not read ${p}: ${safeErrorText(e)}\n`);
           }
         }
         files.push(rf);
@@ -314,7 +315,7 @@ async function readInventory(runFolderId: string): Promise<RunFile[]> {
     try {
       rf.text = await readText(meta.id, meta.mimeType);
     } catch (e) {
-      process.stderr.write(`inventory: could not read ${p} for its content check: ${(e as Error).message}\n`);
+      process.stderr.write(`inventory: could not read ${p} for its content check: ${safeErrorText(e)}\n`);
     }
   }
   return files;
@@ -868,6 +869,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  process.stderr.write(`release-readiness: ${(e as Error).stack ?? e}\n`);
+  process.stderr.write(`release-readiness: ${safeErrorReport(e)}\n`);
   process.exit(1);
 });

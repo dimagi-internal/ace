@@ -93,6 +93,7 @@ import {
   recordMappedRewrite,
   type ContentLedger,
 } from '../lib/release-readiness.js';
+import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -278,7 +279,7 @@ async function rewriteRecorded(ctx: Ctx, path: string | undefined, fileId: strin
     const m = await fileMeta(fileId);
     before = { modifiedTime: m.modifiedTime, text: await readText(fileId, m.mimeType) };
   } catch (e) {
-    log(`ledger: could not read ${path ?? fileId} before its rewrite (${(e as Error).message}) — not recorded`);
+    log(`ledger: could not read ${path ?? fileId} before its rewrite (${safeErrorText(e)}) — not recorded`);
   }
   await write();
   if (!before || !path) {
@@ -298,7 +299,7 @@ async function rewriteRecorded(ctx: Ctx, path: string | undefined, fileId: strin
     }
   } catch (e) {
     unrecorded.push(path);
-    log(`ledger: could not read ${path} after its rewrite (${(e as Error).message}) — not recorded`);
+    log(`ledger: could not read ${path} after its rewrite (${safeErrorText(e)}) — not recorded`);
   }
 }
 
@@ -630,7 +631,7 @@ async function stageConnect(ctx: Ctx): Promise<StageRecord> {
       const { extractFormFieldValues, scopeToFormContaining } = await import('../mcp/connect/backends/html-scrape.js');
       const res = await ctxp.request.get(`/a/${src.pm_org}/program/${src.program_id}/opportunity/${src.opportunity_id}/init/edit/`);
       if (res.status() === 200) reads.init_form = extractFormFieldValues(scopeToFormContaining(await res.text(), 'learn_app_passing_score'));
-    } catch (e) { log(`source init-edit form unreadable (${(e as Error).message}) — falling back to recorded values`); }
+    } catch (e) { log(`source init-edit form unreadable (${safeErrorText(e)}) — falling back to recorded values`); }
   }
   const srcDus = (await connect.listDeliverUnits({ organization_slug: src.pm_org, opportunity_id: src.opportunity_id })).deliver_units;
   reads.deliver_units = srcDus;
@@ -688,7 +689,7 @@ async function stageConnect(ctx: Ctx): Promise<StageRecord> {
       // AUTHORITY GATE (ace#2954): only an org ACE controls accepts for itself.
       const owner = await resolveControlledApplicationOrg({ program_id: program.id, application_id: app.id }, process.env, async (org) =>
         (await connect.listReceivedInvitations({ organization_slug: org })).invitations,
-      ).catch((e: Error) => { throw new Error(`${e.message} — add ${holding} to ACE_CONNECT_CONTROLLED_ORGS if ACE created it (Step 0.6b)`); });
+      ).catch((e: Error) => { throw new Error(`${safeErrorText(e)} — add ${holding} to ACE_CONNECT_CONTROLLED_ORGS if ACE created it (Step 0.6b)`); });
       assertAcceptingForSelf(owner, process.env);
       tenant('connect_accept_program_application', [{ arg: 'organization_slug', value: pm, fields: ['connect_pm_org', 'connect_holding_org'] }]);
       await connect.acceptProgramApplication({ organization_slug: pm, program_id: program.id, application_id: app.id });
@@ -1092,7 +1093,7 @@ async function main(): Promise<number> {
         case 'readme': rec = await stageReadme(ctx); break;
       }
     } catch (e) {
-      rec = { status: 'not-done', reason: `${(e as Error).name}: ${(e as Error).message}`.slice(0, 600) };
+      rec = { status: 'not-done', reason: `${(e as Error).name}: ${safeErrorText(e)}`.slice(0, 600) };
     }
     rec = { ...rec!, seconds: Math.round((Date.now() - t) / 1000) };
     results[p.stage] = rec;
@@ -1139,7 +1140,7 @@ async function main(): Promise<number> {
     await mutateTargetRunState((rs) => {
       rs.clone = rs.clone ?? {};
       rs.clone.budget_breaches = breaches.length ? breaches.map((b) => ({ ...b, at: new Date().toISOString() })) : [];
-    }).catch((e) => log(`could not record budget_breaches: ${(e as Error).message}`));
+    }).catch((e) => log(`could not record budget_breaches: ${safeErrorText(e)}`));
   }
   for (const b of breaches) log(`OVER BUDGET: ${b.stage} took ${b.seconds}s (budget ${b.budget_seconds}s)`);
   console.log(JSON.stringify(report, null, 2));
@@ -1151,5 +1152,5 @@ async function main(): Promise<number> {
 
 main().then(
   (code) => process.exit(code),
-  (err) => { process.stderr.write(`clone-run: ${err?.stack ?? err}\n`); process.exit(2); },
+  (err) => { process.stderr.write(`clone-run: ${safeErrorReport(err)}\n`); process.exit(2); },
 );

@@ -60,6 +60,7 @@ import {
 } from '../lib/coach-chat-api.js';
 import { PlaywrightSession } from '../mcp/ocs/auth/playwright-session.js';
 import { extractPublicId } from '../mcp/ocs/backends/playwright.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -247,6 +248,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
+  console.error(safeErrorText(e));
   process.exit(1);
 });

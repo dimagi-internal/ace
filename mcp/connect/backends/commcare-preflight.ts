@@ -85,6 +85,7 @@ import {
   type ConnectReadySpaceResult,
   type ListedConnection,
 } from '../../../lib/connect-ready-space.js';
+import { safeErrorText } from '../../../lib/safe-error.js';
 
 /**
  * SSRF / credential-exfil guard (security audit 2026-07-31).
@@ -254,9 +255,9 @@ export async function preflightLearnAppUser(
       ok: false,
       action: 'domain_unreachable',
       reason:
-        `Network error reaching CCHQ at ${baseUrl}${listPath}: ${(err as Error).message}. ` +
+        `Network error reaching CCHQ at ${baseUrl}${listPath}: ${safeErrorText(err)}. ` +
         'Re-run /ace:doctor to confirm net_commcarehq reachability; if degraded, wait for CCHQ.',
-      cchq: { status: 0, body_excerpt: String((err as Error).message).slice(0, 300), path: listPath },
+      cchq: { status: 0, body_excerpt: safeErrorText(err).slice(0, 300), path: listPath },
     };
   }
 
@@ -368,9 +369,9 @@ export async function preflightLearnAppUser(
       ok: false,
       action: 'domain_unreachable',
       reason:
-        `Network error during user lookup at ${baseUrl}${lookupPath}: ${(err as Error).message}. ` +
+        `Network error during user lookup at ${baseUrl}${lookupPath}: ${safeErrorText(err)}. ` +
         'Step 1 (auth+domain) passed, so this is likely transient — retry.',
-      cchq: { status: 0, body_excerpt: String((err as Error).message).slice(0, 300), path: lookupPath },
+      cchq: { status: 0, body_excerpt: safeErrorText(err).slice(0, 300), path: lookupPath },
     };
   }
 
@@ -395,7 +396,7 @@ export async function preflightLearnAppUser(
       ok: false,
       action: 'cchq_error',
       reason:
-        `CCHQ user-lookup returned 200 but body was not JSON: ${(err as Error).message}. ` +
+        `CCHQ user-lookup returned 200 but body was not JSON: ${safeErrorText(err)}. ` +
         'Endpoint shape may have changed; re-verify against ' +
         '/api/v0.5/user/?username=<x> via curl.',
       cchq: { status: 200, body_excerpt: body.slice(0, 300), path: lookupPath },
@@ -561,7 +562,7 @@ export async function preflightConnectReadySpace(
   try {
     connections = await args.listConnections();
   } catch (err) {
-    connections = { error: (err as Error).message };
+    connections = { error: safeErrorText(err) };
   }
   return assessConnectReadySpace({
     domain: args.domain,

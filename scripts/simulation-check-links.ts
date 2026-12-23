@@ -26,6 +26,7 @@ import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
 import { classifyLanding, storageFor, type LinkStatus } from '../lib/simulation-links.js';
 import { defaultForbidText } from '../lib/simulation-shots.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -98,7 +99,7 @@ async function main() {
           }
         }
       } catch (e) {
-        landed = e instanceof Error ? e.message.split('\n')[0] : String(e);
+        landed = safeErrorText(e).split('\n')[0];
         // A file link (a CSV) answers with a download, not a page: that is the link working.
         if (/Download is starting/.test(landed)) status = 'ok';
       } finally {
@@ -129,7 +130,7 @@ async function main() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((e) => {
-    console.error(e instanceof Error ? e.message : e);
+    console.error(safeErrorText(e));
     process.exit(1);
   });
 }

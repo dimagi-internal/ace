@@ -119,6 +119,7 @@ import { PlaywrightSession as OcsSession } from '../mcp/ocs/auth/playwright-sess
 
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { parseOcsTeamPage, ocsMembersTablePath, checkedCheckboxValues, type OcsTeamPageReadback } from '../lib/ocs-team-page.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 // ace#1964 — a script reached from a Bash tool call inherits NONE of ACE's
 // secrets, so it has to load `<plugin-data>/.env` itself. Module top, before
@@ -709,7 +710,7 @@ async function grantHq(opts: {
     record({
       surface,
       status: 'NOT DONE',
-      detail: `threw: ${(err as Error).message}`,
+      detail: `threw: ${safeErrorText(err)}`,
       readback: [],
     });
   } finally {
@@ -1149,7 +1150,7 @@ async function grantOcs(opts: {
     record({
       surface,
       status: 'NOT DONE',
-      detail: `threw: ${(err as Error).message}`,
+      detail: `threw: ${safeErrorText(err)}`,
       readback: [],
     });
   } finally {

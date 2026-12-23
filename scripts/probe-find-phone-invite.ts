@@ -22,6 +22,7 @@ import * as path from 'path';
 import { chromium, type APIRequestContext, type BrowserContext } from 'playwright';
 import { hqOAuthLogin } from '../mcp/connect/auth/hq-oauth-login.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 // ace#1964 — a script reached from a Bash tool call inherits NONE of ACE's
 // secrets, so it has to load `<plugin-data>/.env` itself. Module top, before
@@ -159,6 +160,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  console.error('FAIL:', e?.message ?? e);
+  console.error('FAIL:', safeErrorText(e));
   process.exit(1);
 });

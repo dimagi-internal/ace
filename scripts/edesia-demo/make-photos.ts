@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { PERSONAS, LIVE_VISIT_WEIGHT } from './config.js';
 import { weightsNeedingPhotos } from './plan.js';
+import { safeErrorReport } from '../../lib/safe-error.js';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'photos');
 
@@ -97,5 +98,5 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((e) => { console.error(e); process.exit(1); });
+  main().catch((e) => { console.error(safeErrorReport(e)); process.exit(1); });
 }

@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import { safeErrorText } from '../../lib/safe-error.js';
 
 export interface LogEntry {
   ts: string;
@@ -44,7 +45,7 @@ export function createLoggingProxy<T extends object>(target: T, log: LogFn): T {
             duration_ms: Date.now() - start,
             result: 'error',
             error_class: e.constructor?.name ?? 'Error',
-            error_message: e.message,
+            error_message: safeErrorText(err),
           });
           throw err;
         }

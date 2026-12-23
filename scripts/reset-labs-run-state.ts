@@ -37,6 +37,7 @@ import {
   runStateApiPath,
 } from '../lib/labs-run-state-reset.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 // A Bash tool call inherits none of ACE's secrets (ace#1964); this script is
 // reachable from `demo-data-setup` and reads `LABS_BASE_URL`.
@@ -259,4 +260,4 @@ async function main(): Promise<void> {
   if (!ok) process.exit(1);
 }
 
-main().catch((err) => fail(err instanceof Error ? err.message : String(err)));
+main().catch((err) => fail(safeErrorText(err)));

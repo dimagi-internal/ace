@@ -22,6 +22,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { PlaywrightSession } from '../mcp/connect/auth/playwright-session.js';
 import { CommCareBackend } from '../mcp/connect/backends/commcare.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 const BASE_URL = process.env.CONNECT_BASE_URL ?? 'https://connect.dimagi.com';
 const CCHQ_BASE_URL = process.env.ACE_HQ_BASE_URL ?? 'https://www.commcarehq.org';
@@ -86,7 +87,7 @@ try {
       console.log(`  ✓ created — slug: ${result.domain}`);
       console.log(`    URL: ${CCHQ_BASE_URL}/a/${result.domain}/dashboard/`);
     } catch (err) {
-      console.error(`  ✗ FAILED: ${(err as Error).message}`);
+      console.error(`  ✗ FAILED: ${safeErrorText(err)}`);
       throw err;
     }
   }

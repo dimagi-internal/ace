@@ -43,6 +43,7 @@ import {
   recorderTargetToSelector,
   type FrameText,
 } from '../lib/labs-report-frame.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 interface Action {
   kind: string;
@@ -163,6 +164,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  log(`failed: ${(e as Error).message}`);
+  log(`failed: ${safeErrorText(e)}`);
   process.exit(1);
 });

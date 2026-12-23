@@ -5,6 +5,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
+import { safeErrorText } from '../lib/safe-error.js';
 
 const ENV_FILE = path.join(process.env.HOME!, '.claude/plugins/data/ace-ace/.env');
 for (const line of fs.readFileSync(ENV_FILE, 'utf-8').split('\n')) {
@@ -59,4 +60,4 @@ async function main() {
   await browser.close();
 }
 
-main().catch(e => { console.error('FAIL:', e.message); process.exit(1); });
+main().catch(e => { console.error('FAIL:', safeErrorText(e)); process.exit(1); });

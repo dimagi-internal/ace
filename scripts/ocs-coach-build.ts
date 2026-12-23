@@ -33,6 +33,7 @@ import { extractPipelineErrors } from '../mcp/ocs/backends/pipeline-patch.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { makeProductionRequest } from '../lib/ocs-script-request.js';
 import { CLAIMS_KNOWLEDGE_BASE, parseCoachCollections } from '../lib/coach-briefing.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -175,6 +176,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err instanceof Error ? err.message : err);
+  console.error(safeErrorText(err));
   process.exit(1);
 });

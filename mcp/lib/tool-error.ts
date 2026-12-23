@@ -29,8 +29,11 @@
  *     five servers install it before their first registration) and
  *     `test/mcp/mobile/tool-error-remediation.test.ts` (the behaviour).
  *
- * The message is passed through UNTOUCHED. This adds fields; it never edits
- * or replaces what the throw site said.
+ * What the throw site said is kept, with ONE exception: a session. A failed
+ * Playwright request puts every request header, the cookie included, in its
+ * message, and these results land in a transcript. So every string leaving here
+ * goes through `lib/safe-error.ts` (ace#3778). *Enforced:*
+ * `test/mcp/tool-error-never-carries-session.test.ts`.
  */
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +41,7 @@ import {
   isStaleCacheModuleError,
   pluginRootFromCommand,
 } from '../../lib/plugin-cache-freshness.js';
+import { redactText, redactedJson } from '../../lib/safe-error.js';
 
 /** The MCP `CallToolResult` shape this module emits. Structurally typed so it
  *  satisfies the SDK's callback return type without importing its internals. */
@@ -66,7 +70,7 @@ export function ok(data: unknown): ToolOkResult {
  * never did.
  */
 export function fail(msg: string): ToolErrorResult {
-  return { content: [{ type: 'text', text: `Error: ${msg}` }], isError: true };
+  return { content: [{ type: 'text', text: `Error: ${redactText(msg)}` }], isError: true };
 }
 
 export interface SerializeOptions {
@@ -132,7 +136,7 @@ export function serializeToolError(
   if (!payload && err && typeof err === 'object' && typeof err.toJSON === 'function') {
     // An error class that authored its own wire shape (ConnectValidationError,
     // BuildRejectedError, CrossOrgCreateUnsupportedError, …). Its envelope IS
-    // the contract; serialize it as-is.
+    // the contract; keep its fields.
     const authored = (err.toJSON as () => unknown).call(err);
     if (authored && typeof authored === 'object' && !Array.isArray(authored)) {
       payload = { ...(authored as Record<string, unknown>) };
@@ -155,7 +159,7 @@ export function serializeToolError(
   if (extras) Object.assign(payload, extras);
 
   return {
-    content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+    content: [{ type: 'text', text: redactedJson(payload) }],
     isError: true,
   };
 }

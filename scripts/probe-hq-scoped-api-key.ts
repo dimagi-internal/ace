@@ -17,6 +17,7 @@ import { config as dotenvConfig } from 'dotenv';
 
 import { PlaywrightSession } from '../mcp/connect/auth/playwright-session.js';
 import { CommCareBackend } from '../mcp/connect/backends/commcare.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 dotenvConfig({
   path: path.join(process.env.CLAUDE_PLUGIN_DATA || path.join(os.homedir(), '.claude/plugins/data/ace-ace'), '.env'),
@@ -80,6 +81,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(`probe failed: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`probe failed: ${safeErrorText(err)}`);
   process.exit(1);
 });

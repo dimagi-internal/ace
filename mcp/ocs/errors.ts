@@ -1,4 +1,5 @@
 import { AtomError } from '../lib/errors.js';
+import { safeErrorText } from '../../lib/safe-error.js';
 
 /** Base of every OCS backend error (shared shape: `mcp/lib/errors.ts`). */
 export class OcsError extends AtomError {}
@@ -111,7 +112,7 @@ export class ExperimentIdEnrichmentError extends OcsError {
     super(
       `getChatbot: experiment_id enrichment scrape failed for "${chatbotName}" — ` +
         `the REST payload carries no integer id and the chatbots-table scrape errored ` +
-        `(${cause instanceof Error ? cause.message : String(cause)}). ` +
+        `(${safeErrorText(cause)}). ` +
         `Likely an expired OCS Playwright session: run /ace:ocs-login and retry. ` +
         `Do NOT clone a new bot to recover — the existing bot is intact.`,
     );

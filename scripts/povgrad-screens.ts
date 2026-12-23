@@ -13,6 +13,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { APP_DIR } from './povgrad/lib.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 const OUT = join(APP_DIR, 'dev', 'screenshots');
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
@@ -130,7 +131,7 @@ async function main() {
       for (const s of runs.filter((x) => !only || x.name === only)) {
         const page = await browser.newPage({ viewport: { width: size.w, height: size.h }, deviceScaleFactor: 1 });
         const tag = `${s.name}${s.theme ? '-dark' : ''}@${size.w}`;
-        page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
+        page.on('pageerror', (e) => errors.push(`${tag}: ${safeErrorText(e)}`));
         page.on('console', (m) => { if (m.type() === 'error') errors.push(`${tag}: ${m.text()}`); });
         await page.goto(`${srv.url}/dev/index.html?${s.query}${s.theme ? '&theme=dark' : ''}`);
         await page.waitForSelector(s.wait, { timeout: 20000 });

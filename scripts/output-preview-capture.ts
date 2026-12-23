@@ -85,6 +85,7 @@ import {
 import { loadSharp } from '../lib/media-resize-sharp.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
+import { safeErrorReport } from '../lib/safe-error.js';
 
 // Before any credential read: a Bash-launched script inherits none of ACE's .env (ace#1957).
 loadPluginEnv(import.meta.url);
@@ -640,6 +641,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  process.stderr.write(`output-preview-capture: ${(err as Error).stack ?? err}\n`);
+  process.stderr.write(`output-preview-capture: ${safeErrorReport(err)}\n`);
   process.exit(1);
 });

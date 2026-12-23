@@ -76,3 +76,33 @@ describe('every headless login script prints failures through safeErrorText', ()
     expect(src).not.toMatch(/\b(?:e|err|error)(?: as Error\))?\??\.(?:message|stack)\b/);
   });
 });
+
+describe('no script holding a browser session prints a raw error (ace#3778)', () => {
+  const root = path.resolve(__dirname, '../..');
+  const HOLDS_SESSION =
+    /(?:from|import\(|require\()\s*['"]playwright|PlaywrightSession|storageState|playwright-session|connect-session\.json|labs-session|browser-sessions|HqSession/;
+  // `.message.split('\n')[0]` is allowed: the call log starts on the next line.
+  const RAW =
+    /\b(?:e|err|error)(?: as Error\))?\??\.(?:stack\b|message\b(?!\.split\('\\n'\)\[0\]))|console\.error\((?:e|err|error)\)|String\((?:e|err|error)\)/;
+  const files = ['scripts', 'bin'].flatMap((dir) =>
+    (fs.readdirSync(path.join(root, dir), { recursive: true }) as string[])
+      .filter((f) => f.endsWith('.ts') && !f.includes('node_modules'))
+      .map((f) => path.join(dir, f)),
+  );
+  const holders = files.filter((f) => HOLDS_SESSION.test(fs.readFileSync(path.join(root, f), 'utf8')));
+
+  it('finds the scripts it is about', () => {
+    expect(holders).toEqual(
+      expect.arrayContaining(['scripts/clone-run.ts', 'scripts/grant-review-access.ts']),
+    );
+  });
+
+  it.each(holders)('%s', (file) => {
+    const raw = fs
+      .readFileSync(path.join(root, file), 'utf8')
+      .split('\n')
+      .map((line, i) => `${i + 1}: ${line.trim()}`)
+      .filter((line) => !/^\d+: (?:\/\/|\*)/.test(line) && RAW.test(line));
+    expect(raw, 'print it with safeErrorText / safeErrorReport from lib/safe-error.ts').toEqual([]);
+  });
+});

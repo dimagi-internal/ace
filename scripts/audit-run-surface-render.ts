@@ -47,6 +47,7 @@
  */
 
 import { classifyCommitAffordance, SAVE_CONTROL_NAME, type CommitAffordance, type RenderReport } from '../lib/run-surface-audit.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 /** Copy the page draws for a section it believes was never produced. */
 const NOT_CREATED_TEXT = 'Not created';
@@ -165,7 +166,7 @@ async function main(): Promise<void> {
     // reads the summary may run after it.
     report.gateProbes = await probeGates(page, gateCandidates, undetermined);
   } catch (e) {
-    undetermined.push(`the browser probe failed part-way: ${String(e instanceof Error ? e.message : e)}`);
+    undetermined.push(`the browser probe failed part-way: ${safeErrorText(e)}`);
   } finally {
     await context.close();
     await browser.close();
@@ -218,7 +219,7 @@ async function probeGates(
       out.push({ url, status: r?.status() ?? null, finalUrl: page.url(), text: text.slice(0, 2000) });
     } catch (e) {
       undetermined.push(
-        `the rendered gate probe could not open ${url} (${String(e instanceof Error ? e.message : e).slice(0, 160)}) — ` +
+        `the rendered gate probe could not open ${url} (${safeErrorText(e).slice(0, 160)}) — ` +
           'whether it is a client-side sign-in wall was NOT judged',
       );
     }
@@ -317,7 +318,7 @@ async function probeCommitAffordance(
     }
     return verdict;
   } catch (e) {
-    undetermined.push(`the pick-affordance probe errored: ${String(e instanceof Error ? e.message : e)}`);
+    undetermined.push(`the pick-affordance probe errored: ${safeErrorText(e)}`);
     return null;
   }
 }
@@ -352,7 +353,7 @@ async function probeWritePaths(
       const r = await page.request.post(url, { data: body, failOnStatusCode: false, timeout: 30_000 });
       return r.status();
     } catch (e) {
-      undetermined.push(`write-path probe to ${url} failed: ${String(e instanceof Error ? e.message : e)}`);
+      undetermined.push(`write-path probe to ${url} failed: ${safeErrorText(e)}`);
       return null;
     }
   }
@@ -375,7 +376,7 @@ main().catch((e) => {
       decisionEditCommitsOnPick: null,
       provenanceVisibleByDefault: null,
       writePaths: { comment: null, edit: null },
-      undetermined: [`the browser probe could not run: ${String(e instanceof Error ? e.message : e)}`],
+      undetermined: [`the browser probe could not run: ${safeErrorText(e)}`],
     }) + '\n',
   );
   process.exit(0);

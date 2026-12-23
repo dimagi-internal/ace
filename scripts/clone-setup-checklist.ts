@@ -80,6 +80,7 @@ import {
 } from '../lib/clone-setup-checklist.js';
 import { HQ_BASE_URL } from '../lib/hq-enterprise-flip.js';
 import { buildHqClusterRegistry, inferServerFromBaseUrl, type HqServer } from '../mcp/connect/hq-clusters.js';
+import { safeErrorReport } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -352,6 +353,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  process.stderr.write(`clone-setup-checklist: ${(e as Error).stack ?? e}\n`);
+  process.stderr.write(`clone-setup-checklist: ${safeErrorReport(e)}\n`);
   process.exit(1);
 });
