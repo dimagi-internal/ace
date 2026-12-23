@@ -2140,6 +2140,35 @@ export class PlaywrightBackend implements ConnectClient {
     };
   };
 
+  /**
+   * Microplanning on/off for one opportunity — contract on
+   * `ConnectClient.setMicroplanning`. Connect sets no `csrftoken` cookie for
+   * ACE's session, so the token comes from the opportunity page's `hx-headers`.
+   */
+  setMicroplanning: ConnectClient['setMicroplanning'] = async ({ organization_slug, opportunity_id, enabled }) => {
+    const pagePath = `/a/${organization_slug}/opportunity/${opportunity_id}/`;
+    const page = await this.request.get(pagePath);
+    if (page.status() !== 200) throw await httpErrorFor(page, pagePath);
+    const csrf = extractFormCsrfToken(await page.text()) ?? this.opts.csrfToken;
+    const path = `/api/opportunities/${opportunity_id}/microplanning/`;
+    const res = await this.request.put(path, {
+      data: { enabled },
+      headers: { Referer: `${this.opts.baseUrl}${pagePath}`, Origin: this.opts.baseUrl, 'X-CSRFToken': csrf },
+    });
+    if (res.status() !== 200) throw await httpErrorFor(res, path, 'PUT');
+    const now = (JSON.parse(await res.text()) as { enabled?: unknown }).enabled;
+    if (now !== enabled) {
+      throw new ConnectValidationError(
+        [
+          `Asked Connect to set microplanning to ${enabled} on ${opportunity_id}; it answered enabled=${String(now)}. ` +
+            `A program-wide or global flag keeps it on: turn it off there, on Connect's Toggles page.`,
+        ],
+        { enabled: [`is ${String(now)}`] },
+      );
+    }
+    return { organization_slug, opportunity_id, enabled };
+  };
+
   // ── Invoices (stub — page shape not yet probed) ───────────────────
 
   listInvoices: ConnectClient['listInvoices'] = async ({ organization_slug, opportunity_id }) => {

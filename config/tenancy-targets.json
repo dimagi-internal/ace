@@ -3,7 +3,7 @@
   "rules": [
     {
       "name": "connect-org-writes",
-      "tool_pattern": "(?:^|__)connect_(?:create_program|update_program|update_opportunity|set_learn_passing_score|set_verification_flags|create_payment_units?|activate_opportunity|send_llo_invite|accept_program_application|send_flw_invite|delete_unaccepted_flw_invites|import_payments|add_org_member|remove_org_member)$",
+      "tool_pattern": "(?:^|__)connect_(?:create_program|update_program|update_opportunity|set_learn_passing_score|set_verification_flags|create_payment_units?|activate_opportunity|send_llo_invite|accept_program_application|send_flw_invite|set_microplanning|delete_unaccepted_flw_invites|import_payments|add_org_member|remove_org_member)$",
       "args": {
         "organization_slug": ["connect_pm_org", "connect_holding_org"],
         "organization": ["connect_holding_org"]

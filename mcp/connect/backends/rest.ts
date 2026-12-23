@@ -472,6 +472,7 @@ export class RestBackend implements ConnectClient {
   getLearnProgress = stub('getLearnProgress') as ConnectClient['getLearnProgress'];
   getDeliverProgress = stub('getDeliverProgress') as ConnectClient['getDeliverProgress'];
   listMicroplanningAssignees = stub('listMicroplanningAssignees') as ConnectClient['listMicroplanningAssignees'];
+  setMicroplanning = stub('setMicroplanning') as ConnectClient['setMicroplanning'];
 }
 
 // ── Response shapers ───────────────────────────────────────────────

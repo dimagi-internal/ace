@@ -84,6 +84,7 @@ const ALLOWLIST = new Set([
   'connect_web_checkout',
   'connect_web_workers',
   'connect_web_start_learning',
+  'connect_web_form_open',
   // Nova field kind carrying a Connect marker since voidcraft-labs/commcare-nova#949 (ace#3563) — a field kind, not an atom.
   'connect_activity',
   // labs `supply_chain_org_upsert` data field binding a LabsOrg to its Connect org (solicitation-create Step 5a, ace#3049) — a field, not an atom.

@@ -863,6 +863,16 @@ server.tool('connect_list_microplanning_assignees',
   async (args) => runAtom(async () => (await client()).listMicroplanningAssignees(args))
 );
 
+server.tool('connect_set_microplanning',
+  'Turn microplanning (work areas) on or off for ONE opportunity: PUT /api/opportunities/<uuid>/microplanning/ (dimagi/commcare-connect#1943). Connect\'s work-area API (bulk_create, bulk_update) 404s "Microplanning flag is not enabled for this opportunity" until it is on. Only an admin of an org that MANAGES the opportunity may call it, never the org HOLDING it: pass the program-manager org. An opportunity held by the program-manager org itself answers 404. Safe to repeat. Returns {organization_slug, opportunity_id, enabled} as Connect reports it, and throws when that is not what was asked (off, while the program still has the flag). playbook/integrations/connect-api.md § Work areas.',
+  {
+    organization_slug: z.string().describe('Org slug of the program-manager (managing) org, e.g. my-pm-org. Not the holding org.'),
+    opportunity_id: z.string().describe('Opportunity UUID (the endpoint takes no integer id).'),
+    enabled: z.boolean().describe('true turns microplanning on, false turns it off.'),
+  },
+  async (args) => runAtom(async () => (await client()).setMicroplanning(args))
+);
+
 // ── CommCare HQ (release pipeline) ───────────────────────────────
 //
 // These atoms talk to www.commcarehq.org, not connect.dimagi.com. They

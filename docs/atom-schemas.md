@@ -549,7 +549,7 @@ Render the run-folder README index and, when `runFolderFileId` is supplied, WRIT
 
 ## ace-connect
 
-Source: `mcp/connect-server.ts` — 77 atoms
+Source: `mcp/connect-server.ts` — 78 atoms
 
 ### `connect_list_programs`
 
@@ -881,6 +881,16 @@ READ-ONLY. Every accepted, non-suspended worker on an opportunity with their Opp
 |-------|------|----------|-------------|
 | `organization_slug` | `z.string` | **required** | Org slug in the /a/<org>/ path: the holding org, or the program-manager org (both are opportunity admins). |
 | `opportunity_id` | `z.string` | **required** | Opportunity UUID (as in the Connect opportunity URL). |
+
+### `connect_set_microplanning`
+
+Turn microplanning (work areas) on or off for ONE opportunity: PUT /api/opportunities/<uuid>/microplanning/ (dimagi/commcare-connect#1943). Connect's work-area API (bulk_create, bulk_update) 404s "Microplanning flag is not enabled for this opportunity" until it is on. Only an admin of an org that MANAGES the opportunity may call it, never the org HOLDING it: pass the program-manager org. An opportunity held by the program-manager org itself answers 404. Safe to repeat. Returns {organization_slug, opportunity_id, enabled} as Connect reports it, and throws when that is not what was asked (off, while the program still has the flag). playbook/integrations/connect-api.md § Work areas.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `organization_slug` | `z.string` | **required** | Org slug of the program-manager (managing) org, e.g. my-pm-org. Not the holding org. |
+| `opportunity_id` | `z.string` | **required** | Opportunity UUID (the endpoint takes no integer id). |
+| `enabled` | `z.boolean` | **required** | true turns microplanning on, false turns it off. |
 
 ### `commcare_list_apps`
 

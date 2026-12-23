@@ -688,4 +688,17 @@ export interface ConnectClient {
     opportunity_id: string;
     assignees: Array<{ access_id: number; username: string; name: string | null; user_id: string | null }>;
   }>;
+
+  /**
+   * Turn Connect's `microplanning` flag on or off for ONE opportunity
+   * (`PUT /api/opportunities/<uuid>/microplanning/`, dimagi/commcare-connect#1943).
+   * Only an admin of an org that MANAGES the opportunity may (not the org holding
+   * it): anyone else gets a 404. Idempotent. Throws when Connect's answer is not
+   * the state asked for (e.g. off, while the program still has the flag).
+   */
+  setMicroplanning(args: {
+    organization_slug: string;          // managing org in the /a/<org>/ path; its page carries the CSRF token
+    opportunity_id: string;             // opportunity UUID
+    enabled: boolean;
+  }): Promise<{ organization_slug: string; opportunity_id: string; enabled: boolean }>;
 }

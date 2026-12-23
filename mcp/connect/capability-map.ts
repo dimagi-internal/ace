@@ -79,7 +79,8 @@ export type Capability =
   | 'get_learn_progress'
   | 'get_deliver_progress'
   | 'list_org_members'
-  | 'list_microplanning_assignees';
+  | 'list_microplanning_assignees'
+  | 'set_microplanning';
 
 export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   // Authoring — REST since 0.10.47 (PR #1135 automation API)
@@ -122,4 +123,5 @@ export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   get_deliver_progress:         { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/deliver-progress/ (not yet shipped)' },
   list_org_members:             { backend: 'PLAYWRIGHT', restTarget: 'GET /a/{org}/organization/member_table + /pending_invites_table (HTML; no REST equiv) — read-only, never POSTs (ace#2986)' },
   list_microplanning_assignees: { backend: 'PLAYWRIGHT', restTarget: 'GET /a/{org}/microplanning/{opp}/?assignment_mode=1 json_script "assignees-data" (HTML; the token API has no full access-id map — only /export/opportunity/{id}/audit_report_entries/ for audited workers)' },
+  set_microplanning: { backend: 'PLAYWRIGHT', restTarget: 'PUT /api/opportunities/{opportunity uuid}/microplanning/ {enabled} (session + CSRF; a token needs the write scope — commcare-connect #1943)' },
 };
