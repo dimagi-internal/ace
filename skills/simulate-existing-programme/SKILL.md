@@ -190,9 +190,22 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
       freezes with no rows. Check each run's visits against that day's report.
     - After any Regenerate, run the script again, and check that worker stock (issued, used,
       left) still balances and that nobody is below zero before re-freezing.
-    - **Say what does not react.** Labs generates the visits first and reads stock use from
-      them, so a worker who runs out does not lose visits. Never present a stock-out as the cause
-      of a coverage gap in a simulated campaign.
+11. **Add what happens around the round of visits** with `synthetic_campaign_steps(opportunity_id,
+    steps, dry_run)`: `training`, `second_pass`, `stock_outs`, `payments`. It changes a generated
+    clone in place, so no source is re-measured and nobody has to press Regenerate. Field list and
+    limits: connect-labs `docs/SYNTHETIC_OPPS.md` § Campaign steps.
+    - Always dry-run first and read the counts. Each call REPLACES the last, so pass every step you
+      want; `{}` puts the visits back as generated.
+    - Every figure is a choice: `note` cites a source or says `assumption`, and so does any slide.
+    - Date the additions outside the first round, so day reports already frozen stay true: training
+      before the first visit, the second pass after the last one. An undated link does change:
+      add a date to any link whose number is quoted.
+    - **A second pass uses stock.** Order: apply it, read the visits per worker, record a handout
+      from the partner's store dated before it, then apply again with `stock_outs: {}`. A worker
+      the handout did not cover then loses visits, so the cost of a stock-out is real in the data.
+    - **Only claim that a stock-out cost visits when `stock_outs` is on** and its report counts them.
+      Without it labs generates the visits first, and a worker who runs out loses none.
+    - Training and pay are read on `/labs/workers/training-and-pay/?program_id=N`.
 
 ### Definition shape
 
@@ -235,6 +248,7 @@ clone (connect-labs `docs/SYNTHETIC_OPPS.md` § Sources an agent cannot read).
   `synthetic_job_status`, `synthetic_programme_regenerate`, `synthetic_fidelity_vs_source`,
   `labs_config_get`, `targeting_current`, `microplans_list_plans`, `microplans_plan_work_areas`,
   `solicitation_area_search`
+- connect-labs (step 11): `synthetic_campaign_steps`, `supply_chain_distribution_record`
 - connect-labs (step 10, through the script): `microplans_plan_work_areas`, `data_query`,
   `supply_chain_worker_stock`; then `map_view_set`
 - ace-connect (only to adapt the app in step 3): `commcare_linked_app_copy`,
