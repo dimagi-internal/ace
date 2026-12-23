@@ -63,6 +63,7 @@ import {
   type Shot,
 } from '../lib/simulation-shots.js';
 import { assertProvenance, fillTemplate, simDate } from '../lib/simulation-time.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 interface PanelPlan {
   surface: string;
@@ -163,7 +164,7 @@ function runShots(shots: Shot[], dir: string): void {
   try {
     execSync(canopyStillCommand(shotsFile, reportFile), { stdio: ['ignore', 'inherit', 'inherit'], shell: '/bin/bash' });
   } catch (e) {
-    if (!fs.existsSync(reportFile)) throw new Error(`canopy still-capture failed before reporting: ${e instanceof Error ? e.message : e}`);
+    if (!fs.existsSync(reportFile)) throw new Error(`canopy still-capture failed before reporting: ${safeErrorText(e)}`);
   }
   assertShotsOk(JSON.parse(fs.readFileSync(reportFile, 'utf8')));
 }
@@ -324,7 +325,7 @@ async function main() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((e) => {
-    console.error(e instanceof Error ? e.message : e);
+    console.error(safeErrorText(e));
     process.exit(1);
   });
 }

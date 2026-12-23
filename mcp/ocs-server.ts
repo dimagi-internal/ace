@@ -63,6 +63,7 @@ import {
   projectChatbotVersions,
   CHATBOT_VERSIONS_PROJECTION_NOTE,
 } from '../lib/ocs-list-projection.js';
+import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 const baseUrl = loadBaseUrl();
 const teamSlug = process.env.OCS_TEAM_SLUG ?? 'dimagi';
@@ -890,13 +891,13 @@ async function main() {
     // issues, etc.). Observation tools (REST-backed) will fail at call time,
     // but authoring tools (Playwright-backed) still work. This lets the MCP
     // server start even when only Playwright auth is available.
-    console.error('OCS REST verification failed (non-fatal):', e instanceof Error ? e.message : e);
+    console.error('OCS REST verification failed (non-fatal):', safeErrorText(e));
   }
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
 
 main().catch((err) => {
-  console.error('OCS MCP server fatal error:', err);
+  console.error('OCS MCP server fatal error:', safeErrorReport(err));
   process.exit(1);
 });

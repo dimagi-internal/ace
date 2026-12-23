@@ -26,6 +26,7 @@ import {
   isTappable,
   type TapResult,
 } from '../lib/labs-page-taps';
+import { safeErrorReport } from '../lib/safe-error.js';
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright') as typeof import('playwright');
@@ -118,6 +119,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((e) => {
-  console.error(e);
+  console.error(safeErrorReport(e));
   process.exit(1);
 });

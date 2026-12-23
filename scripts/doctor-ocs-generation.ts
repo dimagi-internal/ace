@@ -53,6 +53,7 @@ import {
   runGenerationProbeWithRetry,
   type GenerationProbeClass,
 } from '../lib/ocs-generation-probe.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 // ── The hard cap, PER ATTEMPT. rest.ts polls to a 120s deadline, which is far
 // too slow for a preflight that runs on every /ace:run; a capped provider
@@ -219,7 +220,7 @@ async function probe(): Promise<Result> {
       // The session could not be established. That is not evidence that OCS
       // generation is broken — it is evidence the probe could not run, which
       // is what `skip` means. Reporting `fail` here halts the run (ace#1767).
-      return skip(`OCS session could not be established: ${String((e as Error)?.message ?? e)}`);
+      return skip(`OCS session could not be established: ${safeErrorText(e)}`);
     }
     const cookies = await ctx.cookies();
     const csrf = session.getCsrfToken();
@@ -274,7 +275,7 @@ async function probe(): Promise<Result> {
         publicId = info.public_id;
         embedKey = info.embed_key;
       } catch (e) {
-        return await failure(composite, String((e as Error)?.message ?? e), baseUrl, team, publicId);
+        return await failure(composite, safeErrorText(e), baseUrl, team, publicId);
       }
 
       try {
@@ -284,7 +285,7 @@ async function probe(): Promise<Result> {
           'sendTestMessage',
         );
       } catch (e) {
-        return await failure(composite, String((e as Error)?.message ?? e), baseUrl, team, publicId);
+        return await failure(composite, safeErrorText(e), baseUrl, team, publicId);
       }
 
       // Success path: resolve the provider id for the record, best-effort.
@@ -360,7 +361,7 @@ async function main(): Promise<void> {
     // Any unforeseen throw (playwright missing, storageState corrupt, …) is
     // reported as a skip rather than a fail: the probe failed, which is not
     // evidence that OCS did.
-    result = skip(`probe could not run: ${String((e as Error)?.message ?? e)}`);
+    result = skip(`probe could not run: ${safeErrorText(e)}`);
   }
   emit(result, format);
 }

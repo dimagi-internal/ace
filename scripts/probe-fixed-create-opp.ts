@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { PlaywrightBackend } from '../mcp/connect/backends/playwright.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 dotenvConfig({ path: path.join(os.homedir(), '.claude/plugins/data/ace-ace/.env') });
 
@@ -85,7 +86,7 @@ try {
   console.log(`\nView at: ${baseUrl}/a/${PM_ORG}/opportunity/${opp.id}/`);
   console.log(`Cleanup: opp is named ${oppName}; visit Connect UI to delete.`);
 } catch (err: any) {
-  console.error('FAILED:', err?.message ?? err);
+  console.error('FAILED:', safeErrorText(err));
   if (err?.fieldErrors) console.error('field errors:', err.fieldErrors);
   if (err?.errors) console.error('errors:', err.errors);
   process.exit(2);

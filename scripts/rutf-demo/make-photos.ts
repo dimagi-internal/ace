@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import { muacPhoto, sachets, scalePhoto } from '../edesia-demo/rutf-showcase.js';
 import { HADIZA, LIVE_VISIT } from './config.js';
 import { photosNeeded } from './plan.js';
+import { safeErrorReport } from '../../lib/safe-error.js';
 
 /** Under the Edesia demo's photos/ so the shared uploader (media.ts) finds them. */
 export const PHOTO_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'edesia-demo', 'photos', 'rutf-live');
@@ -49,4 +50,4 @@ async function main() {
   await browser.close();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(safeErrorReport(e)); process.exit(1); });

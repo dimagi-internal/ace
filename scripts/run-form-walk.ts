@@ -70,6 +70,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { DOMParser } from '@xmldom/xmldom';
 import { scratchPath, writeVerifiedJson } from '../lib/scratch-file.js';
 import { HQ_UNIQUE_ID_RE } from '../lib/hq-unique-id.js';
+import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 // ── Public types ─────────────────────────────────────────────────
 
@@ -684,7 +685,7 @@ async function fetchDraftUidsViaApiKey(args: {
   try {
     res = await fetch(url, { headers: { Authorization: `ApiKey ${user}:${key}` } });
   } catch (e) {
-    console.error(`[run-form-walk] draft-app API fetch failed: ${(e as Error).message}`);
+    console.error(`[run-form-walk] draft-app API fetch failed: ${safeErrorText(e)}`);
     return empty;
   }
   if (!res.ok) {
@@ -695,7 +696,7 @@ async function fetchDraftUidsViaApiKey(args: {
   try {
     body = await res.json();
   } catch (e) {
-    console.error(`[run-form-walk] draft-app API JSON parse failed: ${(e as Error).message}`);
+    console.error(`[run-form-walk] draft-app API JSON parse failed: ${safeErrorText(e)}`);
     return empty;
   }
   return {
@@ -993,7 +994,7 @@ const isMain =
   /run-form-walk\.ts$/.test(process.argv[1]);
 if (isMain) {
   main().then((code) => process.exit(code)).catch((e) => {
-    console.error(e);
+    console.error(safeErrorReport(e));
     process.exit(2);
   });
 }

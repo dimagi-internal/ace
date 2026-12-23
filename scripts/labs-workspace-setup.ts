@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import { LABS_BASE_URL, extractCsrfToken } from '../lib/labs-run-state-reset.js';
 import { parseWorkspacePage, workspaceFormBody, workspaceSettingsPath, workspaceSteps } from '../lib/labs-workspace.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -105,4 +106,4 @@ async function main(): Promise<void> {
   if (!dryRun && missing.length) fail(`after the writes the page still needs ${JSON.stringify(missing)} — a refused turn_on names its reason on the page (e.g. the organisation holds another program)`);
 }
 
-main().catch((err) => fail(err instanceof Error ? err.message : String(err)));
+main().catch((err) => fail(safeErrorText(err)));

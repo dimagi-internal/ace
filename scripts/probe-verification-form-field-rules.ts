@@ -25,6 +25,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import { PlaywrightSession } from '../mcp/connect/auth/playwright-session.js';
 import { PlaywrightBackend } from '../mcp/connect/backends/playwright.js';
+import { safeErrorReport } from '../lib/safe-error.js';
 
 dotenvConfig();
 dotenvConfig({ path: path.join(os.homedir(), '.claude/plugins/data/ace-ace/.env'), override: false });
@@ -111,4 +112,4 @@ async function main() {
   process.exit(ok && idem ? 0 : 1);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => { console.error(safeErrorReport(e)); process.exit(1); });

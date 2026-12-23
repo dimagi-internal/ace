@@ -57,6 +57,7 @@ import {
   type BrowserRefreshResult,
   type EnsureResult,
 } from '../lib/nova-hq-refresh.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -100,7 +101,7 @@ async function browserRefresh(): Promise<BrowserRefreshResult> {
       args: ['--disable-blink-features=AutomationControlled'],
     });
   } catch (e) {
-    return { ok: false, stopped_reason: 'browser-error', detail: excerpt((e as Error).message) };
+    return { ok: false, stopped_reason: 'browser-error', detail: excerpt(safeErrorText(e)) };
   }
 
   try {
@@ -181,7 +182,7 @@ async function browserRefresh(): Promise<BrowserRefreshResult> {
     const i = txt.indexOf('Connected to');
     return { ok: true, card_text: i >= 0 ? excerpt(txt.slice(i, i + 160)) : '' };
   } catch (e) {
-    return { ok: false, stopped_reason: 'browser-error', detail: excerpt((e as Error).message) };
+    return { ok: false, stopped_reason: 'browser-error', detail: excerpt(safeErrorText(e)) };
   } finally {
     await ctx.close().catch(() => {});
   }
@@ -220,7 +221,7 @@ async function main(): Promise<number> {
   try {
     after = await readDomains();
   } catch (e) {
-    console.log(JSON.stringify({ ok: false, status: 'read-failed', refreshed: true, before_count: before?.length ?? null, after_count: null, domains: [], card_text: r.card_text, detail: excerpt((e as Error).message), remediation: 'run /ace:doctor (nova_auth / nova_scopes)' }));
+    console.log(JSON.stringify({ ok: false, status: 'read-failed', refreshed: true, before_count: before?.length ?? null, after_count: null, domains: [], card_text: r.card_text, detail: excerpt(safeErrorText(e)), remediation: 'run /ace:doctor (nova_auth / nova_scopes)' }));
     return 1;
   }
   console.log(JSON.stringify({ ok: true, status: 'refreshed', refreshed: true, before_count: before?.length ?? null, after_count: after.length, domains: after, card_text: r.card_text, remediation: '' }));

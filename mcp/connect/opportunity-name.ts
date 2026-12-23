@@ -22,6 +22,7 @@
 // the Phase 6 tile matchers drive. Real (non-test) opportunities keep
 // human-facing names.
 import { ConnectError } from './errors.js';
+import { safeErrorText } from '../../lib/safe-error.js';
 
 /**
  * Run-id front prefix: `YYYYMMDD-HHMM ` + U+00B7 middot + ` ` (e.g.
@@ -149,7 +150,7 @@ export async function assertNoExistingRunOpportunity(
   try {
     res = await list({ organization_slug: args.organization_slug, name: runId });
   } catch (e) {
-    throw new OpportunityExistenceUnknownError(args.name, `listing failed: ${(e as Error).message}`);
+    throw new OpportunityExistenceUnknownError(args.name, `listing failed: ${safeErrorText(e)}`);
   }
   const want = args.name.trim();
   const existing = (res.opportunities ?? [])

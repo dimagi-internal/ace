@@ -51,6 +51,7 @@ import {
   publishDecision,
   publishDraft,
 } from '../lib/labs-template-draft.js';
+import { safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -190,4 +191,4 @@ async function main() {
   }
 }
 
-main().catch((e) => die((e as Error).message));
+main().catch((e) => die(safeErrorText(e)));
