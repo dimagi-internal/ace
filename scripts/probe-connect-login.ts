@@ -14,6 +14,7 @@ import { chromium } from 'playwright';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
+import { safeErrorText } from '../lib/safe-error.js';
 
 const baseUrl = process.env.CONNECT_BASE_URL ?? 'https://connect.dimagi.com';
 const hqUser = process.env.ACE_HQ_USERNAME;
@@ -45,7 +46,7 @@ if (oauthButton) {
   await Promise.all([
     page.waitForLoadState('networkidle'),
     oauthButton.click(),
-  ]).catch((e) => console.log('[probe] click awaits errored (often safe to ignore):', e.message));
+  ]).catch((e) => console.log('[probe] click awaits errored (often safe to ignore):', safeErrorText(e)));
 } else {
   console.log('[probe] OAuth button NOT found — Connect template may have changed');
 }
@@ -89,7 +90,7 @@ if (/commcarehq\.org/.test(afterClickUrl)) {
     }
     console.log('[probe] OAuth flow completed — back on Connect');
   } catch (e) {
-    console.log(`[probe] Did NOT land back on Connect: ${(e as Error).message}`);
+    console.log(`[probe] Did NOT land back on Connect: ${safeErrorText(e)}`);
     console.log(`[probe] Stuck at: ${page.url()}`);
     // Capture the page so we can see whether HQ rejected creds, asked for 2FA, or showed an OAuth-approve prompt
     // Do NOT dump page HTML (2026-07-31 security audit C3, ace#1114). This

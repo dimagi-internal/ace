@@ -58,6 +58,7 @@ import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { createServer } from 'node:http';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { safeErrorText } from '../lib/safe-error.js';
 import { hqOAuthLogin } from '../mcp/connect/auth/hq-oauth-login.js';
 import { writeTokenToEnv } from './ace-web-pat-mint.js';
 
@@ -245,7 +246,7 @@ async function main(): Promise<void> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch((e) => {
-    console.log(`WARN ace_web_token: could not get ACE's ace-web token — ${(e as Error).message}`);
+    console.log(`WARN ace_web_token: could not get ACE's ace-web token — ${safeErrorText(e)}`);
     process.exit(1);
   });
 }
