@@ -36,6 +36,7 @@
  *   3  the case source does not bind at all.
  *   1  usage / transport / auth error. Says nothing about the capability.
  */
+import { isMain } from '../lib/is-main.js';
 import { NOVA_MCP_URL, resolveNovaApiKey } from './probe-nova-contract.js';
 import { novaCall } from '../lib/nova-rpc.js';
 import { NovaWork } from '../lib/nova-work.js';
@@ -255,4 +256,4 @@ async function main(): Promise<void> {
   process.exit(verdict === 'works' ? 0 : verdict === 'wrong-behaviour' ? 2 : 3);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (isMain(import.meta.url)) await main();

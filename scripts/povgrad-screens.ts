@@ -8,6 +8,7 @@
  *   npx tsx scripts/povgrad-screens.ts        # → apps/povgrad-library/dev/screenshots/*.png
  *   npx tsx scripts/povgrad-screens.ts --only builder --serve   # one shot; --serve keeps the server up
  */
+import { isMain } from '../lib/is-main.js';
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -151,4 +152,4 @@ async function main() {
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

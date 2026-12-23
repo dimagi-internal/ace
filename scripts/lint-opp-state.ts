@@ -25,6 +25,7 @@
  * one line per finding so the doctor can surface them inline.
  */
 
+import { isMain } from '../lib/is-main.js';
 import { google } from '../lib/google-shim.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -243,7 +244,7 @@ async function main() {
 }
 
 // Only run main() when invoked as a script — not when imported by a test.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(`FAIL state-yaml-lint: ${e.message ?? e}`);
     process.exit(2);

@@ -35,6 +35,7 @@
  * in the installed plugin-data `.env`. Exit code 0 = contract holds, 1 =
  * drift (every violation printed with the tool and parameter that moved).
  */
+import { isMain } from '../lib/is-main.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -489,7 +490,7 @@ async function main(): Promise<void> {
   process.exit(1);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(2);

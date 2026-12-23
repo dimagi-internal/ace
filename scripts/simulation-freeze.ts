@@ -21,6 +21,7 @@
  * completes it as a snapshot. It prints the saved run's page, with the `program_id` it needs to
  * open: give that URL to the step's panel as `url:` and `snapshot:`.
  */
+import { isMain } from '../lib/is-main.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,7 +98,7 @@ async function main() {
   process.exit(2);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

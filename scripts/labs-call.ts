@@ -59,6 +59,7 @@
  * prints one tool name per line.
  * Exit codes: 0 ok, 1 usage / auth / transport error, 2 labs returned an error.
  */
+import { isMain } from '../lib/is-main.js';
 import { readFileSync } from 'node:fs';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 
@@ -167,6 +168,6 @@ async function main() {
 }
 
 // Importable for tests; only the direct invocation makes a network call.
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => die((e as Error).message));
 }

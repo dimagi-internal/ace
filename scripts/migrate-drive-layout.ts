@@ -20,6 +20,7 @@
  *   2   — `--apply` passed (not yet implemented)
  */
 
+import { isMain } from '../lib/is-main.js';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -909,7 +910,7 @@ async function main() {
 // CLI guard: only run main() when invoked directly, not when imported by tests.
 const isDirect = (() => {
   try {
-    return import.meta.url === `file://${process.argv[1]}`;
+    return isMain(import.meta.url);
   } catch {
     return false;
   }

@@ -11,6 +11,7 @@
  * nothing is deleted. import_flags have no key: a flag is matched by where and what it says.
  * Auth: CANOPY_TOKEN (an editor's PAT), else the headers `canopy mcp-headers` prints (this session's identity).
  */
+import { isMain } from '../lib/is-main.js';
 import { execFileSync } from 'node:child_process';
 import { COLLECTIONS } from './povgrad/manifest-spec.js';
 import { loadLib, type Rec } from './povgrad/lib.js';
@@ -83,4 +84,4 @@ async function main() {
   console.log(`${apply ? 'wrote' : 'would write'} ${total} records; no program's records touched`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
+if (isMain(import.meta.url)) main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

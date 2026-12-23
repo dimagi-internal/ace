@@ -65,6 +65,7 @@
  *      (ace#3126). Not a capability regression; the leak is printed. Remove it.
  *   1  usage / transport / auth error. Says nothing about the capability.
  */
+import { isMain } from '../lib/is-main.js';
 import { NOVA_MCP_URL, resolveNovaApiKey } from './probe-nova-contract.js';
 import { novaCall } from '../lib/nova-rpc.js';
 import { NovaWork } from '../lib/nova-work.js';
@@ -430,4 +431,4 @@ async function main(): Promise<void> {
   process.exit(exitCodeFor(verdict, observed.leaked));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) await main();
+if (isMain(import.meta.url)) await main();

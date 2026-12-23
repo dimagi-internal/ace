@@ -695,7 +695,7 @@ GOG_SERVICES="gmail,calendar,drive,docs,slides,sheets,forms"
 # block print "re-run /ace:setup --force-env to inject them" forever, a remedy
 # that can never work once the vault stops carrying them.
 _agent_field() {
-  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' \
+  node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))[process.argv[2]] ?? "")' \
     "$ROOT/config/agent.json" "$1" 2>/dev/null
 }
 GMAIL_ACCT_VAL="$(_agent_field email)"

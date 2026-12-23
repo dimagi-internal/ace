@@ -9,6 +9,7 @@
  *
  * The committed set covers every weight in config.ts plus the live visit's.
  */
+import { isMain } from '../../lib/is-main.js';
 import { mkdirSync } from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -96,6 +97,6 @@ async function main() {
   await browser.close();
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => { console.error(e); process.exit(1); });
 }

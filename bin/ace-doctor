@@ -324,7 +324,7 @@ if [ "$PREFLIGHT" = "1" ]; then
   OCS_TEAM_SLUG="$(pf_get_env OCS_TEAM_SLUG)"
   OCS_GTID="$(pf_get_env OCS_GOLDEN_TEMPLATE_ID)"
   # agent.json is the single source for identity (ace#1147); .env no longer carries it.
-  ACE_GMAIL_ACCOUNT="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("email",""))' "$ROOT/config/agent.json" 2>/dev/null)"
+  ACE_GMAIL_ACCOUNT="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))[process.argv[2]] ?? "")' "$ROOT/config/agent.json" email 2>/dev/null)"
 
   # selector_map_currency — static structural check; mirrors the named
   # probe in the human-readable block below. Reads ACE_CONNECT_APK_VERSION
@@ -474,10 +474,10 @@ if [ "$PREFLIGHT" = "1" ]; then
   if [ -f "$PF_NOVA_CACHE_FILE" ]; then
     PF_NOVA_CACHE_HAS="$(node -e "
       try {
-        const d = JSON.parse(require('fs').readFileSync('$PF_NOVA_CACHE_FILE','utf8'));
+        const d = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
         console.log('plugin:nova:nova' in d ? '1' : '0');
       } catch(_) { console.log('error'); }
-    " 2>/dev/null)"
+    " "$PF_NOVA_CACHE_FILE" 2>/dev/null)"
     if [ "$PF_NOVA_CACHE_HAS" = "1" ]; then
       PF_NOVA_CACHE_KEY_PRESENT=true
       if [ "$PF_NOVA_HDR_STATUS" = "pass" ]; then
@@ -914,9 +914,9 @@ exec > >(tee "$DOCTOR_LOG") 2>&1
 
 # --- Version consistency ---
 VER_FILE="$(tr -d '[:space:]' < "$ROOT/VERSION" 2>/dev/null || echo missing)"
-VER_PLUGIN="$(node -e "console.log(require('$ROOT/.claude-plugin/plugin.json').version);" 2>/dev/null || echo missing)"
-VER_MARKET="$(node -e "console.log(require('$ROOT/.claude-plugin/marketplace.json').plugins[0].version);" 2>/dev/null || echo missing)"
-VER_PKG="$(node -e "console.log(require('$ROOT/package.json').version);" 2>/dev/null || echo missing)"
+VER_PLUGIN="$(node -e "console.log(require(process.argv[1]).version);" "$ROOT/.claude-plugin/plugin.json" 2>/dev/null || echo missing)"
+VER_MARKET="$(node -e "console.log(require(process.argv[1]).plugins[0].version);" "$ROOT/.claude-plugin/marketplace.json" 2>/dev/null || echo missing)"
+VER_PKG="$(node -e "console.log(require(process.argv[1]).version);" "$ROOT/package.json" 2>/dev/null || echo missing)"
 # package-lock.json is the FIFTH version file — it carries the version twice
 # (top level and packages[""]). It sat outside every check until 0.13.1047, by
 # which point it read 0.13.935 against a VERSION of 0.13.1045: 110 releases of
@@ -927,10 +927,10 @@ VER_PKG="$(node -e "console.log(require('$ROOT/package.json').version);" 2>/dev/
 # that had just been found. A checker that has quietly stopped covering one of
 # the things it names is the failure this whole file exists to prevent.
 VER_LOCK="$(node -e "
-  const l = require('$ROOT/package-lock.json');
+  const l = require(process.argv[1]);
   const vs = [...new Set([l.version, l.packages?.['']?.version].filter(Boolean))];
   console.log(vs.length === 1 ? vs[0] : vs.join(','));
-" 2>/dev/null || echo missing)"
+" "$ROOT/package-lock.json" 2>/dev/null || echo missing)"
 
 if [ "$VER_FILE" = "$VER_PLUGIN" ] && [ "$VER_PLUGIN" = "$VER_MARKET" ] \
   && [ "$VER_MARKET" = "$VER_PKG" ] && [ "$VER_PKG" = "$VER_LOCK" ]; then
@@ -1143,7 +1143,7 @@ fi
 # when declared inline in plugin.json.
 PLUGIN_JSON="$ROOT/.claude-plugin/plugin.json"
 if [ -f "$PLUGIN_JSON" ]; then
-  MCP_NAMES="$(node -e "const m=require('$PLUGIN_JSON'); console.log(Object.keys(m.mcpServers||{}).join(','));" 2>/dev/null || echo parse_error)"
+  MCP_NAMES="$(node -e "const m=require(process.argv[1]); console.log(Object.keys(m.mcpServers||{}).join(','));" "$PLUGIN_JSON" 2>/dev/null || echo parse_error)"
   if [ "$MCP_NAMES" = "parse_error" ]; then
     fail "mcp_manifest: plugin.json does not parse" "verify JSON syntax"
   elif [ -z "$MCP_NAMES" ]; then
@@ -1259,14 +1259,14 @@ probe_plugin() {
   [ -f "$PLUGIN_REG" ] || return
   node -e "
     try {
-      const d = JSON.parse(require('fs').readFileSync('$PLUGIN_REG','utf8'));
+      const d = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
       const plugins = d.plugins || d;
       const pat = '$1';
       for (const k of Object.keys(plugins)) {
         if (k.indexOf(pat) !== -1) { console.log(k); break; }
       }
     } catch(_) {}
-  " 2>/dev/null
+  " "$PLUGIN_REG" 2>/dev/null
 }
 
 NOVA_KEY="$(probe_plugin nova)"
@@ -1355,7 +1355,7 @@ get_env() {
 # .env fallback: a fallback that can only ever be staler than the primary is a
 # second source of truth, and that is exactly how ace#1147 happened.
 agent_json_field() {
-  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' \
+  node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))[process.argv[2]] ?? "")' \
     "$ROOT/config/agent.json" "$1" 2>/dev/null
 }
 
@@ -1618,11 +1618,11 @@ if [ -n "$ENV_FILE" ]; then
     if [ -f "$SC_SESS" ]; then
       SC_COOKIES="$(node -e "
         try {
-          const s = JSON.parse(require('fs').readFileSync('$SC_SESS','utf8'));
+          const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
           const cs = (s.cookies || []).filter(c => c.name === 'sessionid' || c.name === 'csrftoken');
           process.stdout.write(cs.map(c => c.name + '=' + c.value).join('; '));
         } catch(_) {}
-      " 2>/dev/null)"
+      " "$SC_SESS" 2>/dev/null)"
       if [ -n "$SC_COOKIES" ]; then
         SC_STATUS="$(probe_http curl -sS -o /dev/null -w '%{http_code}' --max-time 3 -b "$SC_COOKIES" "$OCS_BASE/a/$OCS_TEAM/documents/collections/$SHARED_COLL")"
         case "$SC_STATUS" in
@@ -1786,7 +1786,7 @@ if [ -n "$ENV_FILE" ]; then
   if [ -f "$CONNECT_SESS" ] && [ -n "$CONNECT_BASE" ] && command -v curl >/dev/null 2>&1; then
     CONNECT_PROBE_HEADERS="$(node -e "
       try {
-        const s = JSON.parse(require('fs').readFileSync('$CONNECT_SESS','utf8'));
+        const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
         const host = new URL('$CONNECT_BASE').hostname;
         const sid = (s.cookies || []).find(c => c.name === 'sessionid' && (c.domain || '').includes(host));
         const csrf = (s.cookies || []).find(c => c.name === 'csrftoken' && (c.domain || '').includes(host));
@@ -1794,7 +1794,7 @@ if [ -n "$ENV_FILE" ]; then
         const cookieHdr = 'sessionid=' + sid.value + '; csrftoken=' + csrf.value;
         process.stdout.write(JSON.stringify({ cookie: cookieHdr, csrf: csrf.value }));
       } catch(_) {}
-    " 2>/dev/null)"
+    " "$CONNECT_SESS" 2>/dev/null)"
     if [ -n "$CONNECT_PROBE_HEADERS" ]; then
       PROBE_COOKIE="$(printf '%s' "$CONNECT_PROBE_HEADERS" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(d.cookie||''); } catch(_) {}")"
       PROBE_CSRF="$(printf '%s' "$CONNECT_PROBE_HEADERS" | node -e "try { const d=JSON.parse(require('fs').readFileSync(0,'utf8')); process.stdout.write(d.csrf||''); } catch(_) {}")"
@@ -2064,11 +2064,11 @@ if [ -n "$OCS_BASE" ] && [ -n "$OCS_TEAM" ]; then
   if [ -f "$OCS_SESS" ]; then
     OCS_COOKIES="$(node -e "
       try {
-        const s = JSON.parse(require('fs').readFileSync('$OCS_SESS','utf8'));
+        const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
         const cs = (s.cookies || []).filter(c => c.name === 'sessionid' || c.name === 'csrftoken');
         process.stdout.write(cs.map(c => c.name + '=' + c.value).join('; '));
       } catch(_) {}
-    " 2>/dev/null)"
+    " "$OCS_SESS" 2>/dev/null)"
     if [ -n "$OCS_COOKIES" ]; then
       OCS_AUTH_STATUS="$(probe_http curl -sS -o /dev/null -w '%{http_code}' --max-time 5 --max-redirs 0 \
         --retry 1 --retry-delay 1 --retry-all-errors --retry-connrefused \
@@ -2127,7 +2127,7 @@ if [ -n "$CONNECT_BASE" ] && [ -f "$CONNECT_SESS" ]; then
   CONNECT_HOST="$(printf '%s' "$CONNECT_BASE" | node -e "try { console.log(new URL(require('fs').readFileSync(0,'utf8').trim()).hostname); } catch { console.log(''); }" 2>/dev/null)"
   CONNECT_AUTH_COOKIES="$(node -e "
     try {
-      const s = JSON.parse(require('fs').readFileSync('$CONNECT_SESS','utf8'));
+      const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
       const host = '$CONNECT_HOST';
       const cs = (s.cookies || []).filter(c =>
         (c.name === 'sessionid' || c.name === 'csrftoken') &&
@@ -2135,7 +2135,7 @@ if [ -n "$CONNECT_BASE" ] && [ -f "$CONNECT_SESS" ]; then
       );
       process.stdout.write(cs.map(c => c.name + '=' + c.value).join('; '));
     } catch(_) {}
-  " 2>/dev/null)"
+  " "$CONNECT_SESS" 2>/dev/null)"
   if [ -n "$CONNECT_AUTH_COOKIES" ]; then
     CONNECT_AUTH_STATUS="$(probe_http curl -sS -o /dev/null -w '%{http_code}' --max-time 5 --max-redirs 0 \
       --retry 1 --retry-delay 1 --retry-all-errors --retry-connrefused \
@@ -2223,14 +2223,14 @@ if [ -f "$CONNECT_SESS" ]; then
   CCHQ_BASE="https://www.commcarehq.org"
   CCHQ_AUTH_COOKIES="$(node -e "
     try {
-      const s = JSON.parse(require('fs').readFileSync('$CONNECT_SESS','utf8'));
+      const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
       const cs = (s.cookies || []).filter(c =>
         (c.name === 'sessionid' || c.name === 'csrftoken') &&
         (c.domain || '').includes('commcarehq')
       );
       process.stdout.write(cs.map(c => c.name + '=' + c.value).join('; '));
     } catch(_) {}
-  " 2>/dev/null)"
+  " "$CONNECT_SESS" 2>/dev/null)"
   if [ -n "$CCHQ_AUTH_COOKIES" ]; then
     CCHQ_AUTH_STATUS="$(probe_http curl -sS -o /dev/null -w '%{http_code}' --max-time 5 --max-redirs 0 \
       --retry 1 --retry-delay 1 --retry-all-errors --retry-connrefused \
@@ -2372,14 +2372,14 @@ if [ -n "$HQ_DOMAIN" ] && [ -f "$CONNECT_SESS" ]; then
   CCHQ_BASE="https://www.commcarehq.org"
   CCHQ_PROBE_COOKIES="$(node -e "
     try {
-      const s = JSON.parse(require('fs').readFileSync('$CONNECT_SESS','utf8'));
+      const s = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
       const cs = (s.cookies || []).filter(c =>
         (c.name === 'sessionid' || c.name === 'csrftoken') &&
         (c.domain || '').includes('commcarehq')
       );
       process.stdout.write(cs.map(c => c.name + '=' + c.value).join('; '));
     } catch(_) {}
-  " 2>/dev/null)"
+  " "$CONNECT_SESS" 2>/dev/null)"
   if [ -n "$CCHQ_PROBE_COOKIES" ]; then
     # The toggles_dict <div data-name="toggles_dict" ...> is embedded in
     # every project-settings page; we hit data-forwarding because it's
@@ -2671,7 +2671,7 @@ else
     # PARSES AS JSON. Anything else is a failure, whatever it says.
     GOG_MISSING=""; GOG_OK=""
     _gog_json_ok() { # stdin: probe output -> exit 0 iff it parses as JSON
-      python3 -c 'import json,sys; json.loads(sys.stdin.read()); ' >/dev/null 2>&1
+      node -e 'JSON.parse(require("fs").readFileSync(0,"utf8"))' >/dev/null 2>&1
     }
     _gog_probe() { # $1=label  $2..=gog args
       _gl="$1"; shift
@@ -3012,10 +3012,10 @@ if [ ! -f "$NOVA_NEEDS_AUTH_CACHE" ]; then
 else
   NOVA_CACHE_HAS_NOVA="$(node -e "
     try {
-      const d = JSON.parse(require('fs').readFileSync('$NOVA_NEEDS_AUTH_CACHE','utf8'));
+      const d = JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'));
       console.log('plugin:nova:nova' in d ? '1' : '0');
     } catch(_) { console.log('error'); }
-  " 2>/dev/null)"
+  " "$NOVA_NEEDS_AUTH_CACHE" 2>/dev/null)"
   if [ "$NOVA_CACHE_HAS_NOVA" = "error" ]; then
     warn "nova_needs_auth_cache: $NOVA_NEEDS_AUTH_CACHE present but unparseable" "node failed to parse the file. Inspect manually or remove it; Claude Code will recreate as needed"
   elif [ "$NOVA_CACHE_HAS_NOVA" = "1" ] && [ "$NOVA_HDR_READY" = "1" ]; then

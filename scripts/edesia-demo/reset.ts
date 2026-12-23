@@ -15,6 +15,7 @@
  * pre-seeded conversations. Then reads everything back and prints a checklist.
  * Exit 0 only when the checklist is green.
  */
+import { isMain } from '../../lib/is-main.js';
 import { AceConnectClient, LabsClient } from './clients.js';
 import { CONNECT, LABS, MARYAM, PERSONAS, type Persona } from './config.js';
 import { ConnectSetup } from './connect-setup.js';
@@ -358,7 +359,7 @@ async function verify(ctx: { labs: LabsClient; setup: ConnectSetup; driver: Work
   return checklist;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (isMain(import.meta.url)) {
   main().catch((e) => {
     process.stderr.write(`\nRESET FAILED: ${(e as Error).stack ?? e}\n`);
     process.exit(1);

@@ -18,6 +18,7 @@
  * shared thing differently, the library keeps one wording and the program keeps its own
  * (program_overrides), and an `import_flags` row says so. Anything it cannot place is flagged too.
  */
+import { isMain } from '../lib/is-main.js';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -801,4 +802,4 @@ function main() {
   console.log(`${flags.length} flags written to ${join(out, 'import_flags.json')}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();

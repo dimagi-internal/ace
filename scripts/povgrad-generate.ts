@@ -12,6 +12,7 @@
  * The originals are converted with the same heading and table rules the importer reads them
  * with, so the diff measures what the library loses or changes, not formatting.
  */
+import { isMain } from '../lib/is-main.js';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import {
@@ -103,4 +104,4 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (isMain(import.meta.url)) main();
