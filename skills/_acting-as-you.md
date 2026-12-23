@@ -4,7 +4,7 @@ Shared rule for every ACE write to Connect Labs (workflows, dashboards, the sema
 layer, pipelines, solicitations, labs config) in someone's **own Claude Code**. On a
 connect-labs page the narrower rule [`_labs-on-a-page.md`](_labs-on-a-page.md) applies
 instead: there ACE only ever acts as the person, through canopy's `site_call`.
-*Enforced:* `test/skills/acting-as-you.test.ts`.
+*Enforced:* `test/skills/acting-as-you.test.ts`; `hooks/labs_access_guard.py` for the ask.
 
 ## How a person asks
 
@@ -92,6 +92,34 @@ In a **Slack, email or canopy chat turn**, ACE does not stop at the offer: it ru
 `collect` on its **next turn in that conversation** (the request waits 30 minutes; after
 that, ask again). An answer that tells the person to find someone else with wider access,
 without this offer, is never the first reply.
+
+### Dispatched: ask first, then answer what you can
+
+A dispatched check ("Task: … Read-only, change nothing") is where ACE skipped this: in 41 of 91
+such sessions from 24 November to 23 December 2026, labs refused ACE's account, and none asked. **"CANNOT
+CHECK" for lack of access, with no request made, is not a finished answer.** The ask changes
+nothing and the person decides, so "read-only", "send nothing" and "never ask" (the unattended
+rule) do not forbid it.
+
+1. Run `request_agent_token.py ask` as soon as labs refuses something the answer needs.
+2. Send the `approve_url` at once to where a person will see it:
+   - **a canopy conversation dispatched you** (the envelope has a `parent`):
+     `report_back_to_parent`, `kind: "blocked"`;
+   - **no parent** (someone ran `canopy agent dispatch` in their own Claude Code; that call would
+     be a 409): **the reply is the only channel**, so the link goes in it, inside any length the
+     brief set. Say it is open for 30 minutes, and that after approving they run
+     `canopy agent reply <this turn's id> --prompt "approved"`, which reaches this same session.
+     A second `canopy agent dispatch` starts a new one that cannot collect.
+3. Do every step that needs no token, and mark the rest *waiting on your approval*, not
+   CANNOT CHECK. Do not wait in the turn.
+4. On the next turn, `collect <ref>` and finish. "No saved request" means the session moved to
+   another machine: ask again.
+
+Access a labs token does not give (Connect admin settings, a CommCare HQ project space, OCS, AWS) is
+still CANNOT CHECK: name who can grant it. `hooks/labs_access_guard.py` stops a turn once when labs
+refused ACE and no request was made, or the link was never passed on.
+
+### How to ask, and what to do with the token
 
 1. **Say what you will read, and why, before you ask.** Default to **no user visit
    data** (`--no-uservisit-data`): it reads how a programme is built (workflows,
