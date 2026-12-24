@@ -9,7 +9,6 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  LABS_SANDBOX_FRAME_PREFIX,
   checkLabsReportFrameTargets,
   combineFrameTexts,
   framingFromCaptures,

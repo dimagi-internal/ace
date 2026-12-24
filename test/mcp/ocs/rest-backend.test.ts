@@ -384,6 +384,19 @@ describe('RestBackend chatbot atoms', () => {
     ).rejects.toThrow(/OCS generation error — boom/);
   });
 
+  it('does not repeat a message that may have been sent: a POST that fails is not retried', async () => {
+    let posts = 0;
+    mockAgent.get(BASE)
+      .intercept({ path: '/api/trigger_bot', method: 'POST' })
+      .reply(500, () => { posts += 1; return 'nope'; })
+      .persist();
+    const b = new RestBackend({ baseUrl: BASE, token: 't', retryBackoffMs: 1 });
+    await expect(
+      b.triggerBotMessage({ experiment_id: 'uuid-42', identifier: 'u', platform: 'api', message_text: 'hi' }),
+    ).rejects.toThrow(/500/);
+    expect(posts).toBe(1);
+  });
+
   it('triggerBotMessage posts to /api/trigger_bot with OCS\'s field name `experiment`', async () => {
     let body = '';
     mockAgent.get(BASE)

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   isDecorativeLeftover,
-  DECORATIVE_LEFTOVER_MAX_EMU,
   type PageElementLike,
 } from '../../lib/training-deck-stencil-geometry.js';
 

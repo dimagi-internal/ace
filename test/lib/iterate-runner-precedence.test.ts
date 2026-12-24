@@ -21,7 +21,7 @@
  * the `aborted-infra` disposition. This is the remaining one.
  */
 import { describe, it, expect } from 'vitest';
-import { resolveRunner, DEFAULT_RUNNER } from '../../lib/iterate-runner-precedence.js';
+import { resolveRunner } from '../../lib/iterate-runner-precedence.js';
 
 describe('resolveRunner (#1276 item 3)', () => {
   it('uses the default when nothing is specified', () => {
