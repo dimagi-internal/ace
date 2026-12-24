@@ -70,9 +70,10 @@ link as ACE before listing it, and say in `access` who else can.
 **Fieldwork is driven by the study's own actions**, the same ones the monitor's buttons run
 (`microplans_followup_action`: `confirm_plan`, `unlock_batch`, `draw_backchecks`,
 `assign_backchecks`, `check_backcheck_assignment`, `close_fieldwork`), each dated with `at`. **Drawing
-and assigning back checks are two steps with two actors:** Labs draws, after that week's planned
-days; the LLO assigns its own people, never the enumerator who did the interview (Jon, 2026-12-23;
-`playbook/integrations/connect-api.md`). **Plan the whole study once, then
+and assigning back checks are two steps with two actors:** Labs draws, every
+Monday and Thursday from the third field day (20% of finished interviews; never wait for the week to
+end), and the LLO sends people who only do back checks, never the enumerator who did the interview.
+Name those people as `backcheckers` (rules: `playbook/integrations/connect-api.md`). **Plan the whole study once, then
 unlock it week by week** (Jon, 2026-12-23: "we would do the whole plan all at once (and confirm its
 feasible) and then we would see the progress week over week"). `confirm_plan` (`enumerators`,
 `start`) plans every batch before fieldwork (proximity territories, routed days capped at six
