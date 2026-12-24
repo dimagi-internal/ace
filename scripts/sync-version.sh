@@ -61,7 +61,7 @@ _sed_i "s/\"version\": \"[^\"]*\"/\"version\": \"$VERSION\"/g" "$REPO_ROOT/.clau
 # `npm ci` installs from the `packages` tree and does not compare the root
 # `version` to package.json, and `npm ls` does not either. So it is cosmetic
 # TODAY. It is included because the whole point of the four-file gate in
-# version-check.yml is that a version file drifting unnoticed is how ace#987
+# clean-install.yml is that a version file drifting unnoticed is how ace#987
 # happened, and "this one doesn't matter yet" is the same reasoning that let
 # plugin.json sit one version back for four PRs.
 if [[ -f "$REPO_ROOT/package-lock.json" ]]; then
