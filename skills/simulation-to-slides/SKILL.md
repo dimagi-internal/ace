@@ -32,6 +32,10 @@ Everything lives in the simulation's own folder, so it travels with it. ace-web 
   `| one`), `{{@11-week-1 …}}` for another named step, `{{frame.as_of}}` for the step itself, `{{steps}}` for the
   count. A path with nothing at it stops the build. A typed number that no named step says is
   listed under `typed_figures_no_step_backs`: replace it, or check it and add it to `typed_ok`.
+- **A slide that shows a screen must say what the product is doing there.** `stage` marks the slide on the
+  plan's `journey` bar. `product` gives the feature by the name on its own page (`name`, `in`), what it `does`, and
+  `so`: what that gives the answer or the people served. `product.page` is the page the picture is cut
+  from, with that part outlined (`box`). The build stops if `stage` or `product` is missing.
 - **A slide must name its steps** and links to each of them in the simulation.
 - The fields and layouts (`cover`, `cards`, `picture`, `blocks`, `links`) are the types at the top of
   `lib/simulation-deck.ts`. The look is `templates/simulation-deck/deck.css`, the same for every
@@ -54,14 +58,19 @@ Everything lives in the simulation's own folder, so it travels with it. ace-web 
 
 Download the simulation's folder from Drive first if it is not here. `<sim>` is that folder.
 
-1. **Choose the story.** Read every step, then pick the 15 to 20 slides an outsider needs: what the
-   programme asks, how it is set up, what happens week by week, what went wrong and how it was
-   caught, the results, **the decisions still to make**, **what ran for real and what is
+1. **Choose the story: how the product gets the programme to its outcome.** The audience has seen neither
+   the programme nor the product. Open with the question and what could go wrong with it, then one
+   slide that maps each stage to the part of the product at work and the risk it removes. After
+   that, 15 to 20 slides follow the `journey`: how it is set up, what happens week by week, what
+   went wrong and how it was caught, the results, **what the product added** (a doubter's questions
+   and what the product can show them), **the decisions still to make**, **what ran for real and what is
    simulated**, and links. One idea to a slide, and the title says it. Leave steps out; the
    simulation still has them. Give each slide a `chip` (`real` or `sim`): in a room nobody sees the
    simulation around the slide, so the slide must say it.
-2. **Write `deck/deck.yaml`.** Quote text that holds a comma or `{{`. Crop each picture to the part being
-   talked about, so its text can be read from the back of a room. No worker's real name or phone
+2. **Write `deck/deck.yaml`.** Quote text that holds a comma or `{{`. Make the product the subject of the
+   title ("Labs draws the households, so nobody can pick the easy ones"), and check each `does` and `so`
+   against the step: claim only what it shows. Crop each picture to the part being talked about, so its
+   text can be read from the back of a room; `product.page` shows what it was cut from. No worker's real name or phone
    number, in a picture either. Notes are what the speaker says, in plain sentences.
 3. **Build and look.**
 
@@ -71,7 +80,9 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    ```
 
    `render` writes each slide at full size and lists what does not fit. Open every picture, not a
-   sheet of thumbnails: a crop through a line of text passes every check but this one.
+   sheet of thumbnails: a crop through a line of text passes every check but this one. Then read
+   one slide alone, as someone who missed the others: which product is this, what does it do, why
+   does the programme need it? Rewrite any slide that does not answer.
 4. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
    deck's title). `upload_asset` the files under `upload`, then
    `simulation-deck.ts pictures --set <key>=<url> <key>=<url> …`, then `build` again.

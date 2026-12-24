@@ -1,83 +1,112 @@
-# Captured 2026-12-24 from ACE/rutf-followup-survey/simulations/rutf-followup-4wk/deck/deck.yaml, the first published deck, links, speaker notes and one line about the live study removed. Simulated firms and households.
+# Captured 2026-12-24 from ACE/rutf-followup-survey/simulations/rutf-followup-4wk/deck/deck.yaml, the published deck, links, speaker notes and one line about the live study removed. Simulated firms and households.
 # The deck made from this simulation. Each slide names the steps it tells; {{…}} takes a figure from
 # a step's saved data, so it changes when the step does. How to update either side:
 # ACE skill simulation-to-slides.
 title: "RUTF follow-up survey: end-to-end simulation"
 viewer: https://example.org/x
+journey: [Design, Hire a firm, Train, Plan, Interview, Back-check, Report]
 sections:
-  overview: { description: "What was simulated and who the survey visits", start: cover }
-  firm: { description: "Choosing and training a survey firm", start: ai-review }
+  overview: { description: "The question, and what Connect does to get an answer that can be believed", start: cover }
+  firm: { description: "Drawing the households, then choosing and training a survey firm", start: who }
   plan: { description: "One plan for the whole study, unlocked week by week", start: plan-fits }
-  fieldwork: { description: "Three weeks of interviews and what the monitor shows", start: day-3 }
+  fieldwork: { description: "What the fieldwork monitor catches", start: day-3 }
   checks: { description: "Back checks: who draws them, who goes and what they find", start: backcheck-rules }
-  results: { description: "The closing count, the dataset and the results", start: closed }
+  results: { description: "The closing count, the dataset, the results and why to believe them", start: closed }
   next: { description: "Decisions for the real study, limits and links", start: decisions }
 
 slides:
   - id: cover
     layout: cover
     eyebrow: End-to-end simulation
-    title: "Did children get the RUTF they needed? **A household survey, from design to results**"
-    lead: Six weeks of a first test in two wards of Maiduguri, played forward in Connect Labs. The survey answers are simulated.
+    title: "Did children get the RUTF they needed? **How Connect gets an answer you can believe**"
+    lead: "A household survey in two wards of Maiduguri, from design to results. Connect draws the households, hires the firm, guides the visits and checks the interviews. The survey answers are simulated."
     links:
       - { label: "Open the {{steps}}-step simulation", url: "https://example.org/x" }
     notes: Speaker notes removed from this copy.
 
-  - id: process
-    layout: cards
+  - id: question
+    layout: blocks
+    steps: [01-design]
+    eyebrow: The question
+    title: "The programme’s records say children got RUTF. **Do their families agree?**"
+    blocks:
+      - h: What the programme knows
+        list:
+          - Who was screened, referred and given RUTF
+          - All of it from the programme’s own records
+      - h: What it cannot know
+        list:
+          - Whether families say the same
+          - How many children it never reached
+          - What happens in a ward without it
+      - h: Why a survey can mislead
+        list:
+          - Easy households get chosen
+          - Interviews are rushed, or made up
+          - Doubtful answers vanish from the data
+    note: "**Connect’s job is the third box:** to run the survey so that its answer can be believed."
+    notes: Speaker notes removed from this copy.
+
+  - id: product-map
+    layout: blocks
     tone: cool
-    steps: [01-design, 06-award, 08-issue-batch-1, 16-week-3, 19-analysis]
-    eyebrow: Overview
-    title: "Four parts take the study **from a question to an answer**"
-    cards:
-      - n: Days 1 to 10
-        h: Design and hire
-        items:
-          - { l: What happens, t: "{{@08-issue-batch-1 fieldwork.plan.households}} households are drawn and a survey firm is chosen in an open call." }
-          - { l: Who decides, t: "AI scores the bids. A person has the final say." }
-      - n: Days 13 to 15
-        h: Plan and train
-        items:
-          - { l: What happens, t: Enumerators pass a course. Every visit is planned before the first one is made. }
-          - { l: Who decides, t: "Labs checks that the plan fits the team." }
-      - n: Days 15 to 40
-        h: Interview and check
-        items:
-          - { l: What happens, t: Three weeks of interviews. One in five is checked by a second person. }
-          - { l: Who decides, t: "Labs picks which to check. The firm picks who goes." }
-      - n: Days 41 and 42
-        h: Report
-        items:
-          - { l: What happens, t: The dataset is cleaned and the two wards are compared. }
-          - { l: What you get, t: "Dataset, codebook and results on one page." }
-    foot: Simulated days. Day 1 is the design.
-    typed_ok: ["15", "40", "41"]
+    steps: [01-design, 06-award, 07-train, 08-issue-batch-1, 10-fieldwork-day-3, 12-draw-backchecks, 19-analysis]
+    eyebrow: What Connect does
+    title: "At each stage, Connect **removes a reason to doubt the answer**"
+    blocks:
+      - table:
+          cols: "170px 390px 1fr 430px"
+          head: [Stage, Part of Connect, What it does, The doubt it removes]
+          rows:
+            - ["**Design**", Follow-up microplan, Draws which households to visit, They picked the easy families]
+            - ["**Hire a firm**", Calls for partners, "Scores bids, records who decided", Nobody can say why this firm]
+            - ["**Train**", Learn app, "Teaches, then tests each person", Enumerators were not ready]
+            - ["**Plan**", "Work plan, weekly unlock", "Puts each week’s visits on phones", "Households were skipped"]
+            - ["**Interview**", Fieldwork monitor, Compares enumerators every day, Problems were found too late]
+            - ["**Back-check**", Back checks, Sends someone back to one in five, Answers were made up]
+            - ["**Report**", Dataset and analysis, "Marks doubts, compares groups", Bad data was quietly dropped]
+    note: "The study team works in Connect Labs. Enumerators use the Connect app on their phones."
     notes: Speaker notes removed from this copy.
 
   - id: who
     layout: picture
     steps: [01-design]
-    eyebrow: Day 1 · Design
+    stage: Design
+    eyebrow: Day 1
     chip: { kind: sim, t: Simulated }
-    title: "The survey visits **four groups of households** in two wards"
+    title: "Labs draws **four groups of households**, so nobody can pick the easy ones"
+    product:
+      name: Follow-up microplan
+      in: Connect Labs
+      does: "Draws 282 households: some from the programme’s own list, some from rooftops at random."
+      so: "Nobody chooses who is asked. The firm gets a point on a map, not the reason for it."
+      page: { image: 01-design/study.png, box: [367, 84, 898, 848], alt: "The whole microplan page: settings on the left, map on the right, counts for the four groups below" }
     pictures:
       - { image: 01-design/study.png, crop: [367, 84, 898, 848], alt: "Satellite map of Maiduguri with the two ward outlines and dots for the households drawn" }
     facts_at: side
     facts:
-      - { h: 60 treated, p: "The programme’s records say the child got RUTF. Does the family agree?" }
-      - { h: "30 screened, not treated", p: "Was the child right to be left out?" }
-      - { h: "96 rooftops in Mairi", p: "The ward with the programme. How many children did it reach?" }
-      - { h: "96 rooftops in Dalori", p: "A ward without it, to compare with." }
+      - { h: 60 treated, p: "Records say the child got RUTF. Does the family agree?" }
+      - { h: "30 screened, not treated", p: "Was it right to leave the child out?" }
+      - { h: "96 rooftops in Mairi", p: "The programme’s ward. How many children did it reach?" }
+      - { h: "96 rooftops in Dalori", p: "A ward without it, to compare." }
     notes: Speaker notes removed from this copy.
 
   - id: ai-review
     layout: picture
+    tone: cool
     steps: [05-score]
-    eyebrow: Day 9 · Choosing a firm
+    stage: Hire a firm
+    eyebrow: Day 9
     chip: { kind: sim, t: Simulated bids }
-    title: "AI scores four bids **against the same five criteria**"
+    title: "Labs scores every bid **against the same five criteria**"
+    product:
+      name: Calls for partners
+      in: Connect Labs
+      does: "Publishes the call and takes the bids. AI then scores each one and gives its reasons."
+      so: "The firm does the interviews, so a weak firm means weak data. Every bid gets the same test."
+      page: { image: 05-score/responses.png, box: [108, 530, 1450, 362], alt: "The whole review page for the call, with tabs for criteria, AI review, AI analysis and human review" }
     pictures:
-      - { image: 05-score/responses.png, crop: [108, 530, 1450, 362], alt: "Table of four applicants with a score out of 100, a recommendation and a colour for each of the five criteria" }
+      - { image: 05-score/responses.png, crop: [108, 536, 1110, 352], alt: "Table of four applicants with a score out of 100, a recommendation and a colour for each of the five criteria" }
     facts:
       - { h: The spread is wide, p: "From 87 for Lake Chad down to 18 for Ngala." }
       - { h: Each score has a reason, p: Open a row to read the answer beside its review. }
@@ -85,47 +114,67 @@ slides:
     links:
       - { label: The call’s reviews, url: "https://example.org/x" }
     typed_ok: ["100"]
-    foot: The bids are invented. The AI review is real and ran on 9 December.
+    foot: The bids are invented. The AI review is real.
     notes: Speaker notes removed from this copy.
 
   - id: human-review
     layout: picture
-    tone: cool
     steps: [05b-human-review, 06-award]
-    eyebrow: Day 10 · Choosing a firm
+    stage: Hire a firm
+    eyebrow: Day 10
     chip: { kind: sim, t: Simulated }
-    title: "A person checks the AI, **changes one result** and awards"
+    title: "A person checks the AI and **makes the decision**"
+    product:
+      name: "Calls for partners: human review"
+      in: Connect Labs
+      does: "Puts the AI’s advice beside a person’s, and keeps both with the reason for any change."
+      so: "A person is answerable for the choice, and the reason stays on record."
+      page: { image: 06-award/g-01.png, box: [340, 484, 1055, 386], alt: "The whole human review page, inside the Marketplace section of Connect Labs" }
     pictures:
-      - { image: 05b-human-review/responses.png, crop: [108, 482, 1450, 392], alt: "Table of the AI's recommendation beside the person's for each applicant, with one marked as disagreeing" }
+      - { image: 05b-human-review/responses.png, crop: [108, 488, 1210, 380], alt: "Table of the AI's recommendation beside the person's for each applicant, with one marked as disagreeing" }
     facts:
       - { h: Three agreed, p: Each needs a person to look before it counts. }
-      - { h: One changed, p: "Gamboru goes from recommended to backup. Only one firm is hired." }
+      - { h: One changed, p: "Gamboru goes to backup. Only one firm is hired." }
       - { h: Lake Chad is awarded, p: "It scored higher and costs $4,500 less than Gamboru." }
     notes: Speaker notes removed from this copy.
 
   - id: training
     layout: picture
+    tone: cool
     steps: [07-train]
-    eyebrow: Day 13 · Training
+    stage: Train
+    eyebrow: Day 13
     chip: { kind: real, t: Ran for real }
-    title: "Enumerators **pass a quiz in Connect** before they can start"
+    title: "Connect keeps the survey closed **until an enumerator passes the quiz**"
+    product:
+      name: Learn app
+      in: "Connect, on the enumerator’s phone"
+      does: "Teaches how to find the household, ask for consent and put the questions, then tests it."
+      so: "Every interview is done by someone who has shown they know how."
+      page: { image: 07-train/g-01.png, crop: [0, 0, 1440, 800], box: [6, 116, 272, 216], alt: "The course as it was built: two modules and a final quiz", caption: "The course: two modules, one quiz" }
     pictures:
       - { image: 07-train/phone.phone.png, alt: "Phone screen of the final quiz: your score 100%, you need 80% to pass" }
     facts_at: side
     facts:
-      - { h: The course is in the app, p: Enumerators learn and are tested on the phone they will use. }
       - { h: 80% to pass, p: "Below that, the survey stays closed." }
-      - { h: Tried on a phone, p: "A test phone took the course through Connect on 5 December and scored 100%." }
-      - { h: Four people go to the field, p: "All from the firm that won the call." }
+      - { h: On their own phone, p: They learn on the phone they will use at the door. }
+      - { h: Tried for real, p: "A test phone took the course through Connect on 5 December and scored 100%." }
+      - { h: Four go to the field, p: "All from the firm that won the call." }
     notes: Speaker notes removed from this copy.
 
   - id: plan-fits
     layout: picture
-    tone: cool
     steps: [08-issue-batch-1]
-    eyebrow: Day 13 · The full plan
+    stage: Plan
+    eyebrow: Day 13
     chip: { kind: sim, t: Simulated }
-    title: "Every visit is planned first, and **Labs says if the team is too small**"
+    title: "Labs plans every visit first, and **says if the team is too small**"
+    product:
+      name: Work plan
+      in: Connect Labs
+      does: "Gives every household a person, a day and a place on the route, then checks the team can do it."
+      so: "An unfinished survey cannot answer the question. Here the firm finds out before day one."
+      page: { image: 08-issue-batch-1/g-01.png, crop: [0, 170, 1440, 850], box: [155, 310, 1194, 204], alt: "The plan it makes, on the study's page in Labs: three weeks of 94 households, with the days each one needs", caption: "The plan it makes, week by week" }
     pictures:
       - { image: 08-issue-batch-1/g-form-form-short.png, crop: [16, 130, 1064, 326], alt: "Plan form with two enumerators: 59 of 36 enumerator-days, it does not fit, it takes 3 enumerators" }
     facts:
@@ -133,38 +182,52 @@ slides:
       - { h: "Four people: yes", p: "{{fieldwork.plan.enumerator_days}} of {{fieldwork.plan.enumerator_days_available}} working days, for all {{fieldwork.plan.households}} households." }
       - { h: "{{fieldwork.plan.flagged_days}} long walks flagged", p: "Days with a single walk over 1 km." }
     links: [{ label: Saved report, run: true }]
-    typed_ok: ["59", "36"]
+    typed_ok: ["59", "36", "94"]
     notes: Speaker notes removed from this copy.
 
   - id: unlock
     layout: picture
+    tone: cool
     steps: [09-assign]
-    eyebrow: Day 15 · Week by week
+    stage: Plan
+    eyebrow: Day 15
     chip: { kind: sim, t: Simulated }
-    title: "One week is **unlocked at a time**, so everyone knows where to go"
+    title: "Each Monday, Labs puts **that week’s households on each phone**"
+    product:
+      name: Weekly unlock
+      in: From Labs to the Connect app
+      does: "Assigns one week’s households in Connect. They appear on each phone in visit order."
+      so: "Each family is visited by the person and in the week the study planned, so none is skipped unseen."
+      page: { image: 09-assign/g-01.png, crop: [0, 830, 1440, 1040], box: [155, 914, 1194, 906], alt: "The whole fieldwork monitor page with the map outlined", caption: "The map on the monitor" }
     pictures:
       - { image: 09-assign/monitor.png, alt: "Map of the two wards: week 1 households coloured by enumerator, the rest as hollow circles" }
     facts_at: side
     facts:
       - { h: "{{fieldwork.plan.weeks[number=1].households}} open, 188 locked", p: "Hollow circles are for later weeks." }
-      - { h: Colour is the enumerator, p: "Each person has their own households." }
-      - { h: Unlocking fills the app, p: "The week’s households appear on each phone, in visit order." }
-      - { h: Tried for real, p: "In a separate test, unlocked households reached two test workers’ apps." }
+      - { h: Colour is the person, p: "Each enumerator has their own households." }
+      - { h: The app keeps proof, p: "Where each interview ended and how long it took." }
+      - { h: Tried for real, p: "In a separate test, households reached two workers’ apps." }
     links: [{ label: Saved report, run: true }]
     notes: Speaker notes removed from this copy.
 
   - id: day-3
     layout: picture
-    tone: cool
     steps: [10-fieldwork-day-3]
-    eyebrow: Day 18 · Third day of fieldwork
+    stage: Interview
+    eyebrow: Day 18
     chip: { kind: sim, t: Simulated }
-    title: "By day 3, **one enumerator already stands out**"
+    title: "By day 3, the monitor **has found the enumerator to worry about**"
+    product:
+      name: Fieldwork monitor
+      in: Connect Labs
+      does: "Compares each enumerator with the others: interview length, distance from the house, “don’t know” answers."
+      so: "Bad interviews show up in the first week, while there is still time to redo them."
+      page: { image: 10-fieldwork-day-3/g-01.png, crop: [0, 1990, 1440, 850], box: [155, 2364, 1194, 312], alt: "Part of the fieldwork monitor page: response by group, then the enumerators table outlined, then walking distance", caption: "One table on the monitor" }
     pictures:
       - { image: 10-fieldwork-day-3/monitor.png, crop: [12, 2188, 1192, 312], alt: "Table of four enumerators. The fourth is marked in red for short interviews and for GPS points far from the household" }
     facts:
       - { h: "{{fieldwork.enumerators[enumerator=sim-enumerator-4].median_minutes|int}}-minute interviews", p: "The other three take about {{fieldwork.enumerators[enumerator=enumerator-amina].median_minutes|int}} minutes." }
-      - { h: "{{fieldwork.enumerators[enumerator=sim-enumerator-4].gps_away_share|pct}} far from the house", p: "Finished more than 15 metres away." }
+      - { h: "{{fieldwork.enumerators[enumerator=sim-enumerator-4].gps_away_share|pct}} ended too far off", p: "Over 15 metres from the house." }
       - { h: A flag is a question, p: "It starts a check. It proves nothing on its own." }
     links: [{ label: Saved report, run: true }]
     foot: "{{fieldwork.weekly[week=1].cumulative_completed}} of 65 planned interviews done by now."
@@ -173,10 +236,18 @@ slides:
 
   - id: progress
     layout: picture
+    tone: cool
     steps: [16-week-3, 11-week-1, 14-week-2]
-    eyebrow: Days 15 to 34 · Progress
+    stage: Interview
+    eyebrow: Days 15 to 34
     chip: { kind: sim, t: Simulated }
-    title: "Interviews stay **just behind the plan** each week"
+    title: "The monitor shows each week **how far the survey is behind its plan**"
+    product:
+      name: "Fieldwork monitor: progress"
+      in: Connect Labs
+      does: "Draws interviews done against the plan confirmed before fieldwork, and maps what is left."
+      so: "Too few interviews means no clear answer. A gap shows while somebody can still go back."
+      page: { image: 16-week-3/g-01.png, crop: [0, 0, 1440, 850], box: [155, 462, 1194, 376], alt: "The top of the fieldwork monitor page with the progress chart outlined", caption: "The top of the monitor" }
     pictures:
       - { image: 16-week-3/monitor.png, crop: [12, 288, 1192, 366], alt: "Line chart of interviews done against the plan. The solid line for done runs a little below the dashed line for planned" }
     facts:
@@ -187,48 +258,27 @@ slides:
     typed_ok: ["15"]
     notes: Speaker notes removed from this copy.
 
-  - id: map
-    layout: picture
-    tone: cool
-    steps: [16-week-3]
-    eyebrow: Day 34 · Where the work stands
-    chip: { kind: sim, t: Simulated }
-    title: "The same map shows **what is done and what is left**"
-    pictures:
-      - { image: 16-week-3/monitor.png, crop: [12, 986, 1192, 884], alt: "Map of the two wards with each household coloured by whether it is interviewed, not reached, back-checked or still to do" }
-    facts_at: side
-    facts:
-      - { h: "{{fieldwork.totals.completed}} interviewed", p: "Green, or purple once a second person has been." }
-      - { h: "{{fieldwork.map.status_counts.not_reached}} not reached", p: "Orange: nobody home, refused or not found." }
-      - { h: "{{fieldwork.totals.to_go}} still to visit", p: "Grey." }
-    links: [{ label: Saved report, run: true }]
-    notes: Speaker notes removed from this copy.
-
   - id: backcheck-rules
-    layout: blocks
-    steps: [12-draw-backchecks, 12b-llo-assigns-backchecks]
-    eyebrow: Day 18 · Back checks
+    layout: picture
+    steps: [12b-llo-assigns-backchecks, 12-draw-backchecks]
+    stage: Back-check
+    eyebrow: Day 18
     chip: { kind: sim, t: Simulated }
-    title: "A second person goes back to **one household in five**"
-    blocks:
-      - h: Labs picks the households
-        list:
-          - "At random, every Monday and Thursday"
-          - "At least two from each enumerator"
-          - "First draw: {{backchecks.drawn}} of {{fieldwork.backchecks.completed_interviews}} finished interviews"
-          - "The firm has no say in which"
-      - h: The firm picks who goes
-        list:
-          - "Someone who only does back checks"
-          - "Never the person who did the interview"
-          - "It gets a name not to send, and a last day"
-          - "Here two people share the 11"
-      - h: Labs compares the answers
-        list:
-          - "Three short questions, asked again"
-          - "Over 10% different is a red flag"
-          - "Each flag comes with a next step"
-    note: Checks start on the third day, so a problem is found while there is time to fix it.
+    title: "Labs sends **a second person back** to one household in five"
+    product:
+      name: Back checks
+      in: Connect Labs
+      does: "Draws finished interviews at random. A second person asks three of the questions again."
+      so: "An invented interview will not match what the family says the second time."
+      page: { image: 12b-llo-assigns-backchecks/g-06.png, crop: [0, 2790, 1440, 850], box: [155, 3262, 1194, 250], alt: "Part of the fieldwork monitor page with the back checks table outlined", caption: "Back checks on the monitor" }
+    pictures:
+      - { image: 12-draw-backchecks/monitor.png, alt: "Back checks: 11 drawn, listed by the enumerator being checked" }
+      - { image: 12b-llo-assigns-backchecks/monitor.png, crop: [14, 134, 1164, 216], alt: "Suggest who goes: 11 back checks shared between two back checkers, none to the person who did the interview" }
+    stack: true
+    facts:
+      - { h: Labs picks which, p: "{{@12-draw-backchecks backchecks.drawn}} of {{@12-draw-backchecks fieldwork.backchecks.completed_interviews}} so far, at least two from each enumerator. The firm has no say." }
+      - { h: The firm picks who, p: "Someone who only does back checks. Never the interviewer." }
+      - { h: Over 10% is a red flag, p: "Labs compares the two sets of answers and gives a next step." }
     links: [{ label: Saved report, run: true }]
     typed_ok: ["10"]
     notes: Speaker notes removed from this copy.
@@ -237,9 +287,16 @@ slides:
     layout: picture
     tone: cool
     steps: [12b-llo-assigns-backchecks]
-    eyebrow: Back checks · A test on purpose
+    stage: Back-check
+    eyebrow: A test on purpose
     chip: { kind: real, t: Ran for real }
     title: "We sent the wrong person, and **Labs caught it**"
+    product:
+      name: "Back checks: who went"
+      in: Connect Labs and Connect
+      does: "Reads from Connect who was given each back check, and who made the visit."
+      so: "Nobody can confirm their own interviews, by mistake or on purpose."
+      page: { image: 12b-llo-assigns-backchecks/g-05.png, crop: [0, 0, 1440, 700], box: [80, 194, 1340, 246], alt: "The back checks as assigned in Connect, on its page of work area assignments", caption: "The assignments in Connect" }
     pictures:
       - { image: 12b-llo-assigns-backchecks/g-02.png, crop: [20, 130, 1150, 86], alt: "Labs: 22 of 23 back checks are with somebody else, as they should be; 1 went to the enumerator who did the interview" }
       - { image: 12b-llo-assigns-backchecks/g-03.png, alt: "Labs: the visit by the same person is not counted" }
@@ -248,43 +305,57 @@ slides:
     facts:
       - { h: 1 of 23 was wrong, p: "Given in Connect to the person who did the interview." }
       - { h: Labs took it back, p: "The household left that person’s phone." }
-      - { h: The visit did not count, p: "They went anyway. Labs drew the household again for someone else." }
-    foot: "A separate 240-household test in Connect, on 24 December, with two test workers."
+      - { h: The visit did not count, p: "They went anyway, so Labs drew the household again for someone else." }
+    foot: "A separate 240-household test, with two test workers."
     notes: Speaker notes removed from this copy.
 
   - id: disagreement
     layout: blocks
     steps: [17-close, 11-week-1, 14-week-2, 16-week-3]
-    eyebrow: Days 20 to 40 · Back checks
+    stage: Back-check
+    eyebrow: Days 20 to 40
     chip: { kind: sim, t: Simulated }
-    title: "Week by week, the evidence on **one enumerator** builds up"
+    title: "Labs turns the flag into evidence, and **says what to do next**"
+    product:
+      name: "Back checks: next step"
+      in: Connect Labs
+      does: "Counts the answers that differ for each enumerator and says what to do about it."
+      so: "The team acts on evidence, not suspicion, and knows whose interviews to redo."
+      page: { image: 17-close/g-01.png, crop: [0, 4560, 1440, 850], box: [155, 4882, 1194, 250], alt: "Part of the fieldwork monitor at close with the back checks table outlined", caption: "Back checks on the monitor" }
     blocks:
       - table:
-          cols: "1.1fr 1fr 1fr 1.6fr"
+          cols: "130px 190px 140px 1fr"
           right: [1, 2]
-          head: ["", "Enumerator 4: answers that differ", "The other three", "What Labs says to do"]
+          head: ["", "Enumerator 4", "Other three", "What Labs says to do"]
           rows:
             - ["**Week 1**", "{{@11-week-1 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n - backchecks.enumerators[enumerator=sim-enumerator-4].overall.agree}} of {{@11-week-1 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n}}", "None", { t: "{{@11-week-1 backchecks.enumerators[enumerator=sim-enumerator-4].next_step}}", tone: warn }]
             - ["**Week 2**", "{{@14-week-2 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n - backchecks.enumerators[enumerator=sim-enumerator-4].overall.agree}} of {{@14-week-2 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n}}", "None", { t: "{{@14-week-2 backchecks.enumerators[enumerator=sim-enumerator-4].next_step}}", tone: warn }]
             - ["**Week 3**", "{{@16-week-3 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n - backchecks.enumerators[enumerator=sim-enumerator-4].overall.agree}} of {{@16-week-3 backchecks.enumerators[enumerator=sim-enumerator-4].overall.n}}", "None", { t: "{{@16-week-3 backchecks.enumerators[enumerator=sim-enumerator-4].next_step}}", tone: warn }]
             - ["**At close**", "{{backchecks.enumerators[enumerator=sim-enumerator-4].overall.n - backchecks.enumerators[enumerator=sim-enumerator-4].overall.agree}} of {{backchecks.enumerators[enumerator=sim-enumerator-4].overall.n}}", "1 of 78", { t: "{{backchecks.enumerators[enumerator=sim-enumerator-4].next_step}}", tone: bad }]
-    note: With only a few answers checked, Labs asks for more before it calls for interviews to be redone.
+    note: "Answers that differed when a second person asked. This is the enumerator the monitor flagged on day 3. With few answers checked, Labs asks for more before it calls for interviews to be redone."
     links: [{ label: Report at close, run: true }]
-    typed_ok: ["4", "78", "1"]
+    typed_ok: ["4", "78", "1", "3"]
     notes: Speaker notes removed from this copy.
 
   - id: closed
     layout: blocks
     tone: cool
     steps: [17-close]
-    eyebrow: Day 40 · Close
+    stage: Report
+    eyebrow: Day 40
     chip: { kind: sim, t: Simulated }
-    title: "Fieldwork closes with **{{fieldwork.totals.completed}} of {{fieldwork.totals.assigned}}** households interviewed"
+    title: "Labs closes the study and **accounts for all {{fieldwork.totals.assigned}} households**"
+    product:
+      name: Closing fieldwork
+      in: Connect Labs
+      does: "Takes what is left off the phones and records what happened at every household."
+      so: "A reader can see who is missing from the answer, not only who is in it."
+      page: { image: 17-close/g-01.png, crop: [0, 0, 1440, 850], box: [155, 246, 1194, 204], alt: "The top of the fieldwork monitor at close with the weekly count outlined", caption: "The final count on the monitor" }
+    stack: true
     blocks:
-      - width: 3
-        h: What happened at each household
+      - h: What happened at each household
         bars:
-          label_width: 330
+          label_width: 260
           max: 282
           rows:
             - { label: Interviewed, a: "{{fieldwork.totals.completed}}" }
@@ -292,36 +363,36 @@ slides:
             - { label: Not visited, a: "{{analysis.cleaning.outcomes.not_attempted}}" }
             - { label: Refused, a: "{{analysis.cleaning.outcomes.refused}}" }
             - { label: Not found, a: "{{analysis.cleaning.outcomes.not_found}}" }
-      - width: 2
-        h: Back checks
-        stats:
-          - { n: "{{fieldwork.backchecks.revisited}} of {{fieldwork.backchecks.drawn}}", p: "done by the two back checkers. Four ran out of time." }
-          - { n: "{{fieldwork.backchecks.share_drawn|pct}}", p: "of all interviews were drawn for a check." }
+      - h: "Back checks: {{fieldwork.backchecks.revisited}} of {{fieldwork.backchecks.drawn}} done"
+        text: "Labs drew {{fieldwork.backchecks.share_drawn|pct}} of all interviews for a check. Four ran out of time."
     links: [{ label: Saved report, run: true }]
     notes: Speaker notes removed from this copy.
 
   - id: dataset
     layout: blocks
     steps: [18-final-dataset]
-    eyebrow: Day 41 · The dataset
+    stage: Report
+    eyebrow: Day 41
     chip: { kind: sim, t: Simulated }
-    title: "Doubtful interviews are **marked and kept**, not quietly removed"
+    title: "Labs **marks doubtful interviews and keeps them**, so nothing is hidden"
+    product:
+      name: Final dataset
+      in: Connect Labs
+      does: "Writes a row for every household drawn, a mark on each doubtful interview, and a codebook."
+      so: "Anyone can test whether the answer changes when the doubtful interviews are left out."
+      page: { image: 18-final-dataset/g-01.png, crop: [0, 5640, 1440, 850], box: [155, 6003, 1194, 182], alt: "The foot of the fieldwork monitor page with the final dataset and its download buttons outlined", caption: "The files, at the foot of the monitor" }
+    stack: true
     blocks:
-      - width: 2
-        h: One row for each household
-        stats:
-          - { n: "{{analysis.cleaning.households}}", p: rows. Households with no interview are in it too. }
-          - { n: "{{analysis.cleaning.variables}}", p: "columns, each explained in the codebook." }
-      - width: 3
-        h: "Interviews marked, out of {{analysis.interviewed}}"
+      - h: "Interviews marked, out of {{analysis.interviewed}}"
         bars:
-          label_width: 400
+          label_width: 390
           max: 100
           rows:
             - { label: By the flagged enumerator, a: "{{analysis.cleaning.flag_enumerator_backcheck}}" }
             - { label: Far from the household, a: "{{analysis.cleaning.flag_gps_far}}" }
             - { label: Too short, a: "{{analysis.cleaning.flag_short}}" }
-    note: Whoever analyses the data can see each mark and decide what to leave out.
+      - h: "{{analysis.cleaning.households}} rows, {{analysis.cleaning.variables}} columns"
+        text: "Households with no interview are in it too, and the codebook explains every column."
     links:
       - { label: Dataset (CSV), url: "https://example.org/x" }
       - { label: Codebook (CSV), url: "https://example.org/x" }
@@ -333,25 +404,50 @@ slides:
     layout: blocks
     tone: cool
     steps: [19-analysis]
-    eyebrow: Day 42 · Results
+    stage: Report
+    eyebrow: Day 42
     chip: { kind: sim, t: Simulated }
-    title: "The results answer **two different questions**"
+    title: "Labs turns the answers into **one figure, with its likely range**"
+    product:
+      name: Analysis
+      in: Connect Labs
+      does: "Sets families’ answers beside the programme’s records, and one ward beside the other."
+      so: "This is the outcome: a figure for the programme, and how sure we can be of it."
+      page: { image: 19-analysis/g-01.png, crop: [0, 6090, 1440, 900], box: [155, 6195, 1194, 766], alt: "The analysis at the foot of the fieldwork monitor page", caption: "At the foot of the monitor" }
+    stack: true
     blocks:
-      - width: 2
-        h: Do families confirm the programme’s records?
+      - h: Do families confirm the programme’s records?
         stats:
-          - { n: "{{analysis.estimates[group=treated].indicators[question=received_rutf].share|pct}}", p: "of households listed as treated say the child got RUTF (likely range {{analysis.estimates[group=treated].indicators[question=received_rutf].low|pct}} to {{analysis.estimates[group=treated].indicators[question=received_rutf].high|pct}})." }
-      - width: 3
-        h: Did the programme reach the ward?
+          - { n: "{{analysis.estimates[group=treated].indicators[question=received_rutf].share|pct}}", p: "of households listed as treated say the child got RUTF. The likely range is {{analysis.estimates[group=treated].indicators[question=received_rutf].low|pct}} to {{analysis.estimates[group=treated].indicators[question=received_rutf].high|pct}}." }
+      - h: Did the programme reach the ward?
         bars:
           key: ["Mairi, with the programme", "Dalori, without"]
-          label_width: 260
+          label_width: 230
           rows:
             - { label: Child screened, a: "{{analysis.comparison[question=screened].intervention|pct}}", b: "{{analysis.comparison[question=screened].comparison|pct}}", note: clear gap }
-            - { label: Child got RUTF, a: "{{analysis.comparison[question=received_rutf].intervention|pct}}", b: "{{analysis.comparison[question=received_rutf].comparison|pct}}", note: too few to tell }
-    note: "We made up the answers, so this shows the kind of result to expect, not the result."
+            - { label: Child got RUTF, a: "{{analysis.comparison[question=received_rutf].intervention|pct}}", b: "{{analysis.comparison[question=received_rutf].comparison|pct}}", note: cannot tell }
+    note: "We made up the answers, so this is the kind of result to expect, not the result."
     links: [{ label: Results page, run: true }]
     foot: "Includes the 57 interviews by the flagged enumerator."
+    notes: Speaker notes removed from this copy.
+
+  - id: trust
+    layout: blocks
+    steps: [18-final-dataset, 01-design, 06-award, 17-close]
+    eyebrow: What Connect added
+    chip: { kind: sim, t: Simulated }
+    title: "A sceptic’s questions, and **what Connect can show them**"
+    blocks:
+      - table:
+          cols: "560px 1fr"
+          head: ["“Can I believe this?”", What Connect has on record]
+          rows:
+            - ["**Did you pick the easy families?**", "Labs drew all {{analysis.cleaning.households}} before a firm was hired"]
+            - ["**Why this firm?**", "Every bid scored the same way, with a person’s reasons for the award"]
+            - ["**Did anyone go to the house?**", "Every interview’s location was checked: {{analysis.cleaning.flag_gps_far}} ended too far away and are marked"]
+            - ["**Were answers made up?**", "{{@17-close fieldwork.backchecks.revisited}} households were asked again, and one enumerator’s answers did not match"]
+            - ["**Did you drop the bad ones?**", "No. All {{analysis.cleaning.households}} rows are there, with the marks"]
+    note: "**Without the monitor and the back checks,** {{analysis.cleaning.flag_enumerator_backcheck}} of {{analysis.interviewed}} interviews, one in four, would have gone into the result with no warning."
     notes: Speaker notes removed from this copy.
 
   - id: decisions
