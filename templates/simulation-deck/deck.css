@@ -101,3 +101,32 @@ a { color: #3843D0; text-decoration: none; font-weight: 500; }
 .lt h3 { font-size: 32px; font-weight: 600; line-height: 1.25; margin: 0; }
 .lt p { font-size: 26px; line-height: 1.4; margin: 4px 0 0; color: #3D4460; }
 .pr { flex: none; display: flex; gap: 12px; }
+
+/* Where in the study we are, and the product's part in it: the same place on every step slide. */
+.jr { display: flex; align-items: center; gap: 6px; margin-right: auto; }
+.js { font-size: 24px; font-weight: 500; line-height: 30px; padding: 4px 16px; border-radius: 999px; margin: 0; color: #6B7388; white-space: nowrap; }
+.js.past { color: #3843D0; }
+.js.on { background: #3843D0; color: #FFFFFF; font-weight: 600; }
+.jr ~ .ebt { letter-spacing: 0; text-transform: none; }
+.wp { display: flex; align-items: flex-start; gap: 48px; margin-top: 26px; }
+.pdc { flex: none; width: 480px; box-sizing: border-box; background: #14103A; border-radius: 20px; padding: 26px 28px 28px; }
+.pdc h3 { font-size: 34px; font-weight: 600; line-height: 1.18; letter-spacing: -.015em; margin: 0; color: #FFFFFF; }
+.pin { font-size: 24px; line-height: 30px; margin: 4px 0 0; color: #8EA1FF; }
+.pdl { font-size: 24px; font-weight: 600; line-height: 30px; margin: 20px 0 0; color: #8EA1FF; }
+.pdt { font-size: 26px; line-height: 1.32; margin: 4px 0 0; color: #FFFFFF; }
+.pmap { position: relative; margin-top: 24px; border-radius: 8px; overflow: hidden; background: #FFFFFF; }
+.pmap img { display: block; }
+.pbox { position: absolute; box-sizing: border-box; border: 5px solid #FF6B35; border-radius: 6px; }
+.pcap { font-size: 24px; line-height: 30px; margin: 10px 0 0; color: #B9BEDA; }
+.mn { flex: 1 1 0; min-width: 0; }
+.mn .fs, .mn .sd, .mn .two { margin-top: 0; }
+.mn .fs { justify-content: flex-start; }
+.mn .fs.stack { align-items: flex-start; }
+.mn .sd { gap: 48px; }
+.mn .k3 { gap: 36px; margin-top: 30px; }
+.mn .fact h3 { font-size: 32px; }
+.two.stack { flex-direction: column; }
+.mn .pn { padding: 28px 34px; }
+.mn .pn.bare { padding: 6px 30px; }
+.mn .nl { font-size: 28px; margin-top: 28px; }
+.mn .sn { font-size: 72px; }

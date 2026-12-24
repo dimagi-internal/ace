@@ -82,7 +82,7 @@ const saveLock = (dir: string, lock: DeckLock) => write(path.join(dir, 'deck', '
 async function cutPictures(dir: string, plan: DeckPlan, lock: DeckLock) {
   const files = new Map<string, PicFile & { key: string; file: string; slide: string }>();
   for (const s of plan.slides) {
-    for (const p of s.pictures ?? []) {
+    for (const p of [...(s.pictures ?? []), ...(s.product?.page ? [s.product.page] : [])]) {
       const step = p.image.split('/')[0];
       if (!s.steps?.includes(step)) throw new Error(`${s.id}: picture ${p.image} is from a step the slide does not name`);
       const src = path.join(dir, 'frames', p.image);
@@ -293,7 +293,7 @@ async function render(dir: string) {
         const e = document.getElementById(id), R = e.getBoundingClientRect(), bad = [];
         const f = e.querySelector('.ft'), floor = f ? f.getBoundingClientRect().top - R.top - 6 : 1050;
         const said = (x) => (x.textContent || x.alt || '').trim().slice(0, 40);
-        for (const x of e.querySelectorAll('p,h1,h2,h3,li,img')) {
+        for (const x of e.querySelectorAll('p,h1,h2,h3,li,img,.pdc,.pn')) {
           const r = x.getBoundingClientRect();
           if (r.right - R.left > 1793 || r.bottom - R.top > (f && f.contains(x) ? 1050 : floor) || x.scrollWidth > x.clientWidth + 2) bad.push('does not fit: ' + said(x));
           if (x.tagName === 'IMG' && !x.naturalWidth) bad.push('picture did not load: ' + said(x));

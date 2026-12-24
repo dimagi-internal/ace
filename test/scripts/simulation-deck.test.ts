@@ -41,6 +41,7 @@ beforeEach(async () => {
   done(77);
   put(path.join(sim, 'deck/deck.yaml'), `title: T
 viewer: https://ace/sim
+journey: [Plan, Visit]
 sections: {}
 slides:
   - id: plan
@@ -53,6 +54,8 @@ slides:
     layout: picture
     steps: [02-week]
     title: "**{{done}}** done"
+    stage: Visit
+    product: { name: Monitor, in: Labs, does: Counts visits., so: A gap shows early. }
     pictures: [{ image: 02-week/report.png, crop: [0, 0, 100, 50], alt: The report }]
     notes: Say it.
 `);

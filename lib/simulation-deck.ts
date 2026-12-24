@@ -17,6 +17,17 @@ export const sha256 = (s: string | Buffer) => crypto.createHash('sha256').update
 export interface Link { label: string; url?: string; run?: boolean }
 export interface Fact { h: string; p?: string }
 export interface Picture { image: string; crop?: [number, number, number, number]; alt: string; caption?: string }
+/** The feature on screen and its part in the outcome: a crop alone tells an outsider neither. */
+export interface Product {
+  /** The feature, as its own page names it, and the product it is part of. */
+  name: string;
+  in: string;
+  /** What it does here, then what that gives the study's answer. A sentence each. */
+  does: string;
+  so: string;
+  /** The page the slide's picture is cut from, with the part it shows outlined (`box`, in the capture's pixels). */
+  page?: Picture & { box?: [number, number, number, number] };
+}
 export type Cell = string | { t: string; tone?: 'good' | 'warn' | 'bad' | 'mute' };
 export interface Block {
   width?: number;
@@ -32,6 +43,9 @@ export interface Block {
 export interface SlidePlan {
   id: string;
   steps?: string[];
+  /** Where in the plan's `journey` this slide is; drawn as a bar on every slide that has one. */
+  stage?: string;
+  product?: Product;
   layout: 'cover' | 'cards' | 'picture' | 'blocks' | 'links';
   tone?: 'paper' | 'cool' | 'dark';
   eyebrow?: string;
@@ -43,7 +57,7 @@ export interface SlidePlan {
   facts?: Fact[];
   /** Facts under the picture (default) or beside it. */
   facts_at?: 'under' | 'side';
-  /** Pictures one above the other, for wide, short ones (default: side by side). */
+  /** Pictures (or blocks) one above the other instead of side by side. */
   stack?: boolean;
   blocks?: Block[];
   groups?: { h: string; p: string; links: Link[] }[];
@@ -60,6 +74,8 @@ export interface DeckPlan {
   title: string;
   /** The simulation's page in ace-web; each slide links to its own step there. */
   viewer: string;
+  /** The stages from question to answer, in an outsider's words. */
+  journey?: string[];
   sections: Record<string, { description: string; start: string }>;
   slides: SlidePlan[];
 }
@@ -218,8 +234,28 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
   const pills = s.layout === 'cover' ? linkPills(s.links) : [...stepPills, ...linkPills(s.links)];
   const foot = `<div class="ft"><div class="pills">${pills.join('')}</div>${s.foot ? `<p class="src">${T(s.foot)}</p>` : ''}</div>`;
   const chip = (c?: { kind: string; t: string }) => (c ? `<p class="chip ${c.kind}">${T(c.t)}</p>` : '');
-  const head = `<div class="eb"><p class="ebt">${T(s.eyebrow ?? '')}</p>${chip(s.chip)}</div>\n<h2 class="ti">${T(s.title)}</h2>`;
+  const at = s.stage ? (plan.journey ?? []).indexOf(s.stage) : -1;
+  if (s.stage && at < 0) throw new Error(`${s.id}: ${s.stage} is not in the journey`);
+  const bar = at < 0 ? '' : `<div class="jr">${plan.journey!.map((j, i) => `<p class="js${i === at ? ' on' : i < at ? ' past' : ''}">${T(j)}</p>`).join('')}</div>`;
+  const head = `<div class="eb">${bar}<p class="ebt">${T(s.eyebrow ?? '')}</p>${chip(s.chip)}</div>\n<h2 class="ti">${T(s.title)}</h2>`;
   const facts = (fs: Fact[]) => fs.map((f) => `<div class="fact"><h3>${T(f.h)}</h3>${f.p ? `<p>${T(f.p)}</p>` : ''}</div>`).join('');
+
+  /** What the slide shows, beside the product panel when there is one. */
+  const withProduct = (main: string) => {
+    if (!s.product) return main;
+    const { name, in: of, does, so, page } = s.product;
+    let map = '';
+    if (page) {
+      const file = pic(page);
+      const [w, h] = fit(file, 424, 250);
+      const [x0, y0] = page.crop ?? [0, 0];
+      const k = w / file.width;
+      const b = page.box?.map((v, i) => Math.round((v - [x0, y0, 0, 0][i]) * k));
+      if (b && (b[0] < 0 || b[1] < 0 || b[0] + b[2] > w + 1 || b[1] + b[3] > h + 1)) throw new Error(`${s.id}: the outlined part is outside the page picture`);
+      map = `<div class="pmap" style="width:${w}px; height:${h}px;"><img src="${esc(file.src)}" alt="${esc(P(page.alt))}" width="${w}" height="${h}" style="width:${w}px; height:${h}px;">${b ? `<div class="pbox" style="left:${b[0]}px; top:${b[1]}px; width:${b[2]}px; height:${b[3]}px;"></div>` : ''}</div>${page.caption ? `<p class="pcap">${T(page.caption)}</p>` : ''}`;
+    }
+    return `<div class="wp"><div class="pdc"><h3>${T(name)}</h3><p class="pin">${T(of)}</p><p class="pdl">What it does</p><p class="pdt">${T(does)}</p><p class="pdl">Why it matters</p><p class="pdt">${T(so)}</p>${map}</div><div class="mn">${main}</div></div>`;
+  };
 
   let body = '';
   let cls = s.tone && s.tone !== 'paper' ? s.tone : '';
@@ -235,15 +271,16 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
     const side = s.facts_at === 'side' && !!s.facts?.length;
     const under = !side && !!s.facts?.length;
     const n = Math.max(1, pics.length);
-    const boxW = side ? 1130 : s.stack ? 1664 : (1664 - 40 * (n - 1)) / n;
-    const room = under ? 580 : 780;
+    const full = s.product ? 1136 : 1664;
+    const boxW = side ? (s.product ? 640 : 1130) : s.stack ? full : (full - 40 * (n - 1)) / n;
+    const room = under ? (s.product ? 540 : 580) : 780;
     const boxH = (s.stack ? (room - 28 * (n - 1)) / n : room) - (pics.some((p) => p.caption) ? 50 : 0);
     const imgs = pics.map((p) => {
       const file = pic(p);
       const [w, h] = fit(file, boxW, boxH);
       return `<div class="pc"><img class="shot" src="${esc(file.src)}" alt="${esc(P(p.alt))}" width="${w}" height="${h}" style="width:${w}px; height:${h}px;">${p.caption ? `<p class="cap">${T(p.caption)}</p>` : ''}</div>`;
     });
-    body = `${head}\n<div class="${side ? 'sd' : s.stack ? 'fs stack' : 'fs'}">${imgs.join('')}${side ? `<div class="fc">${facts(s.facts!)}</div>` : ''}</div>${under ? `\n<div class="k3">${facts(s.facts!)}</div>` : ''}\n${foot}`;
+    body = `${head}\n${withProduct(`<div class="${side ? 'sd' : s.stack ? 'fs stack' : 'fs'}">${imgs.join('')}${side ? `<div class="fc">${facts(s.facts!)}</div>` : ''}</div>${under ? `\n<div class="k3">${facts(s.facts!)}</div>` : ''}`)}\n${foot}`;
   } else if (s.layout === 'blocks') {
     const blocks = (s.blocks ?? []).map((b) => {
       let inner = chip(b.chip) + (b.h ? `<h3>${T(b.h)}</h3>` : '');
@@ -274,7 +311,8 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
       }
       return `<div class="pn" style="flex:${b.width ?? 1} 1 0;">${inner}</div>`;
     });
-    body = `${head}\n<div class="two">${blocks.join('')}</div>${s.note ? `\n<p class="nl">${T(s.note)}</p>` : ''}\n${foot}`;
+    if (s.product || s.stage) cls += ' pg';
+    body = `${head}\n${withProduct(`<div class="two${s.stack ? ' stack' : ''}">${blocks.join('')}</div>${s.note ? `\n<p class="nl">${T(s.note)}</p>` : ''}`)}\n${foot}`;
   } else if (s.layout === 'links') {
     const rows = (s.groups ?? []).map((g) => `<div class="lg"><div class="lt"><h3>${T(g.h)}</h3><p>${T(g.p)}</p></div><div class="pr">${linkPills(g.links).join('')}</div></div>`);
     body = `${head}\n<div class="legs">${rows.join('')}</div>${s.foot ? `\n<div class="ft"><p class="src">${T(s.foot)}</p></div>` : ''}`;
@@ -297,6 +335,9 @@ export function checkPlan(plan: DeckPlan): { violations: string[] } {
   for (const [k, sec] of Object.entries(plan.sections)) if (!ids.includes(sec.start)) violations.push(`section ${k} starts at ${sec.start}, which is not a slide`);
   for (const s of plan.slides) {
     if (!s.notes) violations.push(`${s.id}: no speaker notes`);
+    if (s.stage && !plan.journey?.includes(s.stage)) violations.push(`${s.id}: ${s.stage} is not one of the journey's stages`);
+    if (s.layout === 'picture' && !(s.product && s.stage)) violations.push(`${s.id}: shows a screen without its \`product\` (the feature, what it does, why that matters) and its \`stage\``);
+    if (s.product && !(s.product.name && s.product.in && s.product.does && s.product.so)) violations.push(`${s.id}: \`product\` needs name, in, does and so`);
     if (!s.steps?.length && !['cover', 'links'].includes(s.layout)) violations.push(`${s.id}: names no step, so nothing would say when it goes out of date`);
   }
   return { violations };
