@@ -14,10 +14,10 @@
  * version `main` already had and each needed a follow-up bump PR purely to
  * become reachable.
  *
- * WHY THE EXISTING GATE MISSED IT, twice over:
- *   1. `version-check.yml` is advisory — `main`'s only REQUIRED check is
+ * WHY THE GATE OF THE TIME (`version-check.yml`, since removed) MISSED IT:
+ *   1. It was advisory — `main`'s only REQUIRED check was
  *      `clean-install`, so its `exit 1` never blocked anything.
- *   2. It compares against the PR's captured BASE sha (deliberately, to dodge a
+ *   2. It compared against the PR's captured BASE sha (deliberately, to dodge a
  *      spurious-failure race), which asserts "did I bump relative to where I
  *      branched" — NOT "is my version unique on main". Two PRs off the same
  *      base both bump to the same value and both pass legitimately. It is

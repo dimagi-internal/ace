@@ -917,7 +917,7 @@ VER_PKG="$(node -e "console.log(require('$ROOT/package.json').version);" 2>/dev/
 # which point it read 0.13.935 against a VERSION of 0.13.1045: 110 releases of
 # drift nothing detected, because `npm ci` installs from the `packages` tree and
 # never compares the root version to package.json. 0.13.1047 added it to
-# sync-version.sh and to version-check.yml — and not here, so doctor reported
+# sync-version.sh and to the CI version check — and not here, so doctor reported
 # "all four agree" while CI checked five, and would have passed the very drift
 # that had just been found. A checker that has quietly stopped covering one of
 # the things it names is the failure this whole file exists to prevent.
