@@ -495,7 +495,7 @@ describe('scripts/version-bump.sh', () => {
   it('the pair: the gate passes a PR that leaves VERSION alone, and main bumps on push', () => {
     // A no-op bare run is only safe while both halves hold: the PR gate lets an
     // un-bumped PR through, and the post-merge workflow actually runs on push.
-    const root = path.join(__dirname, '..', '..');
+    const root = REPO_ROOT;
     const gate = fs.readFileSync(path.join(root, 'scripts', 'check-version-unique.ts'), 'utf8');
     expect(gate).toMatch(/touchesVersion/);
     expect(gate, 'a hand bump must still advance past origin/main').toMatch(/checkVersionAdvances/);

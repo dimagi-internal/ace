@@ -6,8 +6,8 @@
  * file calls `server.tool('name', ...)` for every atom it exposes; this
  * test parses those calls and asserts three invariants per server:
  *
- *   1. Snapshot count: the number of `server.tool(...)` calls matches an
- *      explicit expected count. Update intentionally when shipping atoms.
+ *   1. The file registers tools at all (a pattern that stopped matching reads as none). WHICH tools
+ *      is held by docs/atom-schemas.md, kept in sync by test/scripts/dump-atom-schemas.test.ts.
  *   2. Prefix allowlist: every tool name starts with one of the prefixes
  *      this server is allowed to register.
  *   3. No duplicate tool registrations within a file.
@@ -36,7 +36,6 @@ import { CAPABILITY_MAP as OCS_MAP } from '../../mcp/ocs/capability-map.js';
 import { CAPABILITY_MAP as MOBILE_MAP } from '../../mcp/mobile/capability-map.js';
 import { REPO_ROOT } from '../helpers/repo';
 
-
 function extractToolRegistrations(relpath: string): string[] {
   const src = fs.readFileSync(path.join(REPO_ROOT, relpath), 'utf-8');
   // Multiline-tolerant: matches `server.tool(\n  'name',` and `server.tool('name',`.
@@ -49,18 +48,14 @@ function extractToolRegistrations(relpath: string): string[] {
 
 interface ServerSpec {
   file: string;
-  expectedCount: number;
   allowedPrefixes: string[];
   capabilityMap?: Record<string, unknown>;
   capabilityPrefix?: string;
 }
 
-// Snapshot of registered atoms per server (as of 2026-05-14).
-// Update intentionally when shipping a new atom.
 const SERVERS: Record<string, ServerSpec> = {
   connect: {
     file: 'mcp/connect-server.ts',
-    expectedCount: 78, // +1: connect_set_microplanning (per-opportunity microplanning flag, commcare-connect#1943); +1: connect_list_microplanning_assignees (OpportunityAccess id map for work-area bulk_update, CON-597); +1: connect_import_payments (worker payments CSV import); +1: commcare_close_cases (Case API v2 close, Edesia demo reset); +1: commcare_preflight_connect_ready_space (flag + Data Forwarding + Connect forwarder, ace#3315); +2: commcare_find_cases_by_external_id + commcare_seed_cases (Case API v2 seeding, ace#3386); +1: connect_create_organization (ACE-owned orgs via /register/organization/, ace#3170); +1: connect_get_verification_flags (read-only verification config, ace#3161); +1: connect_list_org_members (read-only member/pending tables, ace#2986); +4: commcare_list_location_types / set_location_types / list_locations / assign_user_locations (location-based case sharing, skills/app-case-sharing); +1: commcare_get_subscription (Test-or-Demo read-back, ace#2552); +1: connect_remove_org_member (revoke interim shared-org grants); +1 before: commcare_create_api_key
     // `connect_*` are Connect atoms; `commcare_*` are CommCare HQ atoms
     // (build/release/upload-multimedia) registered alongside because they
     // close the LLO-deploy loop through the same MCP.
@@ -71,14 +66,12 @@ const SERVERS: Record<string, ServerSpec> = {
   },
   ocs: {
     file: 'mcp/ocs-server.ts',
-    expectedCount: 39, // +1: ocs_set_chatbot_description (ace#3045); +1 before: ocs_ensure_public_link (the Public link channel replaces the legacy /start/ page — OCS #4792)
     allowedPrefixes: ['ocs_'],
     capabilityMap: OCS_MAP,
     capabilityPrefix: 'ocs_',
   },
   mobile: {
     file: 'mcp/mobile-server.ts',
-    expectedCount: 19, // -1: mobile_patch_launch_script deleted (ace#1113); -1: mobile_restart_runner retired with ace-web's cloud emulator; +2: test-worker checkout/release (ace#2955)
     allowedPrefixes: ['mobile_'],
     // capabilityMap enabled in PR-R (2026-05-25) after aligning the map
     // with the server registrations. The previously-extra
@@ -96,12 +89,10 @@ const SERVERS: Record<string, ServerSpec> = {
   },
   decisions: {
     file: 'mcp/decisions-server.ts',
-    expectedCount: 3, // +1: decisions_open_asks (the folded open-questions ledger)
     allowedPrefixes: ['decisions_'],
   },
   'google-drive': {
     file: 'mcp/google-drive-server.ts',
-    expectedCount: 55, // +3: forms_create_from_spec, forms_set_publish_settings, forms_list_responses
     // gdrive bridges five Google APIs — one prefix per surface plus a
     // small set of cross-surface helpers (manifest generator, forms
     // reader, OAuth-personal Drive read, YAML patch helper, opp-path
@@ -240,9 +231,8 @@ describe('MCP server tool registration', () => {
   describe.each(Object.entries(SERVERS))('%s', (_name, spec) => {
     const tools = extractToolRegistrations(spec.file);
 
-    it('registers the expected number of tools (update snapshot when shipping atoms)', () => {
-      expect(tools, `${spec.file} actual tools: ${JSON.stringify(tools)}`)
-        .toHaveLength(spec.expectedCount);
+    it('registers tools', () => {
+      expect(tools, `no server.tool(...) call found in ${spec.file}`).not.toEqual([]);
     });
 
     it('uses only the allowed prefixes for this server', () => {

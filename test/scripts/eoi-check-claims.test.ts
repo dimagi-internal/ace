@@ -13,8 +13,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const SCRIPT = join(process.cwd(), 'skills/eoi-round-review/check_claims.py');
+const SCRIPT = repoPath('skills/eoi-round-review/check_claims.py');
 
 // An invented applicant: no real organisation, person or place.
 const batch = [

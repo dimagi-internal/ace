@@ -20,6 +20,7 @@ import { composeVerdict, parseResidue } from '../../lib/deterministic-verdict';
 import { checkAppRelease } from '../../lib/app-release-check';
 import { checkConnectOppSetup, checkOppConfigFacts, expectedPaymentUnitCount, parsePerUnitValues } from '../../lib/connect-opp-config-check';
 import { checkWidgetHandoff, findCredentialLeaks, ocsUrlsIn, resolvePublicLinkWithheld, NO_PUBLIC_LINK_SUPPORT_PLACEHOLDER } from '../../lib/ocs-widget-handoff-check';
+import { REPO_ROOT } from '../helpers/repo';
 
 const SUMMARY = `---
 apps:
@@ -463,7 +464,7 @@ describe('scripts/fact-check-eval.ts', () => {
     writeFileSync(join(dir, 'learn.json'), JSON.stringify(LEARN_CCZ));
     writeFileSync(join(dir, 'deliver.json'), JSON.stringify(DELIVER_CCZ));
     const out = join(dir, 'v.yaml');
-    const root = resolve(__dirname, '..', '..');
+    const root = REPO_ROOT;
     const r = spawnSync(process.execPath, [join(root, 'node_modules/tsx/dist/cli.mjs'), join(root, 'scripts/fact-check-eval.ts'), 'app-release',
       '--summary', join(dir, 'summary.md'), '--learn-ccz', join(dir, 'learn.json'), '--deliver-ccz', join(dir, 'deliver.json'),
       '--payable-slugs', 'community_meeting', '--target', 'o/r', '--out', out], { encoding: 'utf8' });

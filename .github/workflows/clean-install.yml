@@ -23,37 +23,25 @@ on:
   merge_group:
   push:
     branches: [main]
+  # The whole suite on any branch, by hand.
+  workflow_dispatch:
 
-# Three jobs, run in PARALLEL, joined by `clean-install` at the bottom.
+# What runs where. Each tree is tested once.
 #
-# Until 2026-10-04 this was one serial job: ~2m per run, 96s of it the unit
-# suite (~197s of test work across 661 files, squeezed onto one small runner).
-# Under the merge queue it runs TWICE per PR — once on the PR, once on the
-# merge group — so every merge cost ~5 minutes of wall clock for a suite that
-# runs in ~19s on a laptop. Sharding the suite four ways and running the
-# static checks beside it takes each run to roughly the slowest shard.
+#   pull_request  static-checks: install, tsc, version rules, and `npm run test:scan` (the blocking
+#                 tests that only read the repo's files). These are the cheap checks that used to fail
+#                 first in the queue. The whole suite does not run here, on purpose.
+#   merge_group   static-checks and the whole suite, on the merged result.
+#   push to main  static-checks only: the merge group's commit IS the commit main gets, so the suite has
+#                 already passed on it. This run also fills the npm cache pull requests read, and checks
+#                 the automatic version bump, the one commit that does not come through the queue.
 #
-# `clean-install` is still the ONLY required check on main (the `main-merge-queue`
-# ruleset, context name `clean-install`), so the job of that name is now the
-# join. It runs with `if: always()` and fails unless every upstream job
-# SUCCEEDED: a required check that reports `skipped` would otherwise read as
-# passing, which is the silent-green shape this file exists to prevent.
+# `advisory` (wording, docs, counts) warns on a pull request and keeps one GitHub issue for main. It is
+# not in `clean-install`, so it never blocks.
 #
-# ## ONE full run per PR, not two (2026-10-04, operator decision)
-#
-# Under the merge queue the PR run gates nothing the queue run does not
-# re-check against main as it stands NOW, so on `pull_request` the heavy work
-# (`tsc` and the unit shards) is SKIPPED and only the fast static steps run.
-# The full suite runs once, on `merge_group`, and again on `push` to main as
-# the post-merge backstop. Cost: a broken PR goes red ~1 minute later, in the
-# queue, instead of on the PR.
-#
-# The PR run is not dropped entirely, because of one assertion only it can
-# make: the open-PR VERSION claim (PR_NUMBER is empty on merge_group). The
-# queue builds up to 5 groups speculatively (`max_entries_to_build: 5`), so two
-# PRs that both bump 1099 -> 1100 can each build against a main still at 1099
-# and both pass the queue's origin/main assertion. The claim check is what
-# rejects the second one.
+# `clean-install` is main's ONLY required check (ruleset `main-merge-queue`). It runs with
+# `if: always()` and fails unless the jobs above it succeeded, because a required check that reports
+# `skipped` reads as passing.
 jobs:
   static-checks:
     runs-on: ubuntu-latest
@@ -102,8 +90,15 @@ jobs:
       # bug class, where code references a package that never made it into
       # package.json. tsc reports as "Cannot find module".
       - name: Type-check
-        if: github.event_name != 'pull_request'
         run: npx tsc --noEmit
+
+      - name: Version files agree
+        run: node scripts/check-version-files.mjs
+
+      # The merge queue runs these again as part of the whole suite.
+      - name: Tests that only read the repo's files
+        if: github.event_name == 'pull_request'
+        run: npm run test:scan
 
       # Mechanical fence for 34 live-device-verified selector rows
       # (mcp/mobile/selectors/*.yaml). Previously only enforced by
@@ -140,12 +135,11 @@ jobs:
   # Connect / labs; those are gated behind *_INTEGRATION env vars and
   # stay excluded here).
   #
-  # Sharded four ways (vitest --shard splits by FILE). Four, not more: each
-  # shard pays ~10s of checkout + npm ci, and the slowest single file is ~24s,
-  # so past four the floor is that file, not the split.
+  # Four shards (vitest --shard splits by FILE). Each pays ~15s of checkout and npm ci, so more
+  # shards would mostly buy more set-up.
   unit-tests:
-    # Skipped on the PR run; see "ONE full run per PR" above.
-    if: github.event_name != 'pull_request'
+    # Where and why: see "What runs where" above.
+    if: github.event_name == 'merge_group' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -177,39 +171,68 @@ jobs:
         run: |
           echo "event=$EVENT static-checks=$STATIC unit-tests=$UNIT"
           [ "$STATIC" = success ] || exit 1
-          # unit-tests is skipped BY DESIGN on pull_request, and only there.
-          if [ "$EVENT" = pull_request ]; then
-            [ "$UNIT" = skipped ] || [ "$UNIT" = success ]
-          else
-            [ "$UNIT" = success ]
+          # unit-tests is skipped BY DESIGN on pull_request and push, and only there.
+          case "$EVENT" in
+            pull_request|push) [ "$UNIT" = skipped ] ;;
+            *) [ "$UNIT" = success ] ;;
+          esac
+
+  # Wording, docs and counts: `*.advisory.test.ts`. Never red, and in no `needs`.
+  advisory:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip bump]'))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: advisory-${{ github.event_name == 'push' && 'main' || github.run_id }}
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - run: npm ci
+      - name: Advisory checks
+        run: |
+          npm run test:advisory -- --reporter=json --outputFile=advisory.json || true
+          npx tsx scripts/ci-advisory-report.ts advisory.json --markdown advisory.md
+      - name: Keep one issue for what fails on main
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Advisory checks failing on main'
+          issue=$(gh issue list --state open --limit 200 --search "\"$title\" in:title" \
+            --json number,title --jq "[.[] | select(.title == \"$title\")][0].number // empty")
+          if [ -s advisory.md ]; then
+            { echo "These checks do not block a merge. Fix the text, or delete a check that no longer earns its place."
+              echo; cat advisory.md; echo; echo "[Run]($RUN_URL)"; } > body.md
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --body-file body.md
+            else
+              gh issue create --title "$title" --body-file body.md
+            fi
+          elif [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "Every advisory check passes on main: $RUN_URL"
           fi
 
   # Tell the PR when the merge queue drops it. Nothing else does.
   #
   # ## Why this exists
   #
-  # `unit-tests` does not run on `pull_request` (see "ONE full run per PR"), so
-  # the full suite first runs in the merge GROUP — after the PR is already
-  # green. When it fails there, GitHub dequeues the PR and writes nothing back:
-  # the checks on the PR still read pass, and the only trace is a workflow run
-  # on a `gh-readonly-queue/...` ref that is DELETED on dequeue, taking the
-  # evidence with it. The PR looks mergeable and silently never merges.
-  #
-  # Measured: PR #3438 was dequeued five times over six days while reading
-  # CLEAN throughout. Two separate sessions diagnosed it as a permissions or
-  # merge-queue-configuration problem and escalated on that basis; both were
-  # wrong, and the real cause each time was an ordinary test failure nobody
-  # could see. The cost was not the bugs, it was the silence.
-  #
-  # ## Why it is free
-  #
-  # The job is skipped unless the merge-group run FAILED, so a passing run pays
-  # nothing — no runner, no minutes, no added latency. Running the unit suite
-  # on every PR instead would tax EVERY merge to catch a rare failure, which is
-  # the trade this repo deliberately declined (Jonathan Jackson, 2026-11-24:
-  # "it adds non-trivial time to each merge which isn't worth it when you're
-  # doing a ton of merging since merge-group failures are rare"). This reports
-  # the rare case instead of slowing down the common one.
+  # The whole suite first runs in the merge GROUP, after the PR is green. When
+  # it fails there, GitHub dequeues the PR and writes nothing back: the checks
+  # on the PR still read pass, and the failing run is on a
+  # `gh-readonly-queue/...` ref that is DELETED on dequeue. PR #3438 was
+  # dequeued five times in six days while reading CLEAN, and two sessions took
+  # it for a permissions problem. The job costs nothing on a passing run.
   #
   # ## Known gap, deliberately not papered over
   #

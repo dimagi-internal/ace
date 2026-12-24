@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /** `mcp/lazy.mjs`: a session that never calls a server's tools never runs the server. */
-const REPO = path.resolve(__dirname, '../..');
 let root: string;
 let open: ChildProcess[];
 

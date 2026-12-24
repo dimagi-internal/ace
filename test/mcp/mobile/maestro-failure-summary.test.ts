@@ -11,9 +11,10 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { maestroFailureSummary } from '../../../mcp/mobile/maestro-failure-summary.js';
+import { repoPath } from '../../helpers/repo';
 
 const FIXTURE = path.join(__dirname, '../../fixtures/maestro-register-partb-failed-stdout.txt');
-const CLI_DIR = path.join(__dirname, '../../../infra/capabilities/android-emulator/image/cli');
+const CLI_DIR = repoPath('infra/capabilities/android-emulator/image/cli');
 
 function python(stdout: string, stderr = ''): string {
   const r = spawnSync(

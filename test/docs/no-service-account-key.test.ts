@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { REPO_ROOT as repoRoot } from '../helpers/repo';
 
 /**
  * ACE has NO Google service-account key (ace#3310): ace-gdrive, ace-decisions
@@ -22,8 +23,6 @@ import { describe, expect, it } from 'vitest';
  * Negative controls: the detector is run against code captured verbatim from
  * origin/main before the fix (test/fixtures/sa-key-lookup/).
  */
-
-const repoRoot = new URL('../..', import.meta.url).pathname;
 
 const CODE_DIRS = ['scripts', 'lib', 'bin', 'mcp', 'hooks'];
 const PROSE_DIRS = ['skills', 'commands'];

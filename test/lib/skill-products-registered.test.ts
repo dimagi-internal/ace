@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
+import { repoPath } from '../helpers/repo';
 
 /**
  * Every run-folder path a skill declares under its OWN `## Products` heading
@@ -22,7 +23,7 @@ import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
  * value and a literal comparison cannot match them.
  */
 
-const SKILLS_DIR = join(__dirname, '..', '..', 'skills');
+const SKILLS_DIR = repoPath('skills');
 
 /** Literal products not registered, each with the reason it is exempt. */
 const UNREGISTERED_BY_DESIGN = new Map<string, string>([

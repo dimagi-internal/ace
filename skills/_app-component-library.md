@@ -147,7 +147,7 @@ authored from the PDD per run):
 | [`partner-option-register`](#partner-option-register) | Deliver | The PDD sources a field's options from a NAMED PARTNER REGISTER the partner already maintains (activity register, commodity list, cadre list, facility roster) | `pdd-to-deliver-app-eval § option_register_fidelity` (hard-gate); `pdd-to-deliver-app § Step 4f` register halt (mechanical, `lib/option-register.ts`) |
 | [`no-starter-module`](#no-starter-module) | Learn + Deliver | Always | `app-release-qa § Step 4` starter-module check (mechanical, `lib/starter-module.ts`) |
 | [`flat-root-menus`](#flat-root-menus) | Deliver | Always | `app-release-qa` `menu-children-shadowed` (mechanical, `lib/suite-menu-reachability.ts`; ace#3340) |
-| [`nova-authoring-rules`](#nova-authoring-rules) | Learn + Deliver | Always | `test/skills/nova-authoring-rules-brief.test.ts` pins the brief text; effect measured by invalid_input rejections and `get_authoring_guide` lookups per build (ace#3300) |
+| [`nova-authoring-rules`](#nova-authoring-rules) | Learn + Deliver | Always | `test/skills/nova-authoring-rules-brief.advisory.test.ts` pins the brief text; effect measured by invalid_input rejections and `get_authoring_guide` lookups per build (ace#3300) |
 
 ---
 
@@ -2306,7 +2306,7 @@ is internally consistent with its own wrong numbers (ace#1527).
   partner, which is the mirror image of the defect above and a worse one,
   because it would be systematic rather than per-run. The taxonomy is DERIVED
   from the PDD or the build HALTS. *Enforced:*
-  `test/skills/entity-state-taxonomy-component.test.ts`.
+  `test/skills/entity-state-taxonomy-component.advisory.test.ts`.
 
 **Brief paragraph (verbatim):**
 
@@ -2434,7 +2434,7 @@ payable unit.
 
 - **App:** Learn + Deliver
 - **Trigger:** always.
-- **Enforced by:** `test/skills/nova-authoring-rules-brief.test.ts` pins the
+- **Enforced by:** `test/skills/nova-authoring-rules-brief.advisory.test.ts` pins the
   paragraph and both emit-checklist entries. There is no eval dimension: these
   are instruction-only fixes for tool refusals and lookups, not properties of
   the finished app.

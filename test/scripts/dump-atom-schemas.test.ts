@@ -19,6 +19,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TSX } from '../helpers/tsx';
 
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -39,8 +40,8 @@ function fieldRow(md: string, atom: string, field: string): string {
 describe('dump-atom-schemas', () => {
   it('docs/atom-schemas.md is in sync with the current MCP server files', () => {
     const result = spawnSync(
-      'npx',
-      ['tsx', 'scripts/dump-atom-schemas.ts', '--check'],
+      process.execPath,
+      [...TSX, 'scripts/dump-atom-schemas.ts', '--check'],
       { cwd: REPO_ROOT, encoding: 'utf-8' },
     );
     if (result.status !== 0) {

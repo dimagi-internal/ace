@@ -17,9 +17,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { orchestratorDocs } from '../helpers/repo';
+import { orchestratorDocs, REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = join(__dirname, '..', '..');
 const ACE_ROOT_BIN = join(REPO_ROOT, 'bin', 'ace-root');
 const ACE_TSX_BIN = join(REPO_ROOT, 'bin', 'ace-tsx');
 

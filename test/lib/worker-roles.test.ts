@@ -37,6 +37,7 @@ import {
 import { buildCommcareProducts, buildRoleCommcareProducts, CommcareProductsError } from '../../lib/commcare-products.js';
 import { planOpportunityCreate } from '../../lib/connect-opp-resume.js';
 import { OPP_NAME_RUN_ID_PREFIX_RE } from '../../mcp/connect/opportunity-name.js';
+import { REPO_ROOT } from '../helpers/repo';
 
 const RUN = '20261028-1636';
 const DISPLAY = 'Smallholder Seasonal Support';
@@ -405,7 +406,7 @@ describe('scripts/worker-roles.ts — reads the PDD as idea-to-pdd-qa does', () 
       '# PDD\n\nArchetype: longitudinal-visits\n\n## Program Parameters\n\n| Parameter | Value | Source |\n|---|---|---|\n' +
         '| worker_roles | coach, enumerator | read |\n| opportunity_structure | per-role | read |\n\n## Budget\n',
     );
-    const root = fileURLToPath(new URL('../..', import.meta.url));
+    const root = REPO_ROOT;
     const out = execFileSync(
       process.execPath,
       [join(root, 'node_modules/tsx/dist/cli.mjs'), join(root, 'scripts/worker-roles.ts'), '--pdd', pdd],

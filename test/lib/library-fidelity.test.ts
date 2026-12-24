@@ -82,8 +82,12 @@ describe('expectations', () => {
   });
 });
 
+// Each expectation is judged on its own, and judging them all against a whole PDD takes seconds. So the
+// built PDD is checked in full once, here, and a test about a few expectations passes only those.
+const runExpectations = libraryExpectations(pjOld, docs);
+const findings = checkPddFidelity(runExpectations, builtPdd);
+
 describe('the PDD Phase 1 wrote (run 20261214-1730)', () => {
-  const findings = checkPddFidelity(libraryExpectations(pjOld, docs), builtPdd);
   const score = scoreFidelity(findings);
 
   it('carries or delegates everything, except the one struck rule it states as live (ace#3691)', () => {
@@ -104,7 +108,8 @@ describe('the PDD Phase 1 wrote (run 20261214-1730)', () => {
       .replace('15 to 25 members', '10 to 20 members')
       .replace(/farmer group/g, 'savings club')
       .replace('## 4. Entity Lifecycle', 'The coach also runs the Business group formation form each month.\n\n## 4. Entity Lifecycle');
-    const f = checkPddFidelity(libraryExpectations(pjOld, docs), edited);
+    const ids = ['setting:savings.vsla#0/group-size', 'display:group', 'not-used:Business group formation'];
+    const f = checkPddFidelity(runExpectations.filter((e) => ids.includes(e.id)), edited);
     const by = (id: string) => f.find((x) => x.id === id)!;
     expect(by('setting:savings.vsla#0/group-size').status).toBe('conflict');
     expect(by('display:group').status).toBe('missing');
@@ -236,9 +241,10 @@ describe('curriculum sessions offered from a lookup table (ace#3707)', () => {
 
 describe('the QA gate', () => {
   it('fails the run\'s PDD on the struck rule alone, and never judges what is pending', () => {
-    const f = checkPddFidelity(libraryExpectations(pjOld, docs), builtPdd);
-    const out = fidelityQAOutcomes(f, 'pdd');
+    const out = fidelityQAOutcomes(findings, 'pdd');
     expect(out.filter((o) => o.result && !o.result.pass).map((o) => o.check)).toEqual(['no_struck_wording_live']);
+    const clean = checkPddFidelity(runExpectations.filter((e) => e.category === 'display_name'), builtPdd);
+    expect(fidelityQAOutcomes(clean, 'pdd').every((o) => o.result?.pass !== false)).toBe(true);
     const apps = checkAppFidelity(pjNew, libraryExpectations(pjNew, docs), { apps: [], pending: [{ kind: 'learn', role: 'coach' }, { kind: 'learn', role: 'enumerator' }, { kind: 'deliver', role: 'coach' }, { kind: 'deliver', role: 'enumerator' }] });
     const appOut = fidelityQAOutcomes(apps, 'apps');
     expect(appOut.find((o) => o.check === 'lessons_in_order')!.not_judged).toMatch(/pending/);
@@ -257,6 +263,7 @@ describe('settings the library leaves unset (ace#3720)', () => {
   const unsetChoices = sPj.components
     .filter((c) => c.enabled && c.variant && c.pdd_module !== false)
     .flatMap((c) => c.choices.filter((ch) => !ch.set));
+  const unsetEx = ex.filter((e) => e.category === 'setting_unset');
   const ID = 'unset:household-id.enumeration#0/paid-surveys-per-coach-per-day';
   const ROW = '| Paid surveys per coach per day | A number | To decide |';
 
@@ -273,13 +280,14 @@ describe('settings the library leaves unset (ace#3720)', () => {
 
   it('a PDD that flags each one carries them all, and passes the check', () => {
     expect(sDocs.pdd).toContain(ROW);
-    const all = checkPddFidelity(ex, sDocs.pdd);
-    expect(all.filter((x) => x.category === 'setting_unset' && x.status !== 'carried').map((x) => x.id)).toEqual([]);
+    const all = checkPddFidelity(unsetEx, sDocs.pdd);
+    expect(all).toHaveLength(unsetChoices.length);
+    expect(all.filter((x) => x.status !== 'carried').map((x) => x.id)).toEqual([]);
     expect(fidelityQAOutcomes(all, 'pdd').find((o) => o.check === 'unset_settings_flagged')!.result!.pass).toBe(true);
   });
 
   it('a PDD that fills one in is a conflict, fails the check, and costs the score', () => {
-    const f = checkPddFidelity(ex, sDocs.pdd.replace(ROW, '| Paid surveys per coach per day | A number | 25 surveys a day |'));
+    const f = checkPddFidelity(unsetEx, sDocs.pdd.replace(ROW, '| Paid surveys per coach per day | A number | 25 surveys a day |'));
     const by = f.find((x) => x.id === ID)!;
     expect(by.status).toBe('conflict');
     expect(by.judge).toBe(true);
@@ -287,14 +295,14 @@ describe('settings the library leaves unset (ace#3720)', () => {
     const out = fidelityQAOutcomes(f, 'pdd').find((o) => o.check === 'unset_settings_flagged')!;
     expect(out.result!.pass).toBe(false);
     expect(out.result!.detail).toContain('paid-surveys-per-coach-per-day (conflict');
-    expect(scoreFidelity(f).score).toBeLessThan(scoreFidelity(checkPddFidelity(ex, sDocs.pdd)).score);
+    expect(scoreFidelity(f).score).toBeLessThan(scoreFidelity(checkPddFidelity(unsetEx, sDocs.pdd)).score);
   });
 
   it('reads a prose statement too, and an on/off filled in without a number is left to the eval as missing', () => {
-    const prose = (line: string) => checkPddFidelity(ex, sDocs.pdd.replace(ROW, line)).find((x) => x.id === ID)!;
+    const prose = (line: string) => checkPddFidelity(unsetEx, sDocs.pdd.replace(ROW, line)).find((x) => x.id === ID)!;
     expect(prose('- **Paid surveys per coach per day:** 25').status).toBe('conflict');
     expect(prose('Paid surveys per coach per day: not set in the library; to confirm with Trickle Up before launch.').status).toBe('carried');
-    const yn = checkPddFidelity(ex, sDocs.pdd.replace('| Compound count | On; off | To decide |', '| Compound count | On; off | On |'));
+    const yn = checkPddFidelity(unsetEx, sDocs.pdd.replace('| Compound count | On; off | To decide |', '| Compound count | On; off | On |'));
     const cc = yn.find((x) => x.id === 'unset:community-entry.walk#0/compound-count')!;
     expect(cc.status).toBe('missing');
     expect(cc.judge).toBe(true);
@@ -302,7 +310,7 @@ describe('settings the library leaves unset (ace#3720)', () => {
   });
 
   it('a PDD that never mentions one has not flagged it: missing', () => {
-    const f = checkPddFidelity(ex, sDocs.pdd.replace(ROW, ''));
+    const f = checkPddFidelity(unsetEx, sDocs.pdd.replace(ROW, ''));
     expect(f.find((x) => x.id === ID)!.status).toBe('missing');
   });
 });

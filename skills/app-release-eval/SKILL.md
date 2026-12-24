@@ -92,7 +92,7 @@ re-pointed away from it. This is the third recurrence of the same class in
 this one rubric (ace#1010 →
 `build_id_traceability`, ace#1439 → `both_apps_released`, ace#1567 → the
 `incomplete` gate below), which is why it is now stated once, up front.
-*Enforced:* `test/skills/eval-gate-artifact-ownership.test.ts`.
+*Enforced:* `test/skills/eval-gate-artifact-ownership.advisory.test.ts`.
 
 1. **Read inputs from GDrive** (paths in `## Inputs` above).
 

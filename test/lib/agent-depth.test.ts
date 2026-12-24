@@ -18,7 +18,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   DISPATCH_GRAPH,
   ENTRY_POINTS,
@@ -27,9 +26,7 @@ import {
   formatChains,
   maxDepth,
 } from '../../lib/agent-depth.js';
-import { orchestratorDocs } from '../helpers/repo';
-
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+import { orchestratorDocs, REPO_ROOT } from '../helpers/repo';
 
 /**
  * `Agent(x)` occurrences that are prose, not dispatches — a doc telling you NOT

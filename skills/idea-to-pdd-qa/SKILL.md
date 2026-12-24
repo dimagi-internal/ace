@@ -94,7 +94,7 @@ The static check functions live at `skills/idea-to-pdd-qa/checks.ts` as importab
    → literal markdown characters, so a markdown export escapes them) and **what
    that skill's checks match**. Always read the target skill's step 1 rather
    than reusing the last one you ran. *Enforced:*
-   `test/skills/qa-export-format.test.ts`.
+   `test/skills/qa-export-format.advisory.test.ts`.
 
 2. **Save to a local temp path** (so the CLI runner can read it as a file).
    `Bash: TMP=$(mktemp); drive content saved to $TMP`.

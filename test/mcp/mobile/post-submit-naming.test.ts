@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
+import { REPO_ROOT } from '../../helpers/repo';
 
 // ace#2894: `form-submit.yaml`'s POST_SUBMIT frame is "the screen after
 // finalize". On a plain (non-score-gated) Deliver form that is the FORM LIST
@@ -13,7 +13,7 @@ import { parse as parseYaml } from 'yaml';
 // awaiting "form sent to server" on the plain path would time out on every
 // plain submit, because that toast never renders there.
 
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const ROOT = `${REPO_ROOT}/`;
 const STATIC_DIR = join(ROOT, 'mcp/mobile/recipes/static');
 
 function walk(dir: string, ext: string): string[] {

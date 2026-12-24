@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 // The ace-mobile CLI and boot hook (infra/capabilities/android-emulator/image/cli)
 // are Python, because they run on the capability machine, which has python3
@@ -11,7 +12,6 @@ import { join } from 'node:path'
 // only runner CI has, and a Python suite nothing invokes is a suite that is
 // silently never run.
 
-const ROOT = join(__dirname, '..', '..')
 const CAP = join(ROOT, 'infra', 'capabilities', 'android-emulator')
 
 describe('ace-mobile CLI (python unittest)', () => {

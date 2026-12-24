@@ -36,8 +36,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const SKILL = join(__dirname, '..', '..', 'skills/ocs-widget-handoff-eval/SKILL.md');
+const SKILL = repoPath('skills/ocs-widget-handoff-eval/SKILL.md');
 
 /** A markdown table row whose first cell is the bolded dimension name. */
 function rubricRow(text: string, dimensionLabel: string): string {

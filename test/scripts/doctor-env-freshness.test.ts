@@ -4,6 +4,8 @@ import { mkdtempSync, writeFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TSX } from '../helpers/tsx';
+import { repoPath } from '../helpers/repo';
 
 // ---------------------------------------------------------------------------
 // dimagi-internal/ace#880 — gates the IMPURE half of the env-freshness probe.
@@ -18,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 //   pid ppid "Thu Aug 13 14:35:15 2026" command
 // ---------------------------------------------------------------------------
 
-const SCRIPT = fileURLToPath(new URL('../../scripts/doctor-env-freshness.ts', import.meta.url));
+const SCRIPT = repoPath('scripts/doctor-env-freshness.ts');
 const FIXTURE = fileURLToPath(new URL('../fixtures/ps-mcp-children.txt', import.meta.url));
 
 /** All fixture processes start 2026-08-13 14:35:15–19 local time. */
@@ -34,7 +36,7 @@ function envFileWithMtime(offsetSeconds: number): string {
 }
 
 function run(envPath: string, fixture = FIXTURE): string {
-  return execFileSync('npx', ['tsx', SCRIPT], {
+  return execFileSync(process.execPath, [...TSX, SCRIPT], {
     encoding: 'utf8',
     timeout: 60_000,
     env: {

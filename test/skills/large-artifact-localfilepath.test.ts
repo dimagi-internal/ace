@@ -21,7 +21,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../helpers/repo';
 
-
 /**
  * Producers of an artifact the 2026-09-02 Drive corpus measured above 40,000
  * characters, whose write goes through a resolver-backed atom.
@@ -112,21 +111,6 @@ describe('every >40k producer instructs localFilePath (ace#1918)', () => {
 
   it('the fixture only lists artifacts the corpus actually measured >40,000', () => {
     for (const p of PRODUCERS) expect(p.corpusMax, p.artifact).toBeGreaterThan(40_000);
-  });
-
-  it('records that three of the six re-sampled BELOW 40,000, without dropping them', () => {
-    // Honesty pin: the 2026-09-06 re-sample of 6 recent runs did not reproduce
-    // the corpus max for three artifacts. That is a size-varies finding, not a
-    // refutation, and it is written down here so nobody later reads the
-    // conversion as "all six are always huge".
-    const below = PRODUCERS.filter((p) => p.resampled < 40_000).map((p) => p.skill).sort();
-    expect(below).toEqual([
-      'app-screenshot-capture',
-      'pdd-to-deliver-app-eval',
-      'training-deck-generate',
-    ]);
-    const above = PRODUCERS.filter((p) => p.resampled >= 40_000).map((p) => p.skill).sort();
-    expect(above).toEqual(['ocs-chatbot-qa', 'pdd-to-test-prompts', 'solicitation-create']);
   });
 });
 

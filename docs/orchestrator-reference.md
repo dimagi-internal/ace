@@ -2024,7 +2024,7 @@ Again nothing failed; again only because the tree happened to be clean.
 **The fix is isolation, not prohibition** — suppressing phase-agent
 self-healing contradicts the standing operator directive (Jon,
 2026-07-22). ace#2233. *Enforced:*
-`test/agents/phase-dispatch-isolation.test.ts`, which asserts the flag
+`test/agents/phase-dispatch-isolation.advisory.test.ts`, which asserts the flag
 POSITIONALLY (this file has always contained the string, in the sweep, so
 a whole-file presence check was green throughout the incident).
 

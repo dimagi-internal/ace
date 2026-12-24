@@ -15,7 +15,7 @@
  * mostly don't. So the verdict is SURFACE-SCOPED instead, and the checks that
  * kill the mailbox are tagged.
  *
- * Guard-style test (same shape as test/skills/selector-map-heal.test.ts): the
+ * Guard-style test (same shape as test/skills/selector-map-heal.advisory.test.ts): the
  * doctor is a bash script, so this asserts the contract is present in it
  * rather than executing it.
  */

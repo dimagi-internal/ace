@@ -388,7 +388,7 @@ from the Deliver view on an ACE opportunity, a completed-work status import
 row set to `rejected` that leaves `saved_payment_accrued` counted in the
 worker's earned total, or a Connect page that links `completed_work_import`
 (then the LLO has a self-service path and
-`test/skills/no-completed-work-import-ui.test.ts` should be relaxed).
+`test/skills/no-completed-work-import-ui.advisory.test.ts` should be relaxed).
 
 ### Every Connect list VIEW is paginated at 20, and the payload never says so
 

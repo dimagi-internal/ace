@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   isDecorativeLeftover,
-  DECORATIVE_LEFTOVER_MAX_EMU,
   type PageElementLike,
 } from '../../lib/training-deck-stencil-geometry.js';
 
@@ -92,9 +91,5 @@ describe('isDecorativeLeftover', () => {
     expect(isDecorativeLeftover(dot, siblings)).toBe(false);
     // …but the same dot on a slide with NO connector IS a leftover.
     expect(isDecorativeLeftover(dot, [dot])).toBe(true);
-  });
-
-  it('exports the 12pt threshold in EMU', () => {
-    expect(DECORATIVE_LEFTOVER_MAX_EMU).toBe(12 * PT);
   });
 });

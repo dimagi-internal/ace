@@ -167,7 +167,7 @@ Same pass, same draft. Not an appendix, not a follow-up.
   anti-pattern, because what would the end user do about it?"* The draft reply on thread
   `19f86579142e6ba5` carried seven such links — including an issue number offered as the answer to
   a question that was hers to settle — and the 2026-09-10 reply on the same thread carried three.
-  *Enforced:* `test/docs/tracker-link-not-a-counterpart-deliverable.test.ts`.)
+  *Enforced:* `test/docs/tracker-link-not-a-counterpart-deliverable.advisory.test.ts`.)
 - **Every claim about EXTERNAL SYSTEM STATE must be read back before the send — no exceptions.**
   Check B covers grounded *future* commitments ("I'll do X"); this is its past-tense twin. Any
   sentence asserting the world is now in some state — *"access is set up"*, *"you'll see a pending

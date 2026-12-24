@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parse } from 'yaml';
+import { repoPath } from '../helpers/repo';
 
 /**
  * A merge-queue dequeue must say so ON THE PR.
@@ -9,8 +9,7 @@ import { parse } from 'yaml';
  * ## The failure this guards
  *
  * `unit-tests` is skipped on `pull_request` by design — running the full suite
- * on every PR would tax every merge to catch a rare failure, and this repo
- * merges constantly. The consequence is that the full suite first runs in the
+ * on every PR would tax every merge. The consequence is that the full suite first runs in the
  * merge GROUP, after the PR is already green. When it fails there GitHub
  * dequeues the PR and writes nothing back: the PR's checks still read pass,
  * and the failing run lives on a `gh-readonly-queue/...` ref that is DELETED
@@ -27,7 +26,7 @@ import { parse } from 'yaml';
  * but useless.
  */
 
-const WORKFLOW = join(__dirname, '../../.github/workflows/clean-install.yml');
+const WORKFLOW = repoPath('.github/workflows/clean-install.yml');
 const JOB = 'report-merge-group-failure';
 
 function jobs(): Record<string, any> {

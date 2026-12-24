@@ -43,6 +43,7 @@ import * as path from 'node:path';
 import { resolveActiveSelectorMapId } from '../../mcp/mobile/recipe-resolver';
 import { MARKER_FILENAME } from '../../mcp/mobile/avd-provisioned-marker';
 import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const PLANNER = path.join(ROOT, 'scripts', 'plan-avd-pool.ts');
 const DOCTOR = path.join(ROOT, 'scripts', 'doctor-avd-pool.ts');
@@ -86,7 +87,7 @@ function makeAvd(
 }
 
 function plan(home: string, size = 2): string {
-  return execFileSync('npx', ['tsx', PLANNER, '--size', String(size), '--avd-home', home], {
+  return execFileSync(process.execPath, [...TSX, PLANNER, '--size', String(size), '--avd-home', home], {
     cwd: ROOT,
     encoding: 'utf8',
     env: { ...process.env, ACE_AVD_NAME: BASE },
@@ -96,8 +97,8 @@ function plan(home: string, size = 2): string {
 
 function planJson(home: string, size = 2): Record<string, unknown> {
   const out = execFileSync(
-    'npx',
-    ['tsx', PLANNER, '--size', String(size), '--avd-home', home, '--json'],
+    process.execPath,
+    [...TSX, PLANNER, '--size', String(size), '--avd-home', home, '--json'],
     { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ACE_AVD_NAME: BASE }, timeout: 120_000 },
   );
   // Parsed WHOLE, deliberately. This used to hunt for the first line that was
@@ -111,7 +112,7 @@ function planJson(home: string, size = 2): Record<string, unknown> {
 }
 
 function doctor(home: string, list: string, psFixture: string): string {
-  return execFileSync('npx', ['tsx', DOCTOR], {
+  return execFileSync(process.execPath, [...TSX, DOCTOR], {
     cwd: ROOT,
     encoding: 'utf8',
     env: {

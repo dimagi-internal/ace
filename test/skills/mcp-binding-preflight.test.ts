@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * MCP binding preflight — "can I call it?", not "is it up?" (ace#3437, recurrence of ace#738).
@@ -26,7 +27,6 @@ import { join } from 'node:path';
  * - the fallbacks it names exist (`scripts/labs-call.ts`).
  */
 
-const ROOT = join(__dirname, '..', '..');
 const read = (...p: string[]) => readFileSync(join(ROOT, ...p), 'utf8');
 
 const PARTIAL = read('skills', '_mcp-binding-preflight.md');

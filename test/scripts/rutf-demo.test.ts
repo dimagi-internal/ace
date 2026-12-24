@@ -10,9 +10,10 @@ import { CONNECT, HADIZA, LIVE_VISIT, PERSONAS, WEEKLY_SACHETS } from '../../scr
 import { photoFor, photosNeeded, resetPhone, settleAssessment, type AssessRow } from '../../scripts/rutf-demo/plan.js';
 import { createName, isDemoOpportunity, isoDaysAgo } from '../../scripts/rutf-demo/setup.js';
 import { CHANNEL_NAME, SEEDS, demoPlaybooks } from '../../scripts/rutf-demo/messaging.js';
+import { repoPath } from '../helpers/repo';
 
 const NOW = new Date('2026-12-20T04:30:00Z');
-const PHOTOS = path.resolve(__dirname, '../../scripts/edesia-demo/photos');
+const PHOTOS = repoPath('scripts/edesia-demo/photos');
 
 describe('rutf-demo opportunity matching', () => {
   it('retires only this demo’s opportunities in this program', () => {

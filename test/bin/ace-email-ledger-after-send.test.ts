@@ -14,8 +14,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoPath } from '../helpers/repo';
 
-const SHIM = path.resolve(__dirname, '..', '..', 'bin', 'ace-email');
+const SHIM = repoPath('bin/ace-email');
 
 function run(canopyExit: number): { ledger: string; status: number | null } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-email-ledger-'));

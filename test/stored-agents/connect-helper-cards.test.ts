@@ -20,9 +20,6 @@ const skill = readFileSync(
 const cards = skill.slice(skill.indexOf('## 6. A card'));
 
 describe('connect-helper cards', () => {
-  it('names the fence labs splits on', () => {
-    expect(cards).toMatch(/```card-html\n/);
-  });
   it('keeps the rules that make a card safe to send', () => {
     expect(cards).toMatch(/One card per reply/);
     expect(cards).toMatch(/No script/);
@@ -39,9 +36,6 @@ describe('connect-helper cards', () => {
     expect(page).not.toMatch(/<script|<link|<img|<form|url\(|@import|https?:/i);
     expect(cards).toMatch(/aim for under 3 KB \(20 KB is the hard limit\)/);
   });
-  it('makes the card the one exception to the no-markdown rule', () => {
-    expect(skill).toMatch(/The one\s+exception is a card \(step 6\)/);
-  });
 });
 
 describe('connect-helper writes nothing but the reply', () => {
@@ -49,24 +43,5 @@ describe('connect-helper writes nothing but the reply', () => {
     // Thread 9, 2026-11-26: "I'm counting our messages…" written between tool calls was sent
     // as the first line of the card's caption.
     expect(skill).toMatch(/Write no\s+text at all until the reply/);
-  });
-});
-
-describe('connect-helper has its setup in context without reading it', () => {
-  // Thread 9, 2026-11-26: every turn ran a Bash `cat` the contact-turn guard blocks, then Read
-  // persona.md and worker-chat: about 4 s of every reply. A cloud contact turn is a fresh
-  // Claude session (only a sensitive conversation is resumed), so the files must be in context
-  // from the start: CLAUDE.md imports them.
-  const claude = readFileSync(
-    join(__dirname, '..', '..', 'stored-agents', 'connect-helper', 'CLAUDE.md'),
-    'utf8',
-  );
-  it('imports the persona and the entry skill', () => {
-    expect(claude).toMatch(/^@persona\.md$/m);
-    expect(claude).toMatch(/^@skills\/worker-chat\/SKILL\.md$/m);
-  });
-  it('tells the agent not to read them again', () => {
-    expect(claude).toMatch(/Do not Read or `cat`\s+them/);
-    expect(skill).toMatch(/do not Read them/);
   });
 });

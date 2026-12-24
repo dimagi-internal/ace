@@ -16,7 +16,7 @@
  * deliberate asymmetries below — counts can never earn the skip, unresolved
  * signals default to re-upload — cannot be quietly relaxed without this file
  * going red. The pre-fix reds are in
- * `test/skills/app-release-drift-check.test.ts`.
+ * `test/skills/app-release-drift-check.advisory.test.ts`.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';

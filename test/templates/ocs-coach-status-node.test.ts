@@ -6,9 +6,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { repoPath } from '../helpers/repo';
 
-const NODE = fileURLToPath(new URL('../../templates/ocs-coach/status_node.py', import.meta.url));
+const NODE = repoPath('templates/ocs-coach/status_node.py');
 
 const HARNESS = `
 import json, sys

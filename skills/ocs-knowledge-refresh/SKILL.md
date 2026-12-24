@@ -389,7 +389,7 @@ skipped (see Step 0) must not appear here.
 *Enforced:* `ocs_chatbot` is `.passthrough()` in `lib/phase-products-schema.ts`,
 so `validateAs` accepts the field rather than rejecting it as drift. The
 read-back requirement above is enforced by
-`test/skills/ocs-knowledge-refresh.test.ts`.
+`test/skills/ocs-knowledge-refresh.advisory.test.ts`.
 
 ## Verdict
 

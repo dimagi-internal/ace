@@ -277,7 +277,7 @@ If the skill can only run inside the pipeline, which is true of most
 build-artifact `-qa` / `-eval` skills, say so in one line inside the
 section, with the reason: `Pipeline-only: grades the run's Phase 3
 summary, which exists only in a run.` Say it explicitly; don't leave
-the reader to infer it. *Enforced:* `test/skills/inputs-parameterized.test.ts`
+the reader to infer it. *Enforced:* `test/skills/inputs-parameterized.advisory.test.ts`
 fails a skill whose `## Inputs` cites run artifacts (`run_state`,
 `runs/`, `<N>-<phase>/` paths, `Phase N`) with no parameter or resolver
 marker and no `Pipeline-only:` line. The skills that predated the rule
@@ -861,7 +861,7 @@ check also needs at least one **positive control** — a legitimately-clean
 input that comes back clean — because a check hard-wired to fail satisfies
 every negative control ever written while gating nothing.
 
-*Enforced:* `test/skills/negative-control-ratchet.test.ts` (a ratchet: a new
+*Enforced:* `test/skills/negative-control-ratchet.advisory.test.ts` (a ratchet: a new
 uncovered check fails CI; the known-uncovered set is a ledger to pay down).
 The scanner is `lib/negative-control-coverage.ts`.
 
@@ -918,7 +918,7 @@ makes, silently and in both directions.
 So: **at least one of a check's controls must reach it from a file read off
 disk** — `test/fixtures/`, a suite-local `fixtures/` dir, or the repo's own
 `skills/*.md`. *Enforced:* the same ratchet
-(`test/skills/negative-control-ratchet.test.ts`, `GROUNDING_BASELINE`). Most
+(`test/skills/negative-control-ratchet.advisory.test.ts`, `GROUNDING_BASELINE`). Most
 surfaces fail it today — 118 of 141 when it was written — so the known set is
 pinned and only NEW checks are blocked. Its size doubles as the budget: ground
 one and lower it, never raise it.

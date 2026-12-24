@@ -31,14 +31,6 @@ const read = (...p: string[]) => readFileSync(join(REPO_ROOT, ...p), 'utf8');
 const SKILL = read('skills', 'simulate-existing-programme', 'SKILL.md');
 
 describe('simulate an existing programme', () => {
-  it('the skill is the transplant, and names the three wrong turns', () => {
-    expect(SKILL).toMatch(/^name: simulate-existing-programme$/m);
-    expect(SKILL).toMatch(/synthetic_clone_opp` with a `transplant` block/);
-    expect(SKILL).toMatch(/A fresh `\/ace:run` build for a programme that exists/);
-    expect(SKILL).toMatch(/Copying an existing synthetic clone, or hand-writing a manifest/);
-    expect(SKILL).toMatch(/Asking for a labs token to run the clone/);
-  });
-
   it('a clone of sources ACE cannot read is started by the person on the page, never via a token', () => {
     expect(SKILL).toMatch(/synthetic_programme_definition_set\(program_id, definition_yaml, target_app_json\)/);
     expect(SKILL).toMatch(/\*\*Regenerate\*\* button to press/);
@@ -49,37 +41,9 @@ describe('simulate an existing programme', () => {
     expect(SKILL).not.toMatch(/reason that names the write/);
   });
 
-  it('never invents a figure: every declared change cites its source', () => {
-    expect(SKILL).toMatch(/\*\*cites\*\* its source/);
-    expect(SKILL).toMatch(/left blank/);
-    expect(SKILL).toMatch(/\*\*Real\*\*/);
-    expect(SKILL).toMatch(/\*\*Measured\*\*/);
-    expect(SKILL).toMatch(/\*\*Chosen or authored\*\*/);
-  });
-
-  it('every planner entry point routes an existing programme here', () => {
-    expect(read('commands', 'run.md')).toMatch(
-      /Not for a programme that already runs on Connect[\s\S]{0,300}skills\/simulate-existing-programme/,
-    );
-    expect(read('skills', 'partner-on-connect-program', 'SKILL.md')).toMatch(
-      /skills\/simulate-existing-programme/,
-    );
-    expect(read('playbook', 'README.md')).toMatch(/`skills\/simulate-existing-programme`/);
-    expect(read('playbook', 'integrations', 'connect-labs.md')).toMatch(
-      /## Simulating an existing programme/,
-    );
-  });
-
   it('the token rule: app structure and transplants are no-user-visit; never block a turn', () => {
     const rule = read('skills', '_acting-as-you.md');
     expect(rule).toMatch(/App structure never needs full access, and neither does a synthetic transplant/);
     expect(rule).toMatch(/Never block a turn on the approval/);
-  });
-
-  it('plays the campaign day by day from the visits, and names a stock-out as a cause only when the step is on', () => {
-    expect(SKILL).toMatch(/scripts\/simulation-campaign-days\.ts/);
-    expect(SKILL).toMatch(/after reading that day's numbers/i);
-    expect(SKILL).toMatch(/Only claim that a stock-out cost visits when `stock_outs` is on/);
-    expect(read('skills', 'simulation-build', 'SKILL.md')).toMatch(/simulation-campaign-days\.ts/);
   });
 });

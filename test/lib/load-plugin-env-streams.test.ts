@@ -36,6 +36,7 @@ import * as path from 'node:path';
 
 import { announce, type LoadedPluginEnv } from '../../lib/load-plugin-env.js';
 import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const LOADER = path.join(ROOT, 'lib', 'load-plugin-env.js');
 
@@ -55,7 +56,7 @@ function sink(): { written: string[]; stream: NodeJS.WritableStream } {
 function runFixture(dir: string, body: string): { stdout: string; stderr: string; status: number | null } {
   const fixture = path.join(dir, 'fixture.ts');
   writeFileSync(fixture, body);
-  const res = spawnSync('npx', ['tsx', fixture], {
+  const res = spawnSync(process.execPath, [...TSX, fixture], {
     cwd: dir,
     encoding: 'utf8',
     input: '',
@@ -159,7 +160,7 @@ describe('mcp/*-server.ts — stdout is a transport, not a log', () => {
   });
 
   it.each(MCP_SERVERS)('%s writes no non-JSON line to stdout at boot', (name) => {
-    const res = spawnSync('npx', ['tsx', path.join(ROOT, 'mcp', name)], {
+    const res = spawnSync(process.execPath, [...TSX, path.join(ROOT, 'mcp', name)], {
       cwd: ROOT,
       encoding: 'utf8',
       input: '',

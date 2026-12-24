@@ -238,7 +238,7 @@ quote it verbatim — so whatever spelling and naming it uses ships to workers. 
   its spelling; renaming one is a code change.
 
 *Enforced:* `idea-to-pdd-qa` check `us_spelling` (`lib/us-spelling.ts`) fails a PDD with a lower-case
-UK spelling and lists capitalized ones; `test/skills/connect-terminology.test.ts` requires this link.
+UK spelling and lists capitalized ones; `test/skills/connect-terminology.advisory.test.ts` requires this link.
 
 ## Process
 

@@ -19,8 +19,9 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml, parseAllDocuments } from 'yaml';
+import { repoPath } from '../../helpers/repo';
 
-const STATIC = path.join(__dirname, '../../../mcp/mobile/recipes/static');
+const STATIC = repoPath('mcp/mobile/recipes/static');
 const RECIPES = ['connect-register-to-otp.yaml', 'connect-register-from-otp.yaml'];
 const MAP = parseYaml(
   fs.readFileSync(path.join(__dirname, '../../../mcp/mobile/selectors/connect-2.64.0.yaml'), 'utf8'),

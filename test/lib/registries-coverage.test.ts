@@ -30,8 +30,8 @@ import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const QA_REGISTRY_PATH = path.join(REPO_ROOT, 'skills', '_qa-decisions.md');
 const EVAL_REGISTRY_PATH = path.join(REPO_ROOT, 'skills', '_eval-decisions.md');
 

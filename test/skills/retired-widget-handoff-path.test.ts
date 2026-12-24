@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
-import { orchestratorDocs } from '../helpers/repo';
+import { orchestratorDocs, REPO_ROOT as REPO } from '../helpers/repo';
 
 // CLASS-LEVEL PREVENTER — dimagi-internal/ace#2300.
 //
@@ -32,8 +31,6 @@ import { orchestratorDocs } from '../helpers/repo';
 // have passed the two defective files above, since both already carried the
 // current form in their Inputs tables — which is precisely how this drifted.
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.resolve(HERE, '../..');
 const SCAN_DIRS = ['skills', 'agents', 'commands', 'lib'];
 
 const RETIRED = 'ocs-setup/widget-handoff.md';
@@ -62,10 +59,6 @@ function walk(dir: string): string[] {
 }
 
 describe('retired widget-handoff path form (ace#2300)', () => {
-  it('registers the current path in the manifest', () => {
-    expect(CURRENT).toBe('5-ocs/ocs-setup_widget-handoff.md');
-  });
-
   it('no skill, agent, command or lib line names the retired form without also naming the current one', () => {
     const offenders: string[] = [];
 

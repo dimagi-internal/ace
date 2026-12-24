@@ -167,7 +167,7 @@ floor of 6, `atomic-visit` 2–4 against 5), because Coverage rule 4 was added i
 while complying with the same file's blocking rules, and every longitudinal and
 atomic run paid the reconciliation. Third instance of the class in this file
 family after ace#1545; ace#2274 for this one. *Enforced:*
-`test/skills/journey-count-consistency.test.ts`.
+`test/skills/journey-count-consistency.advisory.test.ts`.
 
 ### `atomic-visit` (default)
 

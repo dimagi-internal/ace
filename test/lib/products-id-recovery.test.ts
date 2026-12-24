@@ -8,6 +8,7 @@ import {
   declaredSourcePaths,
   recoverProductIds,
 } from '../../lib/products-id-recovery';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * ace#2412 — external ids are rebuilt from DECLARED frontmatter, never a scan.
@@ -15,7 +16,6 @@ import {
  * Nova apps built and `phases.commcare-setup.products: null`.
  */
 
-const REPO = join(__dirname, '..', '..');
 const T002 = join(REPO, 'test', 'fixtures', 'ACE-Test-002', '3-commcare');
 const read = (f: string) => readFileSync(join(T002, f), 'utf8');
 const LEARN = '3-commcare/pdd-to-learn-app_summary.md';

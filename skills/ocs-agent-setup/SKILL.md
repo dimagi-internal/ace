@@ -325,7 +325,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    The same rule generalizes: **do not index any artifact that a `-eval`
    skill declares as a ground-truth input.** Check the eval skills'
    `## Inputs` tables before adding a new file class here.
-   `test/skills/kb-instrument-contamination.test.ts` pins the specific
+   `test/skills/kb-instrument-contamination.advisory.test.ts` pins the specific
    case.
 
    **NEVER INDEX A BASE64 PAYLOAD — strip every downloaded file before

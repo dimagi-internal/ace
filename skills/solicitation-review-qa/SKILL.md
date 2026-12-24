@@ -120,7 +120,7 @@ The static check functions live at `skills/solicitation-review-qa/checks.ts` as 
    export drops the markers entirely; `drive_create_file` → literal markdown
    characters, so a markdown export escapes them) and **what that skill's checks
    match**. Always read the target skill's step 1 rather than reusing the last
-   one you ran. *Enforced:* `test/skills/qa-export-format.test.ts`.
+   one you ran. *Enforced:* `test/skills/qa-export-format.advisory.test.ts`.
 
    `checks.ts` also normalises markdown-export escaping defensively (via
    `normalizeDriveExport` in `lib/drive-export.ts`, shared with all three

@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import {
   LIVE_PIPELINE_AGGREGATIONS,
@@ -11,6 +10,7 @@ import {
   diffAggregations,
   isAggregationDriftFree,
 } from '../../lib/labs-aggregations.js';
+import { repoPath } from '../helpers/repo';
 
 // ---------------------------------------------------------------------------
 // dimagi-internal/ace#1675 — the connect-labs playbook documented a pipeline
@@ -30,8 +30,7 @@ import {
 // scripts/probe-labs-pipeline-aggregations.ts, deliberately opt-in.
 // ---------------------------------------------------------------------------
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PLAYBOOK = path.resolve(__dirname, '../../playbook/integrations/connect-labs.md');
+const PLAYBOOK = repoPath('playbook/integrations/connect-labs.md');
 
 describe('parseValidAggregationsFromError', () => {
   it('extracts the allow-list the server echoes on rejection', () => {

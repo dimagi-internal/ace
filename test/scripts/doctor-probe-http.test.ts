@@ -20,10 +20,9 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { repoPath } from '../helpers/repo';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DOCTOR = path.join(__dirname, '../../bin/ace-doctor');
+const DOCTOR = repoPath('bin/ace-doctor');
 const doctorSrc = fs.readFileSync(DOCTOR, 'utf8');
 const lines = doctorSrc.split('\n');
 

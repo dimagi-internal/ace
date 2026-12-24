@@ -16,6 +16,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const SCRIPT = join(REPO_ROOT, 'scripts/screen-kb-deny-list.ts');
 
@@ -23,7 +24,7 @@ let tmp: string;
 let yamlPath: string;
 
 function run(...args: string[]) {
-  return spawnSync('npx', ['tsx', SCRIPT, ...args], { cwd: REPO_ROOT, encoding: 'utf-8' });
+  return spawnSync(process.execPath, [...TSX, SCRIPT, ...args], { cwd: REPO_ROOT, encoding: 'utf-8' });
 }
 
 function kbDir(name: string, files: Record<string, string | Buffer>): string {

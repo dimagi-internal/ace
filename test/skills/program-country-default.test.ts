@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import { COUNTRY_DEFAULT_CONFIRM_REASON } from '../../lib/program-locale';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 /**
  * ace#3618 — "use Nigeria if there is no country" (owner, 2026-12-02).
@@ -21,7 +22,6 @@ import { COUNTRY_DEFAULT_CONFIRM_REASON } from '../../lib/program-locale';
  *      and Phase 1 records the default as `recommended-confirmation`.
  */
 
-const ROOT = process.cwd();
 const read = (p: string) => readFileSync(join(ROOT, p), 'utf8');
 
 function mdFiles(dir: string): string[] {

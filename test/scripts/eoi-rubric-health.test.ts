@@ -9,8 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const SCRIPT = join(process.cwd(), 'skills/eoi-round-review/rubric_health.py');
+const SCRIPT = repoPath('skills/eoi-round-review/rubric_health.py');
 
 // An invented round of 12 responses: no real organisation, person or place.
 // - sites separates picks from passes and is fine;

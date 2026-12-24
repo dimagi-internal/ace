@@ -21,7 +21,6 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { parse as parseYaml } from 'yaml';
 import {
   DDD_LOOP_TEMPLATE,
@@ -31,8 +30,8 @@ import {
   writeDddLoopConfig,
 } from '../../lib/ddd-loop-config';
 import { phase7DddStep } from '../../lib/ddd-handoff';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TEMPLATE_TEXT = fs.readFileSync(DDD_LOOP_TEMPLATE, 'utf8');
 const TEMPLATE = parseYaml(TEMPLATE_TEXT) as Record<string, any>;
 const FIXTURE = JSON.parse(

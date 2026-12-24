@@ -18,6 +18,7 @@ import {
   parseProgramApplicationCounters,
   sliceProgramCard,
 } from '../../mcp/connect/backends/html-scrape.js';
+import { REPO_ROOT } from '../helpers/repo';
 
 /**
  * ace#2954 — ACE accepted a Connect programme invitation ON BEHALF OF tekzal, a
@@ -98,7 +99,7 @@ describe('assertAcceptingForSelf', () => {
 });
 
 describe('the gate is wired, and the impersonation path is gone (ace#2954, ace#3011)', () => {
-  const root = path.resolve(__dirname, '../..');
+  const root = REPO_ROOT;
   const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
   it('the atom runs the combined gate BEFORE calling acceptProgramApplication', () => {

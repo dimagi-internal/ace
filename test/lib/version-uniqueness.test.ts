@@ -20,6 +20,7 @@ import {
   checkVersionAdvances,
   checkVersionUnclaimed,
 } from '../../lib/version-uniqueness.js';
+import { REPO_ROOT } from '../helpers/repo';
 
 describe('parseSemVer', () => {
   it('accepts MAJOR.MINOR.PATCH and tolerates surrounding whitespace', () => {
@@ -110,10 +111,8 @@ describe('the gate is wired into the REQUIRED check', () => {
     'utf8',
   );
 
-  it('runs in clean-install, not only in the advisory version-check workflow', () => {
-    // version-check.yml is NOT in main's required_status_checks, so an
-    // assertion placed only there blocks nothing. This is the whole reason
-    // ace#1593 escaped.
+  it('runs in clean-install, the required check', () => {
+    // A check outside the required one blocks nothing (ace#1593).
     expect(
       wf,
       'the version gate must live in clean-install — the only REQUIRED check on main',
@@ -243,7 +242,7 @@ describe('checkVersionUnclaimed — the merge-time half of ace#1593 (ace#1776)',
 });
 
 describe('the claim half is actually WIRED, not silently inert (ace#1776)', () => {
-  const root = join(__dirname, '..', '..');
+  const root = REPO_ROOT;
   const workflow = readFileSync(join(root, '.github', 'workflows', 'clean-install.yml'), 'utf8');
   const gate = readFileSync(join(root, 'scripts', 'check-version-unique.ts'), 'utf8');
 

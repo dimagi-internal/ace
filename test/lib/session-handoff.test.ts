@@ -20,6 +20,7 @@ import {
   HANDOFF_MAX_AGE_MS,
   type SessionHandoff,
 } from '../../lib/session-handoff';
+import { repoPath } from '../helpers/repo';
 
 let home: string;
 beforeEach(() => { home = mkdtempSync(path.join(os.tmpdir(), 'ace-handoff-')); });
@@ -224,7 +225,7 @@ describe('the rendered block is valid YAML (ace#1582)', () => {
 
 describe('the halt paths are told to use it (ace#1093)', () => {
   const read = (p: string) =>
-    readFileSync(path.join(__dirname, '../..', p), 'utf8');
+    readFileSync(repoPath(p), 'utf8');
 
   it('the orchestrator writes a handoff before a restart halt', () => {
     const doc = read('agents/ace-orchestrator.md');

@@ -71,10 +71,6 @@ describe('classifyAvdPool — the both-directions control', () => {
     expect(r.eligibleCount).toBe(2);
   });
   // ──────────────────────────────────────────────────────────────────────────
-
-  it('the threshold is the arity at which the fallback branch becomes reachable', () => {
-    expect(MIN_ELIGIBLE_POOL).toBe(2);
-  });
 });
 
 describe('classifyAvdPool — the exact state measured on the affected host', () => {

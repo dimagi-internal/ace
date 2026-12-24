@@ -42,8 +42,10 @@ import {
   ORPHAN_SCAFFOLD_PATTERN,
   isPidAlive,
 } from '../../../mcp/mobile/session-lock.js';
+import { TSX_CLI } from '../../helpers/tsx';
+import { repoPath } from '../../helpers/repo';
 
-const SESSION_LOCK_TS = path.resolve(__dirname, '../../../mcp/mobile/session-lock.ts');
+const SESSION_LOCK_TS = repoPath('mcp/mobile/session-lock.ts');
 
 // Test ports far above the real-world range so we never collide with
 // a live adb/qemu allocation if this test runs while a normal session
@@ -93,16 +95,16 @@ function spawnLockHolder(adbPort: number, emuPort: number, timeoutMs = 60_000): 
       process.exit(1);
     });
   `;
-  // `detached: true` puts the npx wrapper in its OWN process group,
+  // `detached: true` puts the tsx wrapper in its OWN process group,
   // which lets `teardownLockHolder` use `process.kill(-pid, 'SIGKILL')`
-  // to nuke the whole subprocess tree (npx wrapper + tsx loader child
+  // to nuke the whole subprocess tree (tsx wrapper + its node child
   // + node --eval grandchild) in one signal. Without this, a SIGKILL of
   // the wrapper leaves the loader+eval children alive and reparented to
   // init — they then hang on `setInterval` until the host is rebooted.
   // Discovered live on malaria-rdt run 20260522-1002 Phase 6 attempt 2:
   // a sibling `avd-yt6cu` worktree's aborted test suite left 10 such
   // orphans (5 wrapper + 5 child pairs) blocking AVD allocation.
-  const child = spawn('npx', ['--yes', 'tsx', '-e', code], {
+  const child = spawn(process.execPath, [TSX_CLI, '-e', code], {
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });
@@ -151,7 +153,7 @@ function teardownLockHolder(holder: LockHolder | null): void {
   if (!holder) return;
   // Process-group kill first — `spawnLockHolder` spawns with
   // `detached: true` so `holder.proc.pid` is the head of its own pgid.
-  // `process.kill(-pgid, 'SIGKILL')` nukes the npx wrapper AND every
+  // `process.kill(-pgid, 'SIGKILL')` nukes the tsx wrapper AND every
   // descendant (tsx loader child, node --eval grandchild) in one
   // signal. Falls back to per-PID kills if the group kill fails (e.g.
   // the wrapper already exited).
@@ -337,10 +339,9 @@ describe.skipIf(process.env.CI)('session-lock E2E (multi-process parallel-sessio
     // unowned port that could have belonged to anything on the machine
     // (including a concurrent suite's own daemon).
     const daemonProc = spawn(
-      'npx',
+      process.execPath,
       [
-        '--yes',
-        'tsx',
+        TSX_CLI,
         '-e',
         `
           import * as net from 'node:net';

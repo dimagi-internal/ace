@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { TSX } from '../helpers/tsx';
+import { repoPath, REPO_ROOT } from '../helpers/repo';
 
 //
 // ace#2433 / ace#1737 — the archived manifest must BE the wire payload.
@@ -21,7 +23,7 @@ import { join, resolve } from 'node:path';
 // well-meaning `yaml.parse()`-then-`stringify()` "tidy-up" inside the script
 // would reintroduce the exact defect while every other test stayed green.
 //
-const SCRIPT = resolve(__dirname, '../../scripts/run-labs-synthetic-generate.ts');
+const SCRIPT = repoPath('scripts/run-labs-synthetic-generate.ts');
 // The byte-identity tests below are about the payload, not the registry gate
 // (covered at the end of this file), so they pass the explicit skip.
 const SKIP = ['--registry-gate-skip', 'test fixture: no semantic registry'];
@@ -31,9 +33,9 @@ function dryRun(manifest: string, oppId = '10065'): string {
   const file = join(dir, 'demo-data-setup_manifest.yaml');
   writeFileSync(file, manifest);
   const out = execFileSync(
-    'npx',
-    ['tsx', SCRIPT, file, '--opportunity-id', oppId, '--dry-run', ...SKIP],
-    { encoding: 'utf8', cwd: resolve(__dirname, '../..') },
+    process.execPath,
+    [...TSX, SCRIPT, file, '--opportunity-id', oppId, '--dry-run', ...SKIP],
+    { encoding: 'utf8', cwd: REPO_ROOT },
   );
   return out;
 }
@@ -80,9 +82,9 @@ describe('scripts/run-labs-synthetic-generate.ts', () => {
     const file = join(dir, 'm.yaml');
     writeFileSync(file, 'cohort: {}\n');
     const out = execFileSync(
-      'npx',
-      ['tsx', SCRIPT, file, '--opportunity-id', '1', '--dry-run', ...SKIP],
-      { encoding: 'utf8', cwd: resolve(__dirname, '../..'), env: { ...process.env, LABS_MCP_TOKEN: '' } },
+      process.execPath,
+      [...TSX, SCRIPT, file, '--opportunity-id', '1', '--dry-run', ...SKIP],
+      { encoding: 'utf8', cwd: REPO_ROOT, env: { ...process.env, LABS_MCP_TOKEN: '' } },
     );
     expect(() => JSON.parse(out)).not.toThrow();
   });
@@ -92,9 +94,9 @@ describe('scripts/run-labs-synthetic-generate.ts', () => {
     const file = join(dir, 'm.yaml');
     writeFileSync(file, 'cohort: {}\n');
     expect(() =>
-      execFileSync('npx', ['tsx', SCRIPT, file, '--opportunity-id', 'not-a-number', '--dry-run', ...SKIP], {
+      execFileSync(process.execPath, [...TSX, SCRIPT, file, '--opportunity-id', 'not-a-number', '--dry-run', ...SKIP], {
         encoding: 'utf8',
-        cwd: resolve(__dirname, '../..'),
+        cwd: REPO_ROOT,
         stdio: 'pipe',
       }),
     ).toThrow();
@@ -125,9 +127,9 @@ describe('scripts/run-labs-synthetic-generate.ts — registry gate', () => {
     const file = join(dir, 'm.yaml');
     writeFileSync(file, 'cohort: {}\n');
     try {
-      const stdout = execFileSync('npx', ['tsx', SCRIPT, file, '--opportunity-id', '7', '--dry-run', ...extra], {
+      const stdout = execFileSync(process.execPath, [...TSX, SCRIPT, file, '--opportunity-id', '7', '--dry-run', ...extra], {
         encoding: 'utf8',
-        cwd: resolve(__dirname, '../..'),
+        cwd: REPO_ROOT,
         stdio: 'pipe',
       });
       return { status: 0, stdout, stderr: '' };
@@ -206,9 +208,9 @@ describe('scripts/run-labs-synthetic-generate.ts — --expect-generated', () => 
     writeFileSync(file, manifest);
     try {
       const stdout = execFileSync(
-        'npx',
-        ['tsx', SCRIPT, file, '--opportunity-id', '7', '--dry-run', '--expect-generated', ...SKIP],
-        { encoding: 'utf8', cwd: resolve(__dirname, '../..'), stdio: 'pipe' },
+        process.execPath,
+        [...TSX, SCRIPT, file, '--opportunity-id', '7', '--dry-run', '--expect-generated', ...SKIP],
+        { encoding: 'utf8', cwd: REPO_ROOT, stdio: 'pipe' },
       );
       return { status: 0, stdout, stderr: '' };
     } catch (e) {

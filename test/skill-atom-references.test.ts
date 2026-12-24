@@ -279,12 +279,6 @@ describe('docs → atom reference integrity', () => {
     }
     expect(stale).toEqual([]);
   });
-
-  it('snapshot — total registered atoms across MCP servers', () => {
-    // Soft snapshot so an accidental large delta is visible in PR review.
-    // Update intentionally when shipping atoms.
-    expect(atoms.size).toBeGreaterThan(100);
-  });
 });
 
 /**

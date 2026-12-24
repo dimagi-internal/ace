@@ -60,8 +60,7 @@ import {
   scanArchetypeEnumerations,
   scanRepo,
 } from '../../lib/archetype-enumeration-scan.js';
-
-const repoRoot = new URL('../..', import.meta.url).pathname.replace(/\/$/, '');
+import { REPO_ROOT as repoRoot } from '../helpers/repo';
 
 /**
  * Stale enumerations as of 2026-09-17, by file. A DEBT LEDGER, not an approval.

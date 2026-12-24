@@ -3,8 +3,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { phase7DddStep, handoffProblem } from '../../lib/ddd-handoff';
 import { classifyPhaseWriteBack } from '../../lib/run-state-validator';
-
-const REPO = path.resolve(__dirname, '..', '..');
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 const HANDOFF = {
   prompt_file_id: '1abcPromptFile',

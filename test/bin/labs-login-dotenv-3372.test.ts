@@ -8,8 +8,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = `${REPO_ROOT}/`;
 
 describe('labs login reads .env as dotenv (#3372)', () => {
   it('exports values with spaces and shell characters unchanged', () => {

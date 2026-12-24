@@ -22,6 +22,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const SCRIPT = path.join(REPO_ROOT, 'scripts/land-pr-classify.ts');
 
@@ -33,7 +34,7 @@ afterEach(() => { fs.rmSync(work, { recursive: true, force: true }); });
 function classify(fixture: unknown): Record<string, string> {
   const file = path.join(work, 'fixture.json');
   fs.writeFileSync(file, JSON.stringify(fixture));
-  const r = spawnSync('npx', ['tsx', SCRIPT, '--fixture', file], {
+  const r = spawnSync(process.execPath, [...TSX, SCRIPT, '--fixture', file], {
     cwd: REPO_ROOT,
     encoding: 'utf-8',
     timeout: 60_000,
@@ -204,8 +205,8 @@ esac
     // `work` is not a git repo, so the VERSION read fails → verdict unknown;
     // what this case pins is the CHECKS, which come only from REST.
     const r = spawnSync(
-      'npx',
-      ['tsx', SCRIPT, '--pr', '7', '--repo', 'o/r', '--merge-state', 'BLOCKED', '--head-sha', 'abc123'],
+      process.execPath,
+      [...TSX, SCRIPT, '--pr', '7', '--repo', 'o/r', '--merge-state', 'BLOCKED', '--head-sha', 'abc123'],
       {
         cwd: work,
         encoding: 'utf-8',

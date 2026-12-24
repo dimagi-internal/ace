@@ -15,14 +15,15 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { REPO_ROOT as REPO } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 
 let dir: string;
 
 function prepare(input: string, outDir: string): Record<string, unknown> {
   const out = execFileSync(
-    'npx',
-    ['tsx', join(REPO, 'scripts', 'run-media-prepare.ts'), input, '--out-dir', outDir],
+    process.execPath,
+    [...TSX, join(REPO, 'scripts', 'run-media-prepare.ts'), input, '--out-dir', outDir],
     { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], cwd: REPO },
   );
   return JSON.parse(out);

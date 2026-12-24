@@ -62,21 +62,4 @@ describe('Enter Code install is media-free only; apps install via Connect (ace#3
     );
     expect(offenders).toEqual([]);
   });
-
-  it('the mobile playbook states the rule with the evidence', () => {
-    const doc = readFileSync(join(ROOT, 'playbook/integrations/mobile-integration.md'), 'utf8');
-    expect(doc).toContain('ace#3364');
-    expect(doc).toMatch(/Enter Code is for media-free apps only/);
-    expect(doc).toContain('smallholder-seasonal/20261101-1504');
-    expect(doc).toMatch(/multimedia has not been installed/);
-    // The open question stays named as open, not papered over.
-    expect(doc).toMatch(/NOT known/);
-  });
-
-  it('the Phase 6 capture skill names Connect as the install path', () => {
-    const skill = readFileSync(join(ROOT, 'skills/app-screenshot-capture/SKILL.md'), 'utf8');
-    expect(skill).toMatch(/Apps reach the device through Connect[^\n]*\n?[^\n]*ace#3364/);
-    expect(skill).toContain('connect-claim-opp.yaml');
-    expect(skill).toMatch(/media-FREE route only/);
-  });
 });

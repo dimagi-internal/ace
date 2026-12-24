@@ -17,8 +17,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
-const ROOT = new URL('../../', import.meta.url).pathname;
+const ROOT = `${REPO_ROOT}/`;
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf-8');
 
 function sh(script: string): string {

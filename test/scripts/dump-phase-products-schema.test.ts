@@ -11,11 +11,12 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 
 describe('dump-phase-products-schema', () => {
   it('docs/phase-products-schema.json is in sync with lib/phase-products-schema.ts', () => {
-    const result = spawnSync('npx', ['tsx', 'scripts/dump-phase-products-schema.ts', '--check'], {
+    const result = spawnSync(process.execPath, [...TSX, 'scripts/dump-phase-products-schema.ts', '--check'], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
     });

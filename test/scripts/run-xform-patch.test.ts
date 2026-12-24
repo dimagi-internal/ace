@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(REPO_ROOT, 'scripts/run-xform-patch.ts');
@@ -29,7 +30,7 @@ afterAll(() => {
 });
 
 function runScript(args: string[]): { code: number; stdout: string; stderr: string } {
-  const res = spawnSync('npx', ['tsx', SCRIPT, ...args], {
+  const res = spawnSync(process.execPath, [...TSX, SCRIPT, ...args], {
     cwd: REPO_ROOT,
     encoding: 'utf-8',
   });

@@ -15,8 +15,9 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoPath } from '../helpers/repo';
 
-const TOOL = path.resolve(__dirname, '..', '..', 'bin', 'ace-pending-sends');
+const TOOL = repoPath('bin/ace-pending-sends');
 
 function run(ledger: string, ...args: string[]) {
   return spawnSync('python3', [TOOL, ...args], {

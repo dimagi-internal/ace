@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import yaml from 'yaml';
+import { repoPath } from '../helpers/repo';
 
 // ---------------------------------------------------------------------------
 // dimagi-internal/ace#1604 — a SESSION-scoped precondition must not be cached
@@ -38,7 +38,7 @@ import yaml from 'yaml';
 //      connection is invisible to a resolvability check.
 // ---------------------------------------------------------------------------
 
-const AGENTS_DIR = fileURLToPath(new URL('../../agents/', import.meta.url));
+const AGENTS_DIR = `${repoPath('agents')}/`;
 
 /** A guard about THIS SESSION's MCP connection — the class that must not be cached. */
 const SESSION_BINDING_GUARD =

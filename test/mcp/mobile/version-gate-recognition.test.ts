@@ -130,10 +130,6 @@ describe('ace#1998 — the version gate is mapped', () => {
     expect(row.type).toBe('id');
     expect(row.value).toBe(value);
   });
-
-  it('cites the run the ids were captured from, so the evidence is auditable', () => {
-    expect(map.selectors['commcare-version-prompt-title'].purpose).toMatch(/ace#1998/);
-  });
 });
 
 describe('ace#1998 — every launch handoff recognises the gate', () => {

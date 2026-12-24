@@ -9,8 +9,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const SCRIPT = join(process.cwd(), 'skills/eoi-criteria-proposal/check_rubric.py');
+const SCRIPT = repoPath('skills/eoi-criteria-proposal/check_rubric.py');
 
 // An invented round: no real organisation, person or place.
 const guide = (topic: string) =>

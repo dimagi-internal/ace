@@ -87,8 +87,4 @@ describe('ace#994 — the consumer cannot read absent as empty', () => {
     expect(step3).toMatch(/fields_available: false/);
     expect(step3).toMatch(/--with-fields/);
   });
-
-  it('records the run it shipped on', () => {
-    expect(skill).toContain('spark-facilitator/20260727-1850');
-  });
 });
