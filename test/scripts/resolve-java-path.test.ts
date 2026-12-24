@@ -2,12 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import * as path from 'node:path';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const SCRIPT = path.join(REPO_ROOT, 'scripts', 'resolve-java-path.ts');
 
 function runResolver(env: NodeJS.ProcessEnv): { stdout: string; status: number } {
   try {
-    const stdout = execFileSync('npx', ['tsx', SCRIPT], {
+    const stdout = execFileSync(process.execPath, [...TSX, SCRIPT], {
       cwd: REPO_ROOT,
       env,
       encoding: 'utf8',

@@ -42,15 +42,13 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   discoverBashReachableScripts,
   EXEMPT_SCRIPTS,
 } from '../../lib/bash-reachable-scripts.js';
-
-const __dir = dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = join(__dir, '../..');
+import { TSX } from '../helpers/tsx';
+import { REPO_ROOT } from '../helpers/repo';
 
 /** A throwaway plugin-data dir holding a `.env`, plus a scratch workspace. */
 let dataDir: string;
@@ -96,7 +94,7 @@ function run(script: string, args: string[], scrub: string[]) {
     if (v !== undefined && !scrub.includes(k)) env[k] = v;
   }
   env.CLAUDE_PLUGIN_DATA = dataDir;
-  const res = spawnSync('npx', ['tsx', join(REPO_ROOT, script), ...args], {
+  const res = spawnSync(process.execPath, [...TSX, join(REPO_ROOT, script), ...args], {
     cwd: REPO_ROOT,
     encoding: 'utf-8',
     env,
@@ -132,8 +130,8 @@ describe('ace#1957 — run-content-generator.ts reaches its credentials from Bas
     }
     env.CLAUDE_PLUGIN_DATA = emptyData;
     const res = spawnSync(
-      'npx',
-      ['tsx', join(REPO_ROOT, 'scripts/run-content-generator.ts'), input, join(work, 'o2.png')],
+      process.execPath,
+      [...TSX, join(REPO_ROOT, 'scripts/run-content-generator.ts'), input, join(work, 'o2.png')],
       { cwd: REPO_ROOT, encoding: 'utf-8', env },
     );
     rmSync(emptyData, { recursive: true, force: true });
@@ -198,7 +196,7 @@ describe('ace#1964 — a missing credential names the file that was read', () =>
       if (v !== undefined && !scrub.includes(k)) env[k] = v;
     }
     env.CLAUDE_PLUGIN_DATA = emptyData;
-    const res = spawnSync('npx', ['tsx', join(REPO_ROOT, 'scripts/seed-connect-cookies.ts')], {
+    const res = spawnSync(process.execPath, [...TSX, join(REPO_ROOT, 'scripts/seed-connect-cookies.ts')], {
       cwd: REPO_ROOT,
       encoding: 'utf-8',
       env,

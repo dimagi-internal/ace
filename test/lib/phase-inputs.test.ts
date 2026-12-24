@@ -9,8 +9,8 @@ import {
   parsePhaseAgentSkills,
   phaseSkillsFromRepo,
 } from '../../lib/phase-inputs';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(__dirname, '..', '..');
 const PIPELINE = PHASE_DEFS.filter((d) => d.ordinal <= 10);
 
 function inputsOf(phase: string, mode?: string): string[] {

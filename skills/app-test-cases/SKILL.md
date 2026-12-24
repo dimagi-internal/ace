@@ -454,7 +454,7 @@ slide:
 Name every record the walk creates in the recipe's header comment (for
 example `# creates: community "Practice Community"`), so whoever cleans
 up the project space can find it. *Enforced:* the skill text is pinned by
-`test/skills/journey-typed-values-neutral.test.ts`, which also refuses an
+`test/skills/journey-typed-values-neutral.advisory.test.ts`, which also refuses an
 `ACE`/`Test` literal inside any `inputText` example in this file.
 
 **Groups are field-lists — one screen, NOT one screen per question.**

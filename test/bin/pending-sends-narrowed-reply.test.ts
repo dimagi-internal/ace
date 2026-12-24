@@ -12,9 +12,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { repoPath } from '../helpers/repo';
 
-const SHIM = path.resolve(__dirname, '..', '..', 'bin', 'ace-email');
-const TOOL = path.resolve(__dirname, '..', '..', 'bin', 'ace-pending-sends');
+const SHIM = repoPath('bin/ace-email');
+const TOOL = repoPath('bin/ace-pending-sends');
 
 describe('send ledger: narrowed replies', () => {
   it('records --reply-to-message-id, lists it as a reply, and acks by that id', () => {

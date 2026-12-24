@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { ENVIRONMENT_BASELINE_KEYS } from '../../mcp/mobile/environment-baseline.js'
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 // The android-emulator capability is declared in four places that must agree,
 // and none of them can see the others at runtime:
@@ -17,7 +18,6 @@ import { ENVIRONMENT_BASELINE_KEYS } from '../../mcp/mobile/environment-baseline
 // ready.json {ok:false, reason:"unknown-state"}. This file is that check, moved
 // to CI.
 
-const ROOT = join(__dirname, '..', '..')
 const CAP = join(ROOT, 'infra', 'capabilities', 'android-emulator')
 const read = (p: string) => readFileSync(join(CAP, p), 'utf8')
 

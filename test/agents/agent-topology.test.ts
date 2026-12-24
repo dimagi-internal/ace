@@ -35,15 +35,15 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DISPATCH_GRAPH } from '../../lib/agent-depth.js';
+import { repoPath } from '../helpers/repo';
 
-const AGENTS_DIR = join(__dirname, '..', '..', 'agents');
+const AGENTS_DIR = repoPath('agents');
 
 /** An agent doc whose H1 declares it a level-0 procedure document. */
 const PROCEDURE_DOC_MARKER = /^#\s+.*\((?:Phase \d+ )?[Pp]rocedure [Dd]oc(?:ument)?\)/m;
 
 /** A dispatch of the Agent tool. */
 const AGENT_DISPATCH = /Agent\(/;
-
 
 interface AgentDoc {
   file: string;

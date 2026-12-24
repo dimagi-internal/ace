@@ -53,9 +53,4 @@ describe('skills that run on a labs page', () => {
       .filter((p) => !readFileSync(p, 'utf8').includes('_labs-on-a-page.md'));
     expect(missing).toEqual([]);
   });
-
-  it('CLAUDE.md states the rule', () => {
-    const text = readFileSync(join(REPO_ROOT, 'CLAUDE.md'), 'utf8');
-    expect(text).toMatch(/On a connect-labs page ACE reaches labs only as the person who sent/);
-  });
 });

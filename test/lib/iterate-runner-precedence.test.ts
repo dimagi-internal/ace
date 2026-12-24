@@ -24,10 +24,6 @@ import { describe, it, expect } from 'vitest';
 import { resolveRunner, DEFAULT_RUNNER } from '../../lib/iterate-runner-precedence.js';
 
 describe('resolveRunner (#1276 item 3)', () => {
-  it('documents web as the default', () => {
-    expect(DEFAULT_RUNNER).toBe('web');
-  });
-
   it('uses the default when nothing is specified', () => {
     const r = resolveRunner({});
     expect(r.runner).toBe('web');

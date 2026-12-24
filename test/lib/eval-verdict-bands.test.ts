@@ -14,6 +14,7 @@ import {
   weightedOverall,
   severityRank,
 } from '../../lib/eval-verdict-bands';
+import { repoPath } from '../helpers/repo';
 
 // Class-level preventer for ace#1568: an `-eval` rubric's terminal verdict
 // bands must PARTITION the score space — every reachable vector of dimension
@@ -27,7 +28,7 @@ import {
 // kept as a live input so the enumerator is proven able to detect the defect
 // it was written for — a totality test that can only pass is worthless.
 
-const SKILLS_DIR = join(__dirname, '../../skills');
+const SKILLS_DIR = repoPath('skills');
 const DELIVER_RUBRIC = join(SKILLS_DIR, 'pdd-to-deliver-app-eval/SKILL.md');
 const LEARN_RUBRIC = join(SKILLS_DIR, 'pdd-to-learn-app-eval/SKILL.md');
 

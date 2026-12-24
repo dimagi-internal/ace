@@ -14,7 +14,7 @@ import {
 } from '../../lib/negative-control-coverage';
 
 /**
- * The scanner behind `test/skills/negative-control-ratchet.test.ts`.
+ * The scanner behind `test/skills/negative-control-ratchet.advisory.test.ts`.
  *
  * This module is itself a check, so it is held to the rule it enforces: every
  * case below feeds it an input it must get WRONG if the logic regresses, not

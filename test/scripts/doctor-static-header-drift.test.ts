@@ -21,9 +21,9 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { TSX } from '../helpers/tsx';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SCRIPT = join(REPO_ROOT, 'scripts/doctor-static-header-drift.ts');
 
 const CURRENT = 'fw4n2b3RTlrTxYcurrenttoken';
@@ -57,7 +57,7 @@ function fakeHome(opts: { pinned?: string | null; labsToken?: string | null }): 
 }
 
 function run(home: string, format: 'lines' | 'yaml'): string {
-  return execFileSync('npx', ['tsx', SCRIPT, `--format=${format}`], {
+  return execFileSync(process.execPath, [...TSX, SCRIPT, `--format=${format}`], {
     encoding: 'utf8',
     timeout: 60_000,
     cwd: REPO_ROOT,

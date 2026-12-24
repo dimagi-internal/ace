@@ -58,8 +58,8 @@ import {
   TERMINATION_CLASSES,
   classifyAgentTermination,
 } from '../../lib/agent-termination.js';
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
-const ROOT = join(__dirname, '..', '..');
 const ORCHESTRATOR = readFileSync(join(ROOT, 'agents', 'ace-orchestrator.md'), 'utf8');
 const COMMCARE_SETUP = readFileSync(join(ROOT, 'agents', 'commcare-setup.md'), 'utf8');
 

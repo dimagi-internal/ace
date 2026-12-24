@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import {
   findCorrectionSignals,
   findCorrectedOpenAsks,
@@ -10,8 +9,8 @@ import {
   type IssueStatus,
   type UpstreamRef,
 } from '../../lib/upstream-asks.js';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FIX = join(REPO, 'test', 'fixtures', 'upstream-asks');
 
 /**

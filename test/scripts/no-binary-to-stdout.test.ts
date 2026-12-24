@@ -37,6 +37,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { deflateSync } from 'node:zlib';
 import { REPO_ROOT as REPO } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 
 /**
@@ -91,7 +92,7 @@ function writePng(path: string): void {
 }
 
 function run(script: string, args: string[]): string {
-  return execFileSync('npx', ['tsx', join(REPO, 'scripts', script), ...args], {
+  return execFileSync(process.execPath, [...TSX, join(REPO, 'scripts', script), ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
     cwd: REPO,

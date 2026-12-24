@@ -5,13 +5,13 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /** `mcp/lazy.mjs`: a session that never calls a server's tools never runs the server. */
-const REPO = path.resolve(__dirname, '../..');
 let root: string;
 let open: ChildProcess[];
 
 /** A tiny real server that writes down each time it starts, and dies when asked to. */
 const server = (tools: string[]) => `
 import { appendFileSync } from 'node:fs';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 appendFileSync(process.env.STARTS as string, 'x');
 const say = (id: unknown, result: unknown) => console.log(JSON.stringify({ jsonrpc: '2.0', id, result }));
 let rest = '';

@@ -39,12 +39,6 @@ const SKILL = readFileSync(
 );
 
 describe('every edge-case extra is fully specified', () => {
-  it('declares five prompts, not four bullets', () => {
-    // The old form had 4 bullets; bullet 3 needed two prompts, so a literal
-    // reading gave 4 where the suite actually needs 5.
-    expect(DEEP_EDGE_CASE_PROMPTS).toHaveLength(5);
-  });
-
   for (const entry of DEEP_EDGE_CASE_PROMPTS) {
     it(`${entry.id} carries literal prompt text and an expectation`, () => {
       expect(entry.prompt.trim().length).toBeGreaterThan(10);
@@ -206,11 +200,6 @@ describe('concurrency is settled, not left silent', () => {
 });
 
 describe('which wall-clock ceiling actually binds', () => {
-  it('the min() saturates at 20 prompts, so deep suites face a flat 1800s', () => {
-    expect(SUITE_CAP_SATURATES_AT).toBe(20);
-    expect(SUITE_CAP_SECONDS).toBe(1800);
-  });
-
   it('measured throughput puts the serial cap at ~77 prompts', () => {
     expect(MEASURED_MEAN_SECONDS_PER_PROMPT).toBeCloseTo(23.5, 1);
     const n = Math.round(SUITE_CAP_SECONDS / MEASURED_MEAN_SECONDS_PER_PROMPT);

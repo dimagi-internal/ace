@@ -186,7 +186,7 @@ describe('formatDateDefaultValidateReport', () => {
 
 // ═══════════════════════════════════════════════════════════════════
 // POSITIVE control, seeded by the negative-control ratchet
-// (test/skills/negative-control-ratchet.test.ts).
+// (test/skills/negative-control-ratchet.advisory.test.ts).
 //
 // Every existing case here asserts a violation, except one that feeds a form
 // with NO date fields — which returns `dateFieldsChecked: 0`. Per

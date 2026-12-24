@@ -22,6 +22,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { programParametersFromPdd, readProgramParameters } from '../../../skills/idea-to-pdd-qa/checks';
+import { TSX } from '../../helpers/tsx';
+import { REPO_ROOT as REPO } from '../../helpers/repo';
 
 const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../fixtures/program-parameters-plain/${name}`, import.meta.url)), 'utf8');
@@ -29,14 +31,13 @@ const fixture = (name: string) =>
 const PLAIN = fixture('kaduna-graduation-20261110-2209-pdd.txt');
 const MARKDOWN = fixture('kaduna-graduation-20261110-2209-pdd.md');
 
-const REPO = fileURLToPath(new URL('../../..', import.meta.url));
 const SCRIPT = join(REPO, 'scripts/worker-roles.ts');
 
 function runWorkerRoles(pdd: string): { status: number | null; stdout: string; stderr: string } {
   const dir = mkdtempSync(join(tmpdir(), 'pp-plain-'));
   const path = join(dir, 'pdd.txt');
   writeFileSync(path, pdd);
-  const r = spawnSync('npx', ['tsx', SCRIPT, '--pdd', path], { cwd: REPO, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [...TSX, SCRIPT, '--pdd', path], { cwd: REPO, encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 

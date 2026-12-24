@@ -10,8 +10,9 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const DIR = join(process.cwd(), 'skills/eoi-round-review');
+const DIR = repoPath('skills/eoi-round-review');
 
 // An invented round and applicants: no real organisation, person or place.
 const config = {

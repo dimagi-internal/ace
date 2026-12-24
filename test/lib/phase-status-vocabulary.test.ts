@@ -23,7 +23,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
 import {
   validateRunState,
@@ -32,9 +31,7 @@ import {
   STEP_STATUS_VALUES,
 } from '../../lib/run-state-validator.js';
 import { classifyPhaseProducts } from '../../lib/phase-products-schema.js';
-import { agentProcedureDocs } from '../helpers/repo';
-
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+import { agentProcedureDocs, REPO_ROOT } from '../helpers/repo';
 
 /**
  * A Phase 3 write-back in exactly the state ace#1139 hit live

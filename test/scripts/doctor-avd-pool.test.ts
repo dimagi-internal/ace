@@ -21,6 +21,7 @@ import * as path from 'node:path';
 
 import { resolveActiveSelectorMapId } from '../../mcp/mobile/recipe-resolver';
 import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 /**
  * The identity of the selector map in force, resolved the SAME way the
@@ -77,7 +78,7 @@ function run(list: string | undefined): string {
   // the only ambient variable that can move it is the APK pin. Both sides —
   // `ACTIVE_MAP` above and the child process — read the same `process.env`, so
   // they agree by construction; nothing needs deleting.
-  return execFileSync('npx', ['tsx', SCRIPT], {
+  return execFileSync(process.execPath, [...TSX, SCRIPT], {
     cwd: ROOT,
     encoding: 'utf8',
     env,

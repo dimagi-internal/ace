@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MockAgent, setGlobalDispatcher } from 'undici';
 import { RestBackend, extractExperimentId } from '../../../mcp/ocs/backends/rest.js';
 import { HttpError, StaleOcsSubprocessError } from '../../../mcp/ocs/errors.js';
@@ -7,13 +7,19 @@ const BASE = 'https://www.openchatstudio.com';
 
 let mockAgent: MockAgent;
 
+const realSetTimeout = globalThis.setTimeout;
+
 beforeEach(() => {
+  // sendTestMessage waits 2 s before every poll. Only that delay is dropped: undici keeps its timers.
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void, ms?: number, ...rest: []) =>
+    realSetTimeout(fn, ms === 2000 ? 0 : ms, ...rest)) as typeof setTimeout);
   mockAgent = new MockAgent();
   mockAgent.disableNetConnect();
   setGlobalDispatcher(mockAgent);
 });
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await mockAgent.close();
 });
 
@@ -281,7 +287,7 @@ describe('RestBackend chatbot atoms', () => {
       .intercept({ path: `/api/chat/${sessionId}/${taskId}/poll/`, method: 'GET' })
       .reply(200, { status: 'error', error: 'Sorry something went wrong. Intermittent load error.' });
 
-    const b = new RestBackend({ baseUrl: BASE, token: 't' });
+    const b = new RestBackend({ baseUrl: BASE, token: 't', retryBackoffMs: 1 });
     await expect(
       b.sendTestMessage({ public_id: 'uuid-42', embed_key: 'k', message: 'hi' }),
     ).rejects.toThrow(/OCS generation error.*Intermittent load error/);
@@ -302,7 +308,7 @@ describe('RestBackend chatbot atoms', () => {
       .intercept({ path: `/api/chat/${sessionId}/${taskId}/poll/`, method: 'GET' })
       .reply(500, { status: 'error', error: 'upstream provider outage' });
 
-    const b = new RestBackend({ baseUrl: BASE, token: 't' });
+    const b = new RestBackend({ baseUrl: BASE, token: 't', retryBackoffMs: 1 });
     await expect(
       b.sendTestMessage({ public_id: 'uuid-42', embed_key: 'k', message: 'hi' }),
     ).rejects.toThrow(/OCS generation error.*upstream provider outage/);
@@ -344,7 +350,7 @@ describe('RestBackend chatbot atoms', () => {
         ],
       });
 
-    const b = new RestBackend({ baseUrl: BASE, token: 't' });
+    const b = new RestBackend({ baseUrl: BASE, token: 't', retryBackoffMs: 1 });
     const err = await b
       .sendTestMessage({ public_id: 'uuid-42', embed_key: 'k', message: 'hi' })
       .then(() => null, (e: Error) => e);
@@ -372,7 +378,7 @@ describe('RestBackend chatbot atoms', () => {
       .intercept({ path: `/api/sessions/${sessionId}/`, method: 'GET' })
       .reply(500, 'nope');
 
-    const b = new RestBackend({ baseUrl: BASE, token: 't' });
+    const b = new RestBackend({ baseUrl: BASE, token: 't', retryBackoffMs: 1 });
     await expect(
       b.sendTestMessage({ public_id: 'uuid-42', embed_key: 'k', message: 'hi' }),
     ).rejects.toThrow(/OCS generation error — boom/);

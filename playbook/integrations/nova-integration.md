@@ -1120,7 +1120,7 @@ tool count, or when a build reports a register bind it could not verify.
 *Enforced:* `test/scripts/nova-fixtures-probe.test.ts` pins the verdict logic
 (including that an ACCEPTED write with an unconfirmed read-back is not a bind),
 `test/lib/option-register.test.ts` pins `verifyLookupBind`, and
-`test/docs/upstream-absence-claims.test.ts` keeps both retired claims — "no
+`test/docs/upstream-absence-claims.advisory.test.ts` keeps both retired claims — "no
 create atom" and "the bind is refused" — from coming back.
 
 ## The case choices channel — shipped 2026-10-08, adopted 2026-10-08
@@ -1231,7 +1231,7 @@ app-scoped, so `delete_app` is its whole teardown. It was run twice on
 *Enforced:* `test/scripts/nova-case-choices-probe.test.ts` pins the verdict and
 the recipe. In particular, the roster never reads the checklist, and the
 operation condition never calls `selected()`.
-`test/docs/upstream-absence-claims.test.ts` keeps the retired "choices come only
+`test/docs/upstream-absence-claims.advisory.test.ts` keeps the retired "choices come only
 from inline or a table" claim from coming back.
 
 ## The private-work authoring contract — shipped 2026-09-27, adopted 2026-09-28

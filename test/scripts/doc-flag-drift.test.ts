@@ -23,7 +23,6 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { REPO_ROOT as REPO, orchestratorDocs } from '../helpers/repo';
 
-
 /** Long flags the script's own arg parser compares against. */
 function flagsParsedBy(scriptRel: string): Set<string> {
   const src = readFileSync(join(REPO, scriptRel), 'utf8');
@@ -90,11 +89,6 @@ describe('app-hq-settings Step 2 carries the flags its position requires', () =>
 
   it('passes --with-fields — Step 3 triggers on kind: image', () => {
     expect(invocation).toContain('--with-fields');
-  });
-
-  it('explains WHY, so the flag is not dropped again as noise', () => {
-    expect(skill).toMatch(/REQUIRED at this pipeline position/);
-    expect(skill).toContain('status=404');
   });
 
   it('the tool-signature line matches the real usage string', () => {

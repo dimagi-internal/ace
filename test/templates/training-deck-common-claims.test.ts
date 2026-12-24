@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { parse as parseYaml } from 'yaml';
 import { PROGRAM_SPECIFIC_POOL_ALIASES } from '../../lib/training-deck-frames';
+import { repoPath } from '../helpers/repo';
 
 /**
  * dimagi-internal/ace#2494. The common training-deck modules are included
@@ -19,7 +20,7 @@ import { PROGRAM_SPECIFIC_POOL_ALIASES } from '../../lib/training-deck-frames';
  *   (ace#2587, spark-facilitator/20261001-2208 deck slide 6). The authority is
  *   the newest Connect selector map's live-verified nav-drawer-sign-in entry.
  */
-const ROOT = join(__dirname, '../../templates/training-deck/_common');
+const ROOT = repoPath('templates/training-deck/_common');
 const resources = readFileSync(join(ROOT, 'resources.yaml'), 'utf8');
 const platform = readFileSync(join(ROOT, 'platform-setup.yaml'), 'utf8');
 

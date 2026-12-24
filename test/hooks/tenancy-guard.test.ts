@@ -22,10 +22,8 @@ import type { AddressInfo } from 'node:net';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { orchestratorDocs } from '../helpers/repo';
+import { orchestratorDocs, REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GUARD = path.join(REPO_ROOT, 'hooks', 'tenancy_guard.py');
 const BIND = path.join(REPO_ROOT, 'bin', 'ace-bind');
 

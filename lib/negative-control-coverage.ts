@@ -1,6 +1,6 @@
 /**
  * Negative-control coverage — the pure analysis behind
- * `test/skills/negative-control-ratchet.test.ts`.
+ * `test/skills/negative-control-ratchet.advisory.test.ts`.
  *
  * ## The failure class
  *

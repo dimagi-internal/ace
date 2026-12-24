@@ -1,12 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
 import { stringifyDriveYaml } from '../../lib/yaml-ambiguous-scalars.js';
 import { renderShowsAddendumYaml } from '../../lib/shows-addendum.js';
-
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 describe('stringifyDriveYaml — the one producer for Drive YAML (ace#2296)', () => {
   it('quotes YAML-1.1 booleans-in-disguise so PyYAML reads the same string', () => {

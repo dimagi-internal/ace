@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARTIFACT_MANIFEST } from '../../lib/artifact-manifest';
+import { repoPath } from '../helpers/repo';
 
-const SKILLS = join(__dirname, '../../skills');
+const SKILLS = repoPath('skills');
 const SHARED = /scripts\/qa-result\.ts|aggregateQAResult/;
 
 function writers(): string[] {

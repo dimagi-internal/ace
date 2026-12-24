@@ -15,7 +15,6 @@
 import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -24,8 +23,7 @@ import { installToolErrorGuard, fail, serializeToolError } from '../../mcp/lib/t
 import { OcsError, HttpError as OcsHttpError, CsrfTokenMissingError } from '../../mcp/ocs/errors.js';
 import { ConnectError, ConnectValidationError } from '../../mcp/connect/errors.js';
 import { AtomError } from '../../mcp/lib/errors.js';
-
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 const SERVERS = fs
   .readdirSync(path.join(REPO, 'mcp'))

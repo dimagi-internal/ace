@@ -43,8 +43,9 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
-const LIB = join(__dirname, '..', '..', 'lib');
+const LIB = repoPath('lib');
 
 /**
  * Helpers that genuinely cannot move onto `CheckOutcome`, with the reason.

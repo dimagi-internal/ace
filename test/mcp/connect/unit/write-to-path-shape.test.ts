@@ -39,9 +39,10 @@ import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { repoPath } from '../../../helpers/repo';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const SERVER = path.resolve(here, '../../../../mcp/connect-server.ts');
+const SERVER = repoPath('mcp/connect-server.ts');
 const source = fs.readFileSync(SERVER, 'utf8');
 
 /**

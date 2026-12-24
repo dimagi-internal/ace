@@ -1095,7 +1095,7 @@ describe('severity', () => {
 
 // ═══════════════════════════════════════════════════════════════════
 // auditDecisionRows — seeded by the negative-control ratchet
-// (test/skills/negative-control-ratchet.test.ts).
+// (test/skills/negative-control-ratchet.advisory.test.ts).
 //
 // This rule shipped with NO test of any kind. It is reached only through
 // `auditRunSurface`, whose own tests exercise payloads with `decisions: null`,
@@ -1706,7 +1706,7 @@ describe('auditDecisionRows — archetype contradiction (ace#1859)', () => {
 });
 
 // The rule reached DIRECTLY, not only through `auditDecisionRows`. The
-// negative-control ratchet (test/skills/negative-control-ratchet.test.ts)
+// negative-control ratchet (test/skills/negative-control-ratchet.advisory.test.ts)
 // requires every check surface to have both controls exercised on the surface
 // itself — reaching it only through a caller is how a check ends up never
 // having run against the input it exists to reject.

@@ -1063,7 +1063,7 @@ So **after the Deliver recipe passes**, call
 test user's row.
 
 <!-- deliver-gate:begin — normative block pinned by
-     test/skills/deliver-gate-duration-floor.test.ts (ace#1667).
+     test/skills/deliver-gate-duration-floor.advisory.test.ts (ace#1667).
      Every Deliver-gate assertion must live INSIDE these markers. -->
 
 **Measure the walk elapsed FIRST — the gate below branches on it.** Take it

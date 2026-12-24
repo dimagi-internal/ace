@@ -17,8 +17,8 @@ import {
   type CredResult,
   type CredRunner,
 } from '../../lib/agent-identity-gate';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
-const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
 const REFUSED =
   "This is agent 'ada's runner turn (turn t-1), so it may act only as 'ada' — not as 'ace'. " +
   "To get work done as 'ace', dispatch it or ask it.";

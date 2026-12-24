@@ -96,7 +96,7 @@ wins.
 
 ## Enforced by
 
-- `test/skills/connect-terminology.test.ts` — fails on `CommCare Connect`
+- `test/skills/connect-terminology.advisory.test.ts` — fails on `CommCare Connect`
   anywhere under `templates/`, and requires every prose-producing / outbound skill
   (including `idea-to-pdd` and both app builders) to link this file.
 - `idea-to-pdd-qa` check `us_spelling` (`lib/us-spelling.ts`) — fails a PDD carrying a

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
 /**
  * Any script under `scripts/` that shells out to `gog` must load the
@@ -35,7 +36,7 @@ import { join } from 'node:path';
  * Gmail and Sheets calls against a real mailbox, which a unit test must not require.
  */
 
-const SCRIPTS_DIR = join(__dirname, '..', '..', 'scripts');
+const SCRIPTS_DIR = repoPath('scripts');
 
 /** Matches a child-process invocation whose command argument is literally `gog`. */
 const INVOKES_GOG = /(?:execFileSync|execFile|spawnSync|spawn|execa)\(\s*['"`]gog['"`]/;

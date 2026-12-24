@@ -49,7 +49,7 @@ fixtures (Project data table) channel`.)*
 
 So: **correct the REASON; do not soften the REMEDY.** A primitive that exists
 can still be inert, and saying precisely which is the fix. The same sentence
-appears in `test/docs/upstream-absence-claims.test.ts`, and it is the single
+appears in `test/docs/upstream-absence-claims.advisory.test.ts`, and it is the single
 most important line in this procedure.
 
 ## Inputs
@@ -62,7 +62,7 @@ most important line in this procedure.
   Never guess a slug: the plausible-looking alternatives do not resolve, and a
   404 reads as "no upstream changes" to an unattended agent — the opposite of
   the truth. `upstream-regression-triage § Process` step 3 holds the full
-  table, guarded by `test/skills/upstream-repo-slugs.test.ts`.
+  table, guarded by `test/skills/upstream-repo-slugs.advisory.test.ts`.
 
 ## Products
 
@@ -72,7 +72,7 @@ most important line in this procedure.
 - A durable probe under `scripts/probe-nova-<capability>.ts` with a pure,
   unit-tested verdict function, when the capability is partly usable.
 - Corrected text at every site that claimed the gap.
-- A row in `test/docs/upstream-absence-claims.test.ts`.
+- A row in `test/docs/upstream-absence-claims.advisory.test.ts`.
 - Upstream issues for whatever is still blocked.
 
 ## Process
@@ -214,7 +214,7 @@ that is not nothing; it removes a manual step from the handoff.
 
 ### Step 5 — Ratchet, so it cannot rot again
 
-Add a row to `test/docs/upstream-absence-claims.test.ts`:
+Add a row to `test/docs/upstream-absence-claims.advisory.test.ts`:
 
 ```ts
 {

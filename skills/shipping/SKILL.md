@@ -29,15 +29,15 @@ lands a repo change. Do not reimplement the wait inline.
 
 | Fact | Value | Re-derive |
 |---|---|---|
-| Workflows on `pull_request` | `clean-install.yml`, `version-check.yml` | `grep -l pull_request .github/workflows/*` |
+| Workflows on `pull_request` | `clean-install.yml` | `grep -l pull_request .github/workflows/*` |
 | **Required** check | **`clean-install` only** | `gh api repos/dimagi-internal/ace/branches/main/protection --jq .required_status_checks.contexts` |
 | `enforce_admins` | `true` — no `--admin` force-merge | same call, `.enforce_admins.enabled` |
 | Auto-merge | **enabled** | `gh api repos/dimagi-internal/ace --jq .allow_auto_merge` |
 | Merge queue | **LIVE since 2026-09-07T13:58:52Z** — ruleset `main-merge-queue` (id 22456030), `MERGE` / max-merge 1 / max-build 5 / ALLGREEN | `gh api graphql -f query='{repository(owner:"dimagi-internal",name:"ace"){mergeQueue(branch:"main"){id}}}'` — `null` means none |
 | Typical create → merge | **~6 minutes through the queue** (was ~70s before it) — PR #2154, the first live queued PR: created 14:09:30Z, merged 14:15:23Z | `gh pr list --state merged --limit 5 --json number,createdAt,mergedAt` |
 
-`version-check` runs on every PR but is **not** required — a red `version-check` will not block the
-merge, so read it rather than assuming the merge is stuck on it.
+The `advisory` job (`*.advisory.test.ts`: wording, docs, counts) runs on every PR, is not required and is
+never red: read its warnings. What runs on the PR and what in the queue: `CLAUDE.md § Running tests`.
 
 **The merge-queue row's old re-derive was a FALSE PROBE — do not reuse it.** It read
 `gh api repos/dimagi-internal/ace --jq .merge_queue_enabled` and concluded "none" from `null`. There
@@ -89,7 +89,7 @@ and only a happens-to-be-clean tree kept the two commits from swallowing each ot
 catches both sides — the agent that checked out under someone and the one checked out from under.
 It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatch
 (`docs/orchestrator-reference.md § Dispatch it into its OWN worktree`). *Enforced:*
-`test/agents/fix-and-ship-isolation.test.ts` + `test/scripts/version-bump-expect-branch.test.ts`.
+`test/agents/fix-and-ship-isolation.advisory.test.ts` + `test/scripts/version-bump-expect-branch.test.ts`.
 
 ## ACE-local notes (the ONLY hand-edited section — fleet-process changes go to canopy)
 
@@ -196,7 +196,6 @@ It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatc
   and because the plugin cache is keyed by version, `/ace:update` can never reach the change.
   Measured 2026-08-24: 4 of ~20 PRs in one sweep collided; the 3 that left auto-merge armed all
   needed a follow-up bump PR (#1597, #1598, #1588); the 1 that disarmed first (#1601) did not.
-  `check-version` does NOT save you here — it is advisory, not required.
 - **After ANY merge, verify the bump landed** — `state: MERGED` is not sufficient. The
   `Auto version bump` workflow pushes a `[skip bump]` commit within a minute or two of the merge:
   ```bash
@@ -235,7 +234,7 @@ It is a backstop, not the fix: the fix is `isolation: "worktree"` on the dispatc
   proposed matcher's hits on real input, apply a proposed edit and read what the surrounding code
   then needs. `as-filed` without a ran-command is not `as-filed`. Full contract + the four-shape
   table: `docs/orchestrator-reference.md § The filed remedy is a lead, not an instruction`
-  (ace#1900). *Enforced:* `test/skills/remedy-verification-contract.test.ts`.
+  (ace#1900). *Enforced:* `test/skills/remedy-verification-contract.advisory.test.ts`.
 
 ## The merge queue (LIVE)
 

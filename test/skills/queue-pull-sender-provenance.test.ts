@@ -23,7 +23,7 @@
  * ratchet: delete the warning from either skill and CI goes red.
  *
  * SCOPE: a doc-contract test, deterministic and offline — same shape as
- * connect-terminology.test.ts. It asserts the two skills CARRY the caveat; it cannot
+ * connect-terminology.advisory.test.ts. It asserts the two skills CARRY the caveat; it cannot
  * assert a turn obeyed it.
  */
 import { describe, it, expect } from 'vitest';

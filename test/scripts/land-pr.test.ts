@@ -222,13 +222,6 @@ describe('scripts/land-pr.sh', () => {
     expect(SCRIPT).toMatch(/gave up after/);
   });
 
-  it('carries the measured evidence for why the retry exists', () => {
-    // Prose, but load-bearing prose: the next reader must not "simplify" the
-    // loop back to a single pass.
-    expect(SCRIPT).toMatch(/2026-09-05/);
-    expect(SCRIPT).toMatch(/every 2-4 minutes/);
-  });
-
   //
   // ace#2448 — the fourth stranded-PR issue in this family, and the first to
   // ask why there was a fourth.

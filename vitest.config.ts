@@ -8,7 +8,8 @@ export default defineConfig({
     // can never reap or pollute another live session's state, and workers
     // cannot contaminate each other through it. ace#1704 / #1883 / #1797.
     setupFiles: ['test/setup/isolate-ace-home-state.ts'],
-    exclude: ['test/eval/**'],
+    // `*.advisory.test.ts` is wording and docs: vitest.advisory.config.ts runs those, and they never block.
+    exclude: ['test/eval/**', '**/*.advisory.test.ts'],
     // 20 test files spawn REAL subprocesses (`node:child_process`) — the
     // version-bump script, the doctor probe, lock holders, hook guards,
     // schema dumpers. None of them declared a timeout, so all 20 ran under

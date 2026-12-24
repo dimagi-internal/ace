@@ -1,15 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import {
   findAliasCollisions,
   classifyPoolDistinctness,
   describePoolCollisions,
   type PoolAsset,
 } from '../../lib/screenshot-pool-distinctness.js';
-
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 // The founding instance (dimagi-internal/ace#1832), verified 2026-09-06 by
 // fetching both Drive ids unauthenticated and hashing them:

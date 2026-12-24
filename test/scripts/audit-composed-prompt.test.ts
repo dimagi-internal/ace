@@ -29,6 +29,7 @@ import {
   CONTACT_EXACTNESS_OBLIGATIONS,
 } from '../../lib/standing-fabrication-domains.js';
 import { REPO_ROOT } from '../helpers/repo';
+import { TSX } from '../helpers/tsx';
 
 const SCRIPT = join(REPO_ROOT, 'scripts/audit-composed-prompt.ts');
 
@@ -171,7 +172,7 @@ function runOn(prompt: string, extra: string[] = []) {
 }
 
 function run(args: string[], input?: string) {
-  const res = spawnSync('npx', ['tsx', SCRIPT, ...args], {
+  const res = spawnSync(process.execPath, [...TSX, SCRIPT, ...args], {
     cwd: REPO_ROOT,
     encoding: 'utf-8',
     input,

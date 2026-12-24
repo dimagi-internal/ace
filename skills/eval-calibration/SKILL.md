@@ -218,7 +218,7 @@ transcript) > the full evidence table recorded inline > a pointer to a
 live app id. The first two are re-derivable by construction; the third is
 a bookmark, and bookmarks are what this step exists to stop.
 
-*Enforced (partly):* `test/skills/eval-calibration-anchors.test.ts` fails
+*Enforced (partly):* `test/skills/eval-calibration-anchors.advisory.test.ts` fails
 any `## …control` section in a `skills/*-eval/SKILL.md` that omits
 `measured_on:`. That is a date check, not a semantics check — it cannot
 tell you the anchor is still valid, only that you can see how old it is.

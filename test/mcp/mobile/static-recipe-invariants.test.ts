@@ -949,7 +949,7 @@ describe('deliver-sync.yaml', () => {
 // delivery that never reached Connect.
 //
 // So: assert the pair together. This is the sibling of
-// test/skills/deliver-gate-duration-floor.test.ts, which pins the gate itself;
+// test/skills/deliver-gate-duration-floor.advisory.test.ts, which pins the gate itself;
 // this one pins the fact that deliver-sync is relying on it.
 describe('deliver-sync stood down BECAUSE the Connect gate exists (ace#2100 / #1066)', () => {
   const recipe = readRecipe('deliver-sync.yaml');

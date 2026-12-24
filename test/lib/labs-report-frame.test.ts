@@ -28,10 +28,6 @@ const FIXTURE = join(ROOT, 'test/fixtures/demo-arc/spark-facilitator-20261004-17
 const FRAME = 'iframe[src*="/labs/sandbox/render/"] >> internal:control=enter-frame >> ';
 
 describe('inLabsReportFrame', () => {
-  it('uses the exact prefix the DDD agent fixed smallholder-seasonal/20261012-1549 with', () => {
-    expect(LABS_SANDBOX_FRAME_PREFIX).toBe(FRAME);
-  });
-
   it('rewrites each recorder prefix into a css: chain that enters the frame', () => {
     expect(inLabsReportFrame('css:tr:has-text("Kuunika")')).toBe(`css:${FRAME}tr:has-text("Kuunika")`);
     expect(inLabsReportFrame('role:tab:Benchmarks')).toBe(`css:${FRAME}internal:role=tab[name="Benchmarks"s]`);

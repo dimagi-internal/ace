@@ -9,8 +9,9 @@
  */
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
+import { repoPath } from '../helpers/repo';
 
-const BIN = new URL('../../bin', import.meta.url).pathname;
+const BIN = repoPath('bin');
 
 function contentUrl(url: string): string {
   return execFileSync(

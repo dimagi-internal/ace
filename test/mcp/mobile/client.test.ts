@@ -16,6 +16,7 @@ import {
 import { setSessionBackend, clearSessionBackend } from '../../../mcp/mobile/backend-toggle.js';
 import { CONNECT_HOME_XML, REGISTERED_XML, UNREGISTERED_XML, fakeLeaseForHeal } from '../../fixtures/lease-screens.js';
 import { TEST_PHONE, TEST_PHONE_LOCAL } from '../../fixtures/test-phone.js';
+import { repoPath } from '../../helpers/repo';
 
 /**
  * These suites exercise `ensureCommCareApkCached`, which hardcodes its cache to
@@ -58,14 +59,11 @@ afterAll(() => {
 // production code path instead of the refusal.
 process.env.ACE_SCREENSHOT_ROOT = os.tmpdir();
 
-
-
-
 // The real static-recipe palette dir. registerTestUser now resolves
 // `${SELECTOR:...}` placeholders via prepareRecipeForMaestro, which reads
 // this palette off disk — so the register tests must point at the real
 // recipes (a fake `/static` dir would make resolution throw on read).
-const REAL_STATIC_DIR = new URL('../../../mcp/mobile/recipes/static/', import.meta.url).pathname;
+const REAL_STATIC_DIR = `${repoPath('mcp/mobile/recipes/static')}/`;
 
 function fakeMaestroAndAvd(opts: {
   registerToOtp: 'pass' | 'fail';
@@ -99,7 +97,6 @@ function fakeMaestroAndAvd(opts: {
   const maestro = { runRecipe } as any;
   return { avd, maestro };
 }
-
 
 /**
  * `listPackages` fake modelling a device where the CommCare install

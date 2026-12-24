@@ -6,18 +6,19 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { buildSync } from 'esbuild';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadGenerator, loadLib, type Rec } from '../../../scripts/povgrad/lib.js';
 import { CHOICE_EXPLAIN } from '../../../scripts/povgrad/choice-explain.js';
 // @ts-expect-error plain JS module
 import * as L from '../../../apps/povgrad-library/web/src/logic.js';
+import { repoPath } from '../../helpers/repo';
 
 const G = loadGenerator();
 const records = loadLib();
 const lib = G.pgLibrary(records) as any;
 const choices = records.choices as any[];
-const WEB = resolve(__dirname, '../../../apps/povgrad-library/web');
+const WEB = repoPath('apps/povgrad-library/web');
 
 const textOf = (info: any) => [info.title, ...info.lines].join(' ').trim();
 

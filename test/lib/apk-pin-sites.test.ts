@@ -21,7 +21,6 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   PIN_FORMS,
   VERSION_KEYED_ARTIFACT_DIRS,
@@ -31,8 +30,8 @@ import {
   mustFlipSites,
   filesRequiringChecklistMention,
 } from '../../lib/apk-pin-sites.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SKILL_PATH = 'skills/connect-apk-upgrade/SKILL.md';
 const skill = () => readFileSync(new URL(`../../${SKILL_PATH}`, import.meta.url), 'utf-8');
 

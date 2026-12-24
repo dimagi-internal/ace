@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { repoPath } from './helpers/repo';
 
 // ---------------------------------------------------------------------------
 // dimagi-internal/ace#992 — a section must be attributed to the file that
@@ -26,10 +26,10 @@ import { fileURLToPath } from 'node:url';
 // linting English rather than catching misattribution.
 // ---------------------------------------------------------------------------
 
-const AGENTS_DIR = fileURLToPath(new URL('../agents/', import.meta.url));
+const AGENTS_DIR = `${repoPath('agents')}/`;
 const ORCH = 'ace-orchestrator.md';
 const REF = 'orchestrator-reference.md';
-const REF_PATH = fileURLToPath(new URL('../docs/orchestrator-reference.md', import.meta.url));
+const REF_PATH = repoPath('docs/orchestrator-reference.md');
 
 function headingWordLists(file: string): string[][] {
   const md = readFileSync(file === REF ? REF_PATH : `${AGENTS_DIR}${file}`, 'utf8');

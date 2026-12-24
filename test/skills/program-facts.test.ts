@@ -12,7 +12,7 @@ import { REPO_ROOT } from '../helpers/repo';
  * violation after the fact.
  *
  * Neither helps if the writer never meets the rule. That is precisely how the
- * terminology rule failed before `connect-terminology.test.ts` added its own
+ * terminology rule failed before `connect-terminology.advisory.test.ts` added its own
  * reach check: the rule was correct, enforced in one place, and linked by none
  * of the producers, so it got re-litigated per instruction and an outbound
  * email shipped with the retired name.

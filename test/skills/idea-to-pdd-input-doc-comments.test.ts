@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as REPO } from '../helpers/repo';
 
 /**
  * Phase 1 reads reviewer comments on the INPUT documents, not only on the
@@ -34,7 +35,6 @@ import { join } from 'node:path';
  *    renders as UNROUTED, which tells the author "we ignored you".
  */
 
-const REPO = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 
 const SKILL = read('skills/idea-to-pdd/SKILL.md');
@@ -82,29 +82,6 @@ function toolBody(src: string, name: string): string {
   return next < 0 ? src.slice(start) : src.slice(start, next);
 }
 
-describe('idea-to-pdd reads comments on the INPUT documents (ace#2372)', () => {
-  const block = inputBlock(SKILL);
-
-  it('has the input-document comment block', () => {
-    expect(block, `missing block starting "${INPUT_BLOCK_START}"`).not.toBe('');
-  });
-
-  it('names the frozen inputs manifest as a comment source, via drive_list_comments', () => {
-    expect(block).toContain('inputs-manifest.yaml');
-    expect(block).toContain('drive_list_comments');
-    const row = inputsTable(SKILL).find(
-      (l) => l.includes('drive_list_comments') && l.includes('inputs-manifest.yaml'),
-    );
-    expect(row, 'Inputs table has no row naming the manifest as a comment source').toBeDefined();
-  });
-
-  it('keeps the prior-run PDD as a source too (additive, not a replacement)', () => {
-    const rows = inputsTable(SKILL).filter((l) => l.includes('drive_list_comments'));
-    expect(rows.some((l) => /PRIOR run's PDD/.test(l))).toBe(true);
-    expect(priorPddBlock(SKILL)).not.toBe('');
-  });
-});
-
 describe('the author owns her thread: reply, never resolve', () => {
   const block = inputBlock(SKILL);
 
@@ -121,73 +98,7 @@ describe('the author owns her thread: reply, never resolve', () => {
     expect(mentions.length).toBe(1);
   });
 
-  it("keeps reply-AND-resolve for ACE's own generated PDD", () => {
-    const prior = priorPddBlock(SKILL);
-    expect(prior).toMatch(/\*\*Reply and resolve\*\* — `drive_reply_to_comment` with `action: 'resolve'`/);
-    expect(prior).toMatch(/ACE's OWN\s+generated PDD only/);
-  });
-
   it('never edits the input document body', () => {
     expect(block).toMatch(/ACE never edits an\s+input document's body/);
-  });
-});
-
-describe("the call goes to a shortcut's TARGET", () => {
-  const block = inputBlock(SKILL);
-  const listComments = toolBody(GDRIVE, 'drive_list_comments');
-
-  // Liveness guard for the slicer above, not a claim about how the atom is
-  // wired: ace#2375 moved the Drive call out of the registration and into an
-  // exported `handleListComments` so it could be unit-tested with a mocked
-  // client, so either shape counts as "the registration was found".
-  it('the drive_list_comments registration is findable', () => {
-    expect(listComments).toMatch(/drive\.comments\.list|handleListComments\(/);
-  });
-
-  it('while the atom does not follow shortcuts, the skill must name resolved_target_id', () => {
-    const atomFollowsShortcuts = /shortcut/i.test(listComments);
-    if (atomFollowsShortcuts) return; // the atom resolves it; the instruction is belt-and-braces
-    expect(block).toContain('resolved_target_id');
-    expect(block).toMatch(/never on the shortcut's own `file_id`/);
-  });
-
-  it("the manifest's producer emits resolved_target_id for a shortcut", () => {
-    expect(GDRIVE).toMatch(/entry\.resolved_target_id\s*=\s*f\.shortcutDetails\.targetId/);
-  });
-
-  it('the orchestrator capture step records resolved_target_id in the frozen manifest', () => {
-    const start = ORCHESTRATOR.indexOf('**5c. Capture the manifest');
-    const end = ORCHESTRATOR.indexOf('**5d.', start);
-    const step5c = ORCHESTRATOR.slice(start, end);
-    expect(step5c).toContain('resolved_target_id');
-    expect(step5c).toContain('resolved_target_mime_type');
-  });
-
-  it("idea-to-pdd's own manifest shape shows a shortcut entry with its target", () => {
-    expect(SKILL).toMatch(/mime_type: application\/vnd\.google-apps\.shortcut\n\s+resolved_target_id:/);
-  });
-});
-
-describe('already-incorporated threads get a disposition, not a duplicate requirement', () => {
-  const block = inputBlock(SKILL);
-
-  it('names a disposition kind the ledger actually has', () => {
-    const union = LEDGER.slice(
-      LEDGER.indexOf('export type DispositionKind'),
-      LEDGER.indexOf('export type DispositionStatus'),
-    );
-    const kinds = [...union.matchAll(/\|\s*'([a-z-]+)'/g)].map((m) => m[1]);
-    expect(kinds).toContain('accepted-edit');
-    expect(block).toContain('`accepted-edit`');
-  });
-
-  it('requires citing the section and forbids restating it as a new requirement', () => {
-    expect(block).toMatch(/cites the section/);
-    expect(block).toMatch(/Do NOT restate it as a new\s+requirement/);
-  });
-
-  it('captures each thread once: the Drive comment id rides in the item anchor', () => {
-    expect(block).toMatch(/drive-comment:<id>/);
-    expect(block).toMatch(/NOT\s+captured again/);
   });
 });

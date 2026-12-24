@@ -10,6 +10,8 @@
     "test": "vitest run",
     "check:conflicts": "bash scripts/check-conflict-markers.sh",
     "test:watch": "vitest",
+    "test:scan": "vitest run --config vitest.scan.config.ts",
+    "test:advisory": "vitest run --config vitest.advisory.config.ts",
     "test:integration": "OCS_INTEGRATION=${OCS_INTEGRATION:-0} CONNECT_INTEGRATION=${CONNECT_INTEGRATION:-0} MOBILE_INTEGRATION=${MOBILE_INTEGRATION:-0} vitest run",
     "test:skills": "vitest run test/skills",
     "test:calibration": "vitest run test/calibration",

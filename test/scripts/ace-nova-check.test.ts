@@ -17,9 +17,10 @@ import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
+import { repoPath } from '../helpers/repo';
 
 const execFileAsync = promisify(execFile);
-const SCRIPT = join(__dirname, '..', '..', 'bin', 'ace-nova-check');
+const SCRIPT = repoPath('bin/ace-nova-check');
 
 let dir: string;
 

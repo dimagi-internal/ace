@@ -1802,7 +1802,7 @@ Turn N+1:  ONE message — all 6 tool calls in parallel:
              6b. verify_run_claims(fileId=<claims.yaml>, phase=<phase>)
                 — REPORT ONLY. It NEVER HALTS the run, and it deliberately
                   does not appear in the Turn N+2 branch below.
-                  *Enforced:* test/agents/run-claims-fence.test.ts.
+                  *Enforced:* test/agents/run-claims-fence.advisory.test.ts.
                 — Returns {phase, ok, issues[], due[], missing_says[],
                   met, unmet, not_reached, indeterminate, all_met,
                   summary}.

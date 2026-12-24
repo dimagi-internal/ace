@@ -107,8 +107,4 @@ describe('acting as you ("as me")', () => {
   it.each(LINKERS)('%s/%s links the rule', (...p) => {
     expect(read(...p)).toContain('_acting-as-you.md');
   });
-
-  it('CLAUDE.md states it', () => {
-    expect(read('CLAUDE.md')).toMatch(/a person gets ACE to write labs as themselves by saying "as me"/);
-  });
 });

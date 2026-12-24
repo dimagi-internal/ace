@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { orchestratorDocs } from '../helpers/repo';
+import { orchestratorDocs, REPO_ROOT as repoRoot } from '../helpers/repo';
 
 /**
  * ACE's authoring corpus may not assert that an in-app GRIEVANCE control
@@ -31,7 +31,7 @@ import { orchestratorDocs } from '../helpers/repo';
  *     inside a form-constraint ruling.
  *
  * This is the EXISTENCE-side twin of
- * `test/skills/predictive-guard-citation.test.ts`. That rail refuses a claim
+ * `test/skills/predictive-guard-citation.advisory.test.ts`. That rail refuses a claim
  * that an external system *rejects* something without a reproducer; this one
  * refuses a claim that an external control *exists* without one. Same failure
  * mode, opposite polarity — and this half was untested.
@@ -79,11 +79,9 @@ import { claimsInAppGrievanceControl } from '../../lib/support-channel-guard.js'
 
 const CLAIM = { test: (line: string) => claimsInAppGrievanceControl(line) !== null };
 
-/** Same shape as predictive-guard-citation.test.ts: tracker ref, run id, or "repro". */
+/** Same shape as predictive-guard-citation.advisory.test.ts: tracker ref, run id, or "repro". */
 const CITATION = /#\d{3,4}|20\d{6}-\d{4}|repro/i;
 const CONTEXT_LINES = 1;
-
-const repoRoot = new URL('../..', import.meta.url).pathname;
 
 /**
  * The authoring corpus: everything an agent READS as instruction. `test/` is

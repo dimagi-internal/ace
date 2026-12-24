@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { classifyHqChanged, type HqRemoteChange } from '../../lib/hq-changed-attribution.js';
+import { REPO_ROOT } from '../helpers/repo';
 
 // The refusal observed on HQ app a2e3f3f6afa7439c951e4aef7cb223f2 (issue body).
 // The ids are placeholders: the issue quotes `parts`, not the digests.
@@ -130,7 +131,7 @@ it('app-deploy names the appSettings footprint field (ace#3728)', () => {
 });
 
 describe('skills wire the hq_changed branch (ace#3409)', () => {
-  const REPO = join(__dirname, '..', '..');
+  const REPO = REPO_ROOT;
   const read = (p: string) => readFileSync(join(REPO, p), 'utf8');
 
   it('app-deploy handles hq_changed with discard_hq_changes via the classifier', () => {

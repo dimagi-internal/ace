@@ -27,8 +27,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { REPO_ROOT as repoRoot } from '../helpers/repo';
 
-const repoRoot = new URL('../..', import.meta.url).pathname;
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
 
 const DELIVER = read('skills/pdd-to-deliver-app/SKILL.md');

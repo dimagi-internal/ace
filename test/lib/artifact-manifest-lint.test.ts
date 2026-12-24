@@ -18,9 +18,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ARTIFACT_MANIFEST, PHASE_DEFS } from '../../lib/artifact-manifest.js';
 import { PHASE_FOLDERS, ROLE_VOCAB, baseRole } from '../../lib/artifact-manifest-roles.js';
+import { repoPath } from '../helpers/repo';
 
-const SKILLS_DIR = path.resolve(import.meta.dirname, '../../skills');
-const AGENTS_DIR = path.resolve(import.meta.dirname, '../../agents');
+const SKILLS_DIR = repoPath('skills');
+const AGENTS_DIR = repoPath('agents');
 
 // Opp-level paths: live at ACE/<opp>/ (Connect-opp) or
 // ACE/partnerships/<slug>/ (partnership-video), NOT under runs/<run-id>/.

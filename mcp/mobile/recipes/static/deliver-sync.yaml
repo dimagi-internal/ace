@@ -56,7 +56,7 @@ appId: org.commcare.dalvik
 # It is already the normative gate: `skills/app-screenshot-capture`
 # § Step 5's delimited `deliver-gate` block asserts `delivered >= 1` HARD
 # and unconditionally, pinned by
-# `test/skills/deliver-gate-duration-floor.test.ts`. The condition this
+# `test/skills/deliver-gate-duration-floor.advisory.test.ts`. The condition this
 # recipe itself set for standing down as the gate has been met.
 #
 # Composed as the LAST step of `journey-deliver.yaml`, after

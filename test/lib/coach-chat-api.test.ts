@@ -14,7 +14,6 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   chatSessionPagePath,
@@ -27,9 +26,7 @@ import {
   type ChatResponse,
 } from '../../lib/coach-chat-api.js';
 import type { CoachStart } from '../../lib/coach-session-capture.js';
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, '../..');
+import { REPO_ROOT as repo } from '../helpers/repo';
 
 const START: CoachStart = {
   bot: 'b681ae47-5e4d-4c7d-b0bb-f9e90664bdd1',

@@ -273,7 +273,7 @@ and the republish left the Doc EMPTY. The verdict, written afterwards
 from the edited draft, scored 8.4 `pass` for a document of 0 words.
 `drive_create_doc_from_markdown` now refuses an empty import
 (`DOC_IMPORT_EMPTY`), but the verdict must still name the revision it
-graded. *Enforced:* `test/skills/eval-grades-published-revision.test.ts`.
+graded. *Enforced:* `test/skills/eval-grades-published-revision.advisory.test.ts`.
 
 ## Published-render gate (stock)
 

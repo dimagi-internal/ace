@@ -14,8 +14,9 @@ import {
   headersFor,
 } from '../../../scripts/labs-auth-headers.mjs';
 import { derivePluginDataDir as libDerivePluginDataDir } from '../../../lib/plugin-data-dir.js';
+import { repoPath } from '../../helpers/repo';
 
-const HELPER = fileURLToPath(new URL('../../../scripts/labs-auth-headers.mjs', import.meta.url));
+const HELPER = repoPath('scripts/labs-auth-headers.mjs');
 
 describe('labs-auth-headers: buildAuthHeaders', () => {
   it('wraps a token as a Bearer Authorization header', () => {

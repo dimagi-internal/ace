@@ -20,7 +20,6 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   STANDING_FABRICATION_DOMAINS,
   ANTI_FABRICATION_HEADING,
@@ -53,8 +52,9 @@ import {
   auditAnswerObligations,
   splitPromptBlocks,
 } from '../../lib/standing-fabrication-domains.js';
+import { REPO_ROOT } from '../helpers/repo';
 
-const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const ROOT = `${REPO_ROOT}/`;
 const agentSetup = readFileSync(`${ROOT}skills/ocs-agent-setup/SKILL.md`, 'utf8');
 
 /** Verbatim, as published in v3. The measured negative control. */

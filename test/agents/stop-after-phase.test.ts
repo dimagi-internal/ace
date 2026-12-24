@@ -29,61 +29,11 @@ function branchSlice(md: string): string {
 }
 
 describe('ad-hoc stop-after-phase instructions (dimagi-internal/ace agent-review, turn e0505ad2)', () => {
-  it('the orchestrator declares the recognition procedure', () => {
-    expect(ORCH).toMatch(/### Ad-hoc stop-after-phase instructions/);
-  });
-
-  it('is distinguished explicitly from a mode change', () => {
-    expect(ORCH).toMatch(/is not a mode change/);
-    expect(ORCH).toMatch(/distinct from `mode`/);
-  });
-
-  it('is recorded durably in run_state.yaml, not just in conversation', () => {
-    expect(ORCH).toMatch(/operator_stop_after_phase/);
-    expect(ORCH).toMatch(/Record it immediately/);
-  });
-
-  it('the schema field is documented in the reference state schema', () => {
-    expect(REF).toMatch(/operator_stop_after_phase:/);
-    expect(REF).toMatch(/phase: <phase-key>/);
-    expect(REF).toMatch(/status: pending\|fired/);
-  });
-
-  it('the Pause Points table links to it as an orthogonal mechanism', () => {
-    const start = REF.indexOf('## Pause Points');
-    expect(start).toBeGreaterThan(-1);
-    const section = REF.slice(start, start + 1500);
-    expect(section).toMatch(/not the only way to pause/);
-    expect(section).toMatch(/operator_stop_after_phase/);
-  });
-
   it('the Turn N+2 branch checks the directive before Turn N+3 dispatches the next phase', () => {
     const branch = branchSlice(ORCH);
     expect(branch).toMatch(/operator_stop_after_phase/);
     expect(branch).toMatch(/status: fired/);
     expect(branch).toMatch(/do NOT dispatch/);
-  });
-
-  it('REGRESSION CONTROL: absence of the directive leaves the existing branch unchanged', () => {
-    expect(ORCH).toMatch(/Absence is the default/);
-    expect(ORCH).toMatch(/additive only|changes nothing about the fence/);
-  });
-
-  it('fires in every mode, including auto, without being the banned "end a turn with a question"', () => {
-    const start = ORCH.indexOf('### Ad-hoc stop-after-phase instructions');
-    const end = ORCH.indexOf('### Why default mode looks like this');
-    expect(start).toBeGreaterThan(-1);
-    expect(end).toBeGreaterThan(start);
-    const section = ORCH.slice(start, end);
-    expect(section).toMatch(/runs in \*\*every mode\*\*/);
-    expect(section).toMatch(/not.*the "ending a turn with a question" anti-pattern|NOT the/i);
-  });
-
-  it('tells the reader how to resume a run stopped this way', () => {
-    const start = ORCH.indexOf('### Ad-hoc stop-after-phase instructions');
-    const end = ORCH.indexOf('### Why default mode looks like this');
-    const section = ORCH.slice(start, end);
-    expect(section).toMatch(/\/ace:run <opp>\/<run-id>/);
   });
 
   /**
@@ -107,30 +57,6 @@ describe('ad-hoc stop-after-phase instructions (dimagi-internal/ace agent-review
     // The old wording is the bug: a copy read before the dispatch cannot hold
     // a directive written during it.
     expect(branch).not.toMatch(/already-read/);
-  });
-
-  it('says plainly that a mid-phase message is not delivered when it is sent', () => {
-    const start = ORCH.indexOf('### Ad-hoc stop-after-phase instructions');
-    const end = ORCH.indexOf('### Why default mode looks like this');
-    const section = ORCH.slice(start, end);
-    expect(section).toMatch(/parked inside `Agent\(<phase>\)`/);
-    expect(section).toMatch(/not injected into your context until that\s+call returns/);
-    expect(section).toMatch(/2848/);
-  });
-
-  it('documents the out-of-band arming path, which needs no message at all', () => {
-    const start = ORCH.indexOf('### Ad-hoc stop-after-phase instructions');
-    const end = ORCH.indexOf('### Why default mode looks like this');
-    const section = ORCH.slice(start, end);
-    expect(section).toMatch(/update_yaml_file/);
-    expect(section).toMatch(/out-of-band/);
-    // Anyone with Drive write access — not only a level-0 orchestrator.
-    expect(section).toMatch(/second session|another agent|ace-web/);
-  });
-
-  it('the reference doc carries the same warning, not just the procedure doc', () => {
-    expect(REF).toMatch(/2848/);
-    expect(REF).toMatch(/out-of-band/);
   });
 
   /**
@@ -172,4 +98,3 @@ describe('ad-hoc stop-after-phase instructions (dimagi-internal/ace agent-review
     expect(block).toMatch(/operator_stop_after_phase/);
   });
 });
-

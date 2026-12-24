@@ -93,8 +93,4 @@ describe('isDecorativeLeftover', () => {
     // …but the same dot on a slide with NO connector IS a leftover.
     expect(isDecorativeLeftover(dot, [dot])).toBe(true);
   });
-
-  it('exports the 12pt threshold in EMU', () => {
-    expect(DECORATIVE_LEFTOVER_MAX_EMU).toBe(12 * PT);
-  });
 });

@@ -97,7 +97,7 @@ export interface ModuleAuditExtra {
 
 /**
  * `CheckOutcome`, not a bespoke verdict object (the rail in
- * `test/skills/negative-control-ratchet.test.ts`, argued at length in
+ * `test/skills/negative-control-ratchet.advisory.test.ts`, argued at length in
  * `lib/check-outcome.ts`). The distinction it enforces is exactly the one this
  * check needs: "I inspected the modules and they are clean" must not be
  * confusable with "I never got a module list", which is precisely how the

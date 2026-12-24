@@ -419,7 +419,7 @@ describe('checkInteractiveRunsLive (#1162)', () => {
  *    at the time, making the check unpassable for any gated form. The hint now
  *    names the scrub. `BeneficiaryCohort.relevance_groups` shipped later
  *    (connect-labs#1331, 2026-08-27) and is inert on this path — see ace#1833
- *    and `upstream-absence-claims.test.ts`.
+ *    and `upstream-absence-claims.advisory.test.ts`.
  */
 import { checkDatasetObeysPddConstraints } from '../../../skills/demo-data-setup-qa/checks';
 import type { ConstraintReport } from '../../../lib/dataset-constraints';

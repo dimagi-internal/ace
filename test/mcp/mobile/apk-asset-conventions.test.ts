@@ -35,8 +35,9 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { repoPath } from '../../helpers/repo';
 
-const CLIENT = path.join(__dirname, '../../..', 'mcp/mobile/client.ts');
+const CLIENT = repoPath('mcp/mobile/client.ts');
 const src = readFileSync(CLIENT, 'utf8');
 
 /**

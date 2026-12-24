@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { REPO_ROOT } from '../helpers/repo';
 
 const SECRET = 'not-a-real-session-value';
 
@@ -63,7 +64,7 @@ describe('labs-walkthrough-login when the probe throws', () => {
 });
 
 describe('every headless login script prints failures through safeErrorText', () => {
-  const root = path.resolve(__dirname, '../..');
+  const root = REPO_ROOT;
   it.each([
     'bin/labs-walkthrough-login.ts',
     'scripts/labs-mint-token.ts',
@@ -78,7 +79,7 @@ describe('every headless login script prints failures through safeErrorText', ()
 });
 
 describe('no script holding a browser session prints a raw error (ace#3778)', () => {
-  const root = path.resolve(__dirname, '../..');
+  const root = REPO_ROOT;
   const HOLDS_SESSION =
     /(?:from|import\(|require\()\s*['"]playwright|PlaywrightSession|storageState|playwright-session|connect-session\.json|labs-session|browser-sessions|HqSession/;
   // `.message.split('\n')[0]` is allowed: the call log starts on the next line.

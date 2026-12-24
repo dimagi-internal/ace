@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { repoPath } from '../helpers/repo';
 
 // Class-level preventer for ace#1559: an `-eval` rubric's PROSE count of its
 // own dimensions silently drifts from the weight block it is describing.
@@ -32,7 +33,7 @@ import { join } from 'node:path';
 // redistribution happens against them. So the sum check reads the declared
 // weights and does not try to model redistribution.
 
-const SKILLS_DIR = join(__dirname, '..', '..', 'skills');
+const SKILLS_DIR = repoPath('skills');
 
 /** A single `name: { ... weight: N ... }` row inside a `dimensions:` block. */
 interface Dimension {

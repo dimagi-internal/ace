@@ -163,7 +163,7 @@ export function checkArchetypeConsistency(
     // `declared` was read from it — but its `params.archetype` can, and that
     // is a contradiction worth catching rather than exempting. (A `continue`
     // here was dead code: mutation-testing it changed no result, which is the
-    // vacuous-guard class `test/skills/negative-control-ratchet.test.ts`
+    // vacuous-guard class `test/skills/negative-control-ratchet.advisory.test.ts`
     // exists to catch.)
     //
     // A row that has DECLARED it is reconciling disagreeing sources has already

@@ -11,7 +11,7 @@ import { REPO_ROOT as REPO } from '../helpers/repo';
  * loop's first command so it fires BEFORE `git add -A` — the step that does the
  * damage, and the one that cannot tell whose file it is staging.
  *
- * `test/agents/fix-and-ship-isolation.test.ts` asserts the four documents and
+ * `test/agents/fix-and-ship-isolation.advisory.test.ts` asserts the four documents and
  * this script agree that the flag exists. This file proves the flag WORKS,
  * by running the real script both ways.
  */

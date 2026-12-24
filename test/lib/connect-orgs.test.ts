@@ -14,6 +14,7 @@ import {
 } from '../../lib/connect-orgs.js';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { TSX } from '../helpers/tsx';
 
 describe('resolveConnectOrgs', () => {
   it('unconfigured install keeps the legacy PM org and has no NM org', () => {
@@ -254,7 +255,7 @@ describe('resolveReusedProgramOrg (ace#3128)', () => {
       try {
         return {
           code: 0,
-          out: execFileSync('npx', ['tsx', 'scripts/check-reused-program-org.ts', ...args], { encoding: 'utf8' }),
+          out: execFileSync(process.execPath, [...TSX, 'scripts/check-reused-program-org.ts', ...args], { encoding: 'utf8' }),
         };
       } catch (e) {
         const x = e as { status: number; stdout: string };

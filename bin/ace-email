@@ -437,7 +437,7 @@ def _check_platform_name(argv):
     """Refuse a body that calls the platform "CommCare Connect" (skills/_terminology.md).
 
     The platform is "Connect" in everything a human reads; "CommCare Connect" is a retired
-    name with no first-use exception. test/skills/connect-terminology.test.ts holds templates
+    name with no first-use exception. test/skills/connect-terminology.advisory.test.ts holds templates
     to it, but an ad-hoc reply never passes through a template: on 2026-12-10 a reply to an
     LLO (thread 1a24136aac910980) told field workers to sign up "on the CommCare Connect app".
     The leak happens on the send path, so the check lives here. Identifiers
