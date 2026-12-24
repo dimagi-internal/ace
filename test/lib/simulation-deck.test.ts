@@ -82,6 +82,30 @@ describe('a slide', () => {
     expect(checkPlan(p).violations).toEqual(['"unlocked weekly" has no value: put quotes round text that holds a comma']);
   });
 
+  const product = { name: 'Fieldwork monitor', in: 'Labs', does: 'Compares enumerators.', so: 'Bad data shows early.' };
+  const shown = (over: Partial<SlidePlan> = {}) => slide({ layout: 'picture', blocks: undefined, stage: 'Interview', product, pictures: [{ image: '11-week-1/a.png', alt: 'A' }], ...over });
+  const journey = (s: SlidePlan) => ({ ...plan(s), journey: ['Design', 'Interview', 'Report'] });
+
+  it('will not show a screen without saying which feature it is and what that does for the outcome', () => {
+    expect(checkPlan(journey(shown())).violations).toEqual([]);
+    expect(checkPlan(journey(shown({ product: undefined }))).violations[0]).toMatch(/shows a screen without its `product`/);
+    expect(checkPlan(journey(shown({ product: { ...product, so: '' } }))).violations).toEqual(['week-1: `product` needs name, in, does and so']);
+    expect(checkPlan(journey(shown({ stage: 'Lunch' }))).violations).toEqual(["week-1: Lunch is not one of the journey's stages"]);
+    // The published deck, as it was when a reader could not tell what was on the screens.
+    const real = parseYaml(fs.readFileSync(path.join(__dirname, '../fixtures/simulation-deck/rutf-deck.yaml'), 'utf8')) as DeckPlan;
+    const pictures = real.slides.filter((s) => s.layout === 'picture');
+    pictures.forEach((s) => { delete s.product; });
+    expect(checkPlan(real).violations).toHaveLength(pictures.length);
+  });
+
+  it('marks the stage, and outlines the part of the page the picture is cut from', () => {
+    const page = { image: '11-week-1/p.png', crop: [0, 1000, 848, 400] as [number, number, number, number], box: [100, 1100, 200, 50] as [number, number, number, number], alt: 'The page' };
+    const draw = (p: typeof page) => { const s = shown({ product: { ...product, page: p } }); return renderSlide(journey(s), s, steps(), () => ({ src: '/_blob/x', width: 848, height: 400 })); };
+    expect(draw(page)).toContain('<p class="js past">Design</p><p class="js on">Interview</p><p class="js">Report</p>');
+    expect(draw(page)).toContain('left:50px; top:50px; width:100px; height:25px;');
+    expect(() => draw({ ...page, box: [100, 900, 200, 50] })).toThrow(/outside the page picture/);
+  });
+
   it('gives a step range low to high whatever order the slide lists them', () => {
     const m = new Map([3, 0, 2, 1].map((i) => [`s${i}`, { ...step({}, {}, i), dir: `s${i}` }]));
     expect(html(slide({ steps: ['s3', 's0', 's2', 's1'] }), m)).toContain('Steps 1 to 4');
