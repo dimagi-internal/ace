@@ -62,7 +62,8 @@ size, not as a thumbnail.
 
 1. **Save the source outside Claude.** After each publish, put the content files (for a deck,
    `project/deck.json`, `project/deck.css`, `project/slides/*.html` and the images) in the run's
-   Drive folder, under `claude-artifacts/<slug>/`. A session on another login, or a new
+   Drive folder, under `claude-artifacts/<slug>/`. A deck made from a simulation keeps them in the
+   simulation's own folder instead, under `deck/published/` (`skills/simulation-to-slides`). A session on another login, or a new
    machine, can then rebuild it. The scratchpad does not survive the machine.
 2. **Record it** in `run_state.yaml` or on the board card: slug, link, title, live version, the Drive copy.
 3. **Ask for the sharing straight away**, not when it breaks: the person who will use it adds

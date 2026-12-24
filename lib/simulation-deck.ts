@@ -1,0 +1,413 @@
+/**
+ * A slide deck made from a published simulation (skills/simulation-to-slides).
+ *
+ * The simulation folder holds the deck's plan, `deck/deck.yaml`. Every slide names the steps it
+ * tells, takes its pictures from those steps' captures, and takes its figures from their saved data
+ * through `{{…}}`, so a figure is never typed twice. `deck/deck.lock.json` records what was last
+ * published: each slide's bytes and the state of its steps then. Comparing the plan, the lock and
+ * the live deck says, slide by slide, which side moved.
+ *
+ * Pure: takes parsed YAML/JSON and returns HTML and verdicts, so it is tested without a browser,
+ * Drive or the artifact server. scripts/simulation-deck.ts does the files.
+ */
+import crypto from 'node:crypto';
+
+export const sha256 = (s: string | Buffer) => crypto.createHash('sha256').update(s).digest('hex');
+
+export interface Link { label: string; url?: string; run?: boolean }
+export interface Fact { h: string; p?: string }
+export interface Picture { image: string; crop?: [number, number, number, number]; alt: string; caption?: string }
+export type Cell = string | { t: string; tone?: 'good' | 'warn' | 'bad' | 'mute' };
+export interface Block {
+  width?: number;
+  h?: string;
+  /** Small label above the block: real | sim | out (its colour), with its words. */
+  chip?: { kind: 'real' | 'sim' | 'out'; t: string };
+  list?: string[];
+  text?: string;
+  stats?: { n: string; p: string }[];
+  bars?: { key?: [string, string]; label_width?: number; max?: number; rows: { label: string; a: string; b?: string; note?: string }[] };
+  table?: { cols: string; head: string[]; right?: number[]; rows: Cell[][] };
+}
+export interface SlidePlan {
+  id: string;
+  steps?: string[];
+  layout: 'cover' | 'cards' | 'picture' | 'blocks' | 'links';
+  tone?: 'paper' | 'cool' | 'dark';
+  eyebrow?: string;
+  chip?: { kind: 'real' | 'sim' | 'out'; t: string };
+  title: string;
+  lead?: string;
+  cards?: { n: string; h: string; items: { l: string; t: string }[] }[];
+  pictures?: Picture[];
+  facts?: Fact[];
+  /** Facts under the picture (default) or beside it. */
+  facts_at?: 'under' | 'side';
+  /** Pictures one above the other, for wide, short ones (default: side by side). */
+  stack?: boolean;
+  blocks?: Block[];
+  groups?: { h: string; p: string; links: Link[] }[];
+  note?: string;
+  links?: Link[];
+  foot?: string;
+  notes: string;
+  /** Figures that come from outside the simulation, listed so the typed-figure check passes them. */
+  typed_ok?: string[];
+  /** The slide is kept as a person edited it: `deck/hand/<id>.html` is used as it stands. */
+  by_hand?: boolean;
+}
+export interface DeckPlan {
+  title: string;
+  /** The simulation's page in ace-web; each slide links to its own step there. */
+  viewer: string;
+  sections: Record<string, { description: string; start: string }>;
+  slides: SlidePlan[];
+}
+export interface Step { dir: string; index: number; frame: Record<string, unknown>; data: Record<string, unknown> }
+/** What a slide was when it was last published: its file, its plan, and the simulation it told. */
+export interface LockSlide { html: string; plan: string; steps: Record<string, string>; figures: Record<string, string> }
+export interface DeckLock {
+  artifact?: { slug: string; url: string; version: string };
+  created_at: string;
+  published_at?: string;
+  css?: string;
+  deck_json?: string;
+  order: string[];
+  slides: Record<string, LockSlide>;
+  /** Uploaded pictures by content key: `/_blob/…` urls belong to this artifact only. */
+  pictures: Record<string, string>;
+}
+
+// ---------------------------------------------------------------- figures from the steps
+
+/** `a.b[key=value].c[0]` in a step's data. Throws rather than printing a blank on a slide. */
+export function pick(root: unknown, path: string): unknown {
+  let at = root;
+  for (const part of path.match(/[^.[\]]+(?=[.[]|$)|\[[^\]]*\]/g) ?? []) {
+    if (part.startsWith('[')) {
+      const inner = part.slice(1, -1);
+      const eq = inner.indexOf('=');
+      if (!Array.isArray(at)) throw new Error(`${path}: ${part} is not in a list`);
+      at = eq < 0 ? at[Number(inner)] : at.find((x) => String((x as Record<string, unknown>)?.[inner.slice(0, eq)]) === inner.slice(eq + 1));
+    } else {
+      at = (at as Record<string, unknown> | undefined)?.[part];
+    }
+    if (at === undefined || at === null) throw new Error(`${path}: nothing at ${part}`);
+  }
+  return at;
+}
+
+const FORMATS: Record<string, (v: number) => string> = {
+  pct: (v) => `${Math.round(v * 100)}%`,
+  int: (v) => Math.round(v).toLocaleString('en-US'),
+  one: (v) => v.toFixed(1),
+};
+
+/** One `{{…}}`: `[@step ]path[ - path][ | format]`. The step defaults to the slide's first; a path
+ *  starting `frame.` reads its frame.yaml, any other its saved data (`<surface>.json`). `{{steps}}` is the step count. */
+export function evalToken(expr: string, slide: SlidePlan, steps: Map<string, Step>): string {
+  const [body, format] = expr.split('|').map((s) => s.trim());
+  if (body === 'steps') return String(steps.size);
+  const m = /^@(\S+)\s+(.*)$/.exec(body);
+  const dir = m ? m[1] : slide.steps?.[0];
+  if (!dir) throw new Error(`{{${expr}}}: the slide names no step`);
+  if (!slide.steps?.includes(dir)) throw new Error(`{{${expr}}}: ${dir} is not in the slide's steps`);
+  const step = steps.get(dir);
+  if (!step) throw new Error(`{{${expr}}}: the simulation has no step ${dir}`);
+  const read = (p: string) => {
+    if (p.startsWith('frame.')) return pick(step.frame, p.slice(6));
+    return pick(step.data, p);
+  };
+  const terms = (m ? m[2] : body).split(' - ').map((p) => read(p.trim()));
+  let value: unknown = terms[0];
+  if (terms.length > 1) {
+    if (!terms.every((t) => typeof t === 'number')) throw new Error(`{{${expr}}}: only numbers can be subtracted`);
+    value = (terms as number[]).slice(1).reduce((a, b) => a - b, terms[0] as number);
+  }
+  if (format) {
+    if (!FORMATS[format]) throw new Error(`{{${expr}}}: no format ${format} (${Object.keys(FORMATS).join(', ')})`);
+    if (typeof value !== 'number') throw new Error(`{{${expr}}}: ${format} needs a number`);
+    return FORMATS[format](value);
+  }
+  if (typeof value === 'object') throw new Error(`{{${expr}}}: that is a group, not one value`);
+  return String(value);
+}
+
+export function fill(text: string, slide: SlidePlan, steps: Map<string, Step>): string {
+  return text.replace(/\{\{(.+?)\}\}/g, (_, e: string) => evalToken(e, slide, steps));
+}
+
+/** What a slide's wording was written from: when this moves, a person's sentence may be wrong
+ *  even if every figure on the slide refreshed itself. */
+export function stepDigest(step: Step): string {
+  const { as_of, label, summary, numbers, ran_for_real } = step.frame;
+  return sha256(JSON.stringify([as_of, label, summary, numbers, ran_for_real])).slice(0, 16);
+}
+
+function slideTexts(s: SlidePlan): string[] {
+  const out: string[] = [];
+  const skip = new Set(['id', 'steps', 'layout', 'tone', 'image', 'url', 'cols', 'kind', 'typed_ok', 'facts_at', 'stack', 'by_hand', 'key']);
+  const walk = (v: unknown, k = '') => {
+    if (skip.has(k)) return;
+    if (typeof v === 'string') out.push(v);
+    else if (Array.isArray(v)) v.forEach((x) => walk(x));
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([key, x]) => walk(x, key));
+  };
+  walk(s);
+  return out;
+}
+
+const figures = (s: string) => (s.match(/\d[\d,.]*/g) ?? []).map((x) => x.replace(/[,.]+$/, '').replace(/,/g, ''));
+
+/** Figures typed into a slide that none of its steps' words contain: either wrong, or from
+ *  somewhere else and in need of a `typed_ok`. */
+export function unbackedFigures(s: SlidePlan, steps: Map<string, Step>): string[] {
+  const known = new Set((s.typed_ok ?? []).flatMap(figures));
+  for (const dir of s.steps ?? []) {
+    const f = steps.get(dir)?.frame ?? {};
+    // Titles and notes only: a preview's rows hold so many figures that they would back anything.
+    const gallery = ((f.gallery ?? []) as { title?: string; note?: string }[]).map((g) => [g.title, g.note]);
+    figures(JSON.stringify([f.as_of, f.label, f.summary, f.numbers, f.ran_for_real, gallery])).forEach((x) => known.add(x));
+  }
+  return [...new Set(slideTexts(s).flatMap((t) => figures(t.replace(/\{\{.+?\}\}/g, ''))).filter((x) => !known.has(x)))];
+}
+
+// ---------------------------------------------------------------- slides
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rich = (s: string) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+
+export interface PicFile { src: string; width: number; height: number }
+
+/** The largest size that fits the box, never enlarged past 1.5 times (a capture goes soft). */
+export function fit(p: { width: number; height: number }, boxW: number, boxH: number): [number, number] {
+  const k = Math.min(boxW / p.width, boxH / p.height, 1.5);
+  return [Math.round(p.width * k), Math.round(p.height * k)];
+}
+
+export function stepUrl(plan: DeckPlan, step: Step): string {
+  return `${plan.viewer}?frame=${step.index}`;
+}
+
+function runUrl(step: Step): string {
+  const panels = (step.frame.panels ?? []) as { snapshot?: { url?: string } }[];
+  const url = panels.find((p) => p.snapshot?.url)?.snapshot?.url;
+  if (!url) throw new Error(`${step.dir}: no saved run to link to`);
+  return url;
+}
+
+const pill = (label: string, url: string) => `<p class="pill" data-href="${esc(url)}"><a href="${esc(url)}">${esc(label)} ↗</a></p>`;
+
+export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Step>, pic: (p: Picture) => PicFile): string {
+  const missing = (s.steps ?? []).filter((d) => !steps.has(d));
+  if (missing.length) throw new Error(`${s.id}: the simulation has no step ${missing.join(', ')}`);
+  const T = (t: string) => rich(fill(t, s, steps));
+  const P = (t: string) => fill(t, s, steps);
+  const mine = (s.steps ?? []).map((d) => steps.get(d)!);
+
+  const linkPills = (links: Link[] = []) =>
+    links.map((l) => {
+      if (l.run && !mine[0]) throw new Error(`${s.id}: a run link needs a step`);
+      const url = l.run ? runUrl(mine[0]) : l.url;
+      if (!url) throw new Error(`${s.id}: link "${l.label}" has no url`);
+      return pill(P(l.label), P(url));
+    });
+  const told = [...mine].sort((a, b) => a.index - b.index);
+  const stepPills = told.length > 3 ? [pill(`Steps ${told[0].index + 1} to ${told[told.length - 1].index + 1}`, stepUrl(plan, told[0]))]
+    : told.map((st) => pill(`Step ${st.index + 1}`, stepUrl(plan, st)));
+  const pills = s.layout === 'cover' ? linkPills(s.links) : [...stepPills, ...linkPills(s.links)];
+  const foot = `<div class="ft"><div class="pills">${pills.join('')}</div>${s.foot ? `<p class="src">${T(s.foot)}</p>` : ''}</div>`;
+  const chip = (c?: { kind: string; t: string }) => (c ? `<p class="chip ${c.kind}">${T(c.t)}</p>` : '');
+  const head = `<div class="eb"><p class="ebt">${T(s.eyebrow ?? '')}</p>${chip(s.chip)}</div>\n<h2 class="ti">${T(s.title)}</h2>`;
+  const facts = (fs: Fact[]) => fs.map((f) => `<div class="fact"><h3>${T(f.h)}</h3>${f.p ? `<p>${T(f.p)}</p>` : ''}</div>`).join('');
+
+  let body = '';
+  let cls = s.tone && s.tone !== 'paper' ? s.tone : '';
+  if (s.layout === 'cover') {
+    cls = 'dark cover';
+    body = `<p class="brand">Connect</p>\n<div class="cbody"><p class="ebt">${T(s.eyebrow ?? '')}</p><h1 class="cti">${T(s.title)}</h1><p class="clead">${T(s.lead ?? '')}</p><div class="pills">${pills.join('')}</div></div>`;
+  } else if (s.layout === 'cards') {
+    const cards = (s.cards ?? []).map((c) => `<div class="cd"><p class="cn">${T(c.n)}</p><h3>${T(c.h)}</h3>${c.items.map((i) => `<div class="ci"><p class="cl">${T(i.l)}</p><p class="ct">${T(i.t)}</p></div>`).join('')}</div>`);
+    body = `${head}\n<div class="cards">${cards.join('')}</div>\n${foot}`;
+  } else if (s.layout === 'picture') {
+    cls += ' pg';
+    const pics = s.pictures ?? [];
+    const side = s.facts_at === 'side' && !!s.facts?.length;
+    const under = !side && !!s.facts?.length;
+    const n = Math.max(1, pics.length);
+    const boxW = side ? 1130 : s.stack ? 1664 : (1664 - 40 * (n - 1)) / n;
+    const room = under ? 580 : 780;
+    const boxH = (s.stack ? (room - 28 * (n - 1)) / n : room) - (pics.some((p) => p.caption) ? 50 : 0);
+    const imgs = pics.map((p) => {
+      const file = pic(p);
+      const [w, h] = fit(file, boxW, boxH);
+      return `<div class="pc"><img class="shot" src="${esc(file.src)}" alt="${esc(P(p.alt))}" width="${w}" height="${h}" style="width:${w}px; height:${h}px;">${p.caption ? `<p class="cap">${T(p.caption)}</p>` : ''}</div>`;
+    });
+    body = `${head}\n<div class="${side ? 'sd' : s.stack ? 'fs stack' : 'fs'}">${imgs.join('')}${side ? `<div class="fc">${facts(s.facts!)}</div>` : ''}</div>${under ? `\n<div class="k3">${facts(s.facts!)}</div>` : ''}\n${foot}`;
+  } else if (s.layout === 'blocks') {
+    const blocks = (s.blocks ?? []).map((b) => {
+      let inner = chip(b.chip) + (b.h ? `<h3>${T(b.h)}</h3>` : '');
+      if (b.text) inner += `<p class="tx">${T(b.text)}</p>`;
+      if (b.list) inner += `<ul class="ul2">${b.list.map((l) => `<li>${T(l)}</li>`).join('')}</ul>`;
+      if (b.stats) inner += `<div class="stats">${b.stats.map((x) => `<div class="st"><p class="sn">${T(x.n)}</p><p class="sl">${T(x.p)}</p></div>`).join('')}</div>`;
+      if (b.bars) {
+        const { rows, key, max } = b.bars;
+        const lw = b.bars.label_width ?? 420;
+        const width = (t: string) => {
+          const v = parseFloat(P(t).replace(/,/g, ''));
+          if (!Number.isFinite(v)) throw new Error(`${s.id}: bar value "${t}" is not a number`);
+          return Math.max(0.3, Math.min(100, (100 * v) / (max ?? 100)));
+        };
+        if (key) inner += `<div class="ks"><div class="kd k1"></div><p>${T(key[0])}</p><div class="kd k2"></div><p>${T(key[1])}</p></div>`;
+        const label = rows.map((r) => `${P(r.label)}: ${key ? `${key[0]} ` : ''}${P(r.a)}${r.b !== undefined ? `, ${key ? `${key[1]} ` : ''}${P(r.b)}` : ''}`).join('; ');
+        inner += `<div class="bars" role="img" aria-label="${esc(label)}">${rows.map((r) => `<div class="br"><p class="bk" style="width:${lw}px;">${T(r.label)}</p><div class="bt"><div class="b1" style="width:${width(r.a).toFixed(1)}%;"></div>${r.b !== undefined ? `<div class="b2" style="width:${width(r.b).toFixed(1)}%;"></div>` : ''}</div><p class="bv">${T(r.a)}</p>${r.b !== undefined ? `<p class="bv mut">${T(r.b)}</p>` : ''}${r.note ? `<p class="bn">${T(r.note)}</p>` : ''}</div>`).join('')}</div>`;
+      }
+      if (b.table) {
+        const { cols, head: th, rows, right = [] } = b.table;
+        const cell = (c: Cell, i: number) => typeof c === 'string'
+          ? `<p${right.includes(i) ? ' class="n"' : ''}>${T(c)}</p>`
+          : `<div${right.includes(i) ? ' class="nr"' : ''}><p class="oc ${c.tone ?? 'mute'}">${T(c.t)}</p></div>`;
+        const row = (cells: Cell[], h = '') => `<div class="tr${h}" style="grid-template-columns:${esc(cols)};">${cells.map(cell).join('')}</div>`;
+        for (const r of rows) if (r.length !== th.length) throw new Error(`${s.id}: a table row has ${r.length} cells for ${th.length} columns`);
+        inner += `<div class="tb">${row(th, ' th')}${rows.map((r) => row(r)).join('')}</div>`;
+        if (!b.h && !b.chip && !b.list && !b.text) return `<div class="pn bare" style="flex:${b.width ?? 1} 1 0;">${inner}</div>`;
+      }
+      return `<div class="pn" style="flex:${b.width ?? 1} 1 0;">${inner}</div>`;
+    });
+    body = `${head}\n<div class="two">${blocks.join('')}</div>${s.note ? `\n<p class="nl">${T(s.note)}</p>` : ''}\n${foot}`;
+  } else if (s.layout === 'links') {
+    const rows = (s.groups ?? []).map((g) => `<div class="lg"><div class="lt"><h3>${T(g.h)}</h3><p>${T(g.p)}</p></div><div class="pr">${linkPills(g.links).join('')}</div></div>`);
+    body = `${head}\n<div class="legs">${rows.join('')}</div>${s.foot ? `\n<div class="ft"><p class="src">${T(s.foot)}</p></div>` : ''}`;
+  } else {
+    throw new Error(`${s.id}: no layout ${String(s.layout)}`);
+  }
+  const from = s.steps?.length ? ` data-steps="${esc(s.steps.join(' '))}"` : '';
+  return `<section id="${esc(s.id)}" class="${['sl', cls.trim()].filter(Boolean).join(' ')}"${from}>\n${body}\n<aside>${esc(P(s.notes))}</aside>\n</section>\n`;
+}
+
+export function checkPlan(plan: DeckPlan): { violations: string[] } {
+  const violations: string[] = [];
+  // An unquoted comma inside `{ … }` cuts the text in two and leaves the rest as a key with no value.
+  const cut = (v: unknown): string[] => (v && typeof v === 'object'
+    ? Object.entries(v).flatMap(([k, x]) => (x === null ? [k] : cut(x))) : []);
+  cut(plan).forEach((k) => violations.push(`"${k}" has no value: put quotes round text that holds a comma`));
+  const ids = plan.slides.map((s) => s.id);
+  ids.filter((x, i) => ids.indexOf(x) !== i).forEach((x) => violations.push(`two slides are called ${x}`));
+  ids.filter((x) => !/^[a-z][a-z0-9-]*$/.test(x)).forEach((x) => violations.push(`${x}: a slide id is lower case, digits and hyphens`));
+  for (const [k, sec] of Object.entries(plan.sections)) if (!ids.includes(sec.start)) violations.push(`section ${k} starts at ${sec.start}, which is not a slide`);
+  for (const s of plan.slides) {
+    if (!s.notes) violations.push(`${s.id}: no speaker notes`);
+    if (!s.steps?.length && !['cover', 'links'].includes(s.layout)) violations.push(`${s.id}: names no step, so nothing would say when it goes out of date`);
+  }
+  return { violations };
+}
+
+// ---------------------------------------------------------------- deck.json
+
+/** A person may have added, moved or retitled slides in the app. Keep their order and their
+ *  slides; put ours that are new after the slide the plan has before them, and drop only the
+ *  ones the plan itself dropped since the last publish. */
+export function mergeOrder(planned: string[], published: string[], live: string[]): string[] {
+  const dropped = new Set(published.filter((x) => !planned.includes(x)));
+  const base = JSON.stringify(live) === JSON.stringify(published) ? null : live.filter((x) => !dropped.has(x));
+  if (!base) return [...planned];
+  const out = [...base];
+  planned.forEach((id, i) => {
+    // One the person deleted (published, not live) stays deleted.
+    if (out.includes(id) || published.includes(id)) return;
+    const before = planned.slice(0, i).reverse().find((x) => out.includes(x));
+    out.splice(before ? out.indexOf(before) + 1 : 0, 0, id);
+  });
+  return out;
+}
+
+export function deckJson(plan: DeckPlan, lock: DeckLock, live?: Record<string, unknown>): Record<string, unknown> {
+  const base = live ?? {};
+  const liveOrder = (live?.order as string[] | undefined) ?? lock.order;
+  const order = mergeOrder(plan.slides.map((s) => s.id), lock.order, liveOrder);
+  const sections = Object.fromEntries(Object.entries(plan.sections).filter(([, s]) => order.includes(s.start)));
+  return {
+    v: 5,
+    createdOnFiles: { v: 1, at: lock.created_at },
+    lists: 'css',
+    format: { v: 1, shared: ['project/deck.css'] },
+    faces: { 'work-sans': { family: 'Work Sans', href: 'https://fonts.googleapis.com/css2?family=Work+Sans:wght@200;300;400;500;600&display=swap' } },
+    designSystems: [],
+    ...base,
+    title: plan.title,
+    cover: order[0],
+    order,
+    sections: { ...((base.sections as object | undefined) ?? {}), ...sections },
+  };
+}
+
+// ---------------------------------------------------------------- which side moved
+
+export type SlideState =
+  | 'new' // not published yet
+  | 'current'
+  | 'simulation' // its steps changed, so the slide did: publish it
+  | 'plan' // the plan's words or layout changed: publish it
+  | 'wording' // the step's story changed but the slide did not: read the slide's sentences again
+  | 'edited' // a person changed it in the deck
+  | 'conflict'; // edited in the deck AND changed here
+
+export interface SlideStatus {
+  id: string;
+  state: SlideState;
+  steps_changed: string[];
+  figures_changed: { figure: string; was: string | null; now: string }[];
+  edit?: { removed: string[]; added: string[] };
+}
+
+const planDigest = ({ by_hand: _, ...s }: SlidePlan) => sha256(JSON.stringify(s)).slice(0, 16);
+
+/** Every figure the slide takes from the simulation, as `{{…}}` in its plan, with its value now. */
+export function slideFigures(s: SlidePlan, steps: Map<string, Step>): Record<string, string> {
+  const exprs = [...JSON.stringify(s).matchAll(/\{\{(.+?)\}\}/g)].map((m) => m[1].trim());
+  return Object.fromEntries(exprs.map((e) => [e, evalToken(e, s, steps)]));
+}
+
+export function lockSlide(s: SlidePlan, html: string, steps: Map<string, Step>): LockSlide {
+  return {
+    html: sha256(html),
+    plan: planDigest(s),
+    steps: Object.fromEntries((s.steps ?? []).map((d) => [d, stepDigest(steps.get(d)!)])),
+    figures: slideFigures(s, steps),
+  };
+}
+
+const lines = (html: string) => html.replace(/<(\/(p|h1|h2|h3|li|div|aside)|br)[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
+  .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  .split('\n').map((l) => l.trim()).filter(Boolean);
+
+/** The words a person took out and put in, so the change can be carried back. */
+export function wordsChanged(before: string, after: string): { removed: string[]; added: string[] } {
+  const a = lines(before);
+  const b = lines(after);
+  return { removed: a.filter((l) => !b.includes(l)), added: b.filter((l) => !a.includes(l)) };
+}
+
+export function slideStatus(
+  s: SlidePlan, html: string, steps: Map<string, Step>, lock: DeckLock,
+  live?: { html: string; published?: string },
+): SlideStatus {
+  const was = lock.slides[s.id];
+  if (!was) return { id: s.id, state: 'new', steps_changed: [], figures_changed: [] };
+  const steps_changed = (s.steps ?? []).filter((d) => was.steps[d] !== (steps.has(d) ? stepDigest(steps.get(d)!) : ''));
+  const samePlan = planDigest(s) === was.plan;
+  // A figure the plan has only just started to use did not move in the simulation.
+  const figures_changed = Object.entries(slideFigures(s, steps))
+    .filter(([figure, now]) => was.figures[figure] !== now && (samePlan || figure in was.figures))
+    .map(([figure, now]) => ({ figure, was: was.figures[figure] ?? null, now }));
+  const moved = steps_changed.length > 0 || figures_changed.length > 0;
+  const base = { id: s.id, steps_changed, figures_changed };
+  const changed = sha256(html) !== was.html;
+  if (live && sha256(live.html) !== was.html) {
+    // A slide kept by hand has no build to differ, so what moved under it is the conflict.
+    return { ...base, state: changed || moved ? 'conflict' : 'edited', edit: wordsChanged(live.published ?? '', live.html) };
+  }
+  // Same plan, new file: a figure or a recaptured picture moved, so the simulation did.
+  if (changed) return { ...base, state: moved || samePlan ? 'simulation' : 'plan' };
+  return { ...base, state: moved ? 'wording' : 'current' };
+}

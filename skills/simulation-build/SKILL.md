@@ -1,7 +1,7 @@
 ---
 name: simulation-build
 description: >
-  Play a programme forward over weeks and freeze it at points in time (Labs workflow saved runs) for ace-web's workbench simulation view. Use when asked for a time-based simulation of a study or programme.
+  Play a programme forward over weeks and freeze it at points in time, to read step by step in ace-web. Use when asked for a time-based simulation of a study or programme.
 disable-model-invocation: false
 ---
 
@@ -261,6 +261,9 @@ Open each saved run link yourself. **Any deck or document that quotes the simula
 counts beside it, takes each number from the Labs page it links to**, on the day it is written: a
 separate count of the same rows can differ (grouping organisations by hand gave 25 where the page
 says 26). Only then send the link (`skills/_verify-before-send.md`).
+
+**After changing a simulation that has a deck** (`deck/deck.yaml` in its folder), bring the deck back in
+step: `skills/simulation-to-slides` says which slides moved. That skill also makes the first deck.
 
 **Sharing outside the workspace.** ace-web can make a read-only link for one simulation (the
 workbench's Share control). Anyone with it sees every screen, including test workers'

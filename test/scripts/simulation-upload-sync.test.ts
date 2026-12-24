@@ -19,6 +19,10 @@ describe('simulation-upload mirror', async () => {
     const names = uploadable([ent('.shots.json'), ent('report.png'), ent('report.png.txt'), ent('frames', true), ent('frame.yaml')]).map((e) => e.name);
     expect(names).toEqual(['report.png', 'frames', 'frame.yaml']);
   });
+  it('keeps a slide deck\'s published files, and leaves its build behind', () => {
+    const names = uploadable([ent('deck.yaml'), ent('cover.html'), ent('deck.css'), ent('.build', true)]).map((e) => e.name);
+    expect(names).toEqual(['deck.yaml', 'cover.html', 'deck.css']);
+  });
   it('finds Drive entries the local copy no longer has', () => {
     expect(staleEntries([{ name: 'a.png' }, { name: '04-old' }, { name: 'frame.yaml' }], new Set(['a.png', 'frame.yaml'])).map((f) => f.name)).toEqual(['04-old']);
   });

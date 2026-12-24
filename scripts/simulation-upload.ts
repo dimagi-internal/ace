@@ -39,6 +39,9 @@ loadPluginEnv(import.meta.url);
 const FOLDER = 'application/vnd.google-apps.folder';
 const MIME: Record<string, string> = {
   '.png': 'image/png',
+  // A simulation's slide deck keeps its published files beside it (skills/simulation-to-slides).
+  '.html': 'text/html',
+  '.css': 'text/css',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',

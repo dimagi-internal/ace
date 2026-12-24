@@ -1,0 +1,126 @@
+---
+name: simulation-to-slides
+description: >
+  Turn a simulation into slides and keep the two in step. Use when asked to present a simulation, or when either changed.
+disable-model-invocation: false
+---
+
+# Simulation to Slides
+
+A simulation (`skills/simulation-build`) is read step by step in ace-web. A deck tells the same story
+to a room, in 15 to 20 slides. This skill makes the deck **from** the simulation, and records which
+step each slide, picture and figure came from, so either side can change later and the other can
+be brought up to date without starting again.
+
+Do not start with a deck: the simulation is where a mistake gets found. Make one once the simulation
+is published and its owner is content with it.
+
+## How the two are tied
+
+Everything lives in the simulation's own folder, so it travels with it. ace-web ignores `deck/`.
+
+| File | What it is |
+|---|---|
+| `deck/deck.yaml` | **The plan.** For each slide: the `steps` it tells, its words, its pictures (a step's capture and a crop) and its figures |
+| `deck/deck.lock.json` | What was last published: the artifact, and for each slide its file, its steps and every figure's value then |
+| `deck/published/project/` | The deck's files as last published. Another login can rebuild the deck from these |
+| `deck/hand/<id>.html` | A slide kept exactly as a person edited it |
+| `deck/pictures/` | Pictures cut from the captures |
+
+- **A figure is never typed.** Write `{{path}}` and it is read from the first named step's saved data
+  (`{{fieldwork.totals.completed}}`, `{{enumerators[id=e4].flags}}`, `{{a.n - a.agree}}`, `| pct`, `| int`,
+  `| one`), `{{@11-week-1 …}}` for another named step, `{{frame.as_of}}` for the step itself, `{{steps}}` for the
+  count. A path with nothing at it stops the build. A typed number that no named step says is
+  listed under `typed_figures_no_step_backs`: replace it, or check it and add it to `typed_ok`.
+- **A slide must name its steps** and links to each of them in the simulation.
+- The fields and layouts (`cover`, `cards`, `picture`, `blocks`, `links`) are the types at the top of
+  `lib/simulation-deck.ts`. The look is `templates/simulation-deck/deck.css`, the same for every
+  simulation deck: a change of look goes there, not in one deck.
+
+## Inputs
+
+| Parameter | Used for | Resolver |
+|---|---|---|
+| `opp`, `sim_id` | `ACE/<opp>/simulations/<sim-id>/`, the folder that is read and written | explicit arg |
+| `workspace` | ace-web workspace whose Drive root holds `ACE/` | `ACE_WEB_WORKSPACE` ([`skills/_run-workspace.md`](../_run-workspace.md)) |
+| audience and occasion | which steps make the story, and how long | the request; else a funder or partner hearing it for the first time |
+
+## Products
+
+- A Claude artifact of the Slides type, private to the login that made it until a person shares it.
+- `ACE/<opp>/simulations/<sim-id>/deck/`, as above.
+
+## Make a deck
+
+Download the simulation's folder from Drive first if it is not here. `<sim>` is that folder.
+
+1. **Choose the story.** Read every step, then pick the 15 to 20 slides an outsider needs: what the
+   programme asks, how it is set up, what happens week by week, what went wrong and how it was
+   caught, the results, **the decisions still to make**, **what ran for real and what is
+   simulated**, and links. One idea to a slide, and the title says it. Leave steps out; the
+   simulation still has them. Give each slide a `chip` (`real` or `sim`): in a room nobody sees the
+   simulation around the slide, so the slide must say it.
+2. **Write `deck/deck.yaml`.** Quote text that holds a comma or `{{`. Crop each picture to the part being
+   talked about, so its text can be read from the back of a room. No worker's real name or phone
+   number, in a picture either. Notes are what the speaker says, in plain sentences.
+3. **Build and look.**
+
+   ```bash
+   ace-tsx scripts/simulation-deck.ts build --dir <sim>
+   ace-tsx scripts/simulation-deck.ts render --dir <sim>
+   ```
+
+   `render` writes each slide at full size and lists what does not fit. Open every picture, not a
+   sheet of thumbnails: a crop through a line of text passes every check but this one.
+4. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
+   deck's title). `upload_asset` the files under `upload`, then
+   `simulation-deck.ts pictures --set <key>=<url> <key>=<url> …`, then `build` again.
+5. **Publish** the files listed under `publish` with `publish_files` (`mode: patch`, and the version
+   you last read as `base_version`), then record it:
+   `simulation-deck.ts record --slug <slug> --url <link> --version <version>`.
+6. **Check the live deck.** `read_file` with `paths` (every file under `project/`) saves it to disk;
+   `status --live <its project folder>` must say every slide is `current`.
+7. **Save and share.** `simulation-upload.ts` puts `deck/` in Drive with the rest of the simulation. Ask
+   the person at once to share the deck with ACE's other logins as Editor
+   (`skills/_claude-artifacts.md`). Give the link, and say it is private until they share it.
+
+## Bring them back in step
+
+Read the live deck first, every time: people edit slides in the app.
+
+```bash
+ace-tsx scripts/simulation-deck.ts build --dir <sim> --live <saved project folder>
+```
+
+| It says | What happened | Do |
+|---|---|---|
+| `simulation_changed` | A figure or picture moved in a step (`done: 77 -> 80`) | Already rebuilt. Read the words round the figure, then publish |
+| `read_the_wording_again` | The step tells a new story, but nothing on the slide moved by itself. Also a slide kept by hand whose figures moved | Read the slide beside the step. Fix the words, or `reviewed --slide <id>` |
+| `plan_changed` | You changed `deck.yaml` | Publish |
+| `edited_in_the_deck` | A person edited the slide; their words are listed | Never overwritten. `take --as plan` and put their words in `deck.yaml`, or `take --as hand` to keep the slide as it stands |
+| `edited_and_changed` | Both | The same `take`, then publish: the new figure goes in beside their words |
+| `added_by_a_person`, `deleted_by_a_person` | Theirs to decide | Left alone, in the order they chose |
+
+Prefer `take --as plan`: a slide kept by hand no longer takes new figures by itself.
+
+**When an edit in the deck is about the programme, not the wording** (a figure is wrong, a step is
+missing, a rule is different), the simulation is what needs changing. Change it there
+(`simulation-build`), upload it, then build the deck again. Never correct a figure in the deck alone.
+
+Then publish what is listed, `record`, check the live deck and upload the folder, as steps 5 to 7. A new
+step changes nothing until a slide names it: say so, and offer the slide.
+
+**On another login or machine:** the folder in Drive has everything. If the artifact answers
+`not found`, follow `skills/_claude-artifacts.md`; do not make a second deck. If the owner does want a new
+one, remove `artifact`, `slides` and `pictures` from the lock: picture links belong to one artifact.
+
+## MCP Tools Used
+
+- claude-artifacts: `list_types`, `create_from_type`, `upload_asset`, `publish_files`, `read_file`, `list_files`
+- Drive (via `scripts/simulation-upload.ts`)
+
+## Mode Behavior
+
+- **Auto:** make or update the deck, check it live, save it, and report the link, what changed and who
+  can open it.
+- **Review:** stop with the list of slides (title and steps) before building.
