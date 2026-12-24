@@ -3,7 +3,7 @@ name: app-case-sharing
 description: >
   Design and build location-based case sharing into an app, so a supervisor sees their team's cases
   and other areas see none. Use when a request mentions case sharing or a supervisor seeing their
-  team. Covers Nova authoring, its proof, and HQ setup.
+  team.
 disable-model-invocation: false
 ---
 
