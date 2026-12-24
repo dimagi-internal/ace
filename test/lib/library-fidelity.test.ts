@@ -243,6 +243,8 @@ describe('the QA gate', () => {
   it('fails the run\'s PDD on the struck rule alone, and never judges what is pending', () => {
     const out = fidelityQAOutcomes(findings, 'pdd');
     expect(out.filter((o) => o.result && !o.result.pass).map((o) => o.check)).toEqual(['no_struck_wording_live']);
+    const clean = checkPddFidelity(runExpectations.filter((e) => e.category === 'display_name'), builtPdd);
+    expect(fidelityQAOutcomes(clean, 'pdd').every((o) => o.result?.pass !== false)).toBe(true);
     const apps = checkAppFidelity(pjNew, libraryExpectations(pjNew, docs), { apps: [], pending: [{ kind: 'learn', role: 'coach' }, { kind: 'learn', role: 'enumerator' }, { kind: 'deliver', role: 'coach' }, { kind: 'deliver', role: 'enumerator' }] });
     const appOut = fidelityQAOutcomes(apps, 'apps');
     expect(appOut.find((o) => o.check === 'lessons_in_order')!.not_judged).toMatch(/pending/);
