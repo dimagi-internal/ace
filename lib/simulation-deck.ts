@@ -377,7 +377,9 @@ export function lockSlide(s: SlidePlan, html: string, steps: Map<string, Step>):
   };
 }
 
-const lines = (html: string) => html.replace(/<(\/(p|h1|h2|h3|li|div|aside)|br)[^>]*>/g, '\n').replace(/<[^>]+>/g, '')
+/** A slide's words, one line for each block of text. For a report a person reads, never for a page. */
+const lines = (html: string) => html.split(/(<[^>]*>)/)
+  .map((part, i) => (i % 2 === 0 ? part : /^<(\/(p|h1|h2|h3|li|div|aside)|br)\b/.test(part) ? '\n' : '')).join('')
   .replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
   .split('\n').map((l) => l.trim()).filter(Boolean);
 
