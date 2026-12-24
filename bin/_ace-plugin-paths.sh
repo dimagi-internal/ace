@@ -85,3 +85,17 @@ ace_newest_cache_root() {
 # takes over. Never write `stat -f ... || stat -c ...` again.
 ace_file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
 ace_file_size()  { stat -c %s "$1" 2>/dev/null || stat -f %z "$1" 2>/dev/null || echo 0; }
+
+# ace_env_file DATA_DIR ROOT — print the env file ACE's keys can be read from, or
+# nothing. Order: <data-dir>/.env, <root>/.env, then the per-turn file canopy hands
+# a runner turn whose secrets stay off disk (CANOPY_AGENT_ENV_FILE, AGENT_ENV_FILE:
+# the names lib/load-plugin-env.ts `loadTurnEnvFile` reads). On such a runner there
+# is no .env and none can be written, so stopping at the first two reports every
+# credential as unset while the MCP servers are using them.
+ace_env_file() {
+  local f
+  for f in "$1/.env" "$2/.env" "${CANOPY_AGENT_ENV_FILE:-}" "${AGENT_ENV_FILE:-}"; do
+    if [ -n "$f" ] && [ -f "$f" ] && [ -r "$f" ]; then printf '%s' "$f"; return 0; fi
+  done
+  return 0
+}

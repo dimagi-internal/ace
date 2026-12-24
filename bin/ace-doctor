@@ -287,13 +287,8 @@ fi
 # to populate the inline-artifact prompts.
 if [ "$PREFLIGHT" = "1" ]; then
   # env_file resolution (mirrors the runtime-readiness block ~line 484)
-  ENV_FILE=""
   DATA_DIR="$(ace_data_dir "$ROOT")"
-  if [ -f "$DATA_DIR/.env" ]; then
-    ENV_FILE="$DATA_DIR/.env"
-  elif [ -f "$ROOT/.env" ]; then
-    ENV_FILE="$ROOT/.env"
-  fi
+  ENV_FILE="$(ace_env_file "$DATA_DIR" "$ROOT")"
 
   # Local copy of get_env — mirrors the runtime-readiness helper. Strips quotes.
   pf_get_env() {
@@ -1323,16 +1318,14 @@ fi
 # them what's unset so they see the wall before they hit it at Phase 5.
 
 # Prefer the plugin-data .env (persistent across updates). Fall back to a
-# dev checkout's ./.env if that's where the user keeps their secrets.
-ENV_FILE=""
-if [ -f "$DATA_DIR/.env" ]; then
-  ENV_FILE="$DATA_DIR/.env"
-elif [ -f "$ROOT/.env" ]; then
-  ENV_FILE="$ROOT/.env"
-fi
+# dev checkout's ./.env if that's where the user keeps their secrets, then to the
+# per-turn file canopy hands a runner turn (ace_env_file).
+ENV_FILE="$(ace_env_file "$DATA_DIR" "$ROOT")"
 
 if [ -n "$ENV_FILE" ]; then
-  if [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
+  if [ "$ENV_FILE" != "$DATA_DIR/.env" ] && [ "$ENV_FILE" != "$ROOT/.env" ]; then
+    pass "env_file: $ENV_FILE (canopy's per-turn env file; this runner keeps secrets off disk, so there is no $DATA_DIR/.env and none is needed)"
+  elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
     pass "env_file: $ENV_FILE (CLAUDE_PLUGIN_DATA set to $CLAUDE_PLUGIN_DATA)"
   else
     pass "env_file: $ENV_FILE (resolved from the installed plugin's data dir; CLAUDE_PLUGIN_DATA is unset in this shell, as it normally is in a Bash tool call — read this path, not \${CLAUDE_PLUGIN_DATA}/.env)"

@@ -14,7 +14,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -134,5 +134,45 @@ describe('gog_auth does not depend on .env', () => {
     expect(start).toBeGreaterThan(0);
     const out = sh(`ROOT="${ROOT}"; unset GMAIL_ACCT\n${fn}\n${block}\nprintf %s "$GMAIL_ACCT"`);
     expect(out).toBe(JSON.parse(read('config/agent.json')).email);
+  });
+});
+
+describe('a runner turn whose secrets stay off disk is not reported as "no .env"', () => {
+  // 2026-12-24, fleet runner: canopy put ACE's keys in the per-turn file named by
+  // CANOPY_AGENT_ENV_FILE and no .env can be written there. The doctor looked only
+  // for a .env, skipped every auth probe, and still printed HEALTHY.
+  const dir = mkdtempSync(join(tmpdir(), 'ace-turn-env-'));
+  const data = join(dir, 'data');
+  const root = join(dir, 'root');
+  mkdirSync(data);
+  mkdirSync(root);
+  const turnEnv = join(dir, 'turn-env');
+  writeFileSync(turnEnv, 'OCS_TEAM_SLUG=x\n');
+  const resolve = (turn: string, legacy = '') =>
+    sh(
+      `. "${ROOT}bin/_ace-plugin-paths.sh"; CANOPY_AGENT_ENV_FILE="${turn}" AGENT_ENV_FILE="${legacy}" ace_env_file "${data}" "${root}"`,
+    );
+
+  it('falls back to the per-turn file, under either name', () => {
+    expect(resolve(turnEnv)).toBe(turnEnv);
+    expect(resolve('', turnEnv)).toBe(turnEnv);
+  });
+
+  it('prints nothing when there is no env file anywhere', () => {
+    expect(resolve('')).toBe('');
+    expect(resolve(join(dir, 'gone'))).toBe('');
+  });
+
+  it('a real .env still wins over the per-turn file', () => {
+    writeFileSync(join(data, '.env'), 'OCS_TEAM_SLUG=y\n');
+    expect(resolve(turnEnv)).toBe(join(data, '.env'));
+  });
+
+  it('ace-doctor resolves its env file only through that helper', () => {
+    const doctor = read('bin/ace-doctor');
+    expect(doctor.match(/^\s*ENV_FILE=.*$/gm)?.map((l) => l.trim())).toEqual([
+      'ENV_FILE="$(ace_env_file "$DATA_DIR" "$ROOT")"',
+      'ENV_FILE="$(ace_env_file "$DATA_DIR" "$ROOT")"',
+    ]);
   });
 });
