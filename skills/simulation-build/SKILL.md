@@ -69,7 +69,10 @@ link as ACE before listing it, and say in `access` who else can.
 
 **Fieldwork is driven by the study's own actions**, the same ones the monitor's buttons run
 (`microplans_followup_action`: `confirm_plan`, `unlock_batch`, `draw_backchecks`,
-`assign_backchecks`, `close_fieldwork`), each dated with `at`. **Plan the whole study once, then
+`assign_backchecks`, `check_backcheck_assignment`, `close_fieldwork`), each dated with `at`. **Drawing
+and assigning back checks are two steps with two actors:** Labs draws, after that week's planned
+days; the LLO assigns its own people, never the enumerator who did the interview (Jon, 2026-12-23;
+`playbook/integrations/connect-api.md`). **Plan the whole study once, then
 unlock it week by week** (Jon, 2026-12-23: "we would do the whole plan all at once (and confirm its
 feasible) and then we would see the progress week over week"). `confirm_plan` (`enumerators`,
 `start`) plans every batch before fieldwork (proximity territories, routed days capped at six
@@ -171,7 +174,9 @@ For each frame, in order:
      assign it, draw or assign back checks, close fieldwork); preview first and keep the preview's
      work plan (days, routes, flags) beside the plan;
    - `microplans_followup_simulate_visits` with the SAME `seed`, `start_date` and `days` every
-     time and `until` = this frame's date: the visits made by then, and stepping on only adds;
+     time and `until` = this frame's date: the visits made by then, and stepping on only adds.
+     Record `seed`, `start_date`, `days` and `completion` beside the plan: a later replay with other
+     values changes every published number;
    - `microplans_followup_draw_backchecks` with `at` = the draw's date (it sees only the visits
      done by then), then `microplans_followup_simulate_visits` again with the same `until` to add
      the back-check visits made by then.
