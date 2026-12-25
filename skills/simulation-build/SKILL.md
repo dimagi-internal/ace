@@ -86,6 +86,22 @@ something real to show. In a live study, Labs uploads and assigns the work areas
 token API (connect-labs#3561; `playbook/integrations/connect-api.md` § Work areas). It falls back to
 the files and Connect's page when an access id or a permission is missing, and says which.
 
+**Tell what would really happen, over time** (Jon, 2026-12-25: "model what we think would really happen in
+real life ... and how it would feel to do everything"). A simulation is not a test that plants a cheat and
+catches them on day 3. Research how such work goes (published back-check guidance, survey methods papers),
+write down every assumed rate with its source or the word "assumed", and link the sources in the
+simulation. Then let ordinary trouble happen (`events` on `microplans_followup_simulate_visits`: a lost day,
+somebody ill, a phone that syncs late, somebody who starts cutting corners from a date) and let people react
+to what they could know that day:
+- the evidence builds slowly and first looks like bad luck; an honest person has a bad result too, and
+  the story shows how they are treated fairly;
+- the reaction goes in steps: `watch_enumerator` (more back checks, they go on working), then
+  `take_off_enumerator` (their unvisited households go to the others or a trained reserve), then
+  `redo_interviews` (what no back check confirmed is done again as `HH-0001R`; some cannot be);
+- the ending is imperfect and says so: refusals, doubtful interviews left out, whether the conclusion moved.
+Try a few seeds and publish a typical one, saying which. When unsure, take the richer path, and prove the
+new parts for real on a small study (28 households, two test workers).
+
 **A simulation runs to the end of the study**: after the last fieldwork step, close fieldwork, show
 the final dataset (codebook and CSV, weights applied: `microplans_followup_dataset`) and the
 analysis, each as its own step and its own saved run.
@@ -224,6 +240,13 @@ recaptured frame loses its link checks: check it again before upload.
 
 **A saved run draws inside an iframe**, so an ad-hoc screenshot script that waits for text on the
 page never finds it. Wait a fixed 7-8 seconds (`wait_ms` here) and look at the picture.
+
+**The whole monitor needs a tall window, not `full_page`.** A saved run scrolls inside its own pane, so a
+full-page capture stops at the window's height. Set `height` to the pane's full length, then look: the
+last section must be there. Measure any crop or outline on that picture, not from element positions in
+the page, which sat 142 px off.
+
+**Run the scripts by relative path from the repo root** (`ace-tsx scripts/<name>.ts`), as written above.
 
 **A picture lower down a long page may not have loaded** (Labs loads them on scroll), and the capture
 passes with an empty box. Give that panel a tall `height` (6000) and `wait_ms: 8000`.

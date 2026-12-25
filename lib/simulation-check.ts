@@ -65,7 +65,8 @@ export function checkSimulation(
     if (day === null) {
       errors.push(`${f.dir}: as_of ${JSON.stringify(f.as_of)} is not a simulated time ("Day N" or "W<n> D<n>")`);
     } else {
-      if (day <= lastDay) errors.push(`${f.dir}: ${f.as_of} is not after the step before it`);
+      // Two steps on one day are ordinary (Labs draws in the morning, the organisation assigns after lunch).
+      if (day < lastDay) errors.push(`${f.dir}: ${f.as_of} is before the step before it`);
       lastDay = day;
       if (day1) {
         const date = simDate(f.as_of, day1);
