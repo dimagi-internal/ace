@@ -20,6 +20,9 @@
  * that copy, never Drive, so an upload that skips the sync shows the OLD
  * simulation. `--workspace` defaults to ACE_WEB_WORKSPACE.
  *
+ * Then every Labs saved run the simulation links to is marked as in use (lib/simulation-kept.ts), so
+ * a cleanup cannot delete it; `saved_runs.gone` lists links that are already dead.
+ *
  * The local folder's name is the simulation id. It holds `simulation.yaml`
  * and `frames/<NN>-<slug>/{frame.yaml, <surface>.png, <surface>.phone.png,
  * <surface>.json}` (skills/simulation-build). Folders are find-or-create;
@@ -38,6 +41,7 @@ import { drive as driveApi, type drive_v3 } from '@googleapis/drive';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { checkFolder, programmeNote } from '../lib/simulation-folder.js';
+import { keepRuns, textOf } from '../lib/simulation-kept.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -228,7 +232,10 @@ async function main() {
   await mirror(drive, local, target, dry, log, prune);
   const synced = sync && !dry ? await syncToAceWeb(workspace!, simId, opp) : null;
   const programme = await programmeNote(local);
-  console.log(JSON.stringify({ opp, sim_id: simId, programme, folder_id: target, files: log.length, synced, warnings, log }, null, 2));
+  // Last: the simulation is published, so its saved runs are now in use.
+  const page = workspace && process.env.ACE_WEB_BASE_URL ? `${process.env.ACE_WEB_BASE_URL.replace(/\/+$/, '')}/w/${workspace}/opps/${opp}/simulations/${simId}` : undefined;
+  const saved_runs = dry ? null : await keepRuns(textOf(local), `simulation ${simId}`, page);
+  console.log(JSON.stringify({ opp, sim_id: simId, programme, saved_runs, folder_id: target, files: log.length, synced, warnings, log }, null, 2));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

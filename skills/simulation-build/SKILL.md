@@ -247,6 +247,12 @@ ace-tsx scripts/simulation-check.ts --dir <local dir>/<sim-id>
 ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws> --prune
 ```
 
+**The saved runs a simulation links to are marked as in use in Labs** by the upload (and by the deck's
+`record`). Labs then refuses to delete them, or their workflow, and names what uses them.
+`saved_runs.gone` in the output lists links that are already dead: freeze those reports again and relink.
+When clearing old runs, a `CONFLICT` means something links to that run. Leave it, unless you are replacing
+what links to it: then release it with `workflow_run_keep(release: true)`.
+
 **A programme already in its final state** (a campaign) is captured in one run without `--only`: four
 steps at once (`--parallel`), and every refused step is listed at the end. A recaptured step loses its
 link checks, and the upload refuses links nobody has opened, so check them again first.
@@ -329,6 +335,7 @@ it off when they are done.
   `scripts/simulation-freeze.ts`: `workflow_create`, `workflow_create_run`,
   `workflow_save_snapshot`, `workflow_update_render_code`)
 - canopy: `scripts.walkthrough.still` (capture, via lib/simulation-shots.ts) and `canopy:visual-judge`
+- connect-labs (via the upload and deck scripts): `workflow_run_keep`
 - Drive (via `scripts/simulation-upload.ts`, ace@'s token): folder find-or-create, file upload
 - ace-connect (read-only, for Connect panels): `connect_get_opportunity`
 

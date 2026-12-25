@@ -200,7 +200,7 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
     - After any Regenerate, run the script again, and check that worker stock (issued, used,
       left) still balances and that nobody is below zero before re-freezing.
 11. **Add what happens around the round of visits** with `synthetic_campaign_steps(opportunity_id,
-    steps, dry_run)`: `training`, `second_pass`, `stock_outs`, `payments`. It changes a generated
+    steps, dry_run)`: `field_events`, `training`, `second_pass`, `stock_outs`, `payments`. It changes a generated
     clone in place, so no source is re-measured and nobody has to press Regenerate. Field list and
     limits: connect-labs `docs/SYNTHETIC_OPPS.md` § Campaign steps.
     - Always dry-run first and read the counts. Each call REPLACES the last, so pass every step you
@@ -209,6 +209,12 @@ Three wrong turns this skill exists to stop (the somalia-chc run, 2026-12-20, ca
     - Date the additions outside the first round, so day reports already frozen stay true: training
       before the first visit, the second pass after the last one. An undated link does change:
       add a date to any link whose number is quoted.
+    - **`field_events` puts ordinary trouble in the round**: rain, a sick worker and who covers, a phone
+      that syncs late, a worker who makes visits up and what the supervisor does. It changes the first
+      round itself, so apply it BEFORE freezing day reports or capturing a simulation. On a programme
+      a simulation or deck already uses, every figure moves: try it on a copy first
+      (`synthetic_clone_to_labs_only(..., own_data: true)`; a plain clone shares the source's files).
+      If the reply has `stock_to_read_again`, run `supply_chain_visit_consumption_reread`.
     - **A second pass uses stock.** Order: apply it, read the visits per worker, record a handout
       from the partner's store dated before it, then apply again with `stock_outs: {}`. A worker
       the handout did not cover then loses visits, so the cost of a stock-out is real in the data.
