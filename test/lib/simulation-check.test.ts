@@ -47,6 +47,24 @@ describe('checkSimulation', () => {
     expect(r.warnings.join('\n')).toMatch(/never checked/);
     expect(r.warnings.join('\n')).toMatch(/02-b \/ report: report.png is identical to 01-a/);
   });
+  it('refuses a dead link wherever it is: the all-links list, a step\'s gallery, a management page', () => {
+    const bad = { label: 'Day 7 report', url: 'https://run', status: 'wrong_page' };
+    const r = checkSimulation({ links: [bad] }, [frame({ manage_links: [bad], gallery: [{ title: 'Day 7 report', url: 'https://run', status: 'not_found' }] })], TODAY);
+    expect(r.errors).toEqual([
+      'all links: "Day 7 report" is wrong_page (https://run)',
+      '01-a: manage link "Day 7 report" is wrong_page (https://run)',
+      '01-a: gallery page "Day 7 report" is not_found (https://run)',
+    ]);
+  });
+  it('refuses a link that answers with a server error', () => {
+    expect(checkSimulation({ links: [{ label: 'a', url: 'https://a', status: 'http_500' }] }, [frame()], TODAY).ok).toBe(false);
+  });
+  it('warns on every kind of link that was never opened, and leaves a declared blocked one alone', () => {
+    const l = { label: 'x', url: 'https://x' };
+    const r = checkSimulation({ links: [l] }, [frame({ manage_links: [l, { ...l, blocked: 'needs an HQ login' }], gallery: [{ title: 'x', url: 'https://x' }] })], TODAY);
+    expect(r.errors).toEqual([]);
+    expect(r.warnings.filter((w) => /never checked/.test(w))).toHaveLength(3);
+  });
   it('refuses a missing capture file', () => {
     expect(checkSimulation({}, [frame({ files: [] })], TODAY).errors[0]).toMatch(/no capture file/);
   });

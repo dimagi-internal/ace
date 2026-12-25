@@ -27,3 +27,36 @@ describe('simulation-upload mirror', async () => {
     expect(staleEntries([{ name: 'a.png' }, { name: '04-old' }, { name: 'frame.yaml' }], new Set(['a.png', 'frame.yaml'])).map((f) => f.name)).toEqual(['04-old']);
   });
 });
+
+describe('simulation-upload preflight', async () => {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { preflight } = await import('../../scripts/simulation-upload.js');
+  const env = { ACE_WEB_BASE_URL: 'https://x/ace', ACE_WEB_PAT_TOKEN: 'k' };
+  const ok = async () => ({ ok: true, status: 200 });
+  const build = (status: string) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-'));
+    fs.mkdirSync(path.join(dir, 'frames', '01-a'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'simulation.yaml'), `frames: [{dir: 01-a, as_of: Day 1, label: A}]\nlinks: [{label: Day 7, url: https://run, status: ${status}}]\n`);
+    fs.writeFileSync(path.join(dir, 'frames', '01-a', 'frame.yaml'), 'as_of: Day 1\nlabel: A\npanels: [{surface: report, shown_on: browser, captured_at: x}]\n');
+    fs.writeFileSync(path.join(dir, 'frames', '01-a', 'report.png'), 'png');
+    return dir;
+  };
+  it('passes a sound simulation that ace-web will accept', async () => {
+    expect((await preflight(build('ok'), { sync: true, workspace: 'w', env, probe: ok })).problems).toEqual([]);
+  });
+  it('names a dead link before anything is uploaded', async () => {
+    expect((await preflight(build('wrong_page'), { sync: true, workspace: 'w', env, probe: ok })).problems.join()).toMatch(/"Day 7" is wrong_page/);
+  });
+  it('names a missing key and workspace before anything is uploaded, unless there is no sync', async () => {
+    const r = await preflight(build('ok'), { sync: true, env: {}, probe: ok });
+    expect(r.problems.join()).toMatch(/ACE_WEB_PAT_TOKEN/);
+    expect(r.problems.join()).toMatch(/workspace/);
+    expect((await preflight(build('ok'), { sync: false, env: {}, probe: ok })).problems).toEqual([]);
+  });
+  it('names a key ace-web refuses', async () => {
+    const r = await preflight(build('ok'), { sync: true, workspace: 'w', env, probe: async () => ({ ok: false, status: 401 }) });
+    expect(r.problems.join()).toMatch(/refused.*401/);
+  });
+});

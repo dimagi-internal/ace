@@ -10,6 +10,10 @@
  * renamed capture); without it they stay and ace-web keeps showing them. Dotfiles (the capture's
  * working files) and page text (`.txt`) never leave the machine.
  *
+ * Everything that could stop it is checked before anything is written: the simulation itself
+ * (scripts/simulation-check.ts), that every link has been opened, and that ace-web accepts the key
+ * for the workspace. `--dry-run` makes the same checks.
+ *
  * After the Drive mirror it asks ace-web to copy the simulation into its own
  * storage (`POST /api/w/<ws>/simulations/<sim>/sync`; ace-web
  * docs/specs/2026-12-09-simulation-first-class-storage.md). The viewer reads
@@ -33,6 +37,7 @@ import { drive as driveApi, type drive_v3 } from '@googleapis/drive';
 
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { checkFolder, programmeNote } from '../lib/simulation-folder.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -151,13 +156,37 @@ export function syncUrl(baseUrl: string, workspace: string, simId: string, opp: 
   return `${baseUrl.replace(/\/+$/, '')}/api/w/${encodeURIComponent(workspace)}/simulations/${encodeURIComponent(simId)}/sync?opp=${encodeURIComponent(opp)}`;
 }
 
+interface Preflight {
+  sync: boolean;
+  workspace?: string;
+  env?: NodeJS.ProcessEnv;
+  /** Asks ace-web whether the key opens the workspace. */
+  probe?: (url: string, token: string) => Promise<{ ok: boolean; status: number }>;
+}
+
+/** Everything that would stop the upload or publish a bad simulation, found before Drive changes. */
+export async function preflight(
+  dir: string,
+  { sync, workspace, env = process.env, probe = (url, token) => fetch(url, { headers: { Authorization: `Bearer ${token}` } }) }: Preflight,
+): Promise<{ problems: string[]; warnings: string[] }> {
+  const { errors, warnings } = checkFolder(dir);
+  const problems = [...errors, ...warnings.filter((w) => w.includes('was never checked'))];
+  if (sync) {
+    const { ACE_WEB_BASE_URL: base, ACE_WEB_PAT_TOKEN: token } = env;
+    if (!base || !token) problems.push('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are needed to sync to ace-web: run /ace:setup (or pass --no-sync)');
+    if (!workspace) problems.push('no --workspace and no ACE_WEB_WORKSPACE: cannot sync to ace-web (or pass --no-sync)');
+    if (base && token && workspace) {
+      const r = await probe(`${base.replace(/\/+$/, '')}/api/workspaces/${encodeURIComponent(workspace)}`, token);
+      if (!r.ok) problems.push(`ace-web refused ACE_WEB_PAT_TOKEN for workspace ${workspace}: HTTP ${r.status}`);
+    }
+  }
+  return { problems, warnings: warnings.filter((w) => !problems.includes(w)) };
+}
+
 async function syncToAceWeb(workspace: string, simId: string, opp: string): Promise<unknown> {
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required to sync to ace-web (or pass --no-sync)');
-  const res = await fetch(syncUrl(base, workspace, simId, opp), {
+  const res = await fetch(syncUrl(process.env.ACE_WEB_BASE_URL!, workspace, simId, opp), {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { Authorization: `Bearer ${process.env.ACE_WEB_PAT_TOKEN}` },
   });
   const body = await res.text();
   if (!res.ok) throw new Error(`ace-web sync failed: HTTP ${res.status} ${body.slice(0, 400)}`);
@@ -179,6 +208,13 @@ async function main() {
     console.error(`${local} has no simulation.yaml`);
     process.exit(2);
   }
+  const sync = !process.argv.includes('--no-sync');
+  const workspace = arg('workspace') ?? process.env.ACE_WEB_WORKSPACE;
+  const { problems, warnings } = await preflight(local, { sync, workspace });
+  if (problems.length) {
+    console.error(`nothing was uploaded:\n  ${problems.join('\n  ')}`);
+    process.exit(1);
+  }
   const drive = driveApi({ version: 'v3', auth: new AceGoogleAuth() });
   const oppFolder = (await children(drive, root)).find((f) => f.name === opp && f.mimeType === FOLDER);
   if (!oppFolder?.id) {
@@ -190,13 +226,9 @@ async function main() {
   const target = sims.startsWith('dry:') ? `dry:${simId}` : await folder(drive, sims, simId, dry);
   const log: string[] = [];
   await mirror(drive, local, target, dry, log, prune);
-  const workspace = arg('workspace') ?? process.env.ACE_WEB_WORKSPACE;
-  let synced: unknown = null;
-  if (!dry && !process.argv.includes('--no-sync')) {
-    if (!workspace) throw new Error('no --workspace and no ACE_WEB_WORKSPACE: cannot sync to ace-web (or pass --no-sync)');
-    synced = await syncToAceWeb(workspace, simId, opp);
-  }
-  console.log(JSON.stringify({ opp, sim_id: simId, folder_id: target, files: log.length, synced, log }, null, 2));
+  const synced = sync && !dry ? await syncToAceWeb(workspace!, simId, opp) : null;
+  const programme = await programmeNote(local);
+  console.log(JSON.stringify({ opp, sim_id: simId, programme, folder_id: target, files: log.length, synced, warnings, log }, null, 2));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

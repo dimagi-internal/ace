@@ -3,7 +3,7 @@
  *
  * The capture itself is canopy's still-capture command (`python -m scripts.walkthrough.still`),
  * the same guards canopy's DDD recorder uses: a sign-in bounce (by path segment), an HTTP error,
- * a blank page or blank embedded frame, text that must or must not be on the page. One capture
+ * a blank page or blank embedded frame, a picture that did not load, text that must or must not be on the page. One capture
  * primitive for DDD and simulations, so a guard fixed once is fixed for both. This module builds
  * that command's shot list and reads its report; it holds no browser code.
  *
@@ -144,6 +144,8 @@ export interface Shot {
   clip?: { from_text: string; to_text: string; pad?: number; last?: boolean };
   expect_text?: string[];
   forbid_text?: string[];
+  /** Capture even when a picture does not load (canopy refuses the shot otherwise). */
+  allow_missing_pictures?: boolean;
 }
 
 export interface CaptureOptions {
@@ -159,6 +161,7 @@ export interface CaptureOptions {
   clip?: { from_text: string; to_text: string; pad?: number; last?: boolean };
   expect_text?: string[];
   forbid_text?: string[];
+  allow_missing_pictures?: boolean;
   storage_state?: string;
 }
 
@@ -181,7 +184,7 @@ export function buildShot(id: string, opts: CaptureOptions, out: string, phoneOu
     forbid_text: [...new Set([...defaultForbidText(opts.url), ...(opts.forbid_text ?? [])])],
   };
   if (opts.phone && phoneOut) Object.assign(shot, { phone: true, phone_out: phoneOut });
-  for (const k of ['wait_for', 'click', 'selector', 'clip'] as const) {
+  for (const k of ['wait_for', 'click', 'selector', 'clip', 'allow_missing_pictures'] as const) {
     if (opts[k] !== undefined) (shot as unknown as Record<string, unknown>)[k] = opts[k];
   }
   if (opts.expect_text?.length) shot.expect_text = opts.expect_text;

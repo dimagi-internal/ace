@@ -2,7 +2,7 @@
 /**
  * Build a time-based simulation's frames from a plan file (skills/simulation-build).
  *
- *   ace-tsx scripts/simulation-capture.ts --plan <sim-plan.yaml> --out <dir> [--only 03-first-visits]
+ *   ace-tsx scripts/simulation-capture.ts --plan <sim-plan.yaml> --out <dir> [--only 03-first-visits] [--parallel 4]
  *
  * Writes `<out>/<sim-id>/simulation.yaml` and `frames/<dir>/{frame.yaml, <surface>.png,
  * <surface>.phone.png, <surface>.json}` — the layout ace-web's simulation viewer reads
@@ -11,6 +11,12 @@
  *
  * Run it ONE FRAME AT A TIME (`--only <dir>`), right after the simulation has been stepped to
  * that frame: a capture shows the page as it is when the simulation reached it.
+ *
+ * Without `--only` every step is captured, `--parallel` at once (default 4): for a programme that is
+ * already in its final state. A refused step does not stop the others; all refusals are listed at the end.
+ *
+ * With a `program_id`, each step records what the programme held in Labs when it was captured
+ * (`programme:` in frame.yaml), so scripts/simulation-programme.ts can say when it is out of date.
  *
  * A panel is one of:
  *   - `url:` a page to capture at 1280x800 (full page) and, with `phone: true`, at 390px. For the
@@ -44,12 +50,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { execSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
 import { assertGalleryPlan, csvPreview, galleryImageName, type GalleryPlan } from '../lib/simulation-gallery.js';
+import { loadPluginEnv } from '../lib/load-plugin-env.js';
+import { makeLabsCall } from '../lib/labs-rpc.js';
+import { runPool } from '../lib/run-pool.js';
 import { parseLinks, parseSnapshot } from '../lib/simulation-links.js';
+import { readProgramme, type ProgrammeRecord } from '../lib/simulation-programme.js';
 import {
   assertRealStepNamesActors,
   assertShotsOk,
@@ -64,6 +74,8 @@ import {
 } from '../lib/simulation-shots.js';
 import { assertProvenance, fillTemplate, simDate } from '../lib/simulation-time.js';
 import { safeErrorText } from '../lib/safe-error.js';
+
+loadPluginEnv(import.meta.url);
 
 interface PanelPlan {
   surface: string;
@@ -95,6 +107,7 @@ interface PanelPlan {
   /** Text that must be on the page, and text that must not (added to the host's empty states). */
   expect_text?: string[];
   forbid_text?: string[];
+  allow_missing_pictures?: boolean;
   /** What the reader is looking at (lib/simulation-shots.ts). */
   shown_on?: 'device' | 'browser';
   screen?: string;
@@ -155,17 +168,17 @@ function arg(name: string): string | undefined {
 }
 
 /** Runs canopy's still-capture for one frame's shots; throws naming any refused shot. */
-function runShots(shots: Shot[], dir: string): void {
+async function runShots(shots: Shot[], dir: string): Promise<void> {
   if (!shots.length) return;
   const shotsFile = path.join(dir, '.shots.json');
   const reportFile = path.join(dir, '.shots-report.json');
   fs.writeFileSync(shotsFile, JSON.stringify(shots, null, 2));
   fs.rmSync(reportFile, { force: true });
-  try {
-    execSync(canopyStillCommand(shotsFile, reportFile), { stdio: ['ignore', 'inherit', 'inherit'], shell: '/bin/bash' });
-  } catch (e) {
-    if (!fs.existsSync(reportFile)) throw new Error(`canopy still-capture failed before reporting: ${safeErrorText(e)}`);
-  }
+  const code = await new Promise<number | null>((resolve, reject) => {
+    spawn('/bin/bash', ['-c', canopyStillCommand(shotsFile, reportFile)], { stdio: ['ignore', 'inherit', 'inherit'] })
+      .on('error', reject).on('close', resolve);
+  });
+  if (!fs.existsSync(reportFile)) throw new Error(`${path.basename(dir)}: canopy still-capture failed before reporting (exit ${code})`);
   assertShotsOk(JSON.parse(fs.readFileSync(reportFile, 'utf8')));
 }
 
@@ -174,7 +187,7 @@ async function main() {
   const out = arg('out');
   const only = arg('only');
   if (!planPath || !out) {
-    console.error('usage: simulation-capture.ts --plan <sim-plan.yaml> --out <dir> [--only <frame dir>]');
+    console.error('usage: simulation-capture.ts --plan <sim-plan.yaml> --out <dir> [--only <frame dir>] [--parallel <n>]');
     process.exit(2);
   }
   const planDir = path.dirname(path.resolve(planPath));
@@ -188,8 +201,17 @@ async function main() {
   if (!fs.existsSync(storage)) throw new Error(`no storage state at ${storage}`);
 
   const report: Record<string, string[]> = {};
-  for (const frame of plan.frames) {
-    if (only && frame.dir !== only) continue;
+  const frames = plan.frames.filter((f) => !only || f.dir === only);
+  if (!frames.length) throw new Error(`no step ${only} in ${planPath}`);
+  let programme: ProgrammeRecord | undefined;
+  if (plan.program_id) {
+    try {
+      programme = await readProgramme(makeLabsCall(), plan.program_id);
+    } catch (e) {
+      console.error(`The programme's counts were not recorded, so nothing will say when this simulation is out of date: ${safeErrorText(e)}`);
+    }
+  }
+  const captureFrame = async (frame: FramePlan) => {
     const date = simDate(frame.as_of, plan.calendar.day1);
     const vars = { ...(plan.vars ?? {}), date };
     const dir = path.join(root, 'frames', frame.dir);
@@ -273,7 +295,7 @@ async function main() {
     for (const [from] of copies) if (!fs.existsSync(from)) throw new Error(`${frame.dir}: no file at ${from}`);
 
     // 2. Capture (canopy still-capture), then copy files; a refused shot stops before frame.yaml.
-    runShots(shots, dir);
+    await runShots(shots, dir);
     for (const [from, to] of copies) fs.copyFileSync(from, to);
 
     fs.writeFileSync(
@@ -285,6 +307,7 @@ async function main() {
         // When the step's screens were captured: the latest panel's captured_at, not when this
         // frame was rebuilt (a step of copied 10 Dec screens rebuilt on 14 Dec read "captured 14 Dec").
         taken_at: frameTakenAt(panels.map((p) => p.captured_at), takenAt),
+        ...(programme ? { programme } : {}),
         ...(frame.ran_for_real ? { ran_for_real: frame.ran_for_real } : {}),
         ...(frame.manage_links?.length
           ? { manage_links: frame.manage_links.map((l) => ({ ...l, url: prog(fillTemplate(l.url, vars)) })) }
@@ -298,7 +321,8 @@ async function main() {
         panels,
       }, { aliasDuplicateObjects: false }),
     );
-  }
+  };
+  await runPool(frames, Number(arg('parallel') ?? 4), captureFrame);
 
   for (const ev of plan.events ?? []) assertProvenance(ev.provenance, `event "${ev.text}"`);
   fs.writeFileSync(
