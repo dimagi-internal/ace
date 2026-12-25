@@ -30,18 +30,14 @@ for (const name of ['ACE_Pixel_API_34', 'ACE_Pixel_API_34_PS', 'test-avd', 'Test
 }
 
 
-/**
- * These suites drive the real AvdBackend, and several paths spawn the actual
- * `emulator` binary. On a GitHub runner there is no Android SDK, so the spawn
- * rejects with ENOENT — and because some of those rejections escape the test
- * that triggered them, vitest fails the whole RUN while attributing the error
- * to unrelated files. Skip the file under CI (GitHub sets CI=true); it still
- * runs on any workstation set up by /ace:mobile-bootstrap, which is where the
- * AVD backend can actually be exercised. (vitest added to CI 2026-07-25.)
- */
-const describeDevice = describe.skipIf(process.env.CI);
+// A cold boot spawns `emulator` for real, and everything after that goes through the fake
+// shell. A stand-in on PATH that exits at once lets this file run without an Android SDK, CI
+// included, and never boots a device on a workstation that has one.
+const FAKE_SDK = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-android-sdk-'));
+fs.writeFileSync(path.join(FAKE_SDK, 'emulator'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+process.env.PATH = `${FAKE_SDK}${path.delimiter}${process.env.PATH}`;
 
-describeDevice('AvdBackend.listAvds', () => {
+describe('AvdBackend.listAvds', () => {
   it('parses emulator -list-avds output', async () => {
     const shell = fakeShell({
       'emulator -list-avds': { stdout: 'ACE_Pixel_API_34\nOther_AVD\n' },
@@ -58,7 +54,7 @@ describeDevice('AvdBackend.listAvds', () => {
   });
 });
 
-describeDevice('AvdBackend.readCrashLogcat', () => {
+describe('AvdBackend.readCrashLogcat', () => {
   it('dumps-and-exits with a bounded tail AND a hard timeout (ace#950)', async () => {
     const shell = fakeShell({
       'adb -s emulator-5554 logcat -d -t 600': { stdout: 'E AndroidRuntime: FATAL EXCEPTION: main\n' },
@@ -95,7 +91,7 @@ describeDevice('AvdBackend.readCrashLogcat', () => {
   });
 });
 
-describeDevice('AvdBackend.setLocation', () => {
+describe('AvdBackend.setLocation', () => {
   it('runs `adb emu geo fix` with longitude FIRST and reports applied on OK', async () => {
     const shell = fakeShell({
       'adb -s emulator-5554 emu geo fix 8.5167 12.0022 480 12': { stdout: 'OK\n' },
@@ -125,7 +121,7 @@ describeDevice('AvdBackend.setLocation', () => {
   });
 });
 
-describeDevice('AvdBackend.ensureAvdRunning', () => {
+describe('AvdBackend.ensureAvdRunning', () => {
   it('kills any prior running emulator for the same AVD before re-booting (cold-boot model)', async () => {
     // The prior fast-path "return existing serial if already booted"
     // was a warm-AVD optimization that masked accumulated junk-state
@@ -288,6 +284,25 @@ describeDevice('AvdBackend.ensureAvdRunning', () => {
         last_adb_state: null,
       }),
     });
+  });
+
+  it('cold-boot says so at once when there is no emulator to start, instead of ending the server', async () => {
+    const shell = vi.fn(async (cmd: string, args: string[]) => ({
+      stdout: `${cmd} ${args.join(' ')}` === 'emulator -list-avds' ? 'ACE_Pixel_API_34\n' : '',
+      stderr: '',
+      exitCode: 0,
+    }));
+    const backend = new AvdBackend({ shell, bootWait: { adbRegisterMs: 3000, pollMs: 20 } });
+    const savedPath = process.env.PATH;
+    process.env.PATH = '/nonexistent';
+    try {
+      await expect(backend.ensureAvdRunning('ACE_Pixel_API_34')).rejects.toMatchObject({
+        code: 'AVD_BOOT_FAILED',
+        message: expect.stringContaining('could not start the emulator'),
+      });
+    } finally {
+      process.env.PATH = savedPath;
+    }
   });
 
   it('cold-boot throws AvdBootTimeoutError(phase=boot-completed) when device registers but sys.boot_completed never flips', async () => {
@@ -709,7 +724,7 @@ describeDevice('AvdBackend.ensureAvdRunning', () => {
   });
 });
 
-describeDevice('AvdBackend.requireRunningAvd', () => {
+describe('AvdBackend.requireRunningAvd', () => {
   it('returns the running AVD info without triggering a boot', async () => {
     const shell = fakeShell({
       'adb devices': { stdout: 'List of devices attached\nemulator-5554\tdevice\n' },
@@ -729,7 +744,7 @@ describeDevice('AvdBackend.requireRunningAvd', () => {
   });
 });
 
-describeDevice('AvdBackend.stopAvd', () => {
+describe('AvdBackend.stopAvd', () => {
   it('shells adb emu kill against the matching device', async () => {
     const shell = fakeShell({
       'adb devices': { stdout: 'List of devices attached\nemulator-5554\tdevice\n' },
@@ -742,7 +757,7 @@ describeDevice('AvdBackend.stopAvd', () => {
   });
 });
 
-describeDevice('AvdBackend.installApk', () => {
+describe('AvdBackend.installApk', () => {
   it('shells adb install -r and parses package info via aapt', async () => {
     const shell = fakeShell({
       'adb devices': { stdout: 'List of devices attached\nemulator-5554\tdevice\n' },
@@ -763,7 +778,7 @@ describeDevice('AvdBackend.installApk', () => {
   });
 });
 
-describeDevice('AvdBackend.ensureFrontCameraEmulated', () => {
+describe('AvdBackend.ensureFrontCameraEmulated', () => {
   let tmpAvdHome: string;
   let oldEnv: string | undefined;
 
@@ -817,7 +832,7 @@ describeDevice('AvdBackend.ensureFrontCameraEmulated', () => {
   });
 });
 
-describeDevice('AvdBackend.saveSnapshot / loadSnapshot', () => {
+describe('AvdBackend.saveSnapshot / loadSnapshot', () => {
   it('shells adb emu avd snapshot save', async () => {
     const shell = fakeShell({
       'adb devices': { stdout: 'List of devices attached\nemulator-5554\tdevice\n' },
@@ -858,7 +873,7 @@ describeDevice('AvdBackend.saveSnapshot / loadSnapshot', () => {
   });
 });
 
-describeDevice('AvdBackend.captureUiDump', () => {
+describe('AvdBackend.captureUiDump', () => {
   it('runs uiautomator dump, pulls XML, parses elements', async () => {
     const xml = `<hierarchy><node resource-id="login_btn" text="Sign in" class="android.widget.Button" bounds="[0,0][100,50]"/></hierarchy>`;
     const shell = fakeShell({
@@ -876,7 +891,7 @@ describeDevice('AvdBackend.captureUiDump', () => {
   });
 });
 
-describeDevice('AvdBackend.getAllocatedPorts', () => {
+describe('AvdBackend.getAllocatedPorts', () => {
   const saved = {
     adb: process.env.ANDROID_ADB_SERVER_PORT,
     emu: process.env.ACE_MOBILE_EMULATOR_PORT,
@@ -921,7 +936,7 @@ describeDevice('AvdBackend.getAllocatedPorts', () => {
   });
 });
 
-describeDevice('AvdBackend.adbPortFromSerial', () => {
+describe('AvdBackend.adbPortFromSerial', () => {
   it('derives the adbd port for a standard emulator serial', () => {
     expect(AvdBackend.adbPortFromSerial('emulator-5554')).toBe(5555);
     expect(AvdBackend.adbPortFromSerial('emulator-5558')).toBe(5559);
@@ -934,7 +949,7 @@ describeDevice('AvdBackend.adbPortFromSerial', () => {
   });
 });
 
-describeDevice('AvdBackend.disableHeadsUpNotifications', () => {
+describe('AvdBackend.disableHeadsUpNotifications', () => {
   it('runs `settings put global heads_up_notifications_enabled 0` against the matching device', async () => {
     const calls: string[] = [];
     const shell = vi.fn(async (cmd: string, args: string[]) => {
@@ -980,7 +995,7 @@ describeDevice('AvdBackend.disableHeadsUpNotifications', () => {
   });
 });
 
-describeDevice('AvdBackend.setGmsEnabled', () => {
+describe('AvdBackend.setGmsEnabled', () => {
   it('runs `pm enable` against the matching device when enabled=true', async () => {
     const shell = fakeShell({
       'adb devices': { stdout: 'List of devices attached\nemulator-5554\tdevice\n' },
@@ -1014,7 +1029,7 @@ describeDevice('AvdBackend.setGmsEnabled', () => {
   });
 });
 
-describeDevice('AvdBackend.applyEnvironmentBaseline', () => {
+describe('AvdBackend.applyEnvironmentBaseline', () => {
   it('applies all three baseline settings and returns a stable fingerprint', async () => {
     const calls: string[] = [];
     const shell = vi.fn(async (cmd: string, args: string[]) => {
