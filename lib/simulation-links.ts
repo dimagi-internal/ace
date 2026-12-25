@@ -99,3 +99,18 @@ export function storageFor(url: string): 'labs' | 'connect' | 'none' {
   if (host === 'connect.dimagi.com' || host.endsWith('commcarehq.org')) return 'connect';
   return 'none';
 }
+
+/** The links in a deck's slides, whoever made them: every https `href`, once each. */
+export function slideLinks(html: string): string[] {
+  const hrefs = [...html.matchAll(/\bhref="(https:\/\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+  return [...new Set(hrefs)];
+}
+
+/** Links into another programme than the simulation's: left behind when it was rebuilt. */
+export function otherProgramme(urls: string[], programId?: number | string): string[] {
+  if (programId === undefined || programId === '') return [];
+  return urls.filter((u) => {
+    const id = new URL(u).searchParams.get('program_id') ?? /\/program\/(\d+)(?:\/|$)/.exec(new URL(u).pathname)?.[1];
+    return id !== undefined && id !== null && id !== String(programId);
+  });
+}

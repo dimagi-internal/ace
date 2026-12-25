@@ -225,10 +225,21 @@ recaptured frame loses its link checks: check it again before upload.
 **A saved run draws inside an iframe**, so an ad-hoc screenshot script that waits for text on the
 page never finds it. Wait a fixed 7-8 seconds (`wait_ms` here) and look at the picture.
 
-`simulation-check-links.ts` opens every link once (panel links, saved runs, `manage_links`,
+**A picture lower down a long page may not have loaded** (Labs loads them on scroll), and the capture
+passes with an empty box. Give that panel a tall `height` (6000) and `wait_ms: 8000`.
+
+**Real app screens, without a phone.** Open the campaign's real app in CommCare HQ's Web Apps at phone size and
+capture the moments that matter (place, dose, referral). Web Apps cannot run `distance()` or
+`is-point-inside-polygon` (`NoClassDefFoundError … GlobalCoordinates`, 2026-12-24). For the
+screens behind such a check, make a throwaway copy in the same space (`commcare_linked_app_copy`,
+`linked: false`), switch off that check only, and use made-up cases. Then close the cases and delete the
+copy. These are `browser` captures, and the note says which check was off.
+
+`simulation-check-links.ts` opens every link once, four at a time (panel links, saved runs, `manage_links`,
 gallery pages), with the labs session for Labs and the Connect session for Connect and CommCare
 HQ, and stamps `status` + `checked_at`; a link that opens on a known empty state is
-`wrong_page`. `simulation-check.ts` refuses a simulation that would mislead: steps out of order
+`wrong_page`. Links into another Labs programme than the simulation's `program_id` are listed under
+`other_programme`: after a programme is rebuilt, they are the ones left behind. `simulation-check.ts` refuses a simulation that would mislead: steps out of order
 or after today, a screen that does not say `shown_on` or when it was captured, a browser
 capture captioned as a phone, a real step that does not say who played whom, a missing capture,
 a wrong-page link; it warns on a capture repeated across steps (a stale page). `--prune` on

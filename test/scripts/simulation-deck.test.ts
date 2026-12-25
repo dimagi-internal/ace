@@ -110,6 +110,19 @@ describe('simulation-deck', () => {
     expect(r.simulation_changed).toEqual([{ slide: 'week', recaptured: 'a picture from its steps' }]);
   });
 
+  it('takes a dropped slide out of the live deck, where leaving it out of the order would still show it', async () => {
+    const yaml = path.join(sim, 'deck/deck.yaml');
+    const text = fs.readFileSync(yaml, 'utf8');
+    fs.writeFileSync(yaml, text.slice(0, text.indexOf('  - id: week')));
+    const r = await run('build', '--live', live);
+    expect(r.remove).toEqual(['project/slides/week.html']);
+    expect(r.hide.map((f: { as: string }) => f.as)).toEqual(r.remove);
+    fs.copyFileSync(r.hide[0].path, path.join(live, 'slides/week.html'));
+    await publish();
+    const after = await run('status', '--live', live);
+    expect(after).toMatchObject({ current: 1, added_by_a_person: [], dropped_from_the_plan: [] });
+  });
+
   it('takes several pictures after one --set', async () => {
     expect((await run('pictures', '--set', '0123456789ab=/_blob/a', '0123456789ac=/_blob/b')).pictures).toBe(3);
   });

@@ -137,7 +137,9 @@ async function assemble(dir: string, liveDir?: string) {
   const liveJson = liveDir ? readIf(path.join(liveDir, 'deck.json')) : undefined;
   const json = `${JSON.stringify(deckJson(plan, lock, liveJson ? JSON.parse(liveJson) : undefined), null, 1)}\n`;
   const upload = [...new Map([...pics.values()].filter((p) => !lock.pictures[p.key]).map((p) => [p.key, p])).values()];
-  const liveSlides = liveDir && fs.existsSync(path.join(liveDir, 'slides')) ? fs.readdirSync(path.join(liveDir, 'slides')).map((f) => f.replace(/\.html$/, '')) : [];
+  // A file that is only `<section hidden …>` is a slide already taken out, not one a person added.
+  const liveSlides = liveDir && fs.existsSync(path.join(liveDir, 'slides'))
+    ? fs.readdirSync(path.join(liveDir, 'slides')).filter((f) => !/^\s*<section hidden\b/.test(read(path.join(liveDir, 'slides', f)))).map((f) => f.replace(/\.html$/, '')) : [];
   const known = new Set([...html.keys(), ...Object.keys(lock.slides)]);
   return {
     plan, lock, steps, html, statuses, typed, css, json, liveJson, upload,
@@ -195,12 +197,19 @@ async function build(dir: string, liveDir?: string) {
     if (a.css !== a.liveCss && (!a.liveCss || sha256(a.liveCss) === a.lock.css)) add('deck.css');
     send.forEach((s) => add(`slides/${s.id}.html`));
   }
-  write(path.join(out, 'publish.json'), JSON.stringify({ files, remove: a.dropped.map((id) => `project/slides/${id}.html`) }, null, 1));
+  // A slide only taken out of `order` still shows, at the end of the deck. `remove` its file, or, where
+  // the server refuses that (an outside Editor), publish the `hide` files over it.
+  const hide = a.dropped.map((id) => {
+    const file = path.join(out, 'hide', `${id}.html`);
+    write(file, `<section hidden id="${id}" class="sl"></section>\n`);
+    return { as: `project/slides/${id}.html`, path: path.resolve(file) };
+  });
+  write(path.join(out, 'publish.json'), JSON.stringify({ files, remove: hide.map((f) => f.as), hide }, null, 1));
   return {
     ...report(a, liveDir),
     preview: path.resolve(out, 'preview.html'),
     upload: a.upload.map((p) => ({ key: p.key, slide: p.slide, path: path.resolve(p.file) })),
-    ...(refused ? { nothing_to_publish_yet: refused } : { publish: files, remove: a.dropped.map((id) => `project/slides/${id}.html`) }),
+    ...(refused ? { nothing_to_publish_yet: refused } : { publish: files, remove: hide.map((f) => f.as), hide }),
   };
 }
 
