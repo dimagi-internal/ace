@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, copyFileSync, writeFileSync, rmSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
@@ -10,6 +10,7 @@ import {
   extractTokenFromEnv,
   buildAuthHeaders,
   resolveToken,
+  isAnotherAgentsSession,
   isLabsPageTurn,
   headersFor,
 } from '../../../scripts/labs-auth-headers.mjs';
@@ -152,6 +153,73 @@ describe('labs-auth-headers: resolveToken', () => {
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
+  });
+});
+
+// The plugin is installed beside every agent, so its tools are in their sessions too.
+describe("labs-auth-headers: another agent's session never gets ACE's token", () => {
+  const withAcesToken = (check: (env: Record<string, string>, home: string) => void) => {
+    const home = mkdtempSync(path.join(tmpdir(), 'labs-auth-home-'));
+    try {
+      const dataDir = path.join(home, '.claude', 'plugins', 'data', 'ace-ace');
+      mkdirSync(dataDir, { recursive: true });
+      writeFileSync(path.join(dataDir, '.env'), 'LABS_MCP_TOKEN=aces-own\n');
+      check({ HOME: home, CLAUDE_PLUGIN_DATA: dataDir }, home);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  };
+
+  it("skips every file of ACE's when the session is another agent's", () => {
+    withAcesToken((env) => {
+      const sibling = { ...env, CANOPY_AGENT: 'sibling', CANOPY_AGENT_REPO: 'org/sibling' };
+      expect(resolveToken('/nope/scripts/x.mjs', sibling)).toBeNull();
+      expect(headersFor('/nope/scripts/x.mjs', sibling)).toEqual({});
+    });
+  });
+
+  it("uses the other agent's OWN token when it has one", () => {
+    withAcesToken((env, home) => {
+      const turnEnv = path.join(home, 'turn.env');
+      writeFileSync(turnEnv, 'LABS_MCP_TOKEN=siblings-own\n');
+      const sibling = { ...env, CANOPY_AGENT: 'sibling' };
+      expect(
+        resolveToken('/nope/scripts/x.mjs', { ...sibling, CANOPY_AGENT_ENV_FILE: turnEnv }),
+      ).toBe('siblings-own');
+      expect(resolveToken('/nope/scripts/x.mjs', { ...sibling, LABS_MCP_TOKEN: 'env-own' })).toBe(
+        'env-own',
+      );
+    });
+  });
+
+  it("still finds it for ACE, for ACE under another slug, and in a person's own session", () => {
+    withAcesToken((env) => {
+      for (const who of [
+        {},
+        { CANOPY_AGENT: 'ace' },
+        { CANOPY_AGENT: 'ace-two', CANOPY_AGENT_REPO: 'org/ace' },
+        { CANOPY_AGENT: 'ace-two', CANOPY_AGENT_REPO: '/home/x/ace/' },
+      ]) {
+        expect(resolveToken('/nope/scripts/x.mjs', { ...env, ...who })).toBe('aces-own');
+      }
+    });
+  });
+
+  it("reads a repo that only ends in the letters 'ace' as another agent", () => {
+    expect(isAnotherAgentsSession({ CANOPY_AGENT: 'x', CANOPY_AGENT_REPO: 'org/workplace' })).toBe(
+      true,
+    );
+  });
+
+  it('the executable prints {} and tells the session to ask ACE', () => {
+    withAcesToken((env) => {
+      const r = spawnSync('node', [HELPER], {
+        env: { PATH: process.env.PATH ?? '', ...env, CANOPY_AGENT: 'sibling' },
+        encoding: 'utf8',
+      });
+      expect(JSON.parse(r.stdout)).toEqual({});
+      expect(r.stderr).toContain('canopy agent ask --slug ace');
+    });
   });
 });
 
