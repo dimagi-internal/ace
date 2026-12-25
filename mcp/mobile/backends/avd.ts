@@ -1116,6 +1116,14 @@ export class AvdBackend {
       stdio: bootLogFd === undefined ? 'ignore' : ['ignore', bootLogFd, bootLogFd],
       env,
     });
+    // No `emulator` on PATH arrives as an 'error' event. Unhandled, that event ends the
+    // whole MCP server; handled, the boot fails at once and says why.
+    const launchFailed = new Promise<never>((_, reject) => {
+      child.once('error', (e) =>
+        reject(new AvdBootError(avdName, `could not start the emulator (${e.message})`)),
+      );
+    });
+    launchFailed.catch(() => {}); // it may fail before anything below is waiting on it
     child.unref();
     if (bootLogFd !== undefined) {
       try {
@@ -1136,7 +1144,7 @@ export class AvdBackend {
     // structurally prevent. Best-effort: ignore kill errors (the qemu
     // might have already died on its own).
     try {
-      await this.waitForAdbRegister(expectedSerial, start);
+      await Promise.race([launchFailed, this.waitForAdbRegister(expectedSerial, start)]);
       // The claim's job is done the moment the emulator is registered: it is
       // now a real process with `-avd <name>` and `-port <n>` in its argv, so
       // `parseAvdHolders` sees it and the `ps`-based `held` signal takes over.
