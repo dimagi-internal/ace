@@ -45,6 +45,19 @@ through Connect."`, shown in that step's details. Steps with nothing real get no
 relabel today's page as an earlier step: capture each page when the simulation reaches its step.
 (`provenance` stays in the YAML for the link checker; the reader never sees it.)
 
+**A simulation knows the programme it was captured from.** Each step records the programme's counts in
+Labs (`programme:` in `frame.yaml`). Before showing a simulation or its deck, and after any change to the
+programme, ask whether Labs still agrees:
+
+```bash
+ace-tsx scripts/simulation-programme.ts --dir <local dir>/<sim-id>
+```
+
+`changed` lists what moved and the steps left on the old programme: capture those again, then bring the
+deck back in step. `unknown` is a simulation made before this existed: check its figures against Labs, then
+`--record`. The upload and `simulation-deck.ts status` report the same comparison. Nothing runs it on a
+schedule.
+
 **Every screen says what it is, whose it is, and when it was captured** (10 Dec 2026: Connect Web
 screens captioned "Maryam's phone", captured that day and shown under Day 1, 16 and 30, read as
 phone screens from those days). Per panel, shown under its image in ace-web:
@@ -221,8 +234,8 @@ with `shown_on`, `captured_on` and a `capture_note` saying what state. YAML anch
 merge keys work. Every panel lists `links` to the live objects it shows, each with its
 provenance and an `access` note (who can open it).
 
-A shot that lands on a sign-in page, an HTTP error, a blank page, a known empty state or misses
-its `expect_text` stops the frame: nothing is written for it. Fix the cause (refresh the session
+A shot that lands on a sign-in page, an HTTP error, a blank page, a known empty state, a picture that did not load, or a missing
+`expect_text` stops the frame: nothing is written for it. Fix the cause (refresh the session
 with `/ace:labs-login`, add `program_id`), never loosen the guard. The capture runs canopy's
 still from its installed runtime; if it reports no `scripts/walkthrough/still.py`, run
 `/canopy:update`.
@@ -234,9 +247,9 @@ ace-tsx scripts/simulation-check.ts --dir <local dir>/<sim-id>
 ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --workspace <ws> --prune
 ```
 
-**Capture and check in parallel.** Give each batch of three to five frames its own `--out`, run the
-batches at once, then copy their `frames/` into one folder with any batch's `simulation.yaml`. A
-recaptured frame loses its link checks: check it again before upload.
+**A programme already in its final state** (a campaign) is captured in one run without `--only`: four
+steps at once (`--parallel`), and every refused step is listed at the end. A recaptured step loses its
+link checks, and the upload refuses links nobody has opened, so check them again first.
 
 **A saved run draws inside an iframe**, so an ad-hoc screenshot script that waits for text on the
 page never finds it. Wait a fixed 7-8 seconds (`wait_ms` here) and look at the picture.
@@ -248,8 +261,9 @@ the page, which sat 142 px off.
 
 **Run the scripts by relative path from the repo root** (`ace-tsx scripts/<name>.ts`), as written above.
 
-**A picture lower down a long page may not have loaded** (Labs loads them on scroll), and the capture
-passes with an empty box. Give that panel a tall `height` (6000) and `wait_ms: 8000`.
+**Pictures are waited for.** A shot whose picture never loads is refused (`picture_missing`, naming it);
+set `allow_missing_pictures: true` on that panel only when the missing picture is not the point. Maps drawn
+on a canvas and background pictures are not covered: look at those.
 
 **Real app screens, without a phone.** Open the campaign's real app in CommCare HQ's Web Apps at phone size and
 capture the moments that matter (place, dose, referral). Web Apps cannot run `distance()` or
@@ -265,7 +279,8 @@ HQ, and stamps `status` + `checked_at`; a link that opens on a known empty state
 `other_programme`: after a programme is rebuilt, they are the ones left behind. `simulation-check.ts` refuses a simulation that would mislead: steps out of order
 or after today, a screen that does not say `shown_on` or when it was captured, a browser
 capture captioned as a phone, a real step that does not say who played whom, a missing capture,
-a wrong-page link; it warns on a capture repeated across steps (a stale page). `--prune` on
+a dead link anywhere in the simulation; it warns on a capture repeated across steps (a stale page). The upload
+runs the same checks, and asks ace-web whether the key works, before it writes anything. `--prune` on
 upload removes Drive files the local copy no longer has. ACE reaching
 a page is not the reader reaching it: say in `access` who can (e.g. "members of ACE's Connect
 PM org"), and list anything the reader cannot open in the report. The upload mirrors the folder

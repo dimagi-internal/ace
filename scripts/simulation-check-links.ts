@@ -28,6 +28,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
+import { runPool } from '../lib/run-pool.js';
 import { classifyLanding, otherProgramme, slideLinks, storageFor, type LinkStatus } from '../lib/simulation-links.js';
 import { defaultForbidText } from '../lib/simulation-shots.js';
 import { safeErrorText } from '../lib/safe-error.js';
@@ -117,10 +118,7 @@ async function main() {
       results.set(url, { status, landed });
     };
     // Four at a time: one after another, a 20-step simulation took minutes.
-    const waiting = [...urls];
-    await Promise.all(Array.from({ length: 4 }, async () => {
-      for (let url = waiting.shift(); url; url = waiting.shift()) await check(url);
-    }));
+    await runPool(urls, 4, check);
   } finally {
     await browser.close();
   }

@@ -9,10 +9,20 @@
  *   - a browser capture captioned as a phone ("Maryam's phone" on Connect Web, 10 Dec 2026)
  *   - a step that ran for real without saying who played whom
  *   - a missing capture file
- *   - a link that opened on the wrong page or not at all
+ *   - a link that opened on the wrong page or not at all, wherever it is: a screen, a management
+ *     page, a step's gallery or the simulation's all-links list
+ *   - (warning) a link nobody has opened yet
  *   - (warning) the same capture twice for one surface in different steps: a stale page
  */
 import { simDate, simDay } from './simulation-time.js';
+
+export interface LinkFacts {
+  label: string;
+  url: string;
+  status?: string;
+  /** Says why the reader cannot open it, so it is not one to check. */
+  blocked?: string;
+}
 
 export interface PanelFacts {
   surface: string;
@@ -22,7 +32,7 @@ export interface PanelFacts {
   captured_at?: string;
   played_by?: string;
   signed_in_as?: string;
-  links?: { label: string; url: string; status?: string }[];
+  links?: LinkFacts[];
   snapshot?: { url: string; status?: string };
 }
 
@@ -32,7 +42,8 @@ export interface FrameFacts {
   label: string;
   ran_for_real?: string;
   panels: PanelFacts[];
-  manage_links?: { label: string; url: string; status?: string }[];
+  manage_links?: LinkFacts[];
+  gallery?: { title: string; url?: string; status?: string; blocked?: string }[];
   /** Files present in the frame folder. */
   files: string[];
   /** sha256 of each panel image, keyed by file name. */
@@ -46,15 +57,22 @@ export interface CheckResult {
 }
 
 const PHONE_WORDS = /\b(phone|handset|mobile device)\b/i;
-const BAD_LINK = new Set(['wrong_page', 'not_found', 'error']);
+const BAD_LINK = /^(wrong_page|not_found|error|http_\d+)$/;
 
 export function checkSimulation(
-  sim: { calendar?: { day1?: string }; period?: { start?: string } },
+  sim: { calendar?: { day1?: string }; period?: { start?: string }; links?: LinkFacts[] },
   frames: FrameFacts[],
   today = new Date(),
 ): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
+  const checkLink = (where: string, l: LinkFacts) => {
+    if (l.status && BAD_LINK.test(l.status)) errors.push(`${where} "${l.label}" is ${l.status} (${l.url})`);
+    else if (l.blocked) return;
+    else if (!l.status) warnings.push(`${where} "${l.label}" was never checked (simulation-check-links --write)`);
+    else if (l.status !== 'ok') warnings.push(`${where} "${l.label}" is ${l.status}; say who can open it in access`);
+  };
+  for (const l of sim.links ?? []) checkLink('all links:', l);
   let lastDay = -Infinity;
   const seen = new Map<string, string>(); // surface|hash -> frame dir
   // period.start is a label ("day 1") in older plans; only a real date anchors the calendar.
@@ -94,14 +112,11 @@ export function checkSimulation(
         else seen.set(key, f.dir);
       }
       for (const l of [...(p.links ?? []), ...(p.snapshot ? [{ label: 'saved run', ...p.snapshot }] : [])]) {
-        if (l.status && BAD_LINK.has(l.status)) errors.push(`${at}: link "${l.label}" is ${l.status} (${l.url})`);
-        else if (l.status && l.status !== 'ok') warnings.push(`${at}: link "${l.label}" is ${l.status}; say who can open it in access`);
-        else if (!l.status) warnings.push(`${at}: link "${l.label}" was never checked (simulation-check-links --write)`);
+        checkLink(`${at}: link`, l);
       }
     }
-    for (const l of f.manage_links ?? []) {
-      if (l.status && BAD_LINK.has(l.status)) errors.push(`${f.dir}: manage link "${l.label}" is ${l.status} (${l.url})`);
-    }
+    for (const l of f.manage_links ?? []) checkLink(`${f.dir}: manage link`, l);
+    for (const g of f.gallery ?? []) if (g.url) checkLink(`${f.dir}: gallery page`, { ...g, label: g.title, url: g.url });
   }
   return { ok: errors.length === 0, errors, warnings };
 }

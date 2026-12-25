@@ -96,15 +96,28 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    does the programme need it? Rewrite any slide that does not answer. Read the titles alone, in
    order: they should tell the story, and none may claim more than its page ("every bid is
    scored" when some are not).
-4. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
+4. **Read it as the audience, before anyone else does.** Name them (a health ministry, a funder, a delivery
+   partner, a colleague): the same deck cannot serve all four. Ask the person when they have not said. Then go
+   through the slides as that reader and write down, for each, what they would think and ask:
+   - **Why does this matter to me?** The problem comes before the product, in their terms.
+   - **Where am I in it?** A ministry that first appears near the end reads the rest as decided without it.
+     Show the decisions that are theirs at the step where they fall.
+   - **Has this worked anywhere for real?** A deck of simulated results needs one slide of real ones, checked
+     on the day. A title never presents a figure that follows from our own settings as a result.
+   - **What do they always ask?** Cost, who owns and sees the data, how it fits their staff and reporting. Answer
+     it, or list it as something to agree. Never invent an answer.
+   - **What do you want from me?** End on one decision or next step; links and spare detail go in an appendix.
+   - **What repeats, or is only interesting to us?** Cut it. How we built it is not their story.
+   Fix what the reading finds, or report it when the change is the person's to make.
+5. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
    deck's title). `upload_asset` the files under `upload`, then
    `simulation-deck.ts pictures --set <key>=<url> <key>=<url> …`, then `build` again.
-5. **Publish** the files listed under `publish` with `publish_files` (`mode: patch`, and the version
+6. **Publish** the files listed under `publish` with `publish_files` (`mode: patch`, and the version
    you last read as `base_version`), then record it:
    `simulation-deck.ts record --slug <slug> --url <link> --version <version>`.
    A slide dropped from the plan still shows at the end of the live deck until its file goes: pass
    `remove`, or, where that is refused (an outside Editor), publish the files under `hide`.
-6. **Check the live deck.** `read_file` with `paths` (every file under `project/`) saves it to disk;
+7. **Check the live deck.** `read_file` with `paths` (every file under `project/`) saves it to disk;
    `status --live <its project folder>` must say every slide is `current`. Then open every link:
 
    ```bash
@@ -114,7 +127,7 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    Every link must be `ok`. A status of 200 proves nothing: Labs answers 200 for a saved run that is gone,
    and rebuilding the programme replaces its runs. `other_programme` lists links left on an earlier one.
    Do not link an outside audience to a page that names real applicants or workers.
-7. **Save and share.** `simulation-upload.ts` puts `deck/` in Drive with the rest of the simulation. Ask
+8. **Save and share.** `simulation-upload.ts` puts `deck/` in Drive with the rest of the simulation. Ask
    the person at once to share the deck with ACE's other logins as Editor
    (`skills/_claude-artifacts.md`). Give the link, and say it is private until they share it.
 
@@ -133,6 +146,7 @@ ace-tsx scripts/simulation-deck.ts build --dir <sim> --live <saved project folde
 | `plan_changed` | You changed `deck.yaml` | Publish |
 | `edited_in_the_deck` | A person edited the slide; their words are listed | Never overwritten. `take --as plan` and put their words in `deck.yaml`, or `take --as hand` to keep the slide as it stands |
 | `edited_and_changed` | Both | The same `take`, then publish: the new figure goes in beside their words |
+| `programme.state: changed` | The programme in Labs moved after the simulation was captured, so both are behind | Capture the simulation again first (`simulation-build`), then this deck |
 | `added_by_a_person`, `deleted_by_a_person` | Theirs to decide | Left alone, in the order they chose |
 
 Prefer `take --as plan`: a slide kept by hand no longer takes new figures by itself.
@@ -141,12 +155,12 @@ Prefer `take --as plan`: a slide kept by hand no longer takes new figures by its
 missing, a rule is different), the simulation is what needs changing. Change it there
 (`simulation-build`), upload it, then build the deck again. Never correct a figure in the deck alone.
 
-Then publish what is listed, `record`, check the live deck and upload the folder, as steps 5 to 7. A new
+Then publish what is listed, `record`, check the live deck and upload the folder, as steps 6 to 8. A new
 step changes nothing until a slide names it: say so, and offer the slide.
 
 **A deck made by hand** has no `deck.yaml`, so nothing says when it goes out of date. When the programme is
-rebuilt, rebuild its simulation and that deck in the same piece of work, and run the link check on
-both. Keep its source in the simulation's `deck/` folder. Move it to a plan only when it next needs a
+rebuilt, `scripts/simulation-programme.ts` says so: rebuild its simulation and that deck in the same piece
+of work, and run the link check on both. Keep its source in the simulation's `deck/` folder. Move it to a plan only when it next needs a
 large change.
 
 **On another login or machine:** the folder in Drive has everything. If the artifact answers

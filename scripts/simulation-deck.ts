@@ -30,7 +30,9 @@ import { chromium } from 'playwright';
 import sharp from 'sharp';
 import { parse as parseYaml, parseDocument } from 'yaml';
 
+import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { safeErrorText } from '../lib/safe-error.js';
+import { programmeNote } from '../lib/simulation-folder.js';
 import {
   checkPlan, deckJson, renderSlide, lockSlide, sha256, slideStatus, unbackedFigures,
   type DeckLock, type DeckPlan, type PicFile, type Picture, type SlideStatus, type Step,
@@ -352,7 +354,13 @@ export async function run(args: string[]): Promise<Record<string, any>> {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  run(process.argv.slice(2)).then((r) => console.log(JSON.stringify(r, null, 2))).catch((e) => {
+  loadPluginEnv(import.meta.url);
+  const args = process.argv.slice(2);
+  run(args).then(async (r) => {
+    // The deck can agree with its simulation while both are behind the programme.
+    const programme = args[0] === 'status' || args[0] === 'build' ? { programme: await programmeNote(need('dir')) } : {};
+    console.log(JSON.stringify({ ...programme, ...r }, null, 2));
+  }).catch((e) => {
     console.error(safeErrorText(e));
     process.exit(1);
   });
