@@ -65,13 +65,33 @@ export interface SlidePlan {
   links?: Link[];
   foot?: string;
   notes: string;
+  /** What this slide gives the deck's audience (AUDIENCES). */
+  answers?: Answer[];
+  /** A slide about the world, not the simulation: where its figures are from and the day they were checked. */
+  outside?: { source: string; checked: string };
   /** Figures that come from outside the simulation, listed so the typed-figure check passes them. */
   typed_ok?: string[];
   /** The slide is kept as a person edited it: `deck/hand/<id>.html` is used as it stands. */
   by_hand?: boolean;
 }
+/** What each audience must find in a deck, beyond the story. `team` is Dimagi's own. */
+export type Answer = 'why' | 'role' | 'proof' | 'cost' | 'pay' | 'limits' | 'agree' | 'ask';
+export const AUDIENCES: Record<string, Answer[]> = {
+  ministry: ['why', 'role', 'proof', 'limits', 'agree', 'ask'],
+  funder: ['why', 'proof', 'cost', 'limits', 'ask'],
+  partner: ['why', 'role', 'pay', 'ask'],
+  team: ['limits', 'ask'],
+};
+const MEANS: Record<Answer, string> = {
+  why: 'why it matters to them', role: 'what they do or decide', proof: 'real results from somewhere',
+  cost: 'what it costs', pay: 'what they are paid, for what', limits: 'what is real and what is simulated',
+  agree: 'what is still to agree', ask: 'what we want from them',
+};
+
 export interface DeckPlan {
   title: string;
+  /** Who will hear it: one or more of AUDIENCES. */
+  audience?: string | string[];
   /** The simulation's page in ace-web; each slide links to its own step there. */
   viewer: string;
   /** The stages from question to answer, in an outsider's words. */
@@ -162,7 +182,7 @@ export function stepDigest(step: Step): string {
 
 function slideTexts(s: SlidePlan): string[] {
   const out: string[] = [];
-  const skip = new Set(['id', 'steps', 'layout', 'tone', 'image', 'url', 'cols', 'kind', 'typed_ok', 'facts_at', 'stack', 'by_hand', 'key']);
+  const skip = new Set(['id', 'steps', 'layout', 'tone', 'image', 'url', 'cols', 'kind', 'typed_ok', 'answers', 'outside', 'facts_at', 'stack', 'by_hand', 'key']);
   const walk = (v: unknown, k = '') => {
     if (skip.has(k)) return;
     if (typeof v === 'string') out.push(v);
@@ -178,6 +198,7 @@ const figures = (s: string) => (s.match(/\d[\d,.]*/g) ?? []).map((x) => x.replac
 /** Figures typed into a slide that none of its steps' words contain: either wrong, or from
  *  somewhere else and in need of a `typed_ok`. */
 export function unbackedFigures(s: SlidePlan, steps: Map<string, Step>): string[] {
+  if (s.outside) return []; // their source is named, and `outside_figures` lists them to check again
   const known = new Set((s.typed_ok ?? []).flatMap(figures));
   for (const dir of s.steps ?? []) {
     const f = steps.get(dir)?.frame ?? {};
@@ -323,6 +344,31 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
   return `<section id="${esc(s.id)}" class="${['sl', cls.trim()].filter(Boolean).join(' ')}"${from}>\n${body}\n<aside>${esc(P(s.notes))}</aside>\n</section>\n`;
 }
 
+/** A second deck names the slides it takes from the first (`use: <id>`) and gives only what differs,
+ *  so a figure or a sentence corrected there is corrected in both. */
+export function borrowSlides(plan: DeckPlan, first?: DeckPlan): DeckPlan {
+  const slides = (plan.slides as (SlidePlan & { use?: string })[]).map((s) => {
+    if (!s.use) return s;
+    const { use, ...over } = s;
+    const from = first?.slides.find((x) => x.id === use);
+    if (!from || first === undefined || 'use' in from) throw new Error(`use: ${use} is not a slide of deck/deck.yaml`);
+    // Kept by hand there means that deck's file, which this one does not have.
+    const { by_hand: _, ...rest } = from;
+    return { ...rest, ...over };
+  });
+  return { ...plan, viewer: plan.viewer ?? first?.viewer, journey: plan.journey ?? first?.journey, slides };
+}
+
+/** What the deck's audience will look for and not find. For its author to weigh: it stops nothing. */
+export function audienceGaps(plan: DeckPlan): string[] {
+  const who = [plan.audience ?? []].flat();
+  if (!who.length) return [`no audience named: set \`audience\` to ${Object.keys(AUDIENCES).join(', ')}, or more than one`];
+  const at = (a: Answer) => plan.slides.findIndex((s) => s.answers?.includes(a));
+  const out = who.flatMap((w) => AUDIENCES[w].filter((a) => at(a) < 0).map((a) => `${w}: no slide says ${MEANS[a]} (answers: ${a})`));
+  if (at('why') > 2) out.push(`why it matters comes on slide ${at('why') + 1}: put it in the first three`);
+  return [...new Set(out)];
+}
+
 export function checkPlan(plan: DeckPlan): { violations: string[] } {
   const violations: string[] = [];
   // An unquoted comma inside `{ … }` cuts the text in two and leaves the rest as a key with no value.
@@ -333,12 +379,15 @@ export function checkPlan(plan: DeckPlan): { violations: string[] } {
   ids.filter((x, i) => ids.indexOf(x) !== i).forEach((x) => violations.push(`two slides are called ${x}`));
   ids.filter((x) => !/^[a-z][a-z0-9-]*$/.test(x)).forEach((x) => violations.push(`${x}: a slide id is lower case, digits and hyphens`));
   for (const [k, sec] of Object.entries(plan.sections)) if (!ids.includes(sec.start)) violations.push(`section ${k} starts at ${sec.start}, which is not a slide`);
+  for (const w of [plan.audience ?? []].flat()) if (!AUDIENCES[w]) violations.push(`audience ${w}: use ${Object.keys(AUDIENCES).join(', ')}`);
   for (const s of plan.slides) {
+    for (const a of s.answers ?? []) if (!MEANS[a]) violations.push(`${s.id}: answers ${a}: use ${Object.keys(MEANS).join(', ')}`);
+    if (s.outside && !(s.outside.source && s.outside.checked)) violations.push(`${s.id}: \`outside\` needs its source and the day it was checked`);
     if (!s.notes) violations.push(`${s.id}: no speaker notes`);
     if (s.stage && !plan.journey?.includes(s.stage)) violations.push(`${s.id}: ${s.stage} is not one of the journey's stages`);
     if (s.layout === 'picture' && !(s.product && s.stage)) violations.push(`${s.id}: shows a screen without its \`product\` (the feature, what it does, why that matters) and its \`stage\``);
     if (s.product && !(s.product.name && s.product.in && s.product.does && s.product.so)) violations.push(`${s.id}: \`product\` needs name, in, does and so`);
-    if (!s.steps?.length && !['cover', 'links'].includes(s.layout)) violations.push(`${s.id}: names no step, so nothing would say when it goes out of date`);
+    if (!s.steps?.length && !s.outside && !['cover', 'links'].includes(s.layout)) violations.push(`${s.id}: names no step, so nothing would say when it goes out of date`);
   }
   return { violations };
 }
@@ -401,7 +450,7 @@ export interface SlideStatus {
   edit?: { removed: string[]; added: string[] };
 }
 
-const planDigest = ({ by_hand: _, ...s }: SlidePlan) => sha256(JSON.stringify(s)).slice(0, 16);
+const planDigest = ({ by_hand: _, answers: __, ...s }: SlidePlan) => sha256(JSON.stringify(s)).slice(0, 16);
 
 /** Every figure the slide takes from the simulation, as `{{…}}` in its plan, with its value now. */
 export function slideFigures(s: SlidePlan, steps: Map<string, Step>): Record<string, string> {
