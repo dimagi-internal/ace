@@ -33,6 +33,7 @@ import { parse as parseYaml, parseDocument } from 'yaml';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { safeErrorText } from '../lib/safe-error.js';
 import { programmeNote } from '../lib/simulation-folder.js';
+import { keepRuns, textOf } from '../lib/simulation-kept.js';
 import {
   checkPlan, deckJson, renderSlide, lockSlide, sha256, slideStatus, unbackedFigures,
   type DeckLock, type DeckPlan, type PicFile, type Picture, type SlideStatus, type Step,
@@ -245,7 +246,9 @@ async function record(dir: string) {
   lock.artifact = { slug: need('slug'), url: need('url'), version: need('version') };
   lock.published_at = new Date().toISOString();
   saveLock(dir, lock);
-  return { recorded: sent.map((f) => f.as), artifact: lock.artifact };
+  // Every slide the deck holds, not only those just sent.
+  const saved_runs = await keepRuns(textOf(path.join(dir, 'deck', 'published')), `deck of simulation ${path.basename(path.resolve(dir))}`, lock.artifact.url);
+  return { recorded: sent.map((f) => f.as), artifact: lock.artifact, saved_runs };
 }
 
 /** A person's edit in the deck: keep the slide as they left it (`hand`), or note that its words

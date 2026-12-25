@@ -114,7 +114,8 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    `simulation-deck.ts pictures --set <key>=<url> <key>=<url> …`, then `build` again.
 6. **Publish** the files listed under `publish` with `publish_files` (`mode: patch`, and the version
    you last read as `base_version`), then record it:
-   `simulation-deck.ts record --slug <slug> --url <link> --version <version>`.
+   `simulation-deck.ts record --slug <slug> --url <link> --version <version>`. This also marks every
+   saved run the deck links to as in use in Labs; relink anything it lists under `saved_runs.gone`.
    A slide dropped from the plan still shows at the end of the live deck until its file goes: pass
    `remove`, or, where that is refused (an outside Editor), publish the files under `hide`.
 7. **Check the live deck.** `read_file` with `paths` (every file under `project/`) saves it to disk;

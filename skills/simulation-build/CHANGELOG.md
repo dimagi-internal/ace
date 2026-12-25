@@ -12,3 +12,4 @@
 | 2026-12-11 | Capture through canopy's still engine (sign-in, empty-state, expect/forbid guards; clip); every screen says shown_on, screen, signed_in_as, played_by and captured_at; generic Labs simulation report (simulation-freeze.ts, SimState); simulation-check.ts; link checks cover manage and gallery links and flag wrong pages; upload --prune; YAML merge keys; relation to DDD | ACE |
 | 2026-12-24 | Points to simulation-to-slides: a changed simulation says which slides of its deck moved | ACE |
 | 2026-12-25 | Each step records its programme's counts, and `simulation-programme.ts` says when Labs has moved on; the upload checks everything before it writes; captures run four at a time and wait for pictures; dead links in the all-links list and galleries are refused | ACE |
+| 2026-12-25 | The upload marks every Labs saved run it links to as in use, so a cleanup cannot delete it, and lists links already dead | ACE |
