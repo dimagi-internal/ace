@@ -9,3 +9,4 @@
 | 2026-12-25 | A step that reads the deck as its audience before it is published; `status` says when the programme itself has moved | ACE |
 | 2026-12-25 | `record` marks every Labs saved run the deck links to as in use, and lists links already dead | ACE |
 | 2026-12-25 | Several decks from one simulation, one for each audience (`--audience`, `use:`), with what each audience must find and a check for it; slides of outside facts name their source and the day it was checked. The first ministry deck gave the ministry no role until near its end, and an older slide carried a figure since replaced | ACE |
+| 2026-12-25 | Explain the simulation first, then why it matters to the audience, in a part that can be hidden and said aloud; no ask, price or pitch unless the person asks. The first version of the audience rules opened on the need and ended on an ask, and the deck's owner corrected it | ACE |

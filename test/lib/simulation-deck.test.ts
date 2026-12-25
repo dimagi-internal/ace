@@ -60,10 +60,18 @@ describe('a deck for each audience', () => {
     expect(() => borrowSlides({ ...plan(), slides: [{ use: 'gone' }] } as unknown as DeckPlan, plan(slide()))).toThrow(/use: gone/);
   });
 
-  it('says what the audience will look for and not find, and when the reason comes late', () => {
+  it('says what the audience will look for and not find, and when the explanation comes late', () => {
     const p = { ...plan(...['a', 'b', 'c', 'd'].map((id) => slide({ id }))), audience: ['funder', 'ministry'] };
-    p.slides[3].answers = ['why', 'proof', 'limits', 'agree', 'ask', 'role'];
-    expect(audienceGaps(p)).toEqual(['funder: no slide says what it costs (answers: cost)', 'why it matters comes on slide 4: put it in the first three']);
+    p.slides[3].answers = ['what', 'proof', 'limits', 'role'];
+    p.slides[0].answers = ['why'];
+    expect(audienceGaps(p)).toEqual([
+      'ministry: no slide says what is still to agree (answers: agree)',
+      'what was simulated comes on slide 4: put it in the first three',
+      'why it matters comes before what was simulated: explain first',
+    ]);
+    p.slides[0].answers = ['what'];
+    p.slides[3].answers = ['why', 'proof', 'limits', 'agree', 'role'];
+    expect(audienceGaps(p)).toEqual([]);
     expect(audienceGaps(plan(slide()))[0]).toMatch(/no audience named/);
     expect(checkPlan({ ...plan(slide()), audience: 'public' }).violations[0]).toMatch(/audience public/);
   });

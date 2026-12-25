@@ -74,16 +74,17 @@ export interface SlidePlan {
   /** The slide is kept as a person edited it: `deck/hand/<id>.html` is used as it stands. */
   by_hand?: boolean;
 }
-/** What each audience must find in a deck, beyond the story. `team` is Dimagi's own. */
-export type Answer = 'why' | 'role' | 'proof' | 'cost' | 'pay' | 'limits' | 'agree' | 'ask';
+/** What each audience must find in a deck, beyond the story. `team` is Dimagi's own.
+ *  `cost` and `ask` are never required: a deck explains, and pitches only when the person asks for that. */
+export type Answer = 'what' | 'why' | 'role' | 'proof' | 'cost' | 'pay' | 'limits' | 'agree' | 'ask';
 export const AUDIENCES: Record<string, Answer[]> = {
-  ministry: ['why', 'role', 'proof', 'limits', 'agree', 'ask'],
-  funder: ['why', 'proof', 'cost', 'limits', 'ask'],
-  partner: ['why', 'role', 'pay', 'ask'],
-  team: ['limits', 'ask'],
+  ministry: ['what', 'why', 'role', 'proof', 'limits', 'agree'],
+  funder: ['what', 'why', 'proof', 'limits'],
+  partner: ['what', 'why', 'role', 'pay'],
+  team: ['what', 'limits'],
 };
 const MEANS: Record<Answer, string> = {
-  why: 'why it matters to them', role: 'what they do or decide', proof: 'real results from somewhere',
+  what: 'what was simulated, and how the product does it', why: 'why it matters to them', role: 'what they do or decide', proof: 'real results from somewhere',
   cost: 'what it costs', pay: 'what they are paid, for what', limits: 'what is real and what is simulated',
   agree: 'what is still to agree', ask: 'what we want from them',
 };
@@ -365,7 +366,8 @@ export function audienceGaps(plan: DeckPlan): string[] {
   if (!who.length) return [`no audience named: set \`audience\` to ${Object.keys(AUDIENCES).join(', ')}, or more than one`];
   const at = (a: Answer) => plan.slides.findIndex((s) => s.answers?.includes(a));
   const out = who.flatMap((w) => AUDIENCES[w].filter((a) => at(a) < 0).map((a) => `${w}: no slide says ${MEANS[a]} (answers: ${a})`));
-  if (at('why') > 2) out.push(`why it matters comes on slide ${at('why') + 1}: put it in the first three`);
+  if (at('what') > 2) out.push(`what was simulated comes on slide ${at('what') + 1}: put it in the first three`);
+  if (at('why') >= 0 && at('why') < at('what')) out.push('why it matters comes before what was simulated: explain first');
   return [...new Set(out)];
 }
 
