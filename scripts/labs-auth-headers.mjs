@@ -99,23 +99,18 @@ export function buildAuthHeaders(token) {
  *      and ZERO connect-labs atoms bind into the session (jjackson/ace#620).
  *      This mirrors bin/ace-doctor's DATA_DIR fallback so the helper's
  *      resolution order is never narrower than doctor's.
+ * Steps 2 to 4 are ACE's own files, so they are skipped when the session belongs to
+ * another agent (`isAnotherAgentsSession`): this plugin is installed beside every agent,
+ * and one with no token of its own must not reach labs as ACE.
  * Returns null when no token is found anywhere.
  */
 export function resolveToken(callerPath, env = process.env) {
   if (env.LABS_MCP_TOKEN) return env.LABS_MCP_TOKEN;
 
+  const ownFilesOnly = isAnotherAgentsSession(env);
   const candidates = [];
   if (env.CANOPY_AGENT_ENV_FILE) candidates.push(env.CANOPY_AGENT_ENV_FILE);
-  if (env.CLAUDE_PLUGIN_DATA && env.CLAUDE_PLUGIN_DATA !== '${CLAUDE_PLUGIN_DATA}') {
-    candidates.push(path.join(env.CLAUDE_PLUGIN_DATA, '.env'));
-  }
-  const derived = derivePluginDataDir(callerPath);
-  if (derived) candidates.push(path.join(derived, '.env'));
-  candidates.push(path.join(path.dirname(callerPath), '..', '.env'));
-  const home = env.HOME || homedir();
-  if (home) {
-    candidates.push(path.join(home, '.claude', 'plugins', 'data', 'ace-ace', '.env'));
-  }
+  if (!ownFilesOnly) candidates.push(...acesEnvFiles(callerPath, env));
 
   for (const candidate of candidates) {
     try {
@@ -128,6 +123,35 @@ export function resolveToken(callerPath, env = process.env) {
     }
   }
   return null;
+}
+
+/** The `.env` files that hold ACE's own token (steps 2 to 4 of `resolveToken`). */
+function acesEnvFiles(callerPath, env) {
+  const candidates = [];
+  if (env.CLAUDE_PLUGIN_DATA && env.CLAUDE_PLUGIN_DATA !== '${CLAUDE_PLUGIN_DATA}') {
+    candidates.push(path.join(env.CLAUDE_PLUGIN_DATA, '.env'));
+  }
+  const derived = derivePluginDataDir(callerPath);
+  if (derived) candidates.push(path.join(derived, '.env'));
+  candidates.push(path.join(path.dirname(callerPath), '..', '.env'));
+  const home = env.HOME || homedir();
+  if (home) {
+    candidates.push(path.join(home, '.claude', 'plugins', 'data', 'ace-ace', '.env'));
+  }
+  return candidates;
+}
+
+/**
+ * Is this the session of an agent other than ACE? Canopy names a session's agent in
+ * `CANOPY_AGENT` (its slug) and `CANOPY_AGENT_REPO` (`owner/name`, or a checkout path);
+ * an instance of ACE under another slug is still ACE, by its repo. With no
+ * `CANOPY_AGENT` (a person's own Claude Code) the answer is no.
+ */
+export function isAnotherAgentsSession(env = process.env) {
+  const slug = (env.CANOPY_AGENT || '').trim();
+  if (!slug || slug === 'ace') return false;
+  const repo = (env.CANOPY_AGENT_REPO || '').trim().replace(/[\\/]+$/, '');
+  return repo.split(/[\\/]/).pop() !== 'ace';
 }
 
 /** The host-site name canopy-web knows connect-labs by. */
@@ -162,7 +186,7 @@ export function isLabsPageTurn(env = process.env) {
   }
 }
 
-/** The headers this helper prints: none on a labs page turn, else ACE's own token. */
+/** The headers this helper prints: none on a labs page turn, else the session's own token. */
 export function headersFor(callerPath, env = process.env) {
   if (isLabsPageTurn(env)) return {};
   return buildAuthHeaders(resolveToken(callerPath, env));
@@ -181,7 +205,10 @@ function main() {
   const headers = headersFor(callerPath);
   if (!headers.Authorization) {
     process.stderr.write(
-      '[labs-auth-headers] LABS_MCP_TOKEN not found in env or .env; emitting empty headers\n',
+      isAnotherAgentsSession()
+        ? `[labs-auth-headers] ${process.env.CANOPY_AGENT} has no LABS_MCP_TOKEN of its own, and ` +
+            "ACE's is not lent: ask ACE (canopy agent ask --slug ace); emitting empty headers\n"
+        : '[labs-auth-headers] LABS_MCP_TOKEN not found in env or .env; emitting empty headers\n',
     );
   }
   process.stdout.write(JSON.stringify(headers));

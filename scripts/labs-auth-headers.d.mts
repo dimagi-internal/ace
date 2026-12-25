@@ -33,8 +33,12 @@ export const LABS_SITE: string;
  * there labs is reached only as the person, never with ACE's own token. */
 export function isLabsPageTurn(env?: Record<string, string | undefined>): boolean;
 
-/** The headers the helper prints: `{}` on a labs page turn, else ACE's own token. */
+/** The headers the helper prints: `{}` on a labs page turn, else the session's own token. */
 export function headersFor(
   callerPath: string,
   env?: Record<string, string | undefined>,
 ): Record<string, string>;
+
+/** True when canopy says this session belongs to an agent other than ACE
+ * (`CANOPY_AGENT`, `CANOPY_AGENT_REPO`): ACE's own `.env` files are then skipped. */
+export function isAnotherAgentsSession(env?: Record<string, string | undefined>): boolean;

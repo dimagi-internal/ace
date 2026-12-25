@@ -47,6 +47,10 @@ merges into the request headers. `scripts/labs-auth-headers.mjs`:
 - Reads `LABS_MCP_TOKEN` (env var → `<data-dir>/.env` → dev-root `.env`)
   and emits `{"Authorization":"Bearer <token>"}`; emits `{}` + a stderr
   diagnostic and still exits 0 when no token is found.
+- **Never gives ACE's token to another agent.** This plugin is installed beside every agent, so its
+  tools are in their sessions too. When `CANOPY_AGENT` names an agent that isn't ACE, the helper reads
+  only that session's own token (env var, `$CANOPY_AGENT_ENV_FILE`) and none of the `.env` files. An
+  agent without one asks ACE (`canopy agent ask --slug ace`).
 
 **Requires Claude Code ≥ 2.1.141** (last `headersHelper` auth-state
 bug-fix; the feature itself shipped by 2.1.118).
