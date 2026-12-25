@@ -17,8 +17,12 @@ describe('checkSimulation', () => {
   });
   it('refuses steps out of order or after today', () => {
     const r = checkSimulation({ calendar: { day1: '2026-12-01' } }, [frame({ as_of: 'Day 8' }), frame({ dir: '02-b', as_of: 'Day 5' }), frame({ dir: '03-c', as_of: 'Day 20' })], TODAY);
-    expect(r.errors.join('\n')).toMatch(/02-b: Day 5 is not after/);
+    expect(r.errors.join('\n')).toMatch(/02-b: Day 5 is before the step before it/);
     expect(r.errors.join('\n')).toMatch(/03-c: Day 20 is 2026-12-20, after today/);
+  });
+  it('allows two steps on the same day', () => {
+    const r = checkSimulation({}, [frame({ as_of: 'Day 8' }), frame({ dir: '02-b', as_of: 'Day 8', hashes: { 'report.png': 'h2' } })], TODAY);
+    expect(r.errors).toEqual([]);
   });
   it('refuses a browser capture captioned as a phone, and a screen without its label', () => {
     const r = checkSimulation({}, [frame({ panels: [
