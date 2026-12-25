@@ -47,7 +47,7 @@ Everything lives in the simulation's own folder, so it travels with it. ace-web 
 |---|---|---|
 | `opp`, `sim_id` | `ACE/<opp>/simulations/<sim-id>/`, the folder that is read and written | explicit arg |
 | `workspace` | ace-web workspace whose Drive root holds `ACE/` | `ACE_WEB_WORKSPACE` ([`skills/_run-workspace.md`](../_run-workspace.md)) |
-| audience and occasion | which slides, in what order, and what to ask for (§ One simulation, several audiences) | the request; ask when it is not said or says two things |
+| audience and occasion | which slides, and what the last part says (§ One simulation, several audiences) | the request; ask when it is not said or says two things |
 
 ## Products
 
@@ -60,11 +60,22 @@ The simulation stays the same; what each audience needs from it does not. Name t
 (`audience: ministry`, or a list when two will read it) and mark the slides that serve them (`answers: [why, role]`).
 `build` and `status` list what is missing under `audience_gaps`.
 
-| Audience | Opens with | Must find | Move back or leave out |
+**Explain first, then say why it matters.** Every deck has two parts:
+
+1. **What we did.** What was simulated, the product's approach and the technology at each step, then the steps in
+   order, ending on what is real and what is not. It is the same for every audience. Its first slides say it is a
+   simulation and map each step to the approach and the technology (`answers: [what]`).
+2. **Why it matters to this audience.** A section of its own after the explanation, which the presenter can show, or hide
+   and say aloud: so its notes hold the whole argument.
+
+**No ask, price or funding pitch unless the person asks for one**, whoever will read it. "It is for a funder" says who is
+in the room, not that the deck should pitch.
+
+| Audience | The second part says | Must find | Move back or leave out |
 |---|---|---|---|
-| `ministry` | The need in its own country, then its own strategy | Which decisions are the ministry's at each step; real results elsewhere; what is still to agree (cost, data, health workers, reporting, care); one first step | How bids are scored, how the simulation was built |
-| `funder` | The need, and what money buys | Real results and what they cost; what is simulated; who decides; what the first grant would cover | Screens that make the same point twice |
-| `partner` (a local organisation) | The work and where it is | What they do, are given and are paid for; how they can correct a plan; how to apply | National figures, other bidders |
+| `ministry` | The need in its own country, its own strategy, and what it could see and decide | Which decisions are the ministry's at each step; real results elsewhere; what the simulation does not answer (cost, data, health workers, reporting, care) | How bids are scored, how the simulation was built |
+| `funder` | The need, and what has worked for real | Real results; what is simulated; who decides | Screens that make the same point twice |
+| `partner` (a local organisation) | The work and where it is | What they do, are given and are paid for; how they can correct a plan | National figures, other bidders |
 | `team` | What changed or what to decide | What is weak, simulated or not built yet | The introduction |
 
 - **A second audience gets a second deck, not an edited copy.** Put its plan in `decks/<audience>/deck.yaml` and
@@ -87,12 +98,12 @@ The simulation stays the same; what each audience needs from it does not. Name t
 Download the simulation's folder from Drive first if it is not here. `<sim>` is that folder.
 
 1. **Choose the story: how the product gets the programme to its outcome.** The audience has seen neither
-   the programme nor the product. Open with the question and what could go wrong with it, then one
-   slide that maps each stage to the part of the product at work and the risk it removes. After
+   the programme nor the product. Open with what was simulated and why, then one
+   slide that maps each stage to the product's approach and the technology behind it. After
    that, 15 to 20 slides follow the `journey`: how it is set up, what happens week by week, what
    went wrong and how it was caught, the results, **what the product added** (a doubter's questions
-   and what the product can show them), **the decisions still to make**, **what ran for real and what is
-   simulated**, and links. One idea to a slide, and the title says it. Leave steps out; the
+   and what the product can show them), and **what ran for real and what is simulated**. The part for the
+   audience comes next (§ One simulation, several audiences), then links. One idea to a slide, and the title says it. Leave steps out; the
    simulation still has them. Give each slide a `chip` (`real` or `sim`): in a room nobody sees the
    simulation around the slide, so the slide must say it.
    Four slides that earn their place, when the simulation can back them:
@@ -127,14 +138,14 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
 4. **Read it as the audience, before anyone else does.** Clear or answer
    each of the `audience_gaps`, then go
    through the slides as that reader and write down, for each, what they would think and ask:
-   - **Why does this matter to me?** The problem comes before the product, in their terms.
+   - **Why does this matter to me?** The second part answers this in their terms. Until then, each slide only has to be clear.
    - **Where am I in it?** A ministry that first appears near the end reads the rest as decided without it.
-     Show the decisions that are theirs at the step where they fall.
+     Name the decisions that are theirs in the notes of the step where they fall.
    - **Has this worked anywhere for real?** A deck of simulated results needs one slide of real ones, checked
      on the day. A title never presents a figure that follows from our own settings as a result.
    - **What do they always ask?** Cost, who owns and sees the data, how it fits their staff and reporting. Answer
      it, or list it as something to agree. Never invent an answer.
-   - **What do you want from me?** End on one decision or next step; links and spare detail go in an appendix.
+   - **Is it selling?** Take out any ask, price or pitch the person did not request. Links and spare detail go in an appendix.
    - **What repeats, or is only interesting to us?** Cut it. How we built it is not their story.
    Fix what the reading finds, or report it when the change is the person's to make.
 5. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
