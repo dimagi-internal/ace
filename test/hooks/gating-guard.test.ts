@@ -98,6 +98,12 @@ function hookEnv(agent: string | null, projectDir: string): NodeJS.ProcessEnv {
   delete env.CANOPY_AGENT;
   if (agent) env.CANOPY_AGENT = agent;
   if (CANOPY_PLUGIN_DIR) env.CANOPY_PLUGIN_DIR = CANOPY_PLUGIN_DIR;
+  // The engine refuses `gh pr create` without --head in a clone that fetches one branch only (what
+  // `git clone --depth` makes, so every cloud runner's). These suites test ACE's body-file rails,
+  // so the hook sees a clone that fetches every branch, however this checkout was made.
+  env.GIT_CONFIG_COUNT = '1';
+  env.GIT_CONFIG_KEY_0 = 'remote.origin.fetch';
+  env.GIT_CONFIG_VALUE_0 = '+refs/heads/*:refs/remotes/origin/*';
   return env;
 }
 
@@ -127,6 +133,24 @@ function makeRunGuard(env: NodeJS.ProcessEnv, cwd: string): RunGuard {
 describe.skipIf(CANOPY_PLUGIN_DIR === null)('[engine] ACE session', () => {
   const env = hookEnv('ace', REPO_ROOT);
   railSuites(makeRunGuard(env, REPO_ROOT), makeRunRaw(env, REPO_ROOT));
+});
+
+describe.skipIf(CANOPY_PLUGIN_DIR === null)('[engine] the suites do not depend on how the checkout was cloned', () => {
+  it('ALLOWS a plain `gh pr create` from a single-branch clone', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-single-branch-'));
+    try {
+      const git = (...args: string[]) => expect(spawnSync('git', args, { cwd: dir }).status).toBe(0);
+      git('init', '-q');
+      git('remote', 'add', '-t', 'main', 'origin', 'https://github.com/dimagi-internal/ace.git');
+      const r = makeRunGuard(hookEnv('ace', REPO_ROOT), dir)('Bash', {
+        command: 'gh pr create --title t --body-file ./notes/agent-1819-body.md',
+      });
+      expect(r.stderr).toBe('');
+      expect(r.exitCode).toBe(0);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 /**
