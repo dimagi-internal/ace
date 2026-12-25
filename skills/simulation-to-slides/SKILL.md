@@ -17,7 +17,7 @@ is published and its owner is content with it.
 
 ## How the two are tied
 
-Everything lives in the simulation's own folder, so it travels with it. ace-web ignores `deck/`.
+Everything lives in the simulation's own folder, so it travels with it. ace-web ignores `deck/` and `decks/`.
 
 | File | What it is |
 |---|---|
@@ -47,12 +47,40 @@ Everything lives in the simulation's own folder, so it travels with it. ace-web 
 |---|---|---|
 | `opp`, `sim_id` | `ACE/<opp>/simulations/<sim-id>/`, the folder that is read and written | explicit arg |
 | `workspace` | ace-web workspace whose Drive root holds `ACE/` | `ACE_WEB_WORKSPACE` ([`skills/_run-workspace.md`](../_run-workspace.md)) |
-| audience and occasion | which steps make the story, and how long | the request; else a funder or partner hearing it for the first time |
+| audience and occasion | which slides, in what order, and what to ask for (§ One simulation, several audiences) | the request; ask when it is not said or says two things |
 
 ## Products
 
 - A Claude artifact of the Slides type, private to the login that made it until a person shares it.
 - `ACE/<opp>/simulations/<sim-id>/deck/`, as above.
+
+## One simulation, several audiences
+
+The simulation stays the same; what each audience needs from it does not. Name the audience in the plan
+(`audience: ministry`, or a list when two will read it) and mark the slides that serve them (`answers: [why, role]`).
+`build` and `status` list what is missing under `audience_gaps`.
+
+| Audience | Opens with | Must find | Move back or leave out |
+|---|---|---|---|
+| `ministry` | The need in its own country, then its own strategy | Which decisions are the ministry's at each step; real results elsewhere; what is still to agree (cost, data, health workers, reporting, care); one first step | How bids are scored, how the simulation was built |
+| `funder` | The need, and what money buys | Real results and what they cost; what is simulated; who decides; what the first grant would cover | Screens that make the same point twice |
+| `partner` (a local organisation) | The work and where it is | What they do, are given and are paid for; how they can correct a plan; how to apply | National figures, other bidders |
+| `team` | What changed or what to decide | What is weak, simulated or not built yet | The introduction |
+
+- **A second audience gets a second deck, not an edited copy.** Put its plan in `decks/<audience>/deck.yaml` and
+  give every command `--audience <audience>`. A slide it shares is `- use: <id>`, plus only the fields that differ,
+  so a figure corrected once is right in both. It has its own artifact, lock and pictures.
+- **When a funder will read what a ministry will see,** make the ministry's deck and name both audiences.
+- **Facts from outside the simulation** (the need, a strategy, real results) go on a slide with
+  `outside: { source, checked }` in place of `steps`. Open the source on the day: a figure in an old deck may have
+  been replaced. Quote who said it (UNICEF's account of a strategy is not the strategy). `status` lists them under
+  `outside_figures`: check them again before each showing.
+- **Suggestions are marked as suggestions.** A slide on what a ministry or funder would do carries a
+  `Proposed` chip until they have agreed to it.
+- **Cut nothing the person has not reviewed.** When they want to look first, complete and order the slides, keep the
+  rest, and tell them the numbers of the slides to read.
+- **Links:** Labs pages need a sign-in, and open-call pages name real applicants. For an outside audience the slide
+  must work without its link.
 
 ## Make a deck
 
@@ -96,8 +124,8 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    does the programme need it? Rewrite any slide that does not answer. Read the titles alone, in
    order: they should tell the story, and none may claim more than its page ("every bid is
    scored" when some are not).
-4. **Read it as the audience, before anyone else does.** Name them (a health ministry, a funder, a delivery
-   partner, a colleague): the same deck cannot serve all four. Ask the person when they have not said. Then go
+4. **Read it as the audience, before anyone else does.** Clear or answer
+   each of the `audience_gaps`, then go
    through the slides as that reader and write down, for each, what they would think and ask:
    - **Why does this matter to me?** The problem comes before the product, in their terms.
    - **Where am I in it?** A ministry that first appears near the end reads the rest as decided without it.
@@ -158,6 +186,9 @@ missing, a rule is different), the simulation is what needs changing. Change it 
 
 Then publish what is listed, `record`, check the live deck and upload the folder, as steps 6 to 8. A new
 step changes nothing until a slide names it: say so, and offer the slide.
+
+**Each audience's deck is brought back separately**, with its own `--audience` and `--live`.
+`scripts/simulation-programme.ts` lists them all under `decks`.
 
 **A deck made by hand** has no `deck.yaml`, so nothing says when it goes out of date. When the programme is
 rebuilt, `scripts/simulation-programme.ts` says so: rebuild its simulation and that deck in the same piece

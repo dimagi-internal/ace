@@ -8,3 +8,4 @@
 | 2026-12-24 | A slide that shows a screen names the feature, what it does and what that gives the outcome, marks its stage, and shows the page it was cut from. The first deck showed bare crops, and its owner could not tell what the product was doing | ACE |
 | 2026-12-25 | A step that reads the deck as its audience before it is published; `status` says when the programme itself has moved | ACE |
 | 2026-12-25 | `record` marks every Labs saved run the deck links to as in use, and lists links already dead | ACE |
+| 2026-12-25 | Several decks from one simulation, one for each audience (`--audience`, `use:`), with what each audience must find and a check for it; slides of outside facts name their source and the day it was checked. The first ministry deck gave the ministry no role until near its end, and an older slide carried a figure since replaced | ACE |

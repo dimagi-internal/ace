@@ -123,6 +123,20 @@ describe('simulation-deck', () => {
     expect(after).toMatchObject({ current: 1, added_by_a_person: [], dropped_from_the_plan: [] });
   });
 
+  it('makes a second deck for another audience and leaves the first as it is', async () => {
+    const mine = ['--audience', 'ministry'];
+    put(path.join(sim, 'decks/ministry/deck.yaml'), 'title: M\naudience: ministry\nsections: {}\nslides:\n  - use: week\n    title: "{{done}} visits made"\n');
+    const before = fs.readFileSync(path.join(sim, 'deck/deck.lock.json'), 'utf8');
+    const r = await run('build', ...mine);
+    expect(r.artifact).toBeNull();
+    await run('pictures', ...mine, '--set', `${r.upload[0].key}=/_blob/other`);
+    expect(names(await run('build', ...mine))).toContain('project/slides/week.html');
+    expect(fs.readFileSync(path.join(sim, 'decks/ministry/.build/project/slides/week.html'), 'utf8')).toMatch(/77 visits made[^]*\/_blob\/other/);
+    expect(fs.readFileSync(path.join(sim, 'deck/deck.lock.json'), 'utf8')).toBe(before);
+    expect((await run('status', '--live', live)).current).toBe(2);
+    await expect(run('build', '--audience', '../x')).rejects.toThrow(/lower case/);
+  });
+
   it('takes several pictures after one --set', async () => {
     expect((await run('pictures', '--set', '0123456789ab=/_blob/a', '0123456789ac=/_blob/b')).pictures).toBe(3);
   });

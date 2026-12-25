@@ -18,6 +18,9 @@
  *   deck/pictures/<key>.png pictures cut from the steps' captures
  *   deck/.build/            this build (never uploaded): project/, preview.html, slides/<id>.png, publish.json
  *
+ * `--audience <name>` works on `decks/<name>/` instead of `deck/`: the same simulation, told to someone
+ * else. It has its own plan, artifact and lock, and borrows slides from the first deck (`use: <id>`).
+ *
  * `--live` is the live deck's `project` folder, saved with the artifact server's `read_file`
  * (`paths`). Without it a person's edits in the deck cannot be seen, so `build` refuses to list
  * anything for publishing once the deck exists.
@@ -35,7 +38,7 @@ import { safeErrorText } from '../lib/safe-error.js';
 import { programmeNote } from '../lib/simulation-folder.js';
 import { keepRuns, textOf } from '../lib/simulation-kept.js';
 import {
-  checkPlan, deckJson, renderSlide, lockSlide, sha256, slideStatus, unbackedFigures,
+  audienceGaps, borrowSlides, checkPlan, deckJson, renderSlide, lockSlide, sha256, slideStatus, unbackedFigures,
   type DeckLock, type DeckPlan, type PicFile, type Picture, type SlideStatus, type Step,
 } from '../lib/simulation-deck.js';
 
@@ -56,6 +59,13 @@ function need(name: string): string {
   const v = arg(name);
   if (!v) throw new Error(`--${name} is needed`);
   return v;
+}
+/** One simulation can have a deck for each audience: `deck/`, and `decks/<audience>/` for `--audience`. */
+function deckPath(dir: string, ...rest: string[]): string {
+  const audience = arg('audience');
+  if (audience === undefined && argv.includes('--audience')) throw new Error('--audience needs a name');
+  if (audience && !/^[a-z][a-z0-9-]*$/.test(audience)) throw new Error('--audience is lower case, digits and hyphens');
+  return path.join(dir, ...(audience ? ['decks', audience] : ['deck']), ...rest);
 }
 const read = (p: string) => fs.readFileSync(p, 'utf8');
 const readIf = (p: string) => (fs.existsSync(p) ? read(p) : undefined);
@@ -78,7 +88,13 @@ export function loadSteps(dir: string): Map<string, Step> {
   return out;
 }
 
-const saveLock = (dir: string, lock: DeckLock) => write(path.join(dir, 'deck', 'deck.lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
+/** The plan, with every slide it borrows from the simulation's first deck (`use:`) filled in. */
+function loadPlan(dir: string): DeckPlan {
+  const first = path.join(dir, 'deck', 'deck.yaml');
+  return borrowSlides(parseYaml(read(deckPath(dir, 'deck.yaml'))), fs.existsSync(first) ? parseYaml(read(first)) : undefined);
+}
+
+const saveLock = (dir: string, lock: DeckLock) => write(deckPath(dir, 'deck.lock.json'), `${JSON.stringify(lock, null, 2)}\n`);
 
 /** Cut every picture the plan uses; its key is the capture's bytes and the crop, so a recaptured
  *  step gives a new key and an untouched one is never uploaded twice. */
@@ -91,7 +107,7 @@ async function cutPictures(dir: string, plan: DeckPlan, lock: DeckLock) {
       const src = path.join(dir, 'frames', p.image);
       const bytes = fs.readFileSync(src);
       const key = sha256(`${sha256(bytes)} ${JSON.stringify(p.crop ?? null)}`).slice(0, 12);
-      const file = path.join(dir, 'deck', 'pictures', `${key}.png`);
+      const file = deckPath(dir, 'pictures', `${key}.png`);
       let img = sharp(bytes);
       if (p.crop) {
         const m = await img.metadata();
@@ -109,10 +125,10 @@ async function cutPictures(dir: string, plan: DeckPlan, lock: DeckLock) {
 const picId = (p: Picture) => `${p.image} ${JSON.stringify(p.crop ?? null)}`;
 
 async function assemble(dir: string, liveDir?: string) {
-  const plan = parseYaml(read(path.join(dir, 'deck', 'deck.yaml'))) as DeckPlan;
+  const plan = loadPlan(dir);
   const { violations } = checkPlan(plan);
   if (violations.length) throw new Error(`deck.yaml:\n  ${violations.join('\n  ')}`);
-  const raw = readIf(path.join(dir, 'deck', 'deck.lock.json'));
+  const raw = readIf(deckPath(dir, 'deck.lock.json'));
   const lock: DeckLock = raw ? JSON.parse(raw)
     : { created_at: `${new Date().toISOString().slice(0, 19)}Z`, order: [], slides: {}, pictures: {} };
   if (!raw) saveLock(dir, lock);
@@ -120,19 +136,19 @@ async function assemble(dir: string, liveDir?: string) {
   const pics = await cutPictures(dir, plan, lock);
   // Crops the plan no longer uses: made here, and cut again if it asks for them.
   const used = new Set([...pics.values()].map((p) => `${p.key}.png`));
-  const cut = path.join(dir, 'deck', 'pictures');
+  const cut = deckPath(dir, 'pictures');
   if (fs.existsSync(cut)) fs.readdirSync(cut).filter((f) => /^[0-9a-f]{12}\.png$/.test(f) && !used.has(f)).forEach((f) => fs.rmSync(path.join(cut, f)));
   const html = new Map<string, string>();
   const statuses: SlideStatus[] = [];
   const typed: Record<string, string[]> = {};
   for (const s of plan.slides) {
-    const hand = path.join(dir, 'deck', 'hand', `${s.id}.html`);
+    const hand = deckPath(dir, 'hand', `${s.id}.html`);
     const body = s.by_hand ? read(hand) : renderSlide(plan, s, steps, (p) => pics.get(picId(p))!);
     html.set(s.id, body);
     const name = `slides/${s.id}.html`;
     const liveHtml = liveDir ? readIf(path.join(liveDir, name)) : undefined;
     statuses.push(slideStatus(s, body, steps, lock, liveHtml === undefined ? undefined
-      : { html: liveHtml, published: readIf(path.join(dir, 'deck', 'published', 'project', name)) }));
+      : { html: liveHtml, published: readIf(deckPath(dir, 'published', 'project', name)) }));
     const loose = s.by_hand ? [] : unbackedFigures(s, steps);
     if (loose.length) typed[s.id] = loose;
   }
@@ -175,18 +191,20 @@ function report(a: Awaited<ReturnType<typeof assemble>>, liveDir?: string) {
     deleted_by_a_person: a.gone,
     dropped_from_the_plan: a.dropped,
     typed_figures_no_step_backs: a.typed,
+    audience_gaps: audienceGaps(a.plan),
+    outside_figures: a.plan.slides.filter((s) => s.outside).map((s) => ({ slide: s.id, ...s.outside })),
   };
 }
 
 async function build(dir: string, liveDir?: string) {
   const a = await assemble(dir, liveDir);
-  const out = path.join(dir, 'deck', '.build');
+  const out = deckPath(dir, '.build');
   fs.rmSync(out, { recursive: true, force: true });
   const project = path.join(out, 'project');
   for (const [id, h] of a.html) write(path.join(project, 'slides', `${id}.html`), h);
   write(path.join(project, 'deck.css'), a.css);
   write(path.join(project, 'deck.json'), a.json);
-  const local = (h: string) => Object.entries(a.lock.pictures).reduce((x, [key, url]) => x.split(url).join(`file://${path.resolve(dir, 'deck', 'pictures', `${key}.png`)}`), h);
+  const local = (h: string) => Object.entries(a.lock.pictures).reduce((x, [key, url]) => x.split(url).join(`file://${path.resolve(deckPath(dir, 'pictures', `${key}.png`))}`), h);
   const face = Object.values((JSON.parse(a.json).faces ?? {}) as Record<string, { href?: string }>).map((f) => (f.href ? `<link rel="stylesheet" href="${f.href}">` : '')).join('');
   write(path.join(out, 'preview.html'), `<!doctype html><meta charset="utf-8">${face}<style>${a.css}\nbody{margin:0}section{position:relative;width:1920px;height:1080px;overflow:hidden}aside{display:none}h1,h2,h3,p{font-weight:400}</style>${[...a.html.values()].map(local).join('\n')}`);
 
@@ -219,15 +237,15 @@ async function build(dir: string, liveDir?: string) {
 /** After a publish: what the deck now holds is the build for the slides that were sent, and the
  *  live copy for those a person had edited (they were not sent, so their lock stays). */
 async function record(dir: string) {
-  const out = path.join(dir, 'deck', '.build');
+  const out = deckPath(dir, '.build');
   const sent = (JSON.parse(read(path.join(out, 'publish.json'))) as { files: { as: string; path: string }[] }).files;
   if (!sent.length) throw new Error('the last build listed nothing to publish');
-  const plan = parseYaml(read(path.join(dir, 'deck', 'deck.yaml'))) as DeckPlan;
-  const lock = JSON.parse(read(path.join(dir, 'deck', 'deck.lock.json'))) as DeckLock;
+  const plan = loadPlan(dir);
+  const lock = JSON.parse(read(deckPath(dir, 'deck.lock.json'))) as DeckLock;
   const steps = loadSteps(dir);
   for (const f of sent) {
     const body = read(f.path);
-    write(path.join(dir, 'deck', 'published', f.as), body);
+    write(deckPath(dir, 'published', f.as), body);
     const id = /^project\/slides\/(.+)\.html$/.exec(f.as)?.[1];
     if (id) {
       const s = plan.slides.find((x) => x.id === id)!;
@@ -241,13 +259,13 @@ async function record(dir: string) {
   for (const id of Object.keys(lock.slides)) {
     if (plan.slides.some((s) => s.id === id)) continue;
     delete lock.slides[id];
-    fs.rmSync(path.join(dir, 'deck', 'published', 'project', 'slides', `${id}.html`), { force: true });
+    fs.rmSync(deckPath(dir, 'published', 'project', 'slides', `${id}.html`), { force: true });
   }
   lock.artifact = { slug: need('slug'), url: need('url'), version: need('version') };
   lock.published_at = new Date().toISOString();
   saveLock(dir, lock);
   // Every slide the deck holds, not only those just sent.
-  const saved_runs = await keepRuns(textOf(path.join(dir, 'deck', 'published')), `deck of simulation ${path.basename(path.resolve(dir))}`, lock.artifact.url);
+  const saved_runs = await keepRuns(textOf(deckPath(dir, 'published')), `deck of simulation ${path.basename(path.resolve(dir))}${arg('audience') ? ` (${arg('audience')})` : ''}`, lock.artifact.url);
   return { recorded: sent.map((f) => f.as), artifact: lock.artifact, saved_runs };
 }
 
@@ -258,16 +276,16 @@ function take(dir: string) {
   const as = need('as');
   if (as !== 'hand' && as !== 'plan') throw new Error('--as is hand or plan');
   const body = read(path.join(need('live'), 'slides', `${id}.html`));
-  const lockFile = path.join(dir, 'deck', 'deck.lock.json');
+  const lockFile = deckPath(dir, 'deck.lock.json');
   const lock = JSON.parse(read(lockFile)) as DeckLock;
   if (!lock.slides[id]) throw new Error(`${id} was never published from here`);
   lock.slides[id].html = sha256(body);
-  write(path.join(dir, 'deck', 'published', 'project', 'slides', `${id}.html`), body);
+  write(deckPath(dir, 'published', 'project', 'slides', `${id}.html`), body);
   if (as === 'hand') {
-    write(path.join(dir, 'deck', 'hand', `${id}.html`), body);
-    const file = path.join(dir, 'deck', 'deck.yaml');
+    write(deckPath(dir, 'hand', `${id}.html`), body);
+    const file = deckPath(dir, 'deck.yaml');
     const doc = parseDocument(read(file));
-    const i = (doc.toJS() as DeckPlan).slides.findIndex((s) => s.id === id);
+    const i = (doc.toJS() as DeckPlan).slides.findIndex((s) => (s.id ?? (s as { use?: string }).use) === id);
     doc.setIn(['slides', i, 'by_hand'], true);
     fs.writeFileSync(file, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
   }
@@ -276,8 +294,8 @@ function take(dir: string) {
 }
 
 function reviewed(dir: string) {
-  const plan = parseYaml(read(path.join(dir, 'deck', 'deck.yaml'))) as DeckPlan;
-  const lock = JSON.parse(read(path.join(dir, 'deck', 'deck.lock.json'))) as DeckLock;
+  const plan = loadPlan(dir);
+  const lock = JSON.parse(read(deckPath(dir, 'deck.lock.json'))) as DeckLock;
   const steps = loadSteps(dir);
   for (const id of all('slide')) {
     const s = plan.slides.find((x) => x.id === id);
@@ -290,7 +308,7 @@ function reviewed(dir: string) {
 
 /** Every slide of the last build as a full-size picture to look at, and what does not fit on it. */
 async function render(dir: string) {
-  const out = path.join(dir, 'deck', '.build');
+  const out = deckPath(dir, '.build');
   const only = all('slide');
   const browser = await chromium.launch();
   try {
@@ -328,7 +346,7 @@ async function render(dir: string) {
 }
 
 function pictures(dir: string) {
-  const lock = JSON.parse(read(path.join(dir, 'deck', 'deck.lock.json'))) as DeckLock;
+  const lock = JSON.parse(read(deckPath(dir, 'deck.lock.json'))) as DeckLock;
   for (const pair of all('set')) {
     const m = /^([0-9a-f]{12})=(\/_blob\/[\w-]+)$/.exec(pair);
     if (!m) throw new Error(`--set ${pair}: use <12-character key>=/_blob/<id>`);

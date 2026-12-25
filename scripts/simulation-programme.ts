@@ -1,12 +1,12 @@
 #!/usr/bin/env -S ace-tsx
 /**
- * Say whether a simulation, and the deck made from it, still match their programme in Labs
+ * Say whether a simulation, and the decks made from it, still match their programme in Labs
  * (skills/simulation-build, skills/simulation-to-slides).
  *
  *   ace-tsx scripts/simulation-programme.ts --dir <local sim folder> [--record]
  *
  * Compares what each step recorded when it was captured with what Labs holds now
- * (lib/simulation-programme.ts). Prints {state, changes, older_steps, unrecorded_steps, deck}; exits 1
+ * (lib/simulation-programme.ts). Prints {state, changes, older_steps, unrecorded_steps, decks}; exits 1
  * unless `state` is `current`. `--record` writes today's counts on the steps that have none: only for a
  * simulation made before captures recorded them, after checking its figures against Labs.
  */
@@ -38,9 +38,12 @@ async function main() {
     }
     ({ now, ...drift } = await compareWithLabs(dir));
   }
-  const lock = path.join(dir, 'deck', 'deck.lock.json');
-  const deck = fs.existsSync(lock) ? (JSON.parse(fs.readFileSync(lock, 'utf8')).artifact?.url ?? 'not published') : null;
-  console.log(JSON.stringify({ ...drift, deck }, null, 2));
+  // One deck for each audience: deck/, then decks/<audience>/.
+  const more = path.join(dir, 'decks');
+  const folders = ['deck', ...(fs.existsSync(more) ? fs.readdirSync(more).sort().map((d) => `decks/${d}`) : [])];
+  const decks = Object.fromEntries(folders.map((d) => [d, path.join(dir, d, 'deck.lock.json')]).filter(([, lock]) => fs.existsSync(lock))
+    .map(([d, lock]) => [d, JSON.parse(fs.readFileSync(lock, 'utf8')).artifact?.url ?? 'not published']));
+  console.log(JSON.stringify({ ...drift, decks }, null, 2));
   process.exit(drift.state === 'current' ? 0 : 1);
 }
 

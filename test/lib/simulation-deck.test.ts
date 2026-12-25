@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import {
-  checkPlan, deckJson, evalToken, lockSlide, mergeOrder, renderSlide, slideStatus, unbackedFigures, wordsChanged,
+  audienceGaps, borrowSlides, checkPlan, deckJson, evalToken, lockSlide, mergeOrder, renderSlide, slideStatus, unbackedFigures, wordsChanged,
   type DeckLock, type DeckPlan, type SlidePlan, type Step,
 } from '../../lib/simulation-deck.js';
 
@@ -50,6 +50,29 @@ describe('figures come from the steps', () => {
     const s = slide({ title: '77 done, 41 to go', notes: 'By day 20.' });
     expect(unbackedFigures(s, steps())).toEqual(['41']);
     expect(unbackedFigures({ ...s, typed_ok: ['41'] }, steps())).toEqual([]);
+  });
+});
+
+describe('a deck for each audience', () => {
+  it('takes a slide from the first deck and changes only what the second one says', () => {
+    const second = borrowSlides({ ...plan(), slides: [{ use: 'week-1', title: 'For you' }] } as unknown as DeckPlan, plan({ ...slide(), by_hand: true }));
+    expect(second.slides).toEqual([{ ...slide(), title: 'For you' }]);
+    expect(() => borrowSlides({ ...plan(), slides: [{ use: 'gone' }] } as unknown as DeckPlan, plan(slide()))).toThrow(/use: gone/);
+  });
+
+  it('says what the audience will look for and not find, and when the reason comes late', () => {
+    const p = { ...plan(...['a', 'b', 'c', 'd'].map((id) => slide({ id }))), audience: ['funder', 'ministry'] };
+    p.slides[3].answers = ['why', 'proof', 'limits', 'agree', 'ask', 'role'];
+    expect(audienceGaps(p)).toEqual(['funder: no slide says what it costs (answers: cost)', 'why it matters comes on slide 4: put it in the first three']);
+    expect(audienceGaps(plan(slide()))[0]).toMatch(/no audience named/);
+    expect(checkPlan({ ...plan(slide()), audience: 'public' }).violations[0]).toMatch(/audience public/);
+  });
+
+  it('lets a slide of outside facts name its source instead of a step', () => {
+    const s = slide({ steps: undefined, title: '14% covered', blocks: [], outside: { source: 'https://data', checked: '2026-12-25' } });
+    expect(checkPlan(plan(s)).violations).toEqual([]);
+    expect(unbackedFigures(s, steps())).toEqual([]);
+    expect(checkPlan(plan({ ...s, outside: { source: 'https://data', checked: '' } })).violations[0]).toMatch(/the day it was checked/);
   });
 });
 
