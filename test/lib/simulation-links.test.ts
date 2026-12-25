@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseLinks, parseSnapshot, classifyLanding, storageFor } from '../../lib/simulation-links.js';
+import { classifyLanding, otherProgramme, parseLinks, parseSnapshot, slideLinks, storageFor } from '../../lib/simulation-links.js';
 
 describe('simulation links', () => {
   it('needs a label, an https url and a provenance on every link', () => {
@@ -36,5 +36,17 @@ describe('simulation links', () => {
     expect(storageFor('https://connect.dimagi.com/a/x/opportunity/2554/')).toBe('connect');
     expect(storageFor('https://www.commcarehq.org/a/x/apps/view/1/')).toBe('connect');
     expect(storageFor('https://github.com/x')).toBe('none');
+  });
+
+  it('reads each link in a slide once, as a browser would open it', () => {
+    const a = '<a href="https://labs.connect.dimagi.com/labs/workflow/1/run/?run_id=2&amp;program_id=3">Report</a>';
+    expect(slideLinks(`${a}<p data-href="x">${a}</p><a href="#next">n</a>`)).toEqual(['https://labs.connect.dimagi.com/labs/workflow/1/run/?run_id=2&program_id=3']);
+  });
+
+  it('names links left on an earlier programme, in the query or the path', () => {
+    const labs = 'https://labs.connect.dimagi.com';
+    const old = [`${labs}/supply/deliveries/?program_id=7`, `${labs}/microplans/program/7/plan/1/`];
+    expect(otherProgramme([...old, `${labs}/supply/deliveries/?program_id=9`, `${labs}/labs/maps/x/`], 9)).toEqual(old);
+    expect(otherProgramme(old)).toEqual([]);
   });
 });

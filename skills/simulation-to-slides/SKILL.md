@@ -67,6 +67,17 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    simulated**, and links. One idea to a slide, and the title says it. Leave steps out; the
    simulation still has them. Give each slide a `chip` (`real` or `sim`): in a room nobody sees the
    simulation around the slide, so the slide must say it.
+   Four slides that earn their place, when the simulation can back them:
+   - **The worker's own app at the moment of service**, not only the pages a manager sees: the right
+     place, the right dose, the referral (real screens: `simulation-build` § Real app screens).
+   - **One problem followed through every part**: what caused it, who saw it first, who was affected, what
+     fixed it, what it cost. Say only what the records link: a later fix that covered everyone was not
+     made for this problem.
+   - **For a ministry or a funder, the questions they could answer from a live page**, a link to each.
+   - **What else it could run**: what stays the same for another programme, and what changes. It goes
+     after the limits, just before the links, so the last idea is what comes next.
+
+   Show one page in the middle of the work and one at the end. The same report on four dates is one slide.
 2. **Write `deck/deck.yaml`.** Quote text that holds a comma or `{{`. Make the product the subject of the
    title ("Labs draws the households, so nobody can pick the easy ones"), and check each `does` and `so`
    against the step: claim only what it shows. Crop each picture to the part being talked about, so its
@@ -82,15 +93,27 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    `render` writes each slide at full size and lists what does not fit. Open every picture, not a
    sheet of thumbnails: a crop through a line of text passes every check but this one. Then read
    one slide alone, as someone who missed the others: which product is this, what does it do, why
-   does the programme need it? Rewrite any slide that does not answer.
+   does the programme need it? Rewrite any slide that does not answer. Read the titles alone, in
+   order: they should tell the story, and none may claim more than its page ("every bid is
+   scored" when some are not).
 4. **Create the artifact.** Load the server's Slides type (`list_types`, then `create_from_type` with the
    deck's title). `upload_asset` the files under `upload`, then
    `simulation-deck.ts pictures --set <key>=<url> <key>=<url> …`, then `build` again.
 5. **Publish** the files listed under `publish` with `publish_files` (`mode: patch`, and the version
    you last read as `base_version`), then record it:
    `simulation-deck.ts record --slug <slug> --url <link> --version <version>`.
+   A slide dropped from the plan still shows at the end of the live deck until its file goes: pass
+   `remove`, or, where that is refused (an outside Editor), publish the files under `hide`.
 6. **Check the live deck.** `read_file` with `paths` (every file under `project/`) saves it to disk;
-   `status --live <its project folder>` must say every slide is `current`.
+   `status --live <its project folder>` must say every slide is `current`. Then open every link:
+
+   ```bash
+   ace-tsx scripts/simulation-check-links.ts --slides <its project folder>/slides --program <id>
+   ```
+
+   Every link must be `ok`. A status of 200 proves nothing: Labs answers 200 for a saved run that is gone,
+   and rebuilding the programme replaces its runs. `other_programme` lists links left on an earlier one.
+   Do not link an outside audience to a page that names real applicants or workers.
 7. **Save and share.** `simulation-upload.ts` puts `deck/` in Drive with the rest of the simulation. Ask
    the person at once to share the deck with ACE's other logins as Editor
    (`skills/_claude-artifacts.md`). Give the link, and say it is private until they share it.
@@ -120,6 +143,11 @@ missing, a rule is different), the simulation is what needs changing. Change it 
 
 Then publish what is listed, `record`, check the live deck and upload the folder, as steps 5 to 7. A new
 step changes nothing until a slide names it: say so, and offer the slide.
+
+**A deck made by hand** has no `deck.yaml`, so nothing says when it goes out of date. When the programme is
+rebuilt, rebuild its simulation and that deck in the same piece of work, and run the link check on
+both. Keep its source in the simulation's `deck/` folder. Move it to a plan only when it next needs a
+large change.
 
 **On another login or machine:** the folder in Drive has everything. If the artifact answers
 `not found`, follow `skills/_claude-artifacts.md`; do not make a second deck. If the owner does want a new
