@@ -26,6 +26,15 @@ on:
   # The whole suite on any branch, by hand.
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: read  # the version check reads what other open pull requests claim
+
+# A newer push to a pull request stops its older run. Queue and main runs always finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 # What runs where. Each tree is tested once.
 #
 #   pull_request  static-checks: install, tsc, version rules, and `npm run test:scan` (the blocking
@@ -45,12 +54,13 @@ on:
 jobs:
   static-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       # fetch-depth: 0 (full history, all branches) is required by the
       # Live-verified selector-map guard below — it diffs the PR's working
       # tree against `origin/main`, which a shallow (depth-1) checkout
       # would not have a ref for.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
@@ -58,7 +68,7 @@ jobs:
       # the OCS REST tests) calls webidl.util.markAsUncloneable, which does not
       # exist on Node 20 — five suites died at import with a TypeError. It went
       # unnoticed because CI only ran tsc, never the tests.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: 'npm'
@@ -141,15 +151,16 @@ jobs:
     # Where and why: see "What runs where" above.
     if: github.event_name == 'merge_group' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: 'npm'
@@ -162,6 +173,7 @@ jobs:
     if: always()
     needs: [static-checks, unit-tests]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Every upstream job succeeded
         env:
@@ -183,16 +195,17 @@ jobs:
       github.event_name == 'pull_request' ||
       (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip bump]'))
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     concurrency:
       group: advisory-${{ github.event_name == 'push' && 'main' || github.run_id }}
     permissions:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24'
           cache: 'npm'
@@ -247,6 +260,7 @@ jobs:
     # below — `needs.<job>.result` only resolves for jobs this one declares.
     needs: [static-checks, unit-tests, clean-install]
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       pull-requests: write
     steps:
