@@ -363,9 +363,11 @@ export interface OcsClient {
     versions?: string;
     cursor?: string;
     page_size?: number;
+    /** Optional team_slug — see `inspectChatbot` for the multi-team contract. */
+    team_slug?: string;
   }): Promise<{ sessions: Session[]; next_cursor?: string }>;
 
-  getSession(args: { session_id: string }): Promise<SessionWithMessages>;
+  getSession(args: { session_id: string; team_slug?: string }): Promise<SessionWithMessages>;
 
   endSession(args: { session_id: string }): Promise<void>;
 
