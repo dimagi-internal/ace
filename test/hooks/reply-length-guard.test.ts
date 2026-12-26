@@ -58,6 +58,18 @@ describe('reply length guard', () => {
     expect(out?.reason).toContain('at most 300 words and yours is 420');
   });
 
+  // `word word …` is 5n - 1 characters.
+  it.each([
+    'Reply in UNDER 1800 characters, plain text, no preamble',
+    'answer in under 500 characters, no preamble',
+    'REPLY under 1200 chars',
+    'Answer in 1,800 characters or fewer.',
+  ])('counts characters when the limit is in characters: %s', (prompt) => {
+    const out = run([user(prompt)], 500);
+    expect(out?.reason).toContain('characters and yours is 2499');
+    expect(run([user(prompt)], 100)).toBeNull();
+  });
+
   it('lets a reply within the limit, or just past it, through', () => {
     expect(run([user('Reply under 300 words.')], 300)).toBeNull();
     expect(run([user('Reply under 300 words.')], 325)).toBeNull();
