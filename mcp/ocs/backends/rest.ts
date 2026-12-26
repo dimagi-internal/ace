@@ -354,6 +354,7 @@ export class RestBackend {
     versions?: string;
     cursor?: string;
     page_size?: number;
+    team_slug?: string;
   }) {
     const qs = new URLSearchParams();
     if (args.experiment_id) qs.set('experiment', args.experiment_id);
@@ -361,7 +362,8 @@ export class RestBackend {
     if (args.versions) qs.set('versions', args.versions);
     if (args.cursor) qs.set('cursor', args.cursor);
     qs.set('page_size', String(args.page_size ?? 50));
-    const body = (await this.request('GET', `/api/sessions/?${qs}`)) as {
+    const token = this.resolveToken(args.team_slug);
+    const body = (await this.request('GET', `/api/sessions/?${qs}`, undefined, token)) as {
       results: Array<{ id: string; tags: string[]; created_at: string }>;
       next: string | null;
     };
@@ -379,10 +381,11 @@ export class RestBackend {
     return { sessions: results, next_cursor: body.next ?? undefined };
   }
 
-  async getSession(args: { session_id: string }) {
+  async getSession(args: { session_id: string; team_slug?: string }) {
     // OCS PR #3634 (deployed 2026-06-15) added `state` to this payload. Surface
     // it so the verifier can read session memory (cohort_id, last_interview).
-    return (await this.request('GET', `/api/sessions/${args.session_id}/`)) as {
+    const token = this.resolveToken(args.team_slug);
+    return (await this.request('GET', `/api/sessions/${args.session_id}/`, undefined, token)) as {
       id: string;
       tags: string[];
       created_at: string;

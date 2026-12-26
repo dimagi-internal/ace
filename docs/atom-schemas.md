@@ -1670,7 +1670,7 @@ Return the chatbot's FULL denormalized config in one read-only call via OCS v2 `
 
 ### `ocs_list_sessions`
 
-List sessions, optionally filtered by experiment, tags, or since-date.
+List sessions, optionally filtered by experiment, tags, or since-date. Optional `team_slug` targets a non-default team. A chatbot in another team answers with an EMPTY list, not an error, so pass its `team_slug` before reading an empty result as "no sessions".
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1680,14 +1680,16 @@ List sessions, optionally filtered by experiment, tags, or since-date.
 | `versions` | `z.string` | optional | _—_ |
 | `cursor` | `z.string` | optional | _—_ |
 | `page_size` | `z.number` | optional | _—_ |
+| `team_slug` | `z.string` | optional | Optional team slug that owns the chatbot (e.g. "Vaccine_Coach"). Omit to use OCS_TEAM_SLUG. |
 
 ### `ocs_get_session`
 
-Retrieve a session with its full message history AND the session `state` blob (added by OCS PR #3634, deployed 2026-06-15). The `state` field surfaces session-scoped memory the bot is holding for the participant (e.g. cohort_id, last_interview, next_interview) — useful for verifying mid-conversation state during the Connect Interviews E2E walkthrough. Read-only.
+Retrieve a session with its full message history AND the session `state` blob (added by OCS PR #3634, deployed 2026-06-15). The `state` field surfaces session-scoped memory the bot is holding for the participant (e.g. cohort_id, last_interview, next_interview) — useful for verifying mid-conversation state during the Connect Interviews E2E walkthrough. Read-only. Optional `team_slug` targets a non-default team.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `session_id` | `z.string` | **required** | _—_ |
+| `team_slug` | `z.string` | optional | Optional team slug that owns the session (e.g. "Vaccine_Coach"). Omit to use OCS_TEAM_SLUG. |
 
 ### `ocs_end_session`
 

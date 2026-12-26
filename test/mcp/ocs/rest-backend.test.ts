@@ -714,6 +714,32 @@ describe('RestBackend multi-team token resolution', () => {
     expect(out.id).toBe(INSPECT_FIXTURE.id);
   });
 
+  // Without a team the default token is sent, and OCS answers another team's
+  // experiment with an EMPTY list, not an error -- indistinguishable from "no sessions".
+  it('listSessions uses the resolved team token when team_slug is provided, and keeps it out of the query', async () => {
+    mockAgent.get(BASE)
+      .intercept({
+        path: '/api/sessions/?experiment=42&page_size=50',
+        method: 'GET',
+        headers: { Authorization: 'Bearer tok_vc' },
+      })
+      .reply(200, { results: [{ id: 's1', tags: [], created_at: 'ts' }], next: null });
+
+    const b = new RestBackend({ baseUrl: BASE, token: 'tok_default', defaultTeamSlug: 'connect-ace', tokensByTeam });
+    const out = await b.listSessions({ experiment_id: '42', team_slug: 'Vaccine_Coach' });
+    expect(out.sessions.map((s) => s.id)).toEqual(['s1']);
+  });
+
+  it('getSession uses the resolved team token when team_slug is provided', async () => {
+    mockAgent.get(BASE)
+      .intercept({ path: '/api/sessions/s1/', method: 'GET', headers: { Authorization: 'Bearer tok_vc' } })
+      .reply(200, { id: 's1', tags: [], created_at: 'ts', messages: [] });
+
+    const b = new RestBackend({ baseUrl: BASE, token: 'tok_default', defaultTeamSlug: 'connect-ace', tokensByTeam });
+    const out = await b.getSession({ session_id: 's1', team_slug: 'Vaccine_Coach' });
+    expect(out.id).toBe('s1');
+  });
+
   it('getMe uses the resolved team token when team_slug is provided', async () => {
     mockAgent.get(BASE)
       .intercept({
