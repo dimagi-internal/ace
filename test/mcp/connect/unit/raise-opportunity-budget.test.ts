@@ -33,7 +33,7 @@ class FakeCanopy {
       if (body.reason.length > 500 || body.scope !== 'read') return Response.json({}, { status: 422 });
       const id = `00000000-0000-4000-8000-${String(this.rows.size + 1).padStart(12, '0')}`;
       this.rows.set(id, { status: 'pending', reason: body.reason.split(/\s+/).join(' '), bound_actions: body.bound_actions, read: false });
-      return Response.json({ id, status: 'pending', approve_url: `https://canopy.dimagi.com/approvals/${id}`, expires_at: 'soon' }, { status: 201 });
+      return Response.json({ id, status: 'pending', approve_url: `https://canopy.dimagi.com/w/team/approvals/${id}`, expires_at: 'soon' }, { status: 201 });
     }
     const row = this.rows.get(m[1].replace(/\/stop$/, ''));
     if (!row) return Response.json({}, { status: 404 });
