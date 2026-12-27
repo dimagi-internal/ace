@@ -140,3 +140,54 @@ describe('handleGenerateInputsManifest', () => {
     expect(drive.files.list.mock.calls[0][0].q).toContain("'id\\'with\\'quotes' in parents");
   });
 });
+
+describe('handleGenerateInputsManifest with manifestFileId (what the run has not read)', () => {
+  const doc = 'text/markdown';
+  function driveSince(manifest: string, createdTime: string, targets: Record<string, string>) {
+    const drive = fakeDrive([[
+      { id: 'read', name: 'Idea.md', mimeType: doc, modifiedTime: '2026-06-01T00:00:00Z' },
+      { id: 'edited', name: 'Budget.md', mimeType: doc, modifiedTime: '2026-06-03T00:00:00Z' },
+      { id: 'new', name: 'Do not create.md', mimeType: doc, modifiedTime: '2026-05-01T00:00:00Z' },
+      ...['sc-edited', 'sc-same', 'sc-gone'].map((id) => ({
+        id, name: id, mimeType: SHORTCUT_MIME, modifiedTime: '2026-06-01T00:00:00Z',
+        shortcutDetails: { targetId: `t-${id}`, targetMimeType: doc },
+      })),
+    ]]);
+    drive.files.get = vi.fn(async (p: any) => {
+      if (p.alt === 'media') return { data: manifest };
+      if (p.fileId === 'manifest') {
+        return { data: { id: 'manifest', name: 'inputs-manifest.yaml', mimeType: 'text/yaml', createdTime } };
+      }
+      if (!targets[p.fileId]) throw new Error('File not found');
+      return { data: { modifiedTime: targets[p.fileId] } };
+    });
+    return drive;
+  }
+  const manifest =
+    "generated_at: '2026-06-02T00:00:00Z'\ninputs:\n" +
+    ['read', 'edited', 'sc-edited', 'sc-same', 'sc-gone'].map((id) => `  - file_id: ${id}\n`).join('');
+  const targets = { 't-sc-edited': '2026-06-04T00:00:00Z', 't-sc-same': '2026-05-01T00:00:00Z' };
+
+  it('names files added or edited since the capture, looking through shortcuts', async () => {
+    const r = await handleGenerateInputsManifest(
+      { folderId: 'f', manifestFileId: 'manifest' },
+      driveSince(manifest, '2026-06-02T00:01:00Z', targets),
+    );
+    expect(r.since_capture!.captured_at).toBe('2026-06-02T00:00:00.000Z');
+    expect(r.since_capture!.changed.map((f) => [f.file_id, f.why])).toEqual([
+      ['edited', 'edited'],
+      ['new', 'added'],
+      ['sc-edited', 'edited'],
+      ['sc-gone', 'shortcut target could not be read'],
+    ]);
+  });
+
+  it('does not take a manifest without any capture time as nothing changed', async () => {
+    await expect(
+      handleGenerateInputsManifest(
+        { folderId: 'f', manifestFileId: 'manifest' },
+        driveSince('inputs: []', '', targets),
+      ),
+    ).rejects.toThrow(/no capture time/);
+  });
+});

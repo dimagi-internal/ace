@@ -435,11 +435,12 @@ Return the most-recent run-id for opp `<slug>` plus its run-folder ID. Lists `<o
 
 ### `generate_inputs_manifest`
 
-Generate a structured inputs manifest for an ACE opportunity's `inputs/` Drive folder. Lists every file in the folder, resolves shortcut targetIds (so a shortcut to a PDD doc surfaces the real target), and assigns each file a kebab-cased `input_key` (e.g. "sample-pdd.docx" → "sample-pdd") that downstream skills can key off. Returns `{folder_id, generated_at, files: [{file_id, name, mime_type, input_key, resolved_target_id?, resolved_target_mime_type?, modified_time?, web_view_link?}, ...]}`. Replaces the hand-assembled inputs-manifest.yaml step that ran at every /ace:run start. Snapshot semantics: returns the folder state at the moment of the call — same freshness as the prior manual process.
+Generate a structured inputs manifest for an ACE opportunity's `inputs/` Drive folder. Lists every file in the folder, resolves shortcut targetIds (so a shortcut to a PDD doc surfaces the real target), and assigns each file a kebab-cased `input_key` (e.g. "sample-pdd.docx" → "sample-pdd") that downstream skills can key off. Returns `{folder_id, generated_at, files: [{file_id, name, mime_type, input_key, resolved_target_id?, resolved_target_mime_type?, modified_time?, web_view_link?}, ...]}`. Replaces the hand-assembled inputs-manifest.yaml step that ran at every /ace:run start. Snapshot semantics: returns the folder state at the moment of the call — same freshness as the prior manual process. Pass `manifestFileId` (the run's frozen inputs-manifest.yaml) to also get `since_capture.changed`: the files added or edited since the run captured its inputs, a shortcut's target included.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `folderId` | `z.string` | **required** | The Google Drive folder ID of the opp's inputs/ folder. |
+| `manifestFileId` | `z.string` | optional | The run's inputs-manifest.yaml file ID: also report what was added or edited since it was captured. |
 
 ### `get_google_form_definition`
 
@@ -633,6 +634,8 @@ Read one opportunity from the edit form (authoritative for name/description/curr
 
 ### `connect_create_opportunity`
 
+**EMAILS REAL PEOPLE.** Create a managed opportunity in a program. Connect emails EVERY member of the organization that will hold it (`target_organization_slug`, or `organization_slug` when that is left out) as soon as it is created, `is_test: true` included. There is no way to turn that off. To make a test opportunity that messages nobody, the holding organization must have no member but ACE: read them first with `connect_list_org_members`.
+
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `organization_slug` | `z.string` | **required** | PM-side org running the program. |
@@ -651,6 +654,8 @@ Read one opportunity from the edit form (authoritative for name/description/curr
 | `allow_existing_name` | `z.boolean` | optional | Default false: an `is_test` create first lists the org by the name's run id and REFUSES (OPPORTUNITY_ALREADY_EXISTS, naming the ids) when an opportunity with this EXACT name already exists — it is this run's own, created by an earlier dispatch, and usually setup_incomplete. Adopt it instead (connect-opp-setup Step 4.0, lib/connect-opp-resume.ts): a second create strands the first for good, because Connect has no opportunity-delete API and purges visit-free opportunities only at 6 months (ace#2083). An incomplete listing refuses too (OPPORTUNITY_EXISTENCE_UNKNOWN). Pass true only for a replacement the operator approved. |
 
 ### `connect_update_opportunity`
+
+Change fields of an existing opportunity; what you leave out is kept. Moving `end_date` moves the OPPORTUNITY only: its payment units and the workers who have already claimed keep their own end dates, and work after those is not paid. When you pass `end_date`, the answer carries `end_date_warnings` naming each payment unit and how many workers still end earlier, or what could not be read. Nothing but the opportunity is changed; ask a program manager to move the rest (playbook/integrations/connect-api.md § Extend a live opportunity).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -753,6 +758,8 @@ List payment units on an opportunity. **HTML-scraped read-back has known unrelia
 
 ### `connect_send_llo_invite`
 
+**EMAILS REAL PEOPLE.** Invite an organization to a program. Connect emails EVERY member of the invited organization at once, and has no normal way to withdraw the invitation. Read the members first with `connect_list_org_members`. Creating an opportunity for that organization later emails them all again. ACE can accept an invitation itself only in the cases `connect_accept_program_application` allows, so check that before inviting one of ACE's own organizations.
+
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `organization_slug` | `z.string` | **required** | PM-side org running the program. |
@@ -760,6 +767,8 @@ List payment units on an opportunity. **HTML-scraped read-back has known unrelia
 | `organization` | `z.string` | **required** | LLO org slug to invite. |
 
 ### `connect_accept_program_application`
+
+Accept a program invitation for an organization ACE controls; refused for a real partner, who accepts for themselves. Sends no email.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -775,6 +784,8 @@ List payment units on an opportunity. **HTML-scraped read-back has known unrelia
 | `program_id` | `z.string` | **required** | _—_ |
 
 ### `connect_send_flw_invite`
+
+**MESSAGES REAL PEOPLE.** Invite workers to an active opportunity by phone number. Each number that has a PersonalID account is sent an SMS with a link to accept.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|

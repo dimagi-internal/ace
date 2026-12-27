@@ -108,6 +108,24 @@ boundary on any live one without `resolved_by: source|api` and a
    `config/platform-constraints.yaml` (a data change; the test pins citations)
    so the next run gets it for free.
 
+### Step 1.46: Instrument sources — ask for every missing one now, once
+
+Phase 3 copies each published instrument the PDD marks `[FIXED]` (a scorecard,
+a survey scale) word for word from its source file, and halts when that file is
+not in the inputs. Found there, they surface one at a time, one stopped run each.
+So list them all here, before Phase 2:
+
+1. From the PDD, list EVERY `[FIXED]` instrument, each app's, by name. None →
+   skip this step.
+2. Match each against `inputs-manifest.yaml`, looking where Phase 3 will look:
+   `skills/pdd-to-deliver-app/SKILL.md` Step 4k, step 2 (`inputs[]`, then one
+   level into the folder ids the manifest records).
+3. Write the list to a scratch JSON file, one object per instrument with the
+   fields of `resolveInstrumentSource`, and run
+   `ace-tsx scripts/check-instrument-sources.ts <file>`.
+4. Exit 1 → stop the phase with one `[BLOCKER]` quoting its `ask`, which names
+   every missing source together. Do not start Phase 2. Exit 0 → go on.
+
 ### Step 1.5: Idea-to-PDD eval (independent quality re-grade)
 Unless `--no-evals` was passed AND QA verdict is `pass`, invoke the `idea-to-pdd-eval` skill.
 - Inputs: the same source material `idea-to-pdd` consumed

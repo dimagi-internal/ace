@@ -22,6 +22,7 @@ import {
   compareMaxScore,
   parseSharedStrings,
   resolveInstrumentSource,
+  resolveAllInstrumentSources,
   classifyInstrumentArtifact,
 } from '../../lib/instrument-constants.js';
 
@@ -723,5 +724,28 @@ describe('resolveInstrumentSource prefers the publisher over a derived inputs[] 
     });
     expect(r.reason).toBe('resolved-from-inputs');
     expect(r.source?.file_id).toBe('inputs-wb');
+  });
+});
+
+describe('resolveAllInstrumentSources', () => {
+  const found = { file_id: 'f1', name: 'scale-a-published.pdf', mime_type: 'application/pdf' };
+
+  it('names every missing instrument in one ask', () => {
+    const r = resolveAllInstrumentSources([
+      { instrumentName: 'Scale A', manifestEntry: found },
+      { instrumentName: 'Scale B', manifestEntry: null, manifestRecordsSubfolders: true },
+      { instrumentName: 'Scale C', manifestEntry: null, manifestRecordsSubfolders: true },
+    ]);
+    expect(r.ok).toBe(false);
+    expect(r.unresolved.map((u) => u.instrumentName)).toEqual(['Scale B', 'Scale C']);
+    expect(r.ask).toContain('2 of 3');
+    expect(r.ask).toMatch(/Scale B[\s\S]*Scale C/);
+    expect(r.ask).not.toContain('Scale A');
+  });
+
+  it('asks nothing when every source is there', () => {
+    expect(resolveAllInstrumentSources([{ instrumentName: 'Scale A', manifestEntry: found }])).toEqual({
+      ok: true, unresolved: [], ask: '',
+    });
   });
 });

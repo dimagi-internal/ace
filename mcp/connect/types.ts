@@ -91,6 +91,8 @@ export interface Opportunity {
   managed?: boolean;
   start_date?: string;
   end_date?: string;
+  /** Set by `update_opportunity` when it moved `end_date`: what still ends earlier (end-date-check.ts). */
+  end_date_warnings?: string[];
   total_budget?: number;
   is_test?: boolean;
   active?: boolean;

@@ -4232,6 +4232,61 @@ export interface InputsManifest {
   folder_id: string;
   generated_at: string;
   files: InputsManifestEntry[];
+  /** Only with `manifestFileId`: what is not as the run captured it. */
+  since_capture?: {
+    captured_at: string;
+    changed: Array<InputsManifestEntry & { why: 'added' | 'edited' | 'shortcut target could not be read' }>;
+  };
+}
+
+/**
+ * The files of `inputs/` that a run has not read: added after its frozen
+ * inputs-manifest.yaml, or edited since. A shortcut counts as edited when its
+ * TARGET was, which the shortcut's own modified time does not show.
+ */
+async function changedSinceCapture(
+  manifestFileId: string,
+  files: InputsManifestEntry[],
+  driveClient: typeof drive,
+): Promise<NonNullable<InputsManifest['since_capture']>> {
+  const [frozen, meta] = await Promise.all([
+    handleReadFile({ fileId: manifestFileId }, driveClient),
+    driveClient.files.get({ fileId: manifestFileId, fields: 'createdTime', supportsAllDrives: true }),
+  ]);
+  // Two records of when the inputs were captured: the file's own creation, and the time
+  // written in it (older, on a manifest copied from another run). The earlier one is
+  // used: reading a file twice costs little, missing one is the fault this finds.
+  const written = frozen.content.match(/^\s*(?:generated|captured)_at:\s*['"]?([^'"\s]+)/m)?.[1];
+  const times = [meta.data.createdTime, written]
+    .map((t) => Date.parse(t ?? ''))
+    .filter((t) => Number.isFinite(t));
+  if (times.length === 0) throw new Error(`inputs manifest ${manifestFileId} has no capture time`);
+  const capturedAt = Math.min(...times);
+  const after = (t?: string | null) => Date.parse(t ?? '') > capturedAt;
+
+  const why = async (f: InputsManifestEntry) => {
+    if (!frozen.content.includes(f.file_id)) return 'added' as const;
+    if (after(f.modified_time)) return 'edited' as const;
+    if (!f.resolved_target_id) return null;
+    try {
+      const target = await driveClient.files.get({
+        fileId: f.resolved_target_id,
+        fields: 'modifiedTime',
+        supportsAllDrives: true,
+      });
+      return after(target.data.modifiedTime) ? ('edited' as const) : null;
+    } catch {
+      return 'shortcut target could not be read' as const;
+    }
+  };
+  const reasons = await Promise.all(files.map(why));
+  return {
+    captured_at: new Date(capturedAt).toISOString(),
+    changed: files.flatMap((f, i) => {
+      const reason = reasons[i];
+      return reason ? [{ ...f, why: reason }] : [];
+    }),
+  };
 }
 
 function toInputKey(name: string): string {
@@ -4248,10 +4303,10 @@ function toInputKey(name: string): string {
 }
 
 export async function handleGenerateInputsManifest(
-  args: { folderId: string },
+  args: { folderId: string; manifestFileId?: string },
   driveClient: typeof drive,
 ): Promise<InputsManifest> {
-  const { folderId } = args;
+  const { folderId, manifestFileId } = args;
   const safeFolderId = folderId.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const all: any[] = [];
   let pageToken: string | undefined;
@@ -4292,20 +4347,27 @@ export async function handleGenerateInputsManifest(
     folder_id: folderId,
     generated_at: new Date().toISOString(),
     files: entries,
+    ...(manifestFileId
+      ? { since_capture: await changedSinceCapture(manifestFileId, entries, driveClient) }
+      : {}),
   };
 }
 
 server.tool(
   'generate_inputs_manifest',
-  "Generate a structured inputs manifest for an ACE opportunity's `inputs/` Drive folder. Lists every file in the folder, resolves shortcut targetIds (so a shortcut to a PDD doc surfaces the real target), and assigns each file a kebab-cased `input_key` (e.g. \"sample-pdd.docx\" → \"sample-pdd\") that downstream skills can key off. Returns `{folder_id, generated_at, files: [{file_id, name, mime_type, input_key, resolved_target_id?, resolved_target_mime_type?, modified_time?, web_view_link?}, ...]}`. Replaces the hand-assembled inputs-manifest.yaml step that ran at every /ace:run start. Snapshot semantics: returns the folder state at the moment of the call — same freshness as the prior manual process.",
+  "Generate a structured inputs manifest for an ACE opportunity's `inputs/` Drive folder. Lists every file in the folder, resolves shortcut targetIds (so a shortcut to a PDD doc surfaces the real target), and assigns each file a kebab-cased `input_key` (e.g. \"sample-pdd.docx\" → \"sample-pdd\") that downstream skills can key off. Returns `{folder_id, generated_at, files: [{file_id, name, mime_type, input_key, resolved_target_id?, resolved_target_mime_type?, modified_time?, web_view_link?}, ...]}`. Replaces the hand-assembled inputs-manifest.yaml step that ran at every /ace:run start. Snapshot semantics: returns the folder state at the moment of the call — same freshness as the prior manual process. Pass `manifestFileId` (the run's frozen inputs-manifest.yaml) to also get `since_capture.changed`: the files added or edited since the run captured its inputs, a shortcut's target included.",
   {
     folderId: z
       .string()
       .describe("The Google Drive folder ID of the opp's inputs/ folder."),
+    manifestFileId: z
+      .string()
+      .optional()
+      .describe("The run's inputs-manifest.yaml file ID: also report what was added or edited since it was captured."),
   },
-  async ({ folderId }) => {
+  async ({ folderId, manifestFileId }) => {
     try {
-      const r = await handleGenerateInputsManifest({ folderId }, drive);
+      const r = await handleGenerateInputsManifest({ folderId, manifestFileId }, drive);
       return result(r);
     } catch (e: any) {
       return error(e.message);
