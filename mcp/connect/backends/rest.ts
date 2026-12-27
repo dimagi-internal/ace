@@ -463,6 +463,7 @@ export class RestBackend implements ConnectClient {
   listOrgMembers = stub('listOrgMembers') as ConnectClient['listOrgMembers'];
   createOrganization = stub('createOrganization') as ConnectClient['createOrganization'];
   listDeliverUnits = stub('listDeliverUnits') as ConnectClient['listDeliverUnits'];
+  syncDeliverUnits = stub('syncDeliverUnits') as ConnectClient['syncDeliverUnits'];
   listPaymentUnits = stub('listPaymentUnits') as ConnectClient['listPaymentUnits'];
   listInvites = stub('listInvites') as ConnectClient['listInvites'];
   listReceivedInvitations = stub('listReceivedInvitations') as ConnectClient['listReceivedInvitations'];

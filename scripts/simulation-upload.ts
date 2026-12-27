@@ -11,7 +11,8 @@
  * working files) and page text (`.txt`) never leave the machine.
  *
  * Everything that could stop it is checked before anything is written: the simulation itself
- * (scripts/simulation-check.ts), that every link has been opened, and that ace-web accepts the key
+ * (scripts/simulation-check.ts), that every link has been opened, that somebody has read each step's
+ * pictures against its words since they last changed (`simulation-check.ts --reads`), and that ace-web accepts the key
  * for the workspace. `--dry-run` makes the same checks.
  *
  * After the Drive mirror it asks ace-web to copy the simulation into its own
@@ -40,7 +41,7 @@ import { drive as driveApi, type drive_v3 } from '@googleapis/drive';
 
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
-import { checkFolder, programmeNote } from '../lib/simulation-folder.js';
+import { checkFolder, programmeNote, toRead } from '../lib/simulation-folder.js';
 import { keepRuns, textOf } from '../lib/simulation-kept.js';
 
 loadPluginEnv(import.meta.url);
@@ -175,6 +176,10 @@ export async function preflight(
 ): Promise<{ problems: string[]; warnings: string[] }> {
   const { errors, warnings } = checkFolder(dir);
   const problems = [...errors, ...warnings.filter((w) => w.includes('was never checked'))];
+  if (!errors.length) {
+    const unread = toRead(dir);
+    if (unread.length) problems.push(`open the pictures of these steps and record what each shows (simulation-check.ts --reads): ${unread.map((s) => `${s.step} (${s.why})`).join(', ')}`);
+  }
   if (sync) {
     const { ACE_WEB_BASE_URL: base, ACE_WEB_PAT_TOKEN: token } = env;
     if (!base || !token) problems.push('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are needed to sync to ace-web: run /ace:setup (or pass --no-sync)');

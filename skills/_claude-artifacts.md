@@ -71,6 +71,8 @@ drawing and not the app, unless it was. A deck made from a simulation uses `rend
 
 ## When you make or change one
 
+0. **Open every link to our own pages first**: `bin/ace-verify-links --body-file <page>`
+   ([`_verify-before-send.md`](_verify-before-send.md)). A turn that publishes one it has not opened is sent back.
 1. **Save the source outside Claude.** After each publish, put the content files (for a deck,
    `project/deck.json`, `project/deck.css`, `project/slides/*.html` and the images) in the run's
    Drive folder, under `claude-artifacts/<slug>/`. A deck made from a simulation keeps them in the

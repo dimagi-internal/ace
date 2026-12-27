@@ -27,6 +27,8 @@
  * `data:` copies a local JSON file (the numbers the panel shows) as `<surface>.json`.
  * Every panel must carry `provenance: real | synthetic | simulated` (no default), and every link
  * one too (lib/simulation-links.ts). `snapshot:` is only ever a Labs workflow saved run.
+ * and `figures_from: product | product_run | typed` (no default): `typed` is anything made up for the
+ * simulation that the product did not produce, and the panel's `source` must then say "typed in".
  * `{name}` in a URL, caption or data path is filled from `vars` (and `{date}`, the frame's
  * anchor-calendar date).
  *
@@ -54,6 +56,7 @@ import { spawn } from 'node:child_process';
 
 import { parse as parseYaml, stringify as toYaml } from 'yaml';
 
+import { assertFiguresFrom } from '../lib/simulation-check.js';
 import { assertGalleryPlan, csvPreview, galleryImageName, type GalleryPlan } from '../lib/simulation-gallery.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { makeLabsCall } from '../lib/labs-rpc.js';
@@ -121,6 +124,10 @@ interface PanelPlan {
    * it scripts/simulation-check.ts refuses either. */
   same_picture?: string;
   other_programme?: string;
+  /** Why it is right that this live page was captured after the same page on a later step. */
+  later_state?: string;
+  /** Required: `product`, `product_run` or `typed` (lib/simulation-check.ts FIGURES_FROM). */
+  figures_from?: string;
   highlights?: string[];
   /** The live objects this panel shows, each with its provenance (lib/simulation-links.ts). */
   links?: { label: string; url: string; provenance: string; access?: string; other_programme?: string }[];
@@ -235,6 +242,7 @@ async function main() {
         surface: p.surface,
         title: p.title,
         provenance,
+        figures_from: assertFiguresFrom(p.figures_from, where),
         ...(p.provenance_note ? { provenance_note: p.provenance_note } : {}),
         // Provenance in words, shown on the panel instead of a badge (ace-web#951).
         ...(p.source ? { source: p.source } : {}),
@@ -242,6 +250,7 @@ async function main() {
         ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
         ...(p.same_picture ? { same_picture: p.same_picture } : {}),
         ...(p.other_programme ? { other_programme: p.other_programme } : {}),
+        ...(p.later_state ? { later_state: p.later_state } : {}),
         ...(p.highlights ? { highlights: p.highlights } : {}),
         ...screenLabel(p, where, takenAt),
         links: parseLinks(
@@ -281,6 +290,7 @@ async function main() {
         ...(g.note ? { note: fillTemplate(g.note, vars) } : {}),
         ...(g.blocked ? { blocked: g.blocked } : {}),
         ...(g.other_programme ? { other_programme: g.other_programme } : {}),
+        ...(g.figures_from ? { figures_from: assertFiguresFrom(g.figures_from, where) } : {}),
       };
       if ((g.kind ?? 'page') === 'csv') {
         item.preview = csvPreview(fs.readFileSync(local(fillTemplate(g.csv_file!, vars)), 'utf8'));

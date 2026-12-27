@@ -623,9 +623,16 @@ server.tool('connect_get_verification_flags',
 
 server.tool(
   'connect_list_deliver_units',
-  'List deliver units for an opportunity. Each entry has `id` (per-opp display index 1/2/3…), `name`, `slug`, plus `server_id` — the server-side primary key suitable for `connect_create_payment_unit.required_deliver_units` / `optional_deliver_units`. `server_id` is populated by reading the create-payment-unit form\'s checkbox values; absent only on the rare degraded path where that secondary fetch fails. Pass `server_id` (not `id`) to `connect_create_payment_unit`.',
+  'List deliver units for an opportunity. Each entry has `id` (per-opp display index 1/2/3…), `name`, `slug`, plus `server_id` — the server-side primary key suitable for `connect_create_payment_unit.required_deliver_units` / `optional_deliver_units`. `server_id` is populated by reading the create-payment-unit form\'s checkbox values, which offer only units with no payment unit yet: absent on a unit that already has one (`connect_get_verification_flags` names it as `deliver_unit_id`), or when that second read fails. Pass `server_id` (not `id`) to `connect_create_payment_unit`. A form added since the opportunity was made is not listed until `connect_sync_deliver_units`.',
   { organization_slug: z.string(), opportunity_id: z.string() },
   async (args) => runAtom(async () => (await client()).listDeliverUnits(args))
+);
+
+server.tool(
+  'connect_sync_deliver_units',
+  'Make an existing opportunity pick up a new app release: Connect\'s `Sync Deliver Units` button (POST /a/<org>/opportunity/<id>/sync_deliver_units/). Connect re-reads the released Learn and Deliver apps and adds the learn modules and deliver units it does not have. Run it after releasing an app whose forms or Connect markers changed; `connect_list_deliver_units` does not do it on an opportunity that already has units. Safe to repeat. Adds no payment unit and changes no budget: a new deliver unit still needs `connect_create_payment_units`. Returns {organization_slug, opportunity_id, deliver_units}, listed after the sync, each new unit with its `server_id`. Throws HTTP 400 when the app has no build and 502 when CommCare HQ did not answer Connect. Pass the program-manager org.',
+  { organization_slug: z.string().describe('Org slug of the program-manager org.'), opportunity_id: z.string().describe('Opportunity UUID.') },
+  async (args) => runAtom(async () => (await client()).syncDeliverUnits(args))
 );
 
 const PaymentUnitItemZ = z.object({

@@ -1717,6 +1717,23 @@ export class PlaywrightBackend implements ConnectClient {
     return { deliver_units };
   };
 
+  syncDeliverUnits: ConnectClient['syncDeliverUnits'] = async ({ organization_slug, opportunity_id }) => {
+    const pagePath = `/a/${organization_slug}/opportunity/${opportunity_id}/`;
+    const page = await this.request.get(pagePath);
+    if (page.status() !== 200) throw await httpErrorFor(page, pagePath);
+    const csrf = extractFormCsrfToken(await page.text()) ?? this.opts.csrfToken;
+    const path = `${pagePath}sync_deliver_units/`;
+    const res = await this.request.post(path, {
+      headers: { Referer: `${this.opts.baseUrl}${pagePath}`, Origin: this.opts.baseUrl, 'X-CSRFToken': csrf, 'HX-Request': 'true' },
+    });
+    // Connect answers one plain sentence: 200, 400 (no build) or 502 (CommCare HQ did not answer).
+    if (res.status() !== 200) throw await httpErrorFor(res, path, 'POST');
+    if (/<(?:!doctype|html|form)\b/i.test(await res.text())) {
+      throw new ConnectValidationError([`POST ${path} answered with a web page, not the sync's result: check the session and that ${organization_slug} may edit this opportunity.`]);
+    }
+    return { organization_slug, opportunity_id, ...(await this.listDeliverUnits({ organization_slug, opportunity_id })) };
+  };
+
   listPaymentUnits: ConnectClient['listPaymentUnits'] = async ({ organization_slug, opportunity_id }) => {
     const path = `/a/${organization_slug}/opportunity/${opportunity_id}/payment_unit_table/`;
     const res = await this.request.get(path);

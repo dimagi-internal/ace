@@ -14,14 +14,31 @@
  *   - (warning) a link nobody has opened yet
  *   - one picture shown twice, in one step or two: a stale page, or the wrong capture
  *   - a Labs link or screen of another programme than the simulation's own
- * The last two are sometimes right, and then the plan says why: `same_picture: <why>` on the panel,
- * `other_programme: <why>` on the panel, link, saved run or gallery page.
+ *   - a live page captured for an earlier step after it was captured for a later one, so it shows a
+ *     later state than the step it illustrates
+ *   - figures typed in for the simulation on a screen whose words do not say so (`figures_from`)
+ * All but the last are sometimes right, and then the plan says why: `same_picture: <why>` or
+ * `later_state: <why>` on the panel, `other_programme: <why>` on the panel, link, saved run or
+ * gallery page.
  *
- * NOT checked: a screen captured after the moment it illustrates. A frame records when a screen was
- * really captured, not which simulated day its data had reached, so a person compares those.
+ * NOT checked: whether a picture shows what the step's words say (one worker where they name
+ * several, counts of a later day on a page captured only once). lib/simulation-read.ts has the
+ * author read each picture and record it, and the upload refuses without that.
  */
 import { otherProgramme } from './simulation-links.js';
 import { simDate, simDay } from './simulation-time.js';
+
+/** Where a screen's figures and pictures came from. */
+export const FIGURES_FROM = {
+  product: 'data the product holds from real use',
+  product_run: 'the product, run on simulated data',
+  typed: 'typed in for this simulation, on a page or image the product did not make',
+} as const;
+export type FiguresFrom = keyof typeof FIGURES_FROM;
+export function assertFiguresFrom(v: unknown, where: string): FiguresFrom {
+  if (typeof v === 'string' && v in FIGURES_FROM) return v as FiguresFrom;
+  throw new Error(`${where}: say where its figures came from, figures_from: ${Object.entries(FIGURES_FROM).map(([k, t]) => `${k} (${t})`).join(', ')}`);
+}
 
 export interface LinkFacts {
   label: string;
@@ -47,7 +64,13 @@ export interface PanelFacts {
   captured_url?: string;
   /** Why it is right that this picture is also shown elsewhere. */
   same_picture?: string;
+  /** Why it is right that this page was captured after the same page on a later step. */
+  later_state?: string;
   other_programme?: string;
+  figures_from?: string;
+  /** Provenance in words, as the reader sees it. */
+  source?: string;
+  capture_note?: string;
 }
 
 export interface FrameFacts {
@@ -57,7 +80,7 @@ export interface FrameFacts {
   ran_for_real?: string;
   panels: PanelFacts[];
   manage_links?: LinkFacts[];
-  gallery?: { title: string; url?: string; status?: string; blocked?: string; other_programme?: string }[];
+  gallery?: { title: string; url?: string; status?: string; blocked?: string; other_programme?: string; note?: string; image?: string; figures_from?: string }[];
   /** Files present in the frame folder. */
   files: string[];
   /** sha256 of each panel image, keyed by file name. */
@@ -71,6 +94,8 @@ export interface CheckResult {
 }
 
 const PHONE_WORDS = /\b(phone|handset|mobile device)\b/i;
+/** Screens captured within ten minutes are one sitting: which came first says nothing. */
+const SAME_SITTING = 600_000;
 const BAD_LINK = /^(wrong_page|not_found|error|http_\d+)$/;
 
 export function checkSimulation(
@@ -93,6 +118,15 @@ export function checkSimulation(
     else if (!l.status) warnings.push(`${where} "${l.label}" was never checked (simulation-check-links --write)`);
     else if (l.status !== 'ok') warnings.push(`${where} "${l.label}" is ${l.status}; say who can open it in access`);
   };
+  const checkFigures = (where: string, from: string | undefined, said: (string | undefined)[], field: string) => {
+    if (from === undefined) return;
+    if (!(from in FIGURES_FROM)) errors.push(`${where}: figures_from ${from}: use ${Object.keys(FIGURES_FROM).join(', ')}`);
+    else if (from !== 'typed') return;
+    else if (!/\btyped in\b/i.test(said.join(' '))) errors.push(`${where}: its figures were typed in, and a reader takes them for the product's. Capture the product's own page, or say "typed in" in its ${field}`);
+    else warnings.push(`${where}: still shows figures that were typed in (and says so)`);
+  };
+  const unrecorded: string[] = [];
+  const live = new Map<string, { at: string; when: number }[]>(); // page -> its captures so far, in step order
   for (const l of sim.links ?? []) checkLink('all links:', l);
   let lastDay = -Infinity;
   const seen = new Map<string, string>(); // hash -> the screen that showed it first
@@ -132,12 +166,25 @@ export function checkSimulation(
         else if (!p.same_picture?.trim()) errors.push(`${at}: ${n} is the same picture as ${prev}. Capture it again, or say why it repeats in same_picture`);
       }
       if (p.captured_url) ownProgramme(`${at}: the screen`, p.captured_url, p.other_programme);
+      if (p.figures_from === undefined) unrecorded.push(at);
+      checkFigures(at, p.figures_from, [p.source, p.capture_note], 'source');
+      // A saved run is frozen, so when it was captured says nothing.
+      const when = Date.parse(p.captured_at ?? '');
+      if (p.captured_url && !/[?&]run_id=/.test(p.captured_url) && Number.isFinite(when)) {
+        const before = live.get(p.captured_url) ?? [];
+        if (!p.same_picture?.trim()) for (const b of before) {
+          if (b.when - when > SAME_SITTING) errors.push(`${b.at}: captured after ${at}, which is a later step of the same live page, so it shows a later state than its step. Use a saved run, or say why it is right in later_state`);
+        }
+        if (!p.later_state?.trim() && !p.same_picture?.trim()) live.set(p.captured_url, [...before, { at, when }]);
+      }
       for (const l of [...(p.links ?? []), ...(p.snapshot ? [{ label: 'saved run', ...p.snapshot }] : [])]) {
         checkLink(`${at}: link`, l);
       }
     }
     for (const l of f.manage_links ?? []) checkLink(`${f.dir}: manage link`, l);
+    for (const g of f.gallery ?? []) checkFigures(`${f.dir}: gallery page "${g.title}"`, g.figures_from, [g.note], 'note');
     for (const g of f.gallery ?? []) if (g.url) checkLink(`${f.dir}: gallery page`, { ...g, label: g.title, url: g.url });
   }
+  if (unrecorded.length) warnings.push(`figures_from is not recorded for ${unrecorded.length} screen(s), so nothing says whether their figures are the product's: ${unrecorded.slice(0, 5).join(', ')}${unrecorded.length > 5 ? ', …' : ''}`);
   return { ok: errors.length === 0, errors, warnings };
 }

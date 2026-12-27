@@ -293,6 +293,16 @@ export interface ConnectClient {
   }): Promise<{ deliver_units: DeliverUnit[] }>;
 
   /**
+   * Press `Sync Deliver Units`: Connect re-reads the opportunity's released apps and adds the learn
+   * modules and deliver units it does not have yet. Adds no payment unit and moves no money. Returns
+   * the deliver units afterwards.
+   */
+  syncDeliverUnits(args: {
+    organization_slug: string;
+    opportunity_id: string;             // UUID or integer id
+  }): Promise<{ organization_slug: string; opportunity_id: string; deliver_units: DeliverUnit[] }>;
+
+  /**
    * Create one or more payment units. Connect's automation API takes a list
    * — atomic transaction across all entries — so we expose `createPaymentUnits`
    * (plural). For convenience `createPaymentUnit` (singular) wraps a one-item

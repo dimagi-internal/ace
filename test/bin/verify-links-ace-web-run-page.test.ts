@@ -8,7 +8,10 @@
  * wrong id — that is the URL the verifier now opens.
  */
 import { describe, it, expect } from 'vitest';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { repoPath } from '../helpers/repo';
 
 const BIN = repoPath('bin');
@@ -73,5 +76,34 @@ describe('content_url: members-only simulation pages', () => {
       '{"Authorization": "Bearer t0k"}',
     );
     expect(auth('https://labs.connect.dimagi.com/labs/workflow/12/')).toBe('{}');
+  });
+});
+
+describe('the same check for what is not an email', () => {
+  const URL = 'https://labs.connect.dimagi.com/labs/workflow/1/run/?run_id=2&program_id=3';
+  const py = (code: string, env = {}, ...args: string[]) =>
+    execFileSync('python3', ['-c', code, ...args], { encoding: 'utf-8', cwd: BIN, env: { ...process.env, ...env } }).trim();
+
+  it('reads an address out of HTML as the browser would', () => {
+    expect(py('import sys; from link_verification import gated_urls; print(gated_urls(sys.argv[1])[0])', {}, `<a href="${URL.replace('&', '&amp;')}">x</a>`)).toBe(URL);
+  });
+
+  it('finds the promised words as a page or an API writes them', () => {
+    const ok = (body: string, expected: string) =>
+      py('import sys; from link_verification import classify; print(classify(200, sys.argv[1], sys.argv[2])[0])', {}, body, expected);
+    expect(ok('<h1>Q&amp;A round</h1>', 'Q&A round')).toBe('True');
+    expect(ok('{"label": "Semaine 1 \\u00e0 Lom\\u00e9"}', 'Semaine 1 à Lomé')).toBe('True');
+    expect(ok('<h1>Another page</h1>', 'Q&A round')).toBe('False');
+  });
+
+  it('--check opens nothing, and exits 1 while a link was not opened', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'verify-check-'));
+    const body = path.join(dir, 'links.txt');
+    fs.writeFileSync(body, URL);
+    const check = () => spawnSync('python3', [path.join(BIN, 'ace-verify-links'), '--check', '--json', '--body-file', body],
+      { encoding: 'utf8', env: { ...process.env, ACE_LINK_RECEIPT_DIR: dir } });
+    expect(check()).toMatchObject({ status: 1, stdout: expect.stringContaining(URL) });
+    py('import sys; from link_verification import write_receipt; write_receipt(body="b", recipients="", results=[{"url": sys.argv[1], "ok": True}])', { ACE_LINK_RECEIPT_DIR: dir }, URL);
+    expect(check()).toMatchObject({ status: 0, stdout: '{"unopened": []}\n' });
   });
 });

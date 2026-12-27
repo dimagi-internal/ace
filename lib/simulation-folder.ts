@@ -6,13 +6,14 @@ import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 
 import { safeErrorText } from './safe-error.js';
-import { checkSimulation, type CheckResult, type FrameFacts, type LinkFacts } from './simulation-check.js';
+import { checkSimulation, type CheckResult, type LinkFacts } from './simulation-check.js';
 import { makeLabsCall, type LabsCall } from './labs-rpc.js';
+import { noteReads, stepsToRead, type ReadableFrame, type Reads, type Shows, type ToRead } from './simulation-read.js';
 import { programmeDrift, readProgramme, type ProgrammeDrift, type ProgrammeRecord } from './simulation-programme.js';
 
 export interface SimulationFolder {
   sim: { program_id?: number; calendar?: { day1?: string }; period?: { start?: string }; links?: LinkFacts[] };
-  frames: (FrameFacts & { programme?: ProgrammeRecord })[];
+  frames: (ReadableFrame & { programme?: ProgrammeRecord })[];
   /** Steps in the index with nothing captured. */
   missing: string[];
 }
@@ -44,6 +45,27 @@ export function checkFolder(dir: string): CheckResult {
   const r = checkSimulation(sim, frames);
   const errors = [...missing.map((d) => `${d}: not captured yet`), ...r.errors];
   return { ok: !errors.length, errors, warnings: r.warnings };
+}
+
+const READS = 'reads.json';
+function readsOf(dir: string): Reads {
+  const file = path.join(dir, READS);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+}
+
+/** The steps whose pictures nobody has read since they last changed (lib/simulation-read.ts). */
+export function toRead(dir: string): ToRead[] {
+  return stepsToRead(loadSimulation(dir).frames, readsOf(dir), (step, surface) => {
+    const file = path.join(dir, 'frames', step, `${surface}.png.txt`);
+    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : undefined;
+  });
+}
+
+/** Records what the author saw on each picture: `{<step>: {<surface>: <what it shows>}}`. */
+export function recordReads(dir: string, given: Record<string, Shows>): void {
+  const { frames } = loadSimulation(dir);
+  const kept = Object.fromEntries(Object.entries(readsOf(dir)).filter(([d]) => frames.some((f) => f.dir === d)));
+  fs.writeFileSync(path.join(dir, READS), `${JSON.stringify(noteReads(frames, kept, given, new Date().toISOString()), null, 2)}\n`);
 }
 
 /** Whether the simulation in `dir` still matches its programme in Labs. */

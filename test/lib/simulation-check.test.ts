@@ -4,7 +4,7 @@ import { checkSimulation, type FrameFacts } from '../../lib/simulation-check.js'
 
 const frame = (over: Partial<FrameFacts> = {}): FrameFacts => ({
   dir: '01-a', as_of: 'Day 1', label: 'A',
-  panels: [{ surface: 'report', title: 'Labs report', shown_on: 'browser', captured_at: '2026-12-10T00:00:00Z', links: [{ label: 'run', url: 'https://x', status: 'ok' }] }],
+  panels: [{ surface: 'report', title: 'Labs report', shown_on: 'browser', captured_at: '2026-12-10T00:00:00Z', figures_from: 'product_run', links: [{ label: 'run', url: 'https://x', status: 'ok' }] }],
   files: ['report.png'], hashes: { 'report.png': 'h1' }, ...over,
 });
 const TODAY = new Date('2026-12-11T00:00:00Z');
@@ -89,6 +89,29 @@ describe('checkSimulation', () => {
     const r = checkSimulation({ links: [l] }, [frame({ manage_links: [l, { ...l, blocked: 'needs an HQ login' }], gallery: [{ title: 'x', url: 'https://x' }] })], TODAY);
     expect(r.errors).toEqual([]);
     expect(r.warnings.filter((w) => /never checked/.test(w))).toHaveLength(3);
+  });
+  it('refuses a live page captured later for an early step than for a later one', () => {
+    const page = (captured_at: string, over = {}) => ({ surface: 'report', shown_on: 'browser', captured_url: 'https://labs/page', captured_at, ...over });
+    const two = (first: object, second: object) => checkSimulation({}, [
+      frame({ panels: [first as never] }), frame({ dir: '02-b', as_of: 'Day 8', panels: [second as never], hashes: { 'report.png': 'h2' } }),
+    ], TODAY).errors;
+    const [early, late] = ['2026-12-10T08:00:00Z', '2026-12-10T12:00:00Z'];
+    expect(two(page(late), page(early))).toEqual([expect.stringMatching(/^01-a \/ report: captured after 02-b \/ report.*later state/)]);
+    expect(two(page(early), page(late))).toEqual([]);
+    expect(two(page(late, { later_state: 'the map does not change after day 1' }), page(early))).toEqual([]);
+    // One sitting, and a saved run, say nothing about the order.
+    expect(two(page('2026-12-10T08:05:00Z'), page(early))).toEqual([]);
+    const run = { captured_url: 'https://labs/page?run_id=1' };
+    expect(two(page(late, run), page(early, run))).toEqual([]);
+  });
+  it('refuses typed-in figures shown as the product\'s, and lists the ones that stay', () => {
+    const typed = (over = {}) => checkSimulation({}, [frame({ panels: [{ surface: 'report', shown_on: 'browser', captured_at: 'x', figures_from: 'typed', ...over }] })], TODAY);
+    expect(typed().errors).toEqual([expect.stringMatching(/01-a \/ report: its figures were typed in, and a reader takes them for the product's/)]);
+    const said = typed({ source: 'Example sheet. Its figures were typed in for this simulation.' });
+    expect(said.errors).toEqual([]);
+    expect(said.warnings).toEqual([expect.stringMatching(/still shows figures that were typed in/)]);
+    expect(typed({ figures_from: 'mock' }).errors[0]).toMatch(/figures_from mock/);
+    expect(typed({ figures_from: undefined }).warnings).toEqual([expect.stringMatching(/not recorded for 1 screen/)]);
   });
   it('refuses a missing capture file', () => {
     expect(checkSimulation({}, [frame({ files: [] })], TODAY).errors[0]).toMatch(/no capture file/);

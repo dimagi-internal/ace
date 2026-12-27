@@ -315,6 +315,10 @@ improvements ship once (a canopy PR) instead of N backports.
   parked reply"* the morning after that reply had gone out, so the next turn opened on stale
   instructions and came within one command of sending it twice. Nothing surfaced the gap,
   because a send leaves no trace in the place a turn reads.)
+- **Nobody waits on somebody away: `bin/ace-env bin/ace-away-replies --check` before you close.**
+  It exits non-zero while a thread ACE handed to somebody waits behind their automatic away reply,
+  which never reaches the inbox. Escalate each one as `inbox-triage` § 4 says, and name it in the
+  close-out.
 - **Close-out (core Step 4) ACE shape:** mark fully-handled threads read via
   `bin/ace-mark-read <threadId> …` — NOT threads still awaiting a human decision (`manual` mode, or
   an intrinsic checkpoint). The shim refuses (exit 3) a thread whose newest message is not ACE's:

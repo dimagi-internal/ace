@@ -1,5 +1,9 @@
 """Link-verification receipts: a body may not be sent until its links have been OPENED.
 
+An email's receipt is keyed to its body (`missing_coverage`). A document, a deck and a reply in
+Slack or chat are held to the same check link by link (`unopened_urls`), by
+scripts/simulation-deck.ts and hooks/link_open_guard.py.
+
 The contract is `skills/_verify-before-send.md`. This module is its mechanism, and it is
 deliberately shaped like canopy's pre-send review receipt: a receipt is keyed to the body's
 exact bytes, so editing the body invalidates it.
@@ -29,6 +33,7 @@ Not a script — imported by bin/ace-verify-links and bin/ace-email (they put bi
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import os
 import re
@@ -38,6 +43,9 @@ from urllib.parse import urlsplit
 RECEIPT_DIR = os.environ.get(
     "ACE_LINK_RECEIPT_DIR", os.path.expanduser("~/.ace/link-receipts")
 )
+
+# How long an opened link counts for anything that is not an email.
+OPENED_FOR = 24 * 3600
 
 # The surfaces ACE's saved sessions can actually OPEN, which is also exactly where the
 # measured failure class lives: a reader can be refused, mis-scoped, or shown an empty
@@ -84,7 +92,8 @@ def extract_urls(text: str) -> list[str]:
     """Every distinct URL in `text`, in order of first appearance."""
     seen: list[str] = []
     for m in _URL.finditer(text or ""):
-        url = _strip_trailing_punctuation(m.group(0))
+        # `&amp;` is how HTML writes the `&` of an href: the address itself has a plain one.
+        url = _strip_trailing_punctuation(m.group(0).replace("&amp;", "&"))
         if url not in seen:
             seen.append(url)
     return seen
@@ -206,7 +215,9 @@ def classify(status: int | None, body: str, expect: str | None) -> tuple[bool, s
     if not expect:
         return False, "no --expect given: a 200 is not evidence, name the content you promised"
     low = (body or "").lower()
-    if expect.lower() in low:
+    want = expect.lower()
+    # The same words as a page writes them (`&amp;`) and as an API does (`\u00e9`).
+    if want in low or want in html.unescape(low) or json.dumps(expect)[1:-1].lower() in low:
         # The content you promised is on the page. That is the whole test — an empty-state
         # phrase elsewhere in a large bundle does not override what you can actually see.
         return True, f"HTTP 200 and {expect!r} present ({len(body)} bytes)"
@@ -248,6 +259,36 @@ def read_receipt(body: str) -> dict | None:
             return json.load(f)
     except (OSError, ValueError):
         return None
+
+
+def unopened_urls(text: str, max_age: float = OPENED_FOR, now: float | None = None) -> list[str]:
+    """The links to our own surfaces in `text` that nobody has opened and found right lately.
+
+    For what is not an email: a document, a deck, a reply in Slack or chat. There is no send
+    path with a body to key a receipt to, so what counts is the link: any receipt from the last
+    day in which it passed.
+    """
+    urls = gated_urls(text)
+    if not urls:
+        return []
+    now = time.time() if now is None else now
+    opened: set[str] = set()
+    try:
+        names = os.listdir(RECEIPT_DIR)
+    except OSError:
+        names = []
+    for name in names:
+        path = os.path.join(RECEIPT_DIR, name)
+        try:
+            if not name.endswith(".json") or os.path.getmtime(path) < now - max_age:
+                continue
+            with open(path, encoding="utf-8") as f:
+                receipt = json.load(f)
+            if receipt.get("verified_at", 0) >= now - max_age:
+                opened.update(r.get("url") for r in receipt.get("results", []) if r.get("ok"))
+        except (OSError, ValueError, AttributeError, TypeError):
+            continue
+    return [u for u in urls if u not in opened]
 
 
 def missing_coverage(body: str, recipients) -> tuple[str | None, dict | None]:

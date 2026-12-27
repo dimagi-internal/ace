@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { parse as parseYaml } from 'yaml';
 
 import {
-  audienceGaps, borrowSlides, checkPlan, deckJson, evalToken, lockSlide, mergeOrder, renderSlide, slideStatus, unbackedFigures, wordsChanged,
+  audienceGaps, borrowSlides, checkPlan, deckJson, evalToken, lockSlide, mergeOrder, renderSlide, slideStatus, typedIn, unbackedFigures, wordsChanged,
   type DeckLock, type DeckPlan, type SlidePlan, type Step,
 } from '../../lib/simulation-deck.js';
 
@@ -50,6 +50,29 @@ describe('figures come from the steps', () => {
     const s = slide({ title: '77 done, 41 to go', notes: 'By day 20.' });
     expect(unbackedFigures(s, steps())).toEqual(['41']);
     expect(unbackedFigures({ ...s, typed_ok: ['41'] }, steps())).toEqual([]);
+  });
+});
+
+describe('where a slide\'s figures came from', () => {
+  const from = (figures_from?: string) => steps({ ...step({ panels: [{ surface: 'report', figures_from }] }), data_from: { done: 'report', share: 'report' } });
+  const product = { name: 'Monitor', in: 'Labs', does: 'Counts.', so: 'Shows gaps.' };
+
+  it('passes the product\'s own data, and lists a screen that does not say', () => {
+    expect(typedIn(slide({ product }), from('product_run'))).toEqual({ typed: [], not_recorded: [], passed_off: false });
+    expect(typedIn(slide({ product }), from())).toEqual({ typed: [], not_recorded: ['{{done}}', '{{share|pct}}'], passed_off: false });
+  });
+
+  it('finds a typed-in picture, figure or number on a slide that presents the product', () => {
+    const pictures = [{ image: '11-week-1/report.png', alt: 'x' }];
+    expect(typedIn(slide({ product, pictures }), from('typed'))).toMatchObject({ typed: ['11-week-1/report.png', '{{done}}', '{{share|pct}}'], passed_off: true });
+    expect(typedIn(slide({ chip: { kind: 'real', t: 'Ran for real' } }), from('typed')).passed_off).toBe(true);
+    expect(typedIn(slide({ product, title: '412 done' }), from('product'))).toMatchObject({ typed: ['412'], passed_off: true });
+  });
+
+  it('lets it stand when the slide says so, or presents no product; a number somebody vouched for stays listed', () => {
+    expect(typedIn(slide({ product, typed_in: 'The share was typed in.' }), from('typed'))).toMatchObject({ typed: ['{{done}}', '{{share|pct}}'], passed_off: false });
+    expect(typedIn(slide(), from('typed')).passed_off).toBe(false);
+    expect(typedIn(slide({ product, title: '412 done', typed_ok: ['412'] }), from('product'))).toMatchObject({ typed: ['412'], passed_off: false });
   });
 });
 

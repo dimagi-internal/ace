@@ -22,6 +22,10 @@
  * `build` lists nothing to publish until `render` has drawn every slide it would send, as it is now;
  * when the stylesheet is sent, that is every slide of the deck (`deck/.rendered.json`, never uploaded).
  *
+ * Nor does it while a slide it would send passes typed-in figures off as the product's (`typed_in`),
+ * or holds a link to one of our own pages that nobody has opened in the last day
+ * (bin/ace-verify-links; the refusal gives the command).
+ *
  * `--audience <name>` works on `decks/<name>/` instead of `deck/`: the same simulation, told to someone
  * else. It has its own plan, artifact and lock, and borrows slides from the first deck (`use: <id>`).
  *
@@ -29,6 +33,7 @@
  * (`paths`). Without it a person's edits in the deck cannot be seen, so `build` refuses to list
  * anything for publishing once the deck exists.
  */
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -42,11 +47,12 @@ import { safeErrorText } from '../lib/safe-error.js';
 import { programmeNote } from '../lib/simulation-folder.js';
 import { keepRuns, textOf } from '../lib/simulation-kept.js';
 import {
-  audienceGaps, borrowSlides, checkPlan, deckJson, renderSlide, lockSlide, sha256, slideStatus, unbackedFigures,
-  type DeckLock, type DeckPlan, type PicFile, type Picture, type SlideStatus, type Step,
+  audienceGaps, borrowSlides, checkPlan, deckJson, linkExpects, renderSlide, lockSlide, sha256, slideStatus, typedIn, unbackedFigures,
+  type DeckLock, type DeckPlan, type PicFile, type Picture, type SlideStatus, type Step, type TypedIn,
 } from '../lib/simulation-deck.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const VERIFY_LINKS = path.join(HERE, '..', 'bin', 'ace-verify-links');
 const CSS = path.join(HERE, '..', 'templates', 'simulation-deck', 'deck.css');
 
 let argv: string[] = [];
@@ -84,10 +90,13 @@ export function loadSteps(dir: string): Map<string, Step> {
   ((sim.frames ?? []) as { dir: string }[]).forEach((f, index) => {
     const fdir = path.join(dir, 'frames', f.dir);
     const data: Record<string, unknown> = {};
+    const data_from: Record<string, string> = {};
     for (const name of fs.readdirSync(fdir).filter((n) => n.endsWith('.json') && !n.startsWith('.')).sort()) {
-      Object.assign(data, JSON.parse(read(path.join(fdir, name))));
+      const saved = JSON.parse(read(path.join(fdir, name)));
+      Object.assign(data, saved);
+      for (const key of Object.keys(saved)) data_from[key] = name.slice(0, -5);
     }
-    out.set(f.dir, { dir: f.dir, index, frame: parseYaml(read(path.join(fdir, 'frame.yaml'))), data });
+    out.set(f.dir, { dir: f.dir, index, frame: parseYaml(read(path.join(fdir, 'frame.yaml'))), data, data_from });
   });
   return out;
 }
@@ -145,6 +154,7 @@ async function assemble(dir: string, liveDir?: string) {
   const html = new Map<string, string>();
   const statuses: SlideStatus[] = [];
   const typed: Record<string, string[]> = {};
+  const origin: Record<string, TypedIn> = {};
   for (const s of plan.slides) {
     const hand = deckPath(dir, 'hand', `${s.id}.html`);
     const body = s.by_hand ? read(hand) : renderSlide(plan, s, steps, (p) => pics.get(picId(p))!);
@@ -155,6 +165,7 @@ async function assemble(dir: string, liveDir?: string) {
       : { html: liveHtml, published: readIf(deckPath(dir, 'published', 'project', name)) }));
     const loose = s.by_hand ? [] : unbackedFigures(s, steps);
     if (loose.length) typed[s.id] = loose;
+    origin[s.id] = typedIn(s, steps);
   }
   const css = read(CSS);
   const liveJson = liveDir ? readIf(path.join(liveDir, 'deck.json')) : undefined;
@@ -165,12 +176,26 @@ async function assemble(dir: string, liveDir?: string) {
     ? fs.readdirSync(path.join(liveDir, 'slides')).filter((f) => !/^\s*<section hidden\b/.test(read(path.join(liveDir, 'slides', f)))).map((f) => f.replace(/\.html$/, '')) : [];
   const known = new Set([...html.keys(), ...Object.keys(lock.slides)]);
   return {
-    plan, lock, steps, html, statuses, typed, css, json, liveJson, upload,
+    plan, lock, steps, html, statuses, typed, origin, css, json, liveJson, upload,
     liveCss: liveDir ? readIf(path.join(liveDir, 'deck.css')) : undefined,
     dropped: Object.keys(lock.slides).filter((id) => !html.has(id)),
     theirs: liveSlides.filter((id) => !known.has(id)),
     gone: liveDir ? Object.keys(lock.slides).filter((id) => html.has(id) && !liveSlides.includes(id)) : [],
   };
+}
+
+const pickOf = (origin: Record<string, TypedIn>, of: (o: TypedIn) => string[]) => Object.fromEntries(Object.entries(origin).map(([id, o]) => [id, of(o)] as const).filter(([, x]) => x.length));
+
+/** The links to our own pages on these slides that nobody has opened in the last day, by the same
+ *  check as an email's (bin/ace-verify-links), and the command that opens them. */
+function unopenedLinks(out: string, a: Awaited<ReturnType<typeof assemble>>, ids: string[]) {
+  const body = path.resolve(out, 'links.html');
+  const expects = path.resolve(out, 'links.expect.json');
+  write(body, ids.map((id) => a.html.get(id)).join('\n'));
+  write(expects, JSON.stringify(linkExpects(a.plan, a.plan.slides.filter((s) => ids.includes(s.id)), a.steps), null, 1));
+  const r = spawnSync('python3', [VERIFY_LINKS, '--check', '--json', '--body-file', body], { encoding: 'utf8' });
+  if (r.status !== 0 && r.status !== 1) throw new Error(`the links could not be checked: ${r.stderr || r.error}`);
+  return { links: JSON.parse(r.stdout).unopened as string[], command: `${path.resolve(VERIFY_LINKS)} --body-file ${body} --expect-file ${expects}` };
 }
 
 function report(a: Awaited<ReturnType<typeof assemble>>, liveDir?: string) {
@@ -195,6 +220,9 @@ function report(a: Awaited<ReturnType<typeof assemble>>, liveDir?: string) {
     deleted_by_a_person: a.gone,
     dropped_from_the_plan: a.dropped,
     typed_figures_no_step_backs: a.typed,
+    // What is on the slides that the product did not produce, and what nobody recorded the source of.
+    typed_in: pickOf(a.origin, (o) => o.typed),
+    source_not_recorded: pickOf(a.origin, (o) => o.not_recorded),
     audience_gaps: audienceGaps(a.plan),
     outside_figures: a.plan.slides.filter((s) => s.outside).map((s) => ({ slide: s.id, ...s.outside })),
   };
@@ -221,9 +249,13 @@ async function build(dir: string, liveDir?: string) {
   const send = a.statuses.filter((s) => ['new', 'simulation', 'plan'].includes(s.state) && !a.gone.includes(s.id));
   const sendCss = a.css !== a.liveCss && (!a.liveCss || sha256(a.liveCss) === a.lock.css);
   const unseen = (sendCss ? [...a.html.keys()] : send.map((s) => s.id)).filter((id) => !asNow[id]);
+  const passedOff = send.map((s) => s.id).filter((id) => a.origin[id].passed_off);
+  const unopened = unopenedLinks(out, a, send.map((s) => s.id));
   const refused = a.lock.artifact && !liveDir ? 'the deck is already published: save the live files first and pass --live, or a person\'s edits would be written over'
     : a.upload.length ? 'upload the pictures first, then `pictures --set`'
-      : unseen.length ? 'run `render` and open each picture in not_looked_at, then build again' : null;
+      : passedOff.length ? `these slides show typed-in figures or pictures as the product's (typed_in): ${passedOff.join(', ')}. Use the product's own, or say on the slide what was typed in (\`typed_in: <sentence>\` in deck.yaml)`
+      : unseen.length ? 'run `render` and open each picture in not_looked_at, then build again'
+        : unopened.links.length ? `open these links as the reader will, then build again: run \`${unopened.command}\`. A link it says has no --expect needs \`expect:\` (words on the page it opens) in deck.yaml` : null;
   if (!refused) {
     if (a.json !== a.liveJson) add('deck.json');
     if (sendCss) add('deck.css');
@@ -241,6 +273,7 @@ async function build(dir: string, liveDir?: string) {
     ...report(a, liveDir),
     preview: path.resolve(out, 'preview.html'),
     ...(unseen.length ? { not_looked_at: unseen } : {}),
+    ...(unopened.links.length ? { links_not_opened: unopened.links } : {}),
     layout_problems: problemsOf(asNow),
     upload: a.upload.map((p) => ({ key: p.key, slide: p.slide, path: path.resolve(p.file) })),
     ...(refused ? { nothing_to_publish_yet: refused } : { publish: files, remove: hide.map((f) => f.as), hide }),

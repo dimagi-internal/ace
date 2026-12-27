@@ -554,7 +554,7 @@ Record what you observe here.
   - A sixth Learn form with a new `kmc_learn-06` marker was added and released (Learn build 165). The released CCZ carried the marker.
   - After the release, the opportunity's learn module table still listed **5** modules. Connect did NOT pick up the new module on its own.
   - Running the opportunity's `Sync Deliver Units` action (the wizard button) brought it to **6**. Deliver units and payment units were unchanged.
-  - So after any release that adds or changes Connect markers, run `Sync Deliver Units`, then read back the module and deliver-unit lists. Device update timing is still unobserved.
+  - So after any release that adds or changes Connect markers, run `connect_sync_deliver_units` (the same action), then read back the module and deliver-unit lists. Device update timing is still unobserved.
 
 ## Operator runbook
 

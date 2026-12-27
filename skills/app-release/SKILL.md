@@ -458,43 +458,18 @@ procedure below to rediscover.
    on the same release also cannot get a payment unit, because deliver
    units are shared (ace#573).
 
-   No atom syncs deliver units on its own. `connect_list_deliver_units`
-   and `connect_create_payment_unit(s)` fire the sync only as a side
-   effect, and only when the create-payment-unit form's checkbox list is
-   EMPTY (`mcp/connect/backends/playwright.ts` `listDeliverUnits` /
-   `createPaymentUnit`). So on an opp that already has deliver units,
-   neither one re-syncs a changed schema. Instead:
-   1. POST the sync route below for the existing opportunity at the
-      program org's URL, the same org `app-modify` uses (`runConnectOrgs()`
-      `pm_org_slug`). Or click `Sync Deliver Units` in that opp's wizard.
-      The full live-change procedure, including a new deliver unit that
-      needs its own payment unit, is `skills/app-modify`.
-   2. Read back with `connect_list_deliver_units` on the same opp, and
-      confirm every deliver-unit slug in the new release's
-      `projected_connect_state` is listed.
+   1. Call `connect_sync_deliver_units` with the existing opportunity's id and the
+      program org, the same org `app-modify` uses (`runConnectOrgs()`
+      `pm_org_slug`). It is Connect's `Sync Deliver Units` button, and answers with
+      the deliver units Connect lists afterwards. `connect_list_deliver_units` and
+      `connect_create_payment_unit(s)` do not replace it: they sync only when the
+      opportunity has no deliver units at all. The full live-change procedure,
+      including a new deliver unit that needs its own payment unit, is
+      `skills/app-modify`.
+   2. Confirm every deliver-unit slug in the new release's
+      `projected_connect_state` is in that answer.
    3. If an expected slug is still missing after the sync, halt and report
       it. Do not create a new opportunity to work around it.
-
-   Sync URL pattern:
-   ```
-   POST /a/<connect_org>/opportunity/<opp_id>/sync_deliver_units/
-   X-CSRFToken: <from hx-headers in form HTML>
-   ```
-   **`opp_id` takes the opportunity UUID OR the int PK — either works**, so
-   there is nothing to discover from a wizard page. Connect resolves it with
-   `get_object_by_uuid_or_int(..., uuid_field="opportunity_id")` inside
-   `@opportunity_required`
-   (`commcare_connect/organization/decorators.py:141`,
-   `commcare_connect/utils/db.py:66-79`). The route itself is
-   `commcare_connect/opportunity/urls.py:160` under the
-   `a/<org_slug>/opportunity/` prefix (`config/urls.py:44`).
-
-   > **Verification status (2026-09-07, ace#2185).** Route and ID-shape are
-   > verified against upstream SOURCE at the commit above; the POST was **not
-   > exercised live** (it is a state mutation and needs an existing opp).
-   > Falsified by: a 404 on that path, or a 404 from the decorator when a UUID
-   > is passed. The prior "int FK only, read it off the wizard's `hx-post`"
-   > note was over-constrained and is retired.
 
 8. **Verify Connect's HQ credential can see the release.**
    Optional but recommended sanity check before Phase 4 starts. Steps 5–6

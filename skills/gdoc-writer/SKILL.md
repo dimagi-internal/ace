@@ -37,6 +37,9 @@ e.g. a demo's scripts doc that people edit together.
 - **"no Drive root resolved"** means the installed `.env` predates this key. Run
   `/ace:setup --force-env`, which keeps local-only secrets, and never paste a folder id in to
   work around it.
+- **Open every link in it first**, as you would for an email: `bin/ace-verify-links --body-file <file.md>
+  --expect "1=<words on the page>"` ([`_verify-before-send.md`](../_verify-before-send.md)). A turn that publishes a
+  document with an unopened link to one of our own pages is sent back.
 - **Sharing is an outbound act.** In a manual-mode turn, publish with `--share none`, then
   share the doc with named people only after the operator approves the send. Confirm each
   person appears in the permission list before you hand over the link (`gog drive

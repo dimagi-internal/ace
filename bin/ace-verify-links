@@ -9,6 +9,10 @@
 
 Run it with no --expect first: it lists the body's gated links with their indices.
 
+For a document, a deck or a reply there is no email to name recipients for: leave --recipients
+out. `--expect-file <json>` takes the expected words as {"<url>": "<text>"}. `--check` opens
+nothing: it lists the links not opened in the last day and exits 1 if there are any.
+
 The contract is `skills/_verify-before-send.md`; the mechanism and the measurements behind
 it are in `bin/link_verification.py`. `bin/ace-email` refuses a body whose gated links have
 no passing receipt covering its recipients.
@@ -47,6 +51,7 @@ from link_verification import (  # noqa: E402
     extract_urls,
     gated_urls,
     classify,
+    unopened_urls,
     write_receipt,
     is_gated,
 )
@@ -174,8 +179,12 @@ def _by_index(values, urls: list[str], flag: str) -> dict[str, str]:
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--body-file", required=True)
-    p.add_argument("--recipients", required=True,
-                   help="every To and Cc address — access differs per person")
+    p.add_argument("--recipients", default="",
+                   help="every To and Cc address of an email — access differs per person, and "
+                        "bin/ace-email refuses a receipt that does not name them")
+    p.add_argument("--expect-file", metavar="JSON", help='the same as --expect, as {"<url>": "<text>"}')
+    p.add_argument("--check", action="store_true",
+                   help="open nothing: list the links not opened in the last day, exit 1 if any")
     p.add_argument("--expect", action="append", default=[], metavar="N=STRING",
                    help="the content that proves link N rendered (1-based; bare STRING when "
                         "the body has one link). Required per gated link.")
@@ -194,9 +203,21 @@ def main() -> int:
     except OSError as e:
         sys.exit(f"cannot read --body-file: {e}")
 
+    if args.check:
+        unopened = unopened_urls(body)
+        print(json.dumps({"unopened": unopened}) if args.json else "\n".join(unopened) or "Every link to our own surfaces was opened.")
+        return 1 if unopened else 0
+
     urls = extract_urls(body)
     gated = gated_urls(body)
-    expects = _by_index(args.expect, gated, "--expect")
+    expects: dict[str, str] = {}
+    if args.expect_file:
+        try:
+            with open(args.expect_file, encoding="utf-8") as f:
+                expects = {str(k): str(v) for k, v in json.load(f).items()}
+        except (OSError, ValueError, AttributeError) as e:
+            sys.exit(f"cannot read --expect-file: {e}")
+    expects.update(_by_index(args.expect, gated, "--expect"))
     controls = _by_index(args.control, gated, "--control")
     access = _pairs(args.access, "--access")
     if not gated:
@@ -264,7 +285,7 @@ def main() -> int:
             print("\nNo --access basis stated for: " + ", ".join(missing_access))
             print("  Name the rule that lets EACH recipient reach it, or say what they must switch on.")
         print(f"\nreceipt: {path}")
-        print("all_ok: " + ("yes" if all_ok else "NO — bin/ace-email will refuse this body"))
+        print("all_ok: " + ("yes" if all_ok else "NO — do not hand this over: bin/ace-email, the deck build and the reply check refuse it"))
     return 0 if all_ok else 1
 
 
