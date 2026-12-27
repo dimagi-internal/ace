@@ -63,6 +63,7 @@ import {
   parseHeaderMemberships,
   parseOrgSlugFromCreateRedirect,
 } from './html-scrape.js';
+import { endDateWarnings, parseClaimEndDates } from '../end-date-check.js';
 
 /**
  * Page size requested when walking Connect's paginated opportunity list.
@@ -1096,7 +1097,7 @@ export class PlaywrightBackend implements ConnectClient {
   };
 
   updateOpportunity: ConnectClient['updateOpportunity'] = async (args) => {
-    return this.postEditForm(args.organization_slug, args.opportunity_id, {
+    const updated = await this.postEditForm(args.organization_slug, args.opportunity_id, {
       name: args.name,
       short_description: args.short_description,
       description: args.description,
@@ -1104,7 +1105,40 @@ export class PlaywrightBackend implements ConnectClient {
       active: args.active,
       is_test: args.is_test,
     });
+    if (args.end_date === undefined) return updated;
+    const warnings = await this.checkEndDates(args.organization_slug, args.opportunity_id, args.end_date);
+    return warnings.length > 0 ? { ...updated, end_date_warnings: warnings } : updated;
   };
+
+  /**
+   * What still ends before the opportunity's new end date (end-date-check.ts). Reads only,
+   * and never throws: the date is already saved, so a page that cannot be read is a
+   * warning saying so, not a failed update.
+   */
+  private async checkEndDates(
+    organization_slug: string,
+    opportunity_id: string,
+    end_date: string,
+  ): Promise<string[]> {
+    const unread: string[] = [];
+    const read = async <T>(what: string, get: () => Promise<T[]>): Promise<T[]> => {
+      try {
+        return await get();
+      } catch (e: any) {
+        unread.push(`Could not check ${what} against the new end date: ${e?.message ?? e}`);
+        return [];
+      }
+    };
+    const units = await read('the payment units', async () =>
+      (await this.listPaymentUnits({ organization_slug, opportunity_id })).payment_units);
+    const claims = await read('the workers who have claimed', async () => {
+      const path = `/a/${organization_slug}/opportunity/${opportunity_id}/add_budget_existing_users`;
+      const res = await this.request.get(path);
+      if (res.status() !== 200) throw await httpErrorFor(res, path);
+      return parseClaimEndDates(await res.text());
+    });
+    return [...endDateWarnings(end_date, units, claims), ...unread];
+  }
 
   /** Internal: re-POST the opportunity edit form with a partial override. */
   private async postEditForm(

@@ -1405,7 +1405,8 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
        `run_state.yaml` and, if `operator_stop_after_phase` is `status:
        pending` and names a phase that is already `done`, fire it now
        (patch `status: fired`, report, do not dispatch). A resume is a
-       next-phase dispatch like any other (ace#3330).
+       next-phase dispatch like any other (ace#3330), so its newer-inputs
+       look (d) runs too.
      - `skipped` → step over it; never dispatch, never pause, never fence.
      - `done` / `complete` (incl. `verdict: seeded`) → already satisfied; skip.
      - `error` / `blocked` → halt and surface (do not auto-advance past).
@@ -1953,10 +1954,25 @@ Turn N+3:  STOP GATE (Step 0 of advancing — the UNCONDITIONAL
              c. operator_stop_after_phase `status: pending` AND `phase` ==
                 the phase that just completed → patch it to
                 `status: fired`, do NOT dispatch Agent(<next-phase>), and
-                report the stop — this is the one case Step 1 does not
+                report the stop — here, and in (d), Step 1 does not
                 fire.
                 Otherwise (absent, fired, or naming a different phase)
-                → Step 1 unchanged.
+                → (d).
+             d. NEWER INPUTS. In the SAME message as (a), call
+                generate_inputs_manifest(folderId=<opp>/inputs,
+                manifestFileId=<this run's inputs-manifest.yaml>). It
+                returns `since_capture.changed[]`: files added or edited
+                after the run captured its inputs. Read each one this
+                session has not read since that edit. Empty, or nothing in
+                them bears on a phase still to run → Step 1 unchanged.
+                One that changes or forbids what a remaining phase makes
+                governs over the PDD: carry it into the next dispatch and
+                record it as a decision row. If it says not to make what
+                <next-phase> makes, or you cannot tell, do NOT dispatch:
+                report the stop, naming the file. Phase 4 is the first to
+                create objects in Connect, and they cannot be deleted.
+                The call failing is not "nothing new": retry once, then
+                name it in the phase line.
 
            Step 1 (only after the STOP GATE passed):
            Self-heal sweep (§ below) — one BACKGROUND fix-and-ship

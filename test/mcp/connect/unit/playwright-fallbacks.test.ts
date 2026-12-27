@@ -1037,6 +1037,45 @@ describe('PlaywrightBackend.updateOpportunity active', () => {
   it('active omitted preserves the current checked state', async () => {
     expect((await postOnce({})).active).toBe('on');
   });
+
+  const claimsHtml = (dates: string[]) =>
+    '<table><thead><tr><th><input type="checkbox"></th><th>Name</th><th>Username</th>' +
+    '<th>Max Visits</th><th>Used Visits</th><th>End date</th></tr></thead><tbody>' +
+    dates.map((d) => '<tr><td><input type="checkbox" name="selected_users" value="1"></td>' +
+      `<td>A</td><td>a</td><td>10</td><td>1</td><td>${d}</td></tr>`).join('') +
+    '</tbody></table>';
+  const moveEndDate = async (claims: ScriptedResponse) => {
+    const captured: CapturedRequest[] = [];
+    const request = makeRequestContext(
+      [
+        { status: 200, body: activeEditFormHtml },
+        { status: 302, body: '' },
+        { status: 200, body: activeEditFormHtml },
+        { status: 200, body: '' },
+        { status: 200, body: fix('payment_unit_table-live-2026-05-05.html') }, // ends 07/14/2026
+        claims,
+      ],
+      captured,
+    );
+    const backend = new PlaywrightBackend({ baseUrl, csrfToken, request });
+    const out = await backend.updateOpportunity({
+      organization_slug: 'o', opportunity_id: 'opp-uuid-1234', end_date: '2026-12-31',
+    });
+    return { out, posts: captured.filter((c) => c.method === 'POST') };
+  };
+
+  it('moving end_date warns about payment units and workers that still end earlier, and writes nothing more', async () => {
+    const { out, posts } = await moveEndDate({ status: 200, body: claimsHtml(['Aug. 1, 2026', 'Dec. 31, 2026']) });
+    expect(out.end_date_warnings).toHaveLength(2);
+    expect(out.end_date_warnings![0]).toContain('"Vendor Visit (consented)" still ends 2026-07-14');
+    expect(out.end_date_warnings![1]).toMatch(/^1 of 2 workers .*2026-08-01/);
+    expect(posts).toHaveLength(1);
+  });
+
+  it('a workers page that cannot be read is a warning, not a failed update', async () => {
+    const { out } = await moveEndDate({ status: 403, body: 'no' });
+    expect(out.end_date_warnings!.at(-1)).toMatch(/^Could not check the workers who have claimed/);
+  });
 });
 
 // ─── sendLloInvite ─────────────────────────────────────────────────────────

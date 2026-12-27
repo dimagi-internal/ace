@@ -980,3 +980,43 @@ export function resolveInstrumentSource(input: {
     artifactClass: null,
   };
 }
+
+/** One instrument to look up, as `resolveInstrumentSource` takes it. */
+export type InstrumentToResolve = Omit<
+  Parameters<typeof resolveInstrumentSource>[0],
+  'fixedInstrument' | 'instrumentName'
+> & { instrumentName: string };
+
+/**
+ * Every `[FIXED]` instrument of a design at once, so a run asks for all the missing
+ * sources in one message before it builds anything. Step 4k resolves them one app at a
+ * time, which stopped one run three times for three documents the design had named from
+ * the start.
+ */
+export function resolveAllInstrumentSources(instruments: readonly InstrumentToResolve[]): {
+  ok: boolean;
+  unresolved: Array<{ instrumentName: string; reason: InstrumentSourceReasonKind; detail: string }>;
+  /** What to ask the person for; empty when every source was found. */
+  ask: string;
+} {
+  const unresolved = instruments.flatMap((i) => {
+    const r = resolveInstrumentSource({ ...i, fixedInstrument: true });
+    return r.disposition === 'halt'
+      ? [{ instrumentName: i.instrumentName, reason: r.reason, candidates: r.candidates, detail: r.detail }]
+      : [];
+  });
+  const lines = unresolved.map((u) =>
+    u.reason === 'ambiguous'
+      ? `- ${u.instrumentName}: more than one file could be it (${u.candidates.map((c) => c.name).join(', ')}). Which one?`
+      : `- ${u.instrumentName}: not in the inputs. Please add the published document.`,
+  );
+  return {
+    ok: unresolved.length === 0,
+    unresolved: unresolved.map(({ candidates: _candidates, ...u }) => u),
+    ask:
+      lines.length === 0
+        ? ''
+        : `The design copies these published instruments word for word, and their source is missing ` +
+          `(${lines.length} of ${instruments.length}):\n${lines.join('\n')}`,
+  };
+}

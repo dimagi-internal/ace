@@ -396,6 +396,7 @@ const HqAppZ = z.object({
 });
 
 server.tool('connect_create_opportunity',
+  '**EMAILS REAL PEOPLE.** Create a managed opportunity in a program. Connect emails EVERY member of the organization that will hold it (`target_organization_slug`, or `organization_slug` when that is left out) as soon as it is created, `is_test: true` included. There is no way to turn that off. To make a test opportunity that messages nobody, the holding organization must have no member but ACE: read them first with `connect_list_org_members`.',
   {
     organization_slug: z.string().describe('PM-side org running the program.'),
     program_id: z.string().describe('Program UUID — required (managed opportunity).'),
@@ -512,6 +513,7 @@ server.tool('connect_create_opportunity',
 );
 
 server.tool('connect_update_opportunity',
+  'Change fields of an existing opportunity; what you leave out is kept. Moving `end_date` moves the OPPORTUNITY only: its payment units and the workers who have already claimed keep their own end dates, and work after those is not paid. When you pass `end_date`, the answer carries `end_date_warnings` naming each payment unit and how many workers still end earlier, or what could not be read. Nothing but the opportunity is changed; ask a program manager to move the rest (playbook/integrations/connect-api.md § Extend a live opportunity).',
   {
     organization_slug: z.string(),
     opportunity_id: z.string(),
@@ -694,6 +696,7 @@ server.tool('connect_activate_opportunity',
 // ── Program applications (LLO invite + auto-accept) ──────────────
 
 server.tool('connect_send_llo_invite',
+  '**EMAILS REAL PEOPLE.** Invite an organization to a program. Connect emails EVERY member of the invited organization at once, and has no normal way to withdraw the invitation. Read the members first with `connect_list_org_members`. Creating an opportunity for that organization later emails them all again. ACE can accept an invitation itself only in the cases `connect_accept_program_application` allows, so check that before inviting one of ACE\'s own organizations.',
   {
     organization_slug: z.string().describe('PM-side org running the program.'),
     program_id: z.string().describe('Program UUID — invite is program-level.'),
@@ -703,6 +706,7 @@ server.tool('connect_send_llo_invite',
 );
 
 server.tool('connect_accept_program_application',
+  'Accept a program invitation for an organization ACE controls; refused for a real partner, who accepts for themselves. Sends no email.',
   {
     organization_slug: z.string(),
     program_id: z.string(),
@@ -729,6 +733,7 @@ server.tool('connect_list_invites',
 // ── FLW invites ──────────────────────────────────────────────────
 
 server.tool('connect_send_flw_invite',
+  '**MESSAGES REAL PEOPLE.** Invite workers to an active opportunity by phone number. Each number that has a PersonalID account is sent an SMS with a link to accept.',
   {
     organization_slug: z.string(),
     opportunity_id: z.string().describe('Opportunity must be active and not ended.'),
