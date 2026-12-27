@@ -9,7 +9,7 @@
  *   host=1        framed by a host: canopy.host.available, emits recorded
  *   pagesize=N    app.query returns at most N rows (exercises the page's split reads)
  *   delay=ms      latency of every call
- *   fail=act      every app.act rejects (error toasts)
+ *   fail=act      every app.act and app.createMany rejects (error toasts)
  *   theme=dark    canopy's dark theme (the client sets <html class="dark">)
  *   standalone=1  not inside canopy: the app draws its own top bar and follows the system theme
  * Everything the page asks is recorded on window.__canopyCalls ({type, ...}).
@@ -94,6 +94,18 @@
       if (m[1] === 'delete') { rows.splice(i, 1); return wait({ deleted: opts.record }) }
       rows[i] = Object.assign({}, rows[i], clone(opts.input), { updated_at: now })
       return wait(clone(rows[i]))
+    },
+    // canopy-web services.create_many: 1 to 200 rows of one create action, all or none
+    createMany: function (action, inputs) {
+      calls.push({ type: 'createMany', action: action, inputs: clone(inputs) })
+      if (q.get('fail') === 'act') return wait(null).then(function () { throw new Error('row 1: the server did not answer. Nothing was saved') })
+      if (role === 'viewer') return wait(null).then(function () { throw new Error("'" + action + "' needs the 'editor' role") })
+      var m = action.match(/^create_(.+)$/)
+      if (!m || !inputs.length || inputs.length > 200) return Promise.reject(new Error('give 1 to 200 rows of a create action'))
+      var now = new Date().toISOString()
+      var made = inputs.map(function (input) { return Object.assign({ id: nextId++, created_at: now, updated_at: now }, clone(input)) })
+      store[m[1]] = (store[m[1]] || []).concat(made)
+      return wait(clone(made))
     },
     go: function (p, ps) { canopy.open(p, ps) },
   }

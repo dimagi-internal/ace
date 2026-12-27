@@ -6,6 +6,8 @@
  *   apps/povgrad-library/web/src/styles.css                            →  bundle/app.css
  *   one HTML entry per page (programs.html, program.html, library.html), Work Sans woff2 files, licences.
  *
+ * This only compiles: `canopy app check | preview | publish apps/povgrad-library` checks and uploads the folder.
+ *
  * The generator is the same src/generator.js every offline script runs, exposed to the bundle as the
  * virtual module `pg-generator`.
  */
@@ -14,7 +16,6 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { readFileSync, readdirSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
 import { APP_DIR } from './lib.js';
 
 export const WEB_DIR = join(APP_DIR, 'web');
@@ -75,6 +76,8 @@ export function buildBundleFiles(): BundleFile[] {
   const js = buildSync({
     entryPoints: [join(WEB_DIR, 'src', 'main.jsx')],
     bundle: true, write: false, format: 'iife', target: ['es2020'], minify: true, legalComments: 'none',
+    // canopy counts a page error by its line in app.js: without breaks every error is on the first few lines.
+    lineLimit: 160,
     jsxFactory: 'h', jsxFragment: 'Fragment', loader: { '.js': 'jsx', '.jsx': 'jsx' },
     alias: { 'preact/hooks': join(vendor, 'hooks.module.js'), preact: join(vendor, 'preact.module.js'), 'pg-generator': genPath },
     nodePaths: [join(APP_DIR, '..', '..', 'node_modules')], logLevel: 'silent', charset: 'utf8',
@@ -106,14 +109,4 @@ export function writeBundle(files = buildBundleFiles()): BundleFile[] {
     writeFileSync(p, f.bytes);
   }
   return files;
-}
-
-/** The `files` list install_workspace_app / publish_workspace_app_version take. */
-export function uploadList(files: BundleFile[]): { path: string; content_base64: string }[] {
-  return files.map((f) => ({ path: f.path, content_base64: f.bytes.toString('base64') }));
-}
-
-export function bundleDigest(files: BundleFile[]): string {
-  const map = files.map((f) => [f.path, createHash('sha256').update(f.bytes).digest('hex')]).sort();
-  return createHash('sha256').update(JSON.stringify(map)).digest('hex');
 }

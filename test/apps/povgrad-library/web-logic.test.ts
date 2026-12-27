@@ -342,33 +342,36 @@ describe('the first-use journey walk (2.3.1, 2.3.2)', () => {
   });
 });
 
-describe('creating a program: overlapped writes (canopy has no batch create)', () => {
-  const plan = L.planNewProgram(G, records, lib, { name: 'Overlap', version: 'v0.1', fromKey: 'smallholder-seasonal-v07' });
+describe('creating a program: its records a collection at a time (canopy createMany)', () => {
+  const plan = L.planNewProgram(G, records, lib, { name: 'Batched', version: 'v0.1', fromKey: 'smallholder-seasonal-v07' });
 
-  it('writes the program record first and alone, then the rest at most 6 at a time, every one once', async () => {
-    const seen: string[] = [];
-    let inFlight = 0;
-    let peak = 0;
-    let firstDoneBeforeOthers = true;
+  it('writes the program record first and alone, then every other record once, one call per collection', async () => {
+    const calls: { action: string; inputs: Rec[] }[] = [];
     const progress: number[] = [];
-    await L.runPlan(plan.steps, async (s: any) => {
-      if (s.action !== 'create_programs' && !seen.includes('create_programs')) firstDoneBeforeOthers = false;
-      inFlight++; peak = Math.max(peak, inFlight);
-      await new Promise((r) => setTimeout(r, 1));
-      inFlight--; seen.push(s.action);
-    }, { onProgress: (d: number) => progress.push(d) });
-    expect(firstDoneBeforeOthers).toBe(true);
-    expect(seen).toHaveLength(plan.steps.length);
-    expect(peak).toBeGreaterThan(1);
-    expect(peak).toBeLessThanOrEqual(6);
+    await L.runPlan(plan.steps, async (action: string, inputs: Rec[]) => { calls.push({ action, inputs }); }, { onProgress: (d: number) => progress.push(d) });
+    expect(calls[0]).toEqual({ action: 'create_programs', inputs: [plan.steps[0].input] });
+    expect(new Set(calls.map((c) => c.action)).size).toBe(calls.length);
+    expect(calls.flatMap((c) => c.inputs.map((input) => ({ action: c.action, input })))).toEqual(plan.steps.map((s: Rec) => ({ action: s.action, input: s.input })));
     expect(progress[progress.length - 1]).toBe(plan.steps.length);
   });
 
-  it('on a failure starts no more writes and throws that error', async () => {
+  it('never sends more rows than canopy takes in one call', async () => {
+    const steps = [{ action: 'create_programs', input: {} }, ...Array.from({ length: 401 }, (_, n) => ({ action: 'create_criteria', input: { number: n } }))];
+    const sizes: number[] = [];
+    await L.runPlan(steps, async (_a: string, inputs: Rec[]) => { sizes.push(inputs.length); });
+    expect(sizes).toEqual([1, 200, 200, 1]);
+  });
+
+  it('on a refused call writes nothing more and throws that error', async () => {
     let calls = 0;
-    await expect(L.runPlan(plan.steps, async () => { calls++; if (calls === 3) throw new Error('refused'); await new Promise((r) => setTimeout(r, 1)) }))
-      .rejects.toThrow('refused');
-    expect(calls).toBeLessThan(plan.steps.length);
+    await expect(L.runPlan(plan.steps, async () => { if (++calls === 3) throw new Error('refused'); })).rejects.toThrow('refused');
+    expect(calls).toBe(3);
+  });
+
+  it('a failure says what stayed, never "nothing was saved" when earlier calls saved', () => {
+    const e = new Error('row 2: the title is too long. Nothing was saved');
+    expect(L.createFailure(e, false)).toBe('Could not create the program. row 2: the title is too long. Nothing was saved.');
+    expect(L.createFailure(e, true)).toBe('Could not create the program. row 2: the title is too long. Records made so far stay; ask an editor to remove them, or try again with another name.');
   });
 });
 

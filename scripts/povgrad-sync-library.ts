@@ -14,6 +14,8 @@
 import { execFileSync } from 'node:child_process';
 import { COLLECTIONS } from './povgrad/manifest-spec.js';
 import { loadLib, type Rec } from './povgrad/lib.js';
+// @ts-expect-error plain JS module
+import { CREATE_MANY_LIMIT } from '../apps/povgrad-library/web/src/logic.js';
 
 export const LIBRARY = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'open_questions', 'library_rules', 'import_flags'];
 const keyOf = (c: string, r: Rec) => (c === 'import_flags' ? `${r.source}|${r.location}|${r.issue}` : String(r.key));
@@ -78,7 +80,11 @@ async function main() {
     console.log(`${c}: ${lib[c]?.length ?? 0} in the repo, ${live.length} live → ${n('create')} to create, ${n('update')} to update`);
     for (const s of steps.filter((x) => x.action.startsWith('update'))) console.log(`  update ${s.key}: ${Object.keys(s.input).join(', ')}`);
     if (!apply) continue;
-    for (const s of steps) await api(`actions/${s.action}`, { method: 'POST', body: JSON.stringify(s.record != null ? { record: s.record, input: s.input } : { input: s.input }) });
+    const creates = steps.filter((s) => s.record == null).map((s) => s.input);
+    for (let i = 0; i < creates.length; i += CREATE_MANY_LIMIT) {
+      await api(`actions/create_${c}/create-many`, { method: 'POST', body: JSON.stringify({ inputs: creates.slice(i, i + CREATE_MANY_LIMIT) }) });
+    }
+    for (const s of steps.filter((x) => x.record != null)) await api(`actions/${s.action}`, { method: 'POST', body: JSON.stringify({ record: s.record, input: s.input }) });
   }
   console.log(`${apply ? 'wrote' : 'would write'} ${total} records; no program's records touched`);
 }

@@ -180,24 +180,26 @@ function App({ canopy }) {
       if (!isEditor) return
       saver.save(k, async () => {
         const rows = (recordsRef.current[collection] || []).filter((r) => r.program === programKey).sort(order)
-        const ids = {}
+        const fresh = [] // the rows not saved yet: made in one call, all or none
         for (let i = 0; i < rows.length; i++) {
           const input = Object.assign({}, rows[i]); delete input.id; delete input.created_at; delete input.updated_at; delete input.created_by
           if (rows[i].id != null) await app.act('update_' + collection, { record: rows[i].id, input })
-          else {
-            const made = await app.act('create_' + collection, { input })
-            const id = made && (made.id != null ? made.id : made.record && made.record.id)
-            if (id != null) ids[i] = id
-          }
+          else fresh.push({ i, input })
+        }
+        if (fresh.length) {
+          const made = await app.createMany('create_' + collection, fresh.map((f) => f.input))
+          const ids = {}
+          fresh.forEach((f, n) => { ids[f.i] = made[n].id })
+          setRecords((r) => replaceRows(r, programKey, collection, (r[collection] || []).filter((x) => x.program === programKey).sort(order), ids))
         }
         const gone = deletesRef.current[k] || []
         deletesRef.current[k] = []
         for (const id of gone) await app.act('delete_' + collection, { record: id, input: {} })
-        if (Object.keys(ids).length) setRecords((r) => replaceRows(r, programKey, collection, (r[collection] || []).filter((x) => x.program === programKey).sort(order), ids))
         return null
       })
     },
     async act(action, opts) { return app.act(action, opts) },
+    async createMany(action, inputs) { return app.createMany(action, inputs) },
   }
 
   function setParams(p, newPage) {

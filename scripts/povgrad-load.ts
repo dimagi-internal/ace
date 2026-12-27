@@ -1,7 +1,7 @@
 #!/usr/bin/env npx tsx
 /**
- * Load apps/povgrad-library/data/*.json into an installed PovGrad library app, one `create_<collection>`
- * action per record (the app's only way to write; a bulk action cannot create).
+ * Load apps/povgrad-library/data/*.json into an installed PovGrad library app, up to 200 records of one
+ * collection per call (`create_<collection>`, create-many: a call saves all its records or none).
  *
  *   npx tsx scripts/povgrad-load.ts --workspace connect                 # dry run: what it would create
  *   CANOPY_TOKEN=<pat> npx tsx scripts/povgrad-load.ts --workspace connect --apply [--replace] [--base https://canopy.dimagi.com] [--draft <id>]
@@ -14,6 +14,8 @@
  */
 import { COLLECTIONS } from './povgrad/manifest-spec.js';
 import { loadLib } from './povgrad/lib.js';
+// @ts-expect-error plain JS module
+import { CREATE_MANY_LIMIT } from '../apps/povgrad-library/web/src/logic.js';
 
 const ORDER = ['phases', 'components', 'variants', 'choices', 'blocks', 'doc_texts', 'open_questions',
   'programs', 'program_components', 'program_overrides', 'script_uses', 'criteria', 'program_lessons',
@@ -56,11 +58,9 @@ async function main() {
     total += rows.length;
     console.log(`${c}: ${rows.length}`);
     if (!apply) continue;
-    for (const r of rows) {
-      const url = `${base}/api/workspace-apps/${ws}/povgrad-library/actions/create_${c}${draft ? `?draft=${draft}` : ''}`;
-      const res = await fetch(url, {
-        method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: r }),
+    for (let i = 0; i < rows.length; i += CREATE_MANY_LIMIT) {
+      const res = await api(`actions/create_${c}/create-many${draft ? `?draft=${draft}` : ''}`, {
+        method: 'POST', body: JSON.stringify({ inputs: rows.slice(i, i + CREATE_MANY_LIMIT) }),
       });
       if (!res.ok) throw new Error(`create_${c} failed (${res.status}): ${(await res.text()).slice(0, 300)}`);
     }
