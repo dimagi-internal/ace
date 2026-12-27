@@ -37,7 +37,7 @@ export function parseClaimEndDates(html: string): string[] {
     if (/No Opportunity Claims yet/i.test(html)) return [];
     throw new Error('the worker limits page has no workers table');
   }
-  const text = (cell: string) => cell.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const text = (cell: string) => cell.split(/<[^>]*>/).join('').replace(/\s+/g, ' ').trim();
   const headers = [...table.matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((h) => text(h[1]).toLowerCase());
   const column = headers.indexOf('end date');
   if (column < 0) throw new Error('the workers table has no "End date" column');
