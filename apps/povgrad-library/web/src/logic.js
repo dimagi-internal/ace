@@ -385,29 +385,28 @@ export function planNewProgram(G, records, lib, opts) {
   return { key, steps }
 }
 
+export const CREATE_MANY_LIMIT = 200 // canopy-web services.MAX_BULK: rows one createMany call takes
+
 /**
- * Run a plan's creates: the first step (the program record) alone, then the rest `concurrency` at a
- * time. Canopy's app API has no batch create (its bulk actions refuse `create`), so this keeps the
- * writes separate but overlaps them. On the first failure it starts no more, waits for those in
- * flight, and throws that error. `onProgress(done, total)` after each write.
+ * Run a plan's creates with canopy's `createMany(action, inputs)`: the first step (the program record)
+ * alone, then one call per collection, in the plan's order, at most CREATE_MANY_LIMIT rows each. A call
+ * saves all its rows or none; a refused one stops the plan and throws, and what earlier calls saved
+ * stays. `onProgress(done, total)` after each call.
  */
-export async function runPlan(steps, act, { concurrency = 6, onProgress = () => {} } = {}) {
-  const total = steps.length
+export async function runPlan(steps, createMany, { onProgress = () => {} } = {}) {
+  if (!steps.length) return
+  const calls = [{ action: steps[0].action, inputs: [steps[0].input] }]
+  const byAction = new Map()
+  steps.slice(1).forEach((s) => byAction.set(s.action, (byAction.get(s.action) || []).concat([s.input])))
+  byAction.forEach((inputs, action) => {
+    for (let i = 0; i < inputs.length; i += CREATE_MANY_LIMIT) calls.push({ action, inputs: inputs.slice(i, i + CREATE_MANY_LIMIT) })
+  })
   let done = 0
-  if (!total) return
-  await act(steps[0])
-  onProgress(++done, total)
-  let next = 1
-  let failed = null
-  async function worker() {
-    while (!failed && next < total) {
-      const s = steps[next++]
-      try { await act(s) } catch (e) { if (!failed) failed = e; return }
-      onProgress(++done, total)
-    }
+  for (const c of calls) {
+    await createMany(c.action, c.inputs)
+    done += c.inputs.length
+    onProgress(done, steps.length)
   }
-  await Promise.all(Array.from({ length: Math.min(concurrency, total - 1) }, worker))
-  if (failed) throw failed
 }
 
 // ---- Build: the start-run payload and the downloads ------------------------------------------------
@@ -489,6 +488,12 @@ export function errorSentence(e, doing) {
   if (/role|permission|forbidden|refused|403/i.test(msg)) return lead + 'You need the editor role on this app to change it.'
   if (/network|failed to fetch|timeout/i.test(msg)) return lead + 'The connection to canopy dropped. Try again in a moment.'
   return lead + (msg ? msg.replace(/^Error:\s*/, '').replace(/([^.])$/, '$1.') : 'Something went wrong.')
+}
+
+/** Why New Program stopped. canopy's "Nothing was saved" is about the one call it refused, so say it only when no earlier call saved anything. */
+export function createFailure(e, someSaved) {
+  const why = errorSentence(e, 'create the program').replace(/\s*Nothing was saved\.?$/, '')
+  return why + (someSaved ? ' Records made so far stay; ask an editor to remove them, or try again with another name.' : ' Nothing was saved.')
 }
 
 // ---- What the build buttons do -------------------------------------------------------------------

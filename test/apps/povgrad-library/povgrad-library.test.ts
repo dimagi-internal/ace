@@ -504,6 +504,12 @@ describe('manifest', () => {
     expect(files.length).toBeLessThan(BUNDLE_LIMITS.files);
   });
 
+  it('app.js keeps line breaks, so an error canopy counts by line can be found', () => {
+    const lines = buildBundleFiles().find((f) => f.path === 'app.js')!.bytes.toString('utf8').split('\n');
+    expect(lines.length).toBeGreaterThan(500);
+    expect(Math.max(...lines.map((l) => l.length))).toBeLessThan(2000);
+  });
+
   it('the bundle needs no outside host (canopy\'s CSP allows none) and has no inline script', () => {
     for (const f of buildBundleFiles()) {
       if (!/\.(html|css)$/.test(f.path)) continue;

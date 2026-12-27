@@ -2,7 +2,7 @@
 import { h, Fragment } from 'preact'
 import { useMemo, useState } from 'preact/hooks'
 import { Button, Badge, Icon, Modal, OptionCards, TextInput, Callout, PageMeta, formatDate, toast } from '../ui.jsx'
-import { enabledComponents, lastChanged, planNewProgram, runPlan, questionsByComponent, uniqueProgramKey, errorSentence, programOrigin } from '../logic.js'
+import { enabledComponents, lastChanged, planNewProgram, runPlan, questionsByComponent, uniqueProgramKey, errorSentence, createFailure, programOrigin } from '../logic.js'
 
 function familyOf(p, byKey) {
   let k = p.key
@@ -99,9 +99,10 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
     let plan
     try { plan = planNewProgram(ctx.G, records, lib, { name, version, fromKey: from || null }) } catch (e) { setError(errorSentence(e)); return }
     setBusy({ done: 0, total: plan.steps.length })
+    let saved = 0
     try {
-      await runPlan(plan.steps, (s) => ctx.act(s.action, { input: s.input }),
-        { onProgress: (done, total) => setBusy({ done, total }) })
+      await runPlan(plan.steps, ctx.createMany,
+        { onProgress: (done, total) => { saved = done; setBusy({ done, total }) } })
       if (ctx.framed) {
         // Framed by an opportunity: offer to make it the opp's program (a host event needs a fresh click).
         setBusy(null)
@@ -112,7 +113,7 @@ function NewProgramModal({ ctx, open, onClose, fromKey: initialFrom }) {
       ctx.go('program', { program: plan.key })
     } catch (e) {
       setBusy(null)
-      setError(errorSentence(e, 'create the program') + ' Records made so far stay; ask an editor to remove them, or try again with another name.')
+      setError(createFailure(e, saved > 0))
     }
   }
 

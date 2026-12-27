@@ -73,9 +73,9 @@ detail drawers, labelled Reference.
 
 - **Programs** (`programs.html`): the library at a glance and each program as a card (components on, as a meter by phase;
   open questions; changes since the baseline; last changed), Open Builder / Preview Docs, and **New Program** (from any
-  program, copying its records with `planProgramCopy`, or from scratch with the always-on components on). Canopy's
-  app API has no batch create (bulk actions refuse `create`), so `runPlan` writes the program record first, then the
-  rest six at a time.
+  program, copying its records with `planProgramCopy`, or from scratch with the always-on components on). `runPlan`
+  writes the program record first, then the rest a collection at a time with canopy's `createMany` (up to 200 rows a
+  call, all saved or none).
 - **Readable documents (2.7.0).** The documents of a program made in the builder are written as structured
   markdown (`pgReadable` in `src/generator.js`): section labels ("What it does.", "Form content.") in bold, a run of
   steps as a numbered list, a script read aloud as a quote, a script's Key / Used in / Programs / Status as a list,
@@ -147,31 +147,27 @@ Data: each page reads every collection through `app.query` (`logic.js` `loadReco
 
 ## Install on canopy (a workspace admin)
 
-1. Validate against canopy-web's own validator (optional; the tests check the same limits):
-
-   ```bash
-   npx tsx scripts/povgrad-build.ts --install /tmp/povgrad-install.json   # also writes /tmp/povgrad-install.files.json
-   uv run --project <canopy-web> --directory <canopy-web> python <ace>/scripts/povgrad/validate_manifest.py /tmp/povgrad-install.json /tmp/povgrad-install.files.json
-   ```
-
-2. Install: `install_workspace_app(workspace="connect", manifest=<the contents of /tmp/povgrad-install.json>,
-   files=<the contents of /tmp/povgrad-install.files.json>)` (the bundle, ~320 kB), or publish it as a new version
-   (`publish_workspace_app_version`, with the same `files`). Over an installed 1.x, 2.x replaces every collection, so
-   load the records into a fresh install. It starts enabled, not public. Grant
-   `editor` to library editors beyond workspace editors.
+1. Build, then ask canopy what publishing would do (its validator, who would see or do more, every scenario; nothing
+   changes): `npx tsx scripts/povgrad-build.ts && canopy app check apps/povgrad-library --workspace connect`.
+2. A new version: `canopy app preview apps/povgrad-library --workspace connect` opens it as the app's draft on the sample
+   records and photographs each page on a desktop and a phone. Look at the pictures, try the draft, then
+   `canopy app publish apps/povgrad-library --workspace connect --note "<what changed>"` makes that same draft live.
+   In a workspace without the app, `canopy app publish … --install` installs it: enabled, not public. Over an installed
+   1.x, 2.x replaces every collection, so load the records into a fresh install. Grant `editor` to library editors
+   beyond workspace editors.
 3. Load the records: `CANOPY_TOKEN=<an editor's PAT> npx tsx scripts/povgrad-load.ts --workspace connect --apply`
-   (about 1,050 records, one `create_<collection>` action each; a dry run without `--apply` prints the counts).
+   (about 1,050 records, up to 200 a call; a dry run without `--apply` prints the counts).
    Over a live app whose programs must stay as they are, `scripts/povgrad-sync-library.ts` instead updates and creates
    only the library's records (by key) and never touches a program's own records.
    One record by hand is `act_workspace_app(workspace="connect", key="povgrad-library", action="create_<collection>", input={...})`.
-   `bulk_act_workspace_app` cannot load them: canopy's bulk runs only update/delete actions over existing records;
-   use it afterwards for mass changes (for example an update over many `import_flags`).
-4. A new library version: change `src/` or the spec, rebuild, bump `APP_VERSION` in
-   `scripts/povgrad-build.ts`, and publish with `publish_workspace_app_version`.
+   `create_many_workspace_app` makes up to 200 of one collection at once; `bulk_act_workspace_app` runs an update or
+   delete over many existing records.
+4. For every new version, bump `APP_VERSION` in `scripts/povgrad-build.ts` and rewrite `CHANGELOG` beside it to say only
+   what that version changes (canopy keeps the earlier ones, and refuses more than 5,000 characters).
 
 ## What it needs from canopy
 
-- Workspace apps with bundle pages (`kind: "bundle"`), `app.query` / `app.act`, `canopy.download`, `canopy.page.setParams`.
+- Workspace apps with bundle pages (`kind: "bundle"`), `app.query` / `app.act` / `app.createMany`, `canopy.download`, `canopy.page.setParams`.
 - **Host events** (spec §§ 1–2, being added to canopy-web in parallel): the manifest declares
   `host_events: [{name: "start-run", …}]` and the program page calls
   `canopy.host.emit("start-run", payload)` only when `canopy.host.available` is true. Until canopy-web
