@@ -8,7 +8,8 @@
  * Runs lib/simulation-check.ts over simulation.yaml and every frames/<dir>/frame.yaml: steps in
  * order and not after today, every screen saying where and when it was captured, no browser page
  * captioned as a phone, every real step naming who played whom, every capture file present, no
- * dead link anywhere in it, and (warning) the same capture repeated across steps. Prints
+ * dead link anywhere in it, no picture shown twice and no other programme's page unless the plan
+ * says why (`same_picture`, `other_programme`). Prints
  * {ok, errors, warnings}; exits 1 on any error.
  */
 import { checkFolder } from '../lib/simulation-folder.js';

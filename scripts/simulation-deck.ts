@@ -5,6 +5,7 @@
  *   ace-tsx scripts/simulation-deck.ts status --dir <sim folder> [--live <downloaded project folder>]
  *   ace-tsx scripts/simulation-deck.ts build  --dir <sim folder> [--live <…>]
  *   ace-tsx scripts/simulation-deck.ts render --dir <sim folder> [--slide <id> …]
+ *   ace-tsx scripts/simulation-deck.ts render --project <any deck's project folder> [--pictures <folder>]
  *   ace-tsx scripts/simulation-deck.ts pictures --dir <sim folder> --set <key>=/_blob/<id> [--set …]
  *   ace-tsx scripts/simulation-deck.ts record --dir <sim folder> --slug <slug> --url <link> --version <v>
  *   ace-tsx scripts/simulation-deck.ts take   --dir <sim folder> --live <…> --slide <id> --as hand|plan
@@ -18,6 +19,9 @@
  *   deck/pictures/<key>.png pictures cut from the steps' captures
  *   deck/.build/            this build (never uploaded): project/, preview.html, slides/<id>.png, publish.json
  *
+ * `build` lists nothing to publish until `render` has drawn every slide it would send, as it is now;
+ * when the stylesheet is sent, that is every slide of the deck (`deck/.rendered.json`, never uploaded).
+ *
  * `--audience <name>` works on `decks/<name>/` instead of `deck/`: the same simulation, told to someone
  * else. It has its own plan, artifact and lock, and borrows slides from the first deck (`use: <id>`).
  *
@@ -27,7 +31,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { chromium } from 'playwright';
 import sharp from 'sharp';
@@ -205,17 +209,24 @@ async function build(dir: string, liveDir?: string) {
   write(path.join(project, 'deck.css'), a.css);
   write(path.join(project, 'deck.json'), a.json);
   const local = (h: string) => Object.entries(a.lock.pictures).reduce((x, [key, url]) => x.split(url).join(`file://${path.resolve(deckPath(dir, 'pictures', `${key}.png`))}`), h);
-  const face = Object.values((JSON.parse(a.json).faces ?? {}) as Record<string, { href?: string }>).map((f) => (f.href ? `<link rel="stylesheet" href="${f.href}">` : '')).join('');
-  write(path.join(out, 'preview.html'), `<!doctype html><meta charset="utf-8">${face}<style>${a.css}\nbody{margin:0}section{position:relative;width:1920px;height:1080px;overflow:hidden}aside{display:none}h1,h2,h3,p{font-weight:400}</style>${[...a.html.values()].map(local).join('\n')}`);
+  write(path.join(out, 'preview.html'), previewPage(a.css, a.json, [...a.html.values()].map(local)));
+  // Pictures by their local file, so a slide already looked at stays so once its pictures are uploaded.
+  const drawable = Object.fromEntries([...a.html].map(([id, h]) => [id, sha256(`${sha256(a.css)} ${local(h)}`)]));
+  write(path.join(out, 'drawable.json'), JSON.stringify(drawable));
+  const rendered = readRendered(deckPath(dir, '.rendered.json'));
+  const asNow = Object.fromEntries(Object.entries(rendered).filter(([id, d]) => d.of && d.of === drawable[id]));
 
   const files: { as: string; path: string }[] = [];
   const add = (name: string) => files.push({ as: `project/${name}`, path: path.resolve(project, name) });
   const send = a.statuses.filter((s) => ['new', 'simulation', 'plan'].includes(s.state) && !a.gone.includes(s.id));
+  const sendCss = a.css !== a.liveCss && (!a.liveCss || sha256(a.liveCss) === a.lock.css);
+  const unseen = (sendCss ? [...a.html.keys()] : send.map((s) => s.id)).filter((id) => !asNow[id]);
   const refused = a.lock.artifact && !liveDir ? 'the deck is already published: save the live files first and pass --live, or a person\'s edits would be written over'
-    : a.upload.length ? 'upload the pictures first, then `pictures --set`' : null;
+    : a.upload.length ? 'upload the pictures first, then `pictures --set`'
+      : unseen.length ? 'run `render` and open each picture in not_looked_at, then build again' : null;
   if (!refused) {
     if (a.json !== a.liveJson) add('deck.json');
-    if (a.css !== a.liveCss && (!a.liveCss || sha256(a.liveCss) === a.lock.css)) add('deck.css');
+    if (sendCss) add('deck.css');
     send.forEach((s) => add(`slides/${s.id}.html`));
   }
   // A slide only taken out of `order` still shows, at the end of the deck. `remove` its file, or, where
@@ -229,6 +240,8 @@ async function build(dir: string, liveDir?: string) {
   return {
     ...report(a, liveDir),
     preview: path.resolve(out, 'preview.html'),
+    ...(unseen.length ? { not_looked_at: unseen } : {}),
+    layout_problems: problemsOf(asNow),
     upload: a.upload.map((p) => ({ key: p.key, slide: p.slide, path: path.resolve(p.file) })),
     ...(refused ? { nothing_to_publish_yet: refused } : { publish: files, remove: hide.map((f) => f.as), hide }),
   };
@@ -306,43 +319,107 @@ function reviewed(dir: string) {
   return { reviewed: all('slide') };
 }
 
-/** Every slide of the last build as a full-size picture to look at, and what does not fit on it. */
-async function render(dir: string) {
-  const out = deckPath(dir, '.build');
+/** One page holding every slide, drawn as the slide app draws them, for `render`. */
+function previewPage(css: string, json: string, slides: string[], base = ''): string {
+  const face = Object.values((JSON.parse(json).faces ?? {}) as Record<string, { href?: string }>).map((f) => (f.href ? `<link rel="stylesheet" href="${f.href}">` : '')).join('');
+  return `<!doctype html><meta charset="utf-8">${base}${face}<style>${css}\nbody{margin:0}section{position:relative;width:1920px;height:1080px;overflow:hidden}aside{display:none}h1,h2,h3,p{font-weight:400}</style>${slides.join('\n')}`;
+}
+
+/** `fonts`: how many font files had loaded. A slide drawn without its font looks different for no reason of its own. */
+export interface Drawn { png: string; problems: string[]; fonts?: number }
+/** What `render` last drew: the slide and stylesheet it drew (`of`), the picture, and what did not fit. */
+type Rendered = Record<string, Drawn & { of?: string }>;
+const readRendered = (file: string): Rendered => JSON.parse(readIf(file) ?? '{}');
+
+/** Records that these slides of the last build were drawn, so `build` lists them for publishing. */
+export function noteRendered(dir: string, drawn: Map<string, Drawn>) {
+  const of = JSON.parse(read(deckPath(dir, '.build', 'drawable.json'))) as Record<string, string>;
+  const all = readRendered(deckPath(dir, '.rendered.json'));
+  for (const [id, d] of drawn) all[id] = { ...d, of: of[id] };
+  write(deckPath(dir, '.rendered.json'), JSON.stringify(all, null, 1));
+}
+
+/** Every slide on a preview page as a full-size picture, and what is wrong with it. */
+async function draw(preview: string, out: string, before: Rendered, edge = { right: 1793, bottom: 1050 }) {
   const only = all('slide');
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-    await page.goto(`file://${path.resolve(out, 'preview.html')}`, { waitUntil: 'load' });
+    await page.goto(`file://${path.resolve(preview)}`, { waitUntil: 'load' });
     // In words, not a function: a bundler's helpers do not exist in the page.
     const font = await page.evaluate(`document.fonts.ready.then(() => document.fonts.check('300 56px "Work Sans"'))`);
-    const problems: Record<string, string[]> = {};
+    const fonts = await page.evaluate(`[...document.fonts].filter((f) => f.status === 'loaded').length`) as number;
+    const drawn = new Map<string, Drawn>();
     const slides: string[] = [];
-    for (const s of await page.$$('section')) {
-      const id = (await s.getAttribute('id'))!;
+    for (const s of await page.$$('body > section')) {
+      const id = await s.getAttribute('id');
+      if (!id) throw new Error('a slide has no id on its <section>');
       if (only.length && !only.includes(id)) continue;
       const bad = await page.evaluate(`((id) => {
         const e = document.getElementById(id), R = e.getBoundingClientRect(), bad = [];
-        const f = e.querySelector('.ft'), floor = f ? f.getBoundingClientRect().top - R.top - 6 : 1050;
+        const f = e.querySelector('.ft'), floor = f ? f.getBoundingClientRect().top - R.top - 6 : ${edge.bottom};
         const said = (x) => (x.textContent || x.alt || '').trim().slice(0, 40);
         for (const x of e.querySelectorAll('p,h1,h2,h3,li,img,.pdc,.pn')) {
           const r = x.getBoundingClientRect();
-          if (r.right - R.left > 1793 || r.bottom - R.top > (f && f.contains(x) ? 1050 : floor) || x.scrollWidth > x.clientWidth + 2) bad.push('does not fit: ' + said(x));
+          if (r.right - R.left > ${edge.right} || r.bottom - R.top > (f && f.contains(x) ? ${edge.bottom} : floor) || x.scrollWidth > x.clientWidth + 2) bad.push('does not fit: ' + said(x));
           if (x.tagName === 'IMG' && !x.naturalWidth) bad.push('picture did not load: ' + said(x));
+        }
+        // skills/_claude-artifacts.md: inside a line the app keeps colour, bold, italic, underline and links only.
+        for (const x of e.querySelectorAll(':is(p,h1,h2,h3,h4,li,td,th) :is(span,b,strong,i,em,u,a)')) {
+          const c = getComputedStyle(x), up = getComputedStyle(x.parentElement);
+          if (c.fontSize !== up.fontSize || parseFloat(c.paddingLeft) || parseFloat(c.paddingTop) || c.backgroundColor !== 'rgba(0, 0, 0, 0)') bad.push('the slide app drops the size, padding or background of: ' + said(x));
         }
         for (const x of e.querySelectorAll('*')) if (!x.children.length && said(x) && !x.closest('aside') && x.tagName !== 'IMG' && parseFloat(getComputedStyle(x).fontSize) < 24) bad.push('under 24px: ' + said(x));
         return bad;
       })(${JSON.stringify(id)})`) as string[];
-      if (bad.length) problems[id] = bad;
-      const file = path.resolve(out, 'slides', `${id}.png`);
+      const file = path.resolve(out, `${id}.png`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
-      await s.screenshot({ path: file });
+      drawn.set(id, { png: sha256(await s.screenshot({ path: file })), problems: bad, fonts });
       slides.push(file);
     }
-    return { font_loaded: font, problems, slides };
+    return {
+      drawn,
+      result: {
+        font_loaded: font,
+        problems: problemsOf(Object.fromEntries(drawn)),
+        // Drawn before and not the same now, whatever moved it: its own words, or a style meant for another slide.
+        look_different: [...drawn].filter(([id, d]) => before[id] && before[id].fonts === d.fonts && before[id].png !== d.png).map(([id]) => id),
+        slides,
+      },
+    };
   } finally {
     await browser.close();
   }
+}
+const problemsOf = (r: Rendered) => Object.fromEntries(Object.entries(r).filter(([, d]) => d.problems.length).map(([id, d]) => [id, d.problems]));
+
+/** Draw the last build. */
+async function render(dir: string) {
+  const { drawn, result } = await draw(deckPath(dir, '.build', 'preview.html'), deckPath(dir, '.build', 'slides'), readRendered(deckPath(dir, '.rendered.json')));
+  noteRendered(dir, drawn);
+  return result;
+}
+
+/** Draw any deck of the slide app from its files, one made by hand included. Its uploaded pictures
+ *  (`/_blob/<id>`) are read from `--pictures`, saved there as `<id>.<ext>`. */
+async function renderProject(project: string) {
+  const json = read(path.join(project, 'deck.json'));
+  const names = fs.readdirSync(path.join(project, 'slides')).filter((f) => f.endsWith('.html')).map((f) => f.slice(0, -5));
+  const order = ((JSON.parse(json).order ?? []) as string[]).filter((id) => names.includes(id));
+  const saved = arg('pictures');
+  const files = saved ? fs.readdirSync(saved) : [];
+  const slides = [...order, ...names.filter((n) => !order.includes(n)).sort()]
+    .map((n) => read(path.join(project, 'slides', `${n}.html`))).filter((h) => !/^\s*<section hidden\b/.test(h))
+    .map((h) => h.replace(/\/_blob\/([\w-]+)/g, (url, id) => {
+      const f = files.find((x) => path.parse(x).name === id);
+      return f ? pathToFileURL(path.resolve(saved!, f)).href : url;
+    }));
+  const out = path.join(project, '.render');
+  write(path.join(out, 'preview.html'), previewPage(readIf(path.join(project, 'deck.css')) ?? '', json, slides, `<base href="${pathToFileURL(path.resolve(project)).href}/">`));
+  // Its margins are its own, so only what runs off the slide is said not to fit.
+  const { drawn, result } = await draw(path.join(out, 'preview.html'), out, readRendered(path.join(out, 'rendered.json')), { right: 1920, bottom: 1080 });
+  write(path.join(out, 'rendered.json'), JSON.stringify({ ...readRendered(path.join(out, 'rendered.json')), ...Object.fromEntries(drawn) }, null, 1));
+  return result;
 }
 
 function pictures(dir: string) {
@@ -359,8 +436,10 @@ function pictures(dir: string) {
 /** One command, as the shell gives it: `run(['build', '--dir', d])`. */
 export async function run(args: string[]): Promise<Record<string, any>> {
   argv = args;
-  const dir = need('dir');
   const cmd = args[0];
+  const project = arg('project');
+  if (cmd === 'render' && project) return renderProject(project);
+  const dir = need('dir');
   const live = arg('live');
   if (live && !fs.existsSync(path.join(live, 'deck.json'))) throw new Error(`${live} has no deck.json: --live is the deck's project folder`);
   const result = cmd === 'status' ? report(await assemble(dir, live), live)

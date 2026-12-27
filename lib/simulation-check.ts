@@ -12,8 +12,15 @@
  *   - a link that opened on the wrong page or not at all, wherever it is: a screen, a management
  *     page, a step's gallery or the simulation's all-links list
  *   - (warning) a link nobody has opened yet
- *   - (warning) the same capture twice for one surface in different steps: a stale page
+ *   - one picture shown twice, in one step or two: a stale page, or the wrong capture
+ *   - a Labs link or screen of another programme than the simulation's own
+ * The last two are sometimes right, and then the plan says why: `same_picture: <why>` on the panel,
+ * `other_programme: <why>` on the panel, link, saved run or gallery page.
+ *
+ * NOT checked: a screen captured after the moment it illustrates. A frame records when a screen was
+ * really captured, not which simulated day its data had reached, so a person compares those.
  */
+import { otherProgramme } from './simulation-links.js';
 import { simDate, simDay } from './simulation-time.js';
 
 export interface LinkFacts {
@@ -22,6 +29,8 @@ export interface LinkFacts {
   status?: string;
   /** Says why the reader cannot open it, so it is not one to check. */
   blocked?: string;
+  /** Why it is right that this is another programme's page. */
+  other_programme?: string;
 }
 
 export interface PanelFacts {
@@ -33,7 +42,12 @@ export interface PanelFacts {
   played_by?: string;
   signed_in_as?: string;
   links?: LinkFacts[];
-  snapshot?: { url: string; status?: string };
+  snapshot?: { url: string; status?: string; other_programme?: string };
+  /** The page a panel captured by URL was taken from. */
+  captured_url?: string;
+  /** Why it is right that this picture is also shown elsewhere. */
+  same_picture?: string;
+  other_programme?: string;
 }
 
 export interface FrameFacts {
@@ -43,7 +57,7 @@ export interface FrameFacts {
   ran_for_real?: string;
   panels: PanelFacts[];
   manage_links?: LinkFacts[];
-  gallery?: { title: string; url?: string; status?: string; blocked?: string }[];
+  gallery?: { title: string; url?: string; status?: string; blocked?: string; other_programme?: string }[];
   /** Files present in the frame folder. */
   files: string[];
   /** sha256 of each panel image, keyed by file name. */
@@ -60,13 +74,20 @@ const PHONE_WORDS = /\b(phone|handset|mobile device)\b/i;
 const BAD_LINK = /^(wrong_page|not_found|error|http_\d+)$/;
 
 export function checkSimulation(
-  sim: { calendar?: { day1?: string }; period?: { start?: string }; links?: LinkFacts[] },
+  sim: { program_id?: number; calendar?: { day1?: string }; period?: { start?: string }; links?: LinkFacts[] },
   frames: FrameFacts[],
   today = new Date(),
 ): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
+  const ownProgramme = (where: string, url: string, why?: string) => {
+    if (why?.trim() || !url.startsWith('https://labs.connect.dimagi.com/')) return;
+    if (otherProgramme([url], sim.program_id).length) {
+      errors.push(`${where} is of another Labs programme than this simulation's (${sim.program_id}): ${url}. Relink it, or say why in other_programme`);
+    }
+  };
   const checkLink = (where: string, l: LinkFacts) => {
+    ownProgramme(`${where} "${l.label}"`, l.url, l.other_programme);
     if (l.status && BAD_LINK.test(l.status)) errors.push(`${where} "${l.label}" is ${l.status} (${l.url})`);
     else if (l.blocked) return;
     else if (!l.status) warnings.push(`${where} "${l.label}" was never checked (simulation-check-links --write)`);
@@ -74,7 +95,7 @@ export function checkSimulation(
   };
   for (const l of sim.links ?? []) checkLink('all links:', l);
   let lastDay = -Infinity;
-  const seen = new Map<string, string>(); // surface|hash -> frame dir
+  const seen = new Map<string, string>(); // hash -> the screen that showed it first
   // period.start is a label ("day 1") in older plans; only a real date anchors the calendar.
   const anchor = sim.calendar?.day1 ?? sim.period?.start;
   const day1 = anchor && /^\d{4}-\d{2}-\d{2}$/.test(anchor) ? anchor : undefined;
@@ -106,11 +127,11 @@ export function checkSimulation(
       for (const n of images) {
         const h = f.hashes[n];
         if (!h) continue;
-        const key = `${p.surface}|${n}|${h}`;
-        const prev = seen.get(key);
-        if (prev) warnings.push(`${at}: ${n} is identical to ${prev}'s; is the page stale?`);
-        else seen.set(key, f.dir);
+        const prev = seen.get(h);
+        if (!prev) seen.set(h, at);
+        else if (!p.same_picture?.trim()) errors.push(`${at}: ${n} is the same picture as ${prev}. Capture it again, or say why it repeats in same_picture`);
       }
+      if (p.captured_url) ownProgramme(`${at}: the screen`, p.captured_url, p.other_programme);
       for (const l of [...(p.links ?? []), ...(p.snapshot ? [{ label: 'saved run', ...p.snapshot }] : [])]) {
         checkLink(`${at}: link`, l);
       }

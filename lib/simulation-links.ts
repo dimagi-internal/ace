@@ -25,6 +25,8 @@ export interface SimLink {
   checked_at?: string;
   /** A short tag shown only when the reader can NOT open it ("needs an HQ login"). */
   blocked?: string;
+  /** Why this link belongs to another Labs programme than the simulation's (lib/simulation-check.ts). */
+  other_programme?: string;
 }
 
 /** `wrong_page`: it opened, but on a known empty state or error page (scripts/simulation-check-links.ts). */
@@ -35,6 +37,7 @@ export interface SimSnapshot {
   kind: 'workflow_run';
   label: string;
   taken_at?: string;
+  other_programme?: string;
 }
 
 const SAVED_RUN = /^https:\/\/labs\.connect\.dimagi\.com\/labs\/workflow\/\d+\/run\/\?(?:.*&)?run_id=\d+(?:&.*)?$/;
@@ -46,7 +49,7 @@ export function parseLinks(raw: unknown, where: string, opts: { group?: boolean 
   return raw.map((l, i) => {
     const at = `${where} link ${i + 1}`;
     if (!l || typeof l !== 'object') throw new Error(`${at}: not an object`);
-    const { label, url, provenance, group, access, note, status, checked_at, blocked } = l as Record<string, unknown>;
+    const { label, url, provenance, group, access, note, status, checked_at, blocked, other_programme } = l as Record<string, unknown>;
     if (typeof label !== 'string' || !label.trim()) throw new Error(`${at}: needs a label`);
     if (typeof url !== 'string' || !/^https:\/\//.test(url)) throw new Error(`${at} (${label}): needs an https url`);
     if (opts.group && (typeof group !== 'string' || !group.trim())) throw new Error(`${at} (${label}): needs a group`);
@@ -57,6 +60,7 @@ export function parseLinks(raw: unknown, where: string, opts: { group?: boolean 
     if (typeof status === 'string') out.status = status as LinkStatus;
     if (typeof checked_at === 'string') out.checked_at = checked_at;
     if (typeof blocked === 'string' && blocked.trim()) out.blocked = blocked;
+    if (typeof other_programme === 'string' && other_programme.trim()) out.other_programme = other_programme;
     return out;
   });
 }
@@ -77,6 +81,7 @@ export function parseSnapshot(raw: unknown, where: string): SimSnapshot | undefi
     kind: 'workflow_run',
     label: typeof s.label === 'string' && s.label ? s.label : `Labs saved run ${new URL(s.url).searchParams.get('run_id')}`,
     ...(typeof s.taken_at === 'string' ? { taken_at: s.taken_at } : {}),
+    ...(typeof s.other_programme === 'string' && s.other_programme.trim() ? { other_programme: s.other_programme } : {}),
   };
 }
 
