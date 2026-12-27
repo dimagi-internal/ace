@@ -464,6 +464,8 @@ export class RestBackend implements ConnectClient {
   createOrganization = stub('createOrganization') as ConnectClient['createOrganization'];
   listDeliverUnits = stub('listDeliverUnits') as ConnectClient['listDeliverUnits'];
   syncDeliverUnits = stub('syncDeliverUnits') as ConnectClient['syncDeliverUnits'];
+  requestBudgetRaise = stub('requestBudgetRaise') as ConnectClient['requestBudgetRaise'];
+  raiseOpportunityBudget = stub('raiseOpportunityBudget') as ConnectClient['raiseOpportunityBudget'];
   listPaymentUnits = stub('listPaymentUnits') as ConnectClient['listPaymentUnits'];
   listInvites = stub('listInvites') as ConnectClient['listInvites'];
   listReceivedInvitations = stub('listReceivedInvitations') as ConnectClient['listReceivedInvitations'];

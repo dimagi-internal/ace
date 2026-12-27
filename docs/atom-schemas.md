@@ -550,7 +550,7 @@ Render the run-folder README index and, when `runFolderFileId` is supplied, WRIT
 
 ## ace-connect
 
-Source: `mcp/connect-server.ts` — 79 atoms
+Source: `mcp/connect-server.ts` — 81 atoms
 
 ### `connect_list_programs`
 
@@ -721,6 +721,28 @@ Make an existing opportunity pick up a new app release: Connect's `Sync Deliver 
 |-------|------|----------|-------------|
 | `organization_slug` | `z.string` | **required** | Org slug of the program-manager org. |
 | `opportunity_id` | `z.string` | **required** | Opportunity UUID. |
+
+### `connect_request_budget_raise`
+
+Step 1 of 2 to raise a live opportunity's total budget: work out the raise and ask the person this turn is for to confirm it. Changes NOTHING in Connect. Pass exactly one of `new_total_budget` or `increase`, in whole currency units. Returns the current and new totals, the difference, the currency, `buys` (workers and visits the total covers if every worker does their full limit; null when the pay is not readable), `program` (budget, allocated, left after; null when not readable, and then only Connect checks it), `asked` (the exact words the person approves), `approve_url` and `confirmation_id`. Show the person those figures and give them `approve_url`: they approve there with their canopy passkey, within 30 minutes. Refuses a total that is not higher, one over the program budget, and any turn with no verified person behind it (a schedule, a read-only sender). Do not read the request with canopy's `get_act_as_request`: that uses the confirmation up.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `organization_slug` | `z.string` | **required** | PROGRAM (PM) org slug: Connect lets only program managers change the budget. |
+| `opportunity_id` | `z.string` | **required** | Opportunity UUID. |
+| `new_total_budget` | `z.number` | optional | The new total, not the amount to add. |
+| `increase` | `z.number` | optional | The amount to add to the current total. |
+
+### `connect_raise_opportunity_budget`
+
+Step 2 of 2: raise a live opportunity's total budget (Connect's Add Budget > New Connect Workers form) after the person approved it. Needs the `confirmation_id` from `connect_request_budget_raise` and the same opportunity and `new_total_budget`. Refused, with nothing sent to Connect, unless that person approved exactly this raise: not while it is pending, declined or expired, not for another amount or opportunity, not if the current total has changed since, and never twice. A refusal other than still-pending means asking again. Only raises. Afterwards it reads the total back: report `read_back_total_budget` and `message`, above all when `matches` is false.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `organization_slug` | `z.string` | **required** | PROGRAM (PM) org slug, as in the request. |
+| `opportunity_id` | `z.string` | **required** | Opportunity UUID, as in the request. |
+| `new_total_budget` | `z.number` | **required** | The new total the person confirmed (`new_total_budget` in the request's answer). |
+| `confirmation_id` | `z.string` | **required** | `confirmation_id` from connect_request_budget_raise. |
 
 ### `connect_create_payment_units`
 

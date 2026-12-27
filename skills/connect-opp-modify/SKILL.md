@@ -38,6 +38,7 @@ No `run_state.yaml` is needed.
 |---|---|---|
 | Change or delete a payment unit (amount, caps, deliver units) | No atom exists | Do it in the Connect UI, or a new opportunity on a fresh Deliver release |
 | Change the holding org | `target_organization_slug` is create-time only; `connect_update_opportunity` has no org field (ace#2919) | A new opportunity, which is a build, not a change |
+| Lower the total budget | ACE's tool only raises | A program manager lowers it in the Connect UI |
 | Delete the opportunity | No atom exists | Deactivate it (`active: false`) or delete it in the Connect UI |
 | Bind a payment unit to a deliver unit another opportunity in the same holding org already holds | ace#573 | A fresh Deliver release |
 
@@ -69,8 +70,11 @@ Refuse these up front, with the reason, before any write.
      unaffected, because completion is one-way.
    - **New payment unit:** needs an unbound deliver unit. List the deliver units and check which
      are already referenced by `connect_list_payment_units`.
-   - **Budget:** pass `total_budget` to `connect_create_payment_units`, so the server enforces
-     funds for at least one worker (ace#729).
+   - **New payment unit's cost:** pass the opportunity's current `total_budget` to
+     `connect_create_payment_units`, so the server enforces funds for at least one worker
+     (ace#729). That is a check; it does not change the budget.
+   - **Budget raise:** the person confirms the amount themselves, in step 5. The approval from
+     step 1 does not stand in for it.
    - **`short_description` and slug:** both are truncated at 50 characters without warning.
      Refuse anything longer.
 5. **Write, one change at a time**, each followed by its read-back. The payload rules for the
@@ -96,6 +100,20 @@ Refuse these up front, with the reason, before any write.
    - **Dates, name, description, active:** `connect_update_opportunity`. Use it to deactivate
      only; activate with `connect_activate_opportunity`, which carries the activation
      preconditions.
+   - **Total budget (raise only):**
+     1. `connect_request_budget_raise` with the new total or the increase. It changes nothing.
+     2. Show the person the current total, the new total, the difference, the currency and what it
+        buys, with the `approve_url`. They approve on that canopy page with their passkey, within
+        30 minutes. The page also names a "GET" permission: that is only how canopy records the
+        yes, and ACE does not use it.
+     3. Once they say they approved, `connect_raise_opportunity_budget` with the
+        `confirmation_id` and the same `new_total_budget`. Report the total it read back,
+        including when it differs.
+
+     The tool refuses without that approval, and one approval is good for one raise. Never
+     approve it yourself, never treat a yes in chat or an earlier approval as enough, and never
+     post Connect's budget form another way. In a turn with nobody to confirm, report the
+     proposed raise and stop.
    - **Learn passing score:** `connect_set_learn_passing_score`. Keep its
      `previous_passing_score` in the record. To diagnose a read-back that disagrees, use
      `connect-opp-setup` Step 4's `passing_score` check (`classifyPassingScoreReadback`).
@@ -106,7 +124,7 @@ Refuse these up front, with the reason, before any write.
 
 ## MCP Tools Used
 
-- ace-connect: `connect_get_opportunity`, `connect_list_opportunities`, `connect_list_deliver_units`, `connect_sync_deliver_units`, `connect_list_payment_units`, `connect_get_verification_flags`, `connect_set_verification_flags`, `connect_create_payment_units`, `connect_update_opportunity`, `connect_activate_opportunity`, `connect_get_learn_passing_score`, `connect_set_learn_passing_score`
+- ace-connect: `connect_get_opportunity`, `connect_list_opportunities`, `connect_list_deliver_units`, `connect_sync_deliver_units`, `connect_list_payment_units`, `connect_get_verification_flags`, `connect_set_verification_flags`, `connect_create_payment_units`, `connect_request_budget_raise`, `connect_raise_opportunity_budget`, `connect_update_opportunity`, `connect_activate_opportunity`, `connect_get_learn_passing_score`, `connect_set_learn_passing_score`
 
 ## Existing objects
 
@@ -120,10 +138,11 @@ Refuse these up front, with the reason, before any write.
 ## Mode Behavior
 
 - **Auto:** with approval recorded in the dispatch, writes and reads back each change; halts on the
-  first mismatch.
+  first mismatch. A budget raise still needs the person's own approval on canopy.
 - **Review:** presents the step 4 proposal (including every other opportunity a shared change
   touches) and waits.
 
 ## Dry-Run Behavior
 
-When `--dry-run` is active, run steps 2–4 and write the proposal. Make no writes.
+When `--dry-run` is active, run steps 2–4 and write the proposal. Make no writes, and
+do not call `connect_request_budget_raise`: it sends a person a question.
