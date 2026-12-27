@@ -21,6 +21,14 @@ import {
   ConnectLoginRedirectError,
 } from '../errors.js';
 import { assertFundsAtLeastOneUser } from '../opportunity-capacity.js';
+import {
+  BudgetRaiseRefusedError,
+  CanopyBudgetConfirmations,
+  confirmationText,
+  planBudgetRaise,
+  type BudgetConfirmations,
+  type BudgetRaisePreview,
+} from '../budget-raise.js';
 import { parseReceivedInvitations } from '../../../lib/connect-orgs.js';
 import { parseProgramAllocatedBudget } from '../../../lib/connect-program-allocated-budget.js';
 import type { PlaywrightSession } from '../auth/playwright-session.js';
@@ -297,6 +305,8 @@ export interface PlaywrightBackendOptions {
    * it; the lazy resolver falls back to the constructor-bound handle.
    */
   session?: PlaywrightSession;
+  /** Where a person's yes to a budget raise is asked for and checked. Default: canopy-web. */
+  budgetConfirmations?: BudgetConfirmations;
 }
 
 /** The CSV Connect's payment import reads (header names from visit_import.py PAYMENT_COLS, lowercase-matched). */
@@ -1732,6 +1742,119 @@ export class PlaywrightBackend implements ConnectClient {
       throw new ConnectValidationError([`POST ${path} answered with a web page, not the sync's result: check the session and that ${organization_slug} may edit this opportunity.`]);
     }
     return { organization_slug, opportunity_id, ...(await this.listDeliverUnits({ organization_slug, opportunity_id })) };
+  };
+
+  // ── Raising an opportunity's total budget ─────────────────────────
+  //
+  // Connect's "Add Budget" > "New Connect Workers" form (dimagi/commcare-connect@1473854
+  // opportunity/views `add_budget_new_users`, forms `AddBudgetNewUsersForm`). It takes the new total,
+  // and takes a LOWER one too, so refusing that is ours to do. Success is a 200 with `HX-Redirect`;
+  // a refusal is a 200 with the form again.
+
+  private budgetFormPath = (org: string, opp: string) => `/a/${org}/opportunity/${opp}/add_budget_new_users`;
+
+  /** The total Connect holds now, off the form's own field (the database value, never rounded). */
+  private async readBudgetForm(org: string, opp: string): Promise<{ total: number; csrf: string }> {
+    const path = this.budgetFormPath(org, opp);
+    const res = await this.withSessionRetry(() => this.request.get(path));
+    if (res.status() !== 200) throw await httpErrorFor(res, path);
+    const html = await res.text();
+    const raw = extractFormFieldValues(html)['total_budget'] ?? '';
+    if (!/^\d+$/.test(raw)) {
+      throw new BudgetRaiseRefusedError('current_total_unknown', `Connect's budget form at ${path} shows no current total. Pass the program-manager org and the opportunity UUID.`);
+    }
+    return { total: Number(raw), csrf: extractFormCsrfToken(html) ?? this.opts.csrfToken };
+  }
+
+  /** The program's budget and what it has given out; undefined when they cannot be read for certain. */
+  private async readProgramHeadroom(org: string, programName: string | undefined) {
+    if (!programName) return undefined;
+    try {
+      const same = (await this.listPrograms({ organization_slug: org })).programs.filter((p) => p.name === programName);
+      if (same.length !== 1) return undefined;
+      const p = await this.getProgram({ organization_slug: org, program_id: same[0].id, include_allocated_budget: true });
+      return p.budget > 0 && p.allocated_budget !== undefined
+        ? { name: programName, budget: p.budget, allocated_budget: p.allocated_budget }
+        : undefined;
+    } catch {
+      return undefined; // Connect makes the same check when the raise is posted
+    }
+  }
+
+  private async planRaise(args: {
+    organization_slug: string; opportunity_id: string; new_total_budget?: number; increase?: number;
+  }): Promise<{ preview: BudgetRaisePreview; csrf: string }> {
+    const { organization_slug, opportunity_id } = args;
+    const form = await this.readBudgetForm(organization_slug, opportunity_id);
+    const opp = await this.getOpportunity({ organization_slug, opportunity_id });
+    const { payment_units } = await this.listPaymentUnits({ organization_slug, opportunity_id });
+    const preview = planBudgetRaise(
+      {
+        opportunity_id,
+        name: opp.name,
+        currency: opp.currency ?? '',
+        current_total: form.total,
+        payment_units,
+        program: await this.readProgramHeadroom(organization_slug, opp.program_name),
+      },
+      args,
+    );
+    return { preview, csrf: form.csrf };
+  }
+
+  private get budgetConfirmations(): BudgetConfirmations {
+    return this.opts.budgetConfirmations ?? new CanopyBudgetConfirmations();
+  }
+
+  requestBudgetRaise: ConnectClient['requestBudgetRaise'] = async (args) => {
+    const { preview } = await this.planRaise(args);
+    const asked = confirmationText(preview);
+    return { ...preview, asked, ...(await this.budgetConfirmations.request(asked)) };
+  };
+
+  raiseOpportunityBudget: ConnectClient['raiseOpportunityBudget'] = async ({ confirmation_id, ...args }) => {
+    const { organization_slug, opportunity_id } = args;
+    const { preview, csrf } = await this.planRaise(args);
+    // Nothing below this line runs without a person's yes to exactly this raise.
+    const approval = await this.budgetConfirmations.spend(confirmation_id, confirmationText(preview));
+
+    const path = this.budgetFormPath(organization_slug, opportunity_id);
+    let failure: Error | undefined;
+    try {
+      const res = await this.request.post(path, {
+        headers: { Referer: `${this.opts.baseUrl}${path}`, Origin: this.opts.baseUrl, 'X-CSRFToken': csrf, 'HX-Request': 'true' },
+        form: { csrfmiddlewaretoken: csrf, add_users: '', total_budget: String(preview.new_total_budget) },
+        maxRedirects: 0,
+      });
+      if (res.status() !== 200) failure = await httpErrorFor(res, path, 'POST');
+      else if (!res.headers()['hx-redirect']) failure = validationErrorFromHtml(await res.text(), 'Connect did not take the new total');
+    } catch (e) {
+      failure = e as Error; // it may have landed all the same, so the read below decides
+    }
+
+    let read_back: number | null = null;
+    let unread = '';
+    try {
+      read_back = (await this.readBudgetForm(organization_slug, opportunity_id)).total;
+    } catch (e) {
+      unread = (e as Error).message;
+    }
+    const cur = preview.currency;
+    const now = read_back === null ? `the total could not be read back (${unread}); check it in Connect` : `Connect now says ${read_back} ${cur}`;
+    if (failure && read_back !== preview.new_total_budget) {
+      failure.message = `${failure.message}. After the attempt, ${now}. The confirmation is used up: another try needs a new one.`;
+      throw failure;
+    }
+    const matches = read_back === preview.new_total_budget;
+    return {
+      ...preview,
+      ...approval,
+      read_back_total_budget: read_back,
+      matches,
+      message: matches
+        ? `Raised from ${preview.current_total_budget} to ${read_back} ${cur}, read back from Connect.`
+        : `Connect accepted ${preview.new_total_budget} ${cur}, but ${now}.`,
+    };
   };
 
   listPaymentUnits: ConnectClient['listPaymentUnits'] = async ({ organization_slug, opportunity_id }) => {

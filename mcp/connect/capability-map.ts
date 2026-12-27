@@ -73,6 +73,8 @@ export type Capability =
   | 'get_verification_flags'
   | 'list_deliver_units'
   | 'sync_deliver_units'
+  | 'request_budget_raise'
+  | 'raise_opportunity_budget'
   | 'list_payment_units'
   | 'list_invites'
   | 'list_invoices'
@@ -117,6 +119,8 @@ export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   get_verification_flags:       { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/verification-flags/ (not yet shipped) — read-only; same PM-only HTML page as set_verification_flags, never POSTs (ace#3161)' },
   list_deliver_units:           { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/deliver-units/ (not yet shipped)' },
   sync_deliver_units:           { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/opportunity/{id}/sync_deliver_units/ (HTMX button; no REST equiv)' },
+  request_budget_raise:         { backend: 'PLAYWRIGHT', restTarget: 'GET /a/{org}/opportunity/{id}/add_budget_new_users (reads only; the question goes to canopy-web)' },
+  raise_opportunity_budget:     { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/opportunity/{id}/add_budget_new_users (HTMX form; no REST equiv)' },
   list_payment_units:           { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/payment-units/ (not yet shipped)' },
   list_invites:                 { backend: 'PLAYWRIGHT', restTarget: 'GET /api/programs/{id}/applications/ (not yet shipped)' },
   list_invoices:                { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/invoices/ (not yet shipped)' },

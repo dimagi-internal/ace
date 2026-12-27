@@ -15,6 +15,7 @@ import type {
   DeliverProgress,
   ListingCompleteness,
 } from './types.js';
+import type { BudgetRaisePreview, ConfirmationRequest } from './budget-raise.js';
 
 export interface ImportPaymentsResult {
   task_id: string | null;
@@ -301,6 +302,32 @@ export interface ConnectClient {
     organization_slug: string;
     opportunity_id: string;             // UUID or integer id
   }): Promise<{ organization_slug: string; opportunity_id: string; deliver_units: DeliverUnit[] }>;
+
+  /**
+   * Work out a raise of `total_budget` and ask the person this turn is for to confirm it. Changes
+   * nothing in Connect. Exactly one of `new_total_budget` / `increase`.
+   */
+  requestBudgetRaise(args: {
+    organization_slug: string;          // the program-manager org
+    opportunity_id: string;
+    new_total_budget?: number;
+    increase?: number;
+  }): Promise<BudgetRaisePreview & ConfirmationRequest & { asked: string }>;
+
+  /** Raise `total_budget`, once, with the confirmation the person gave for exactly this raise. */
+  raiseOpportunityBudget(args: {
+    organization_slug: string;
+    opportunity_id: string;
+    new_total_budget: number;
+    confirmation_id: string;
+  }): Promise<BudgetRaisePreview & {
+    approved_by: string;
+    approved_at: string;
+    /** What Connect says afterwards; null when it could not be read. */
+    read_back_total_budget: number | null;
+    matches: boolean;
+    message: string;
+  }>;
 
   /**
    * Create one or more payment units. Connect's automation API takes a list
