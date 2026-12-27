@@ -85,7 +85,7 @@ describe('the same check for what is not an email', () => {
     execFileSync('python3', ['-c', code, ...args], { encoding: 'utf-8', cwd: BIN, env: { ...process.env, ...env } }).trim();
 
   it('reads an address out of HTML as the browser would', () => {
-    expect(py('import sys; from link_verification import gated_urls; print(gated_urls(sys.argv[1])[0])', {}, `<a href="${URL.replace('&', '&amp;')}">x</a>`)).toBe(URL);
+    expect(py('import sys; from link_verification import gated_urls; print(gated_urls(sys.argv[1])[0])', {}, `<a href="${URL.replaceAll('&', '&amp;')}">x</a>`)).toBe(URL);
   });
 
   it('finds the promised words as a page or an API writes them', () => {
