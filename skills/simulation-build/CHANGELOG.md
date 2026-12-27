@@ -14,3 +14,4 @@
 | 2026-12-25 | Each step records its programme's counts, and `simulation-programme.ts` says when Labs has moved on; the upload checks everything before it writes; captures run four at a time and wait for pictures; dead links in the all-links list and galleries are refused | ACE |
 | 2026-12-25 | The upload marks every Labs saved run it links to as in use, so a cleanup cannot delete it, and lists links already dead | ACE |
 | 2026-12-27 | The check refuses one picture shown twice and a Labs page of another programme, unless the plan says why (`same_picture`, `other_programme`) | ACE |
+| 2026-12-27 | Every panel says where its figures came from (`figures_from`); a live page captured later than its step is refused (`later_state`); the upload refuses a step whose pictures nobody has read (`simulation-check.ts --reads`) | ACE |

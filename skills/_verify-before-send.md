@@ -7,7 +7,8 @@ failed. It binds every outbound artifact — an email, a shared doc, a link in a
 an instruction in a work order, a training deck — and it binds ad-hoc prose you compose by
 hand in a turn exactly as it binds a skill's output.
 
-*Enforced:* `bin/ace-email` refuses an unverified body (§ The rail). `test/skills/verify-before-send.test.ts`
+*Enforced:* `bin/ace-email` refuses an unverified body, `scripts/simulation-deck.ts` an unopened link on a slide, and
+`hooks/link_open_guard.py` sends back a reply or a published document that holds one (§ The rail). `test/skills/verify-before-send.test.ts`
 pins this file's clauses and requires every outbound-producing skill to link it.
 
 ---
@@ -202,6 +203,21 @@ link you may not send.
 verification did not cover — so "I checked it for Fio" cannot silently become "and therefore
 it works for Sagar".
 
+### The same check for a reply, a document and a deck
+
+There is no email to refuse, so what counts is the link: it must have passed `bin/ace-verify-links` in the
+last day. Leave `--recipients` out, and put the links in any file:
+
+```bash
+bin/ace-verify-links --body-file <file> --expect "1=<words the reader will see>"
+bin/ace-verify-links --check --body-file <file>    # opens nothing: lists the links still unopened
+```
+
+- **A reply in Slack or chat, and a document or artifact published in the turn:** when ACE ends its turn,
+  `hooks/link_open_guard.py` sends it back once if one of our own links in them was not opened. A link the
+  person gave ACE in their message is not checked.
+- **A deck made from a simulation:** `simulation-deck.ts build` lists nothing to publish until then.
+
 ## What the rail cannot check, and you still must
 
 - **Whether the scope in a URL matches the dashboard's owner** (an opp-owned dashboard given
@@ -210,5 +226,5 @@ it works for Sagar".
   that the page answers their question.
 - **Whether a person can reach it**, beyond recording the basis you stated. If you wrote a
   basis you did not check, the receipt makes that a lie you signed rather than an oversight.
-- **Anything you send by another channel.** Slack, a doc comment, a board card: same rule,
-  no rail. Open it first.
+- **Anything else you send.** A doc comment, a board card, a document edited in place or published in an
+  earlier turn and shared now: same rule, no rail. Open it first.

@@ -11,6 +11,12 @@ import { chromium } from 'playwright';
 import { noteRendered, run as cli } from '../../scripts/simulation-deck.js';
 
 /** The whole loop on a two-slide deck: publish, move the simulation, edit the deck, bring them back together. */
+// Links count as opened only from this folder's receipts, never from the machine's own.
+const receipts = fs.mkdtempSync(path.join(os.tmpdir(), 'simdeck-receipts-'));
+process.env.ACE_LINK_RECEIPT_DIR = receipts;
+const opened = (...urls: string[]) => fs.writeFileSync(path.join(receipts, `${sha256(urls.join())}.json`),
+  JSON.stringify({ verified_at: Date.now() / 1000, results: urls.map((url) => ({ url, ok: true })) }));
+
 let sim: string;
 let live: string;
 
@@ -156,6 +162,45 @@ describe('simulation-deck', () => {
     const after = await cmdRun('build', '--live', live);
     expect(names(after)).toEqual(['project/slides/week.html']);
     expect(after.layout_problems).toEqual({ week: ['does not fit: 80 done'] });
+  });
+
+  it('lists nothing to publish until each link to our own pages was opened, with the words to look for', async () => {
+    const yaml = path.join(sim, 'deck/deck.yaml');
+    const url = 'https://labs.connect.dimagi.com/ace/w/t/simulations/s';
+    const report = 'https://labs.connect.dimagi.com/labs/workflow/1/run/?run_id=2&program_id=3';
+    fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace('https://ace/sim', url)
+      .replace('title: The plan', `title: The plan\n    links: [{ label: Report, url: "${report}", expect: Day 7 report }]`));
+    const r = await run('build', '--live', live);
+    expect(r.publish).toBeUndefined();
+    expect(r.nothing_to_publish_yet).toMatch(/open these links as the reader will.*ace-verify-links --body-file/);
+    expect(r.links_not_opened).toEqual([`${url}?frame=0`, report, `${url}?frame=1`]);
+    expect(JSON.parse(fs.readFileSync(path.join(sim, 'deck/.build/links.expect.json'), 'utf8')))
+      .toEqual({ [`${url}?frame=0`]: 'Plan', [report]: 'Day 7 report', [`${url}?frame=1`]: 'Week 1' });
+    opened(`${url}?frame=0`, report);
+    expect((await run('build', '--live', live)).links_not_opened).toEqual([`${url}?frame=1`]);
+    opened(`${url}?frame=1`);
+    expect(names(await run('build', '--live', live))).toEqual(['project/slides/plan.html', 'project/slides/week.html']);
+  });
+
+  it('will not publish typed-in data as the product\'s, until the slide says so', async () => {
+    const frameFile = path.join(sim, 'frames/02-week/frame.yaml');
+    const from = (kind: string) => put(frameFile, `as_of: Day 7\nlabel: Week 1\nsummary: The first week is done.\npanels: [{ surface: report, figures_from: product_run }, { surface: state, figures_from: ${kind} }]`);
+    from('product_run');
+    done(80);
+    const fine = await run('build', '--live', live);
+    expect(fine.typed_in).toEqual({});
+    expect(names(fine)).toEqual(['project/slides/week.html']);
+    from('typed');
+    const r = await run('build', '--live', live);
+    expect(r.publish).toBeUndefined();
+    expect(r.typed_in).toEqual({ week: ['{{done}}'] });
+    expect(r.nothing_to_publish_yet).toMatch(/typed-in figures or pictures as the product's.*week/);
+    const yaml = path.join(sim, 'deck/deck.yaml');
+    fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace('stage: Visit', 'stage: Visit\n    typed_in: The number done was typed in for this simulation.'));
+    const said = await run('build', '--live', live);
+    expect(names(said)).toEqual(['project/slides/week.html']);
+    expect(said.typed_in).toEqual({ week: ['{{done}}'] });
+    expect(fs.readFileSync(path.join(sim, 'deck/.build/project/slides/week.html'), 'utf8')).toContain('The number done was typed in for this simulation.');
   });
 
   it('asks for every slide when the shared stylesheet is being sent, changed or not', async () => {

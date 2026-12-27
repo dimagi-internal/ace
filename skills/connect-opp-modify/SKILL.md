@@ -87,7 +87,9 @@ Refuse these up front, with the reason, before any write.
      removed", say whether the rule can still fire (it fails a visit only when its `question_path`
      resolves to its `question_value`), name recreating the opportunity as the only real removal,
      and never ask a partner to delete it.
-   - **Add payment units:** `connect_create_payment_units`, an atomic batch, per
+   - **Add payment units:** when the app was released again since the opportunity was made, run
+     `connect_sync_deliver_units` first, so a form added by that release is there to pay for; its
+     answer lists each unit's `server_id`. Then `connect_create_payment_units`, an atomic batch, per
      `connect-opp-setup` Step 6 (whole-currency integers, never cents; a non-empty
      `required_deliver_units` of `server_id`s; `total_budget` passed; the create response, not
      the listing, is the read-back).
@@ -104,7 +106,7 @@ Refuse these up front, with the reason, before any write.
 
 ## MCP Tools Used
 
-- ace-connect: `connect_get_opportunity`, `connect_list_opportunities`, `connect_list_deliver_units`, `connect_list_payment_units`, `connect_get_verification_flags`, `connect_set_verification_flags`, `connect_create_payment_units`, `connect_update_opportunity`, `connect_activate_opportunity`, `connect_get_learn_passing_score`, `connect_set_learn_passing_score`
+- ace-connect: `connect_get_opportunity`, `connect_list_opportunities`, `connect_list_deliver_units`, `connect_sync_deliver_units`, `connect_list_payment_units`, `connect_get_verification_flags`, `connect_set_verification_flags`, `connect_create_payment_units`, `connect_update_opportunity`, `connect_activate_opportunity`, `connect_get_learn_passing_score`, `connect_set_learn_passing_score`
 
 ## Existing objects
 

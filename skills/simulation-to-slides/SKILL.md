@@ -32,6 +32,11 @@ Everything lives in the simulation's own folder, so it travels with it. ace-web 
   `| one`), `{{@11-week-1 …}}` for another named step, `{{frame.as_of}}` for the step itself, `{{steps}}` for the
   count. A path with nothing at it stops the build. A typed number that no named step says is
   listed under `typed_figures_no_step_backs`: replace it, or check it and add it to `typed_ok`.
+- **A typed-in figure is never shown as the product's.** Each screen of the simulation says where its
+  figures came from (`figures_from`, `simulation-build`). A slide with a `product` or a `real` chip that shows
+  one that was typed in is not published. Use the product's own page or data; if there is none, say so on
+  the slide with `typed_in: <a sentence>`. `typed_in` in the output lists all that remain, and
+  `source_not_recorded` the screens that do not say: name both when you hand the deck over.
 - **A slide that shows a screen must say what the product is doing there.** `stage` marks the slide on the
   plan's `journey` bar. `product` gives the feature by the name on its own page (`name`, `in`), what it `does`, and
   `so`: what that gives the answer or the people served. `product.page` is the page the picture is cut
@@ -137,6 +142,10 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    does the programme need it? Rewrite any slide that does not answer. Read the titles alone, in
    order: they should tell the story, and none may claim more than its page ("every bid is
    scored" when some are not).
+
+   `build` also waits until every link to our own pages on those slides has been opened and its words found,
+   and gives the command to run. A step's link is checked for the step's name; give every other
+   link `expect:` (words on the page it opens).
 4. **Read it as the audience, before anyone else does.** Clear or answer
    each of the `audience_gaps`, then go
    through the slides as that reader and write down, for each, what they would think and ask:

@@ -72,6 +72,7 @@ export type Capability =
   | 'get_learn_passing_score'
   | 'get_verification_flags'
   | 'list_deliver_units'
+  | 'sync_deliver_units'
   | 'list_payment_units'
   | 'list_invites'
   | 'list_invoices'
@@ -115,6 +116,7 @@ export const CAPABILITY_MAP: Record<Capability, CapabilityRoute> = {
   get_opportunity:              { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/ (not yet shipped)' },
   get_verification_flags:       { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/verification-flags/ (not yet shipped) — read-only; same PM-only HTML page as set_verification_flags, never POSTs (ace#3161)' },
   list_deliver_units:           { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/deliver-units/ (not yet shipped)' },
+  sync_deliver_units:           { backend: 'PLAYWRIGHT', restTarget: 'POST /a/{org}/opportunity/{id}/sync_deliver_units/ (HTMX button; no REST equiv)' },
   list_payment_units:           { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/payment-units/ (not yet shipped)' },
   list_invites:                 { backend: 'PLAYWRIGHT', restTarget: 'GET /api/programs/{id}/applications/ (not yet shipped)' },
   list_invoices:                { backend: 'PLAYWRIGHT', restTarget: 'GET /api/opportunities/{id}/invoices/ (not yet shipped)' },

@@ -55,6 +55,8 @@ const SEND_BOUND = [
   'skills/llo-invite/SKILL.md',
   'skills/solicitation-review/SKILL.md',
   'skills/marketplace-outreach-doc/SKILL.md',
+  'skills/gdoc-writer/SKILL.md',
+  'skills/_claude-artifacts.md',
 ];
 
 describe('verify before you send', () => {
@@ -116,6 +118,12 @@ describe('verify before you send', () => {
     expect(body).toContain('bin/ace-email');
     // An honest contract says what it does NOT check; the Drive gap is real and named.
     expect(body).toMatch(/What the rail cannot check/i);
+  });
+
+  it('the contract names what holds a reply, a document and a deck to it', () => {
+    const body = readFileSync(join(REPO_ROOT, CONTRACT), 'utf8');
+    expect(body).toContain('hooks/link_open_guard.py');
+    expect(body).toContain('simulation-deck.ts build');
   });
 
   it('the rail is wired into the send path, not merely described', () => {

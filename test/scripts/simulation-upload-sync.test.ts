@@ -33,18 +33,30 @@ describe('simulation-upload preflight', async () => {
   const os = await import('node:os');
   const path = await import('node:path');
   const { preflight } = await import('../../scripts/simulation-upload.js');
+  const { recordReads } = await import('../../lib/simulation-folder.js');
+  const SHOWS = { '01-a': { report: 'The day 1 report: two workers, Ana and Ben, 12 visits, none flagged.' } };
   const env = { ACE_WEB_BASE_URL: 'https://x/ace', ACE_WEB_PAT_TOKEN: 'k' };
   const ok = async () => ({ ok: true, status: 200 });
-  const build = (status: string) => {
+  const build = (status: string, read = true) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sim-'));
     fs.mkdirSync(path.join(dir, 'frames', '01-a'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'simulation.yaml'), `frames: [{dir: 01-a, as_of: Day 1, label: A}]\nlinks: [{label: Day 7, url: https://run, status: ${status}}]\n`);
     fs.writeFileSync(path.join(dir, 'frames', '01-a', 'frame.yaml'), 'as_of: Day 1\nlabel: A\npanels: [{surface: report, shown_on: browser, captured_at: x}]\n');
     fs.writeFileSync(path.join(dir, 'frames', '01-a', 'report.png'), 'png');
+    if (read) recordReads(dir, SHOWS);
     return dir;
   };
   it('passes a sound simulation that ace-web will accept', async () => {
     expect((await preflight(build('ok'), { sync: true, workspace: 'w', env, probe: ok })).problems).toEqual([]);
+  });
+  it('uploads nothing until somebody has read each step\'s pictures, and again once one changed', async () => {
+    const go = async (dir: string) => (await preflight(dir, { sync: false, env: {}, probe: ok })).problems.join();
+    const dir = build('ok', false);
+    expect(await go(dir)).toMatch(/open the pictures of these steps.*01-a \(never read\)/);
+    recordReads(dir, SHOWS);
+    expect(await go(dir)).toBe('');
+    fs.writeFileSync(path.join(dir, 'frames', '01-a', 'report.png'), 'another picture');
+    expect(await go(dir)).toMatch(/01-a \(changed since it was read\)/);
   });
   it('names a dead link before anything is uploaded', async () => {
     expect((await preflight(build('wrong_page'), { sync: true, workspace: 'w', env, probe: ok })).problems.join()).toMatch(/"Day 7" is wrong_page/);

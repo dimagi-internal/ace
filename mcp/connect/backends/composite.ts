@@ -125,6 +125,7 @@ export class CompositeBackend implements ConnectClient {
   setVerificationFlags = (a: Parameters<ConnectClient['setVerificationFlags']>[0]) => this.opts.playwright.setVerificationFlags(a);
   getVerificationFlags = (a: Parameters<ConnectClient['getVerificationFlags']>[0]) => this.opts.playwright.getVerificationFlags(a);
   listDeliverUnits = (a: Parameters<ConnectClient['listDeliverUnits']>[0]) => this.opts.playwright.listDeliverUnits(a);
+  syncDeliverUnits = (a: Parameters<ConnectClient['syncDeliverUnits']>[0]) => this.opts.playwright.syncDeliverUnits(a);
   listPaymentUnits = (a: Parameters<ConnectClient['listPaymentUnits']>[0]) => this.opts.playwright.listPaymentUnits(a);
   listInvites = (a: Parameters<ConnectClient['listInvites']>[0]) => this.opts.playwright.listInvites(a);
   listReceivedInvitations = (a: Parameters<ConnectClient['listReceivedInvitations']>[0]) =>

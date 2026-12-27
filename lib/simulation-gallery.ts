@@ -82,6 +82,8 @@ export interface GalleryPlan {
   blocked?: string;
   /** Why this is another Labs programme's page (lib/simulation-check.ts). */
   other_programme?: string;
+  /** `product`, `product_run` or `typed` (lib/simulation-check.ts FIGURES_FROM). */
+  figures_from?: string;
   /** page: capture options, as a panel's. */
   storage_state?: string;
   width?: number;

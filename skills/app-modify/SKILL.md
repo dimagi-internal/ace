@@ -101,11 +101,9 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
    - **Markers unchanged:** the deliver units should match step 2 exactly. Record "content-only
      re-release, deliver units unchanged".
    - **Markers changed:** if the deliver-unit list does not show the new or renamed unit, the
-     opportunity has not re-synced. No atom triggers `Sync Deliver Units` on an opportunity
-     whose units are already synced: the sync inside `connect_list_deliver_units` and
-     `connect_create_payment_units` fires only when the form's checkbox list is empty. So hand
-     the operator the opportunity wizard's `Sync Deliver Units` button at the program org's URL,
-     then re-read. A new deliver unit needs its own payment unit (`connect-opp-modify`).
+     opportunity has not re-synced. Run `connect_sync_deliver_units` at the program org: it is
+     Connect's `Sync Deliver Units` button, and it returns the units Connect lists afterwards.
+     A new deliver unit needs its own payment unit (`connect-opp-modify`).
    - Whether workers' phones take the new build before their next visit is not observable from
      ACE. Say so in the record rather than implying it.
    - Append what you observed to [`connect-api.md` § Changing a live opportunity](../../playbook/integrations/connect-api.md#changing-a-live-opportunity)'s
@@ -119,7 +117,7 @@ ace#3232). Identifiers (case properties, slugs, ids, config keys) keep their spe
 
 - Nova: `begin_work`, `save_work`, `get_app`, plus the edit atoms `/nova:edit` chooses (all via `lib/nova-work.ts`)
 - ace-connect (HQ): `commcare_list_apps`, `commcare_download_ccz`, and through the composed skills `commcare_make_build`, `commcare_release_build`
-- ace-connect (Connect): `connect_list_deliver_units`, `connect_list_payment_units`
+- ace-connect (Connect): `connect_list_deliver_units`, `connect_sync_deliver_units`, `connect_list_payment_units`
 - Composed skills: `app-connect-coverage`, `app-deploy`, `app-hq-settings`, `app-release`, `app-release-qa`
 
 ## Existing objects

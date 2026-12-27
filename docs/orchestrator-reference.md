@@ -1710,6 +1710,14 @@ these three patterns:
    notification (§ When polling IS appropriate), and in a one-shot runner turn,
    where canopy's `one_shot_turn_guard` refuses background work.
 
+**Another canopy session (a build, a `/ace:run`) is a child too: never ask it on a
+timer.** Dispatch it `--managed` (`canopy agent dispatch … --managed`) and end the
+turn. canopy starts a turn in the managing session when the child asks something,
+goes idle, fails or is lost, and that turn is when you read it. One session
+asked after a build every four minutes for most of a day; every one of those wakes
+cost a turn and none could have found out sooner. If you did not dispatch the
+session, ask canopy for its state once when somebody asks you, not on an interval.
+
 **And a phase whose own products are done should not stay alive for a long child
 at all.** Phase 7's products are finished before the DDD loop starts; only the
 post-render steps depend on it. So under `/ace:run` the phase hands the prepared

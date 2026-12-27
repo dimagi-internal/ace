@@ -69,6 +69,11 @@ phone screens from those days). Per panel, shown under its image in ace-web:
 - `captured_on: YYYY-MM-DD` on a panel copied from a file (`image:`/`phone_image:`); a URL
   capture is stamped with the real time automatically. The simulated day is never the capture
   date, and the reader is shown both.
+- `figures_from: product | product_run | typed`, on every panel (the capture refuses one without it):
+  real data the product holds, the product run on simulated data, or figures and pictures made up for the
+  simulation that the product did not produce. Prefer to make the product produce them. A `typed` panel must say
+  "typed in" in its `source`, which the reader sees; the check refuses it otherwise and lists each one that
+  stays. Name those in your report.
 
 **Every step that plans, unlocks, assigns or watches work links where a person does it** (Jon,
 2026-12-09: "there needs to be clear links to the MGMT pages of the works areas and progress in
@@ -287,8 +292,12 @@ or after today, a screen that does not say `shown_on` or when it was captured, a
 capture captioned as a phone, a real step that does not say who played whom, a missing capture,
 a dead link anywhere in the simulation, one picture shown twice, a Labs page of another programme. When a
 repeat or another programme's page is right, say why in the plan: `same_picture:` on the panel, `other_programme:` on
-the panel, link, `snapshot` or gallery page. It cannot see a screen whose data is later than its step, or a screen that
-names one worker where the step names four: read each changed step's names, counts and dates against its picture. The upload
+the panel, link, `snapshot` or gallery page. It also refuses a live page captured for a step after the same page was captured for a
+later step, since it shows the later state: use a saved run, or say why in `later_state:`. It cannot see a page
+captured only once but too late, or a screen that names one worker where the step names four. For those, `to_read` lists each step
+whose pictures nobody has read since they changed, with names and figures no page holds. Open each picture, write
+what is on it (who, how many, which day) in a file as `<step>: {<surface>: <what it shows>}`, fix any step whose words it does not
+bear out, and pass the file with `simulation-check.ts --reads <file.yaml>`. The upload refuses while a step is unread. The upload
 runs the same checks, and asks ace-web whether the key works, before it writes anything. `--prune` on
 upload removes Drive files the local copy no longer has. ACE reaching
 a page is not the reader reaching it: say in `access` who can (e.g. "members of ACE's Connect

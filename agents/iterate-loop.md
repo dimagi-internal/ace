@@ -355,7 +355,13 @@ effect. Treat a missing value as "never validated", not as "valid".
    the local `fork-run` result) — no post-launch folder-listing race.
 4. **Observe** until phases 3 + 6 reach a terminal state — the loop's only
    inputs, both produced by the run itself:
-   - Poll `ACE/<opp>/runs/<new-run-id>/run_state.yaml` on Drive.
+   - Wait for the run to stop, then read `ACE/<opp>/runs/<new-run-id>/run_state.yaml`
+     on Drive. Local: run the supervisor as a background command and end the turn;
+     its exit resumes this session. Web: ace-web started the run and sends nothing
+     here, so start one background command that returns only when phases 3 and 6 are
+     terminal, and end the turn. Never wake this session on a timer to ask
+     ([Waiting on children](../docs/orchestrator-reference.md#waiting-on-children), which
+     also covers a one-shot turn).
    - Read the Claude session transcript for progress + failure detail
      (web: `GET /api/w/<ws>/sessions/<slug>/messages`; local: the `.jsonl` named
      by `<run-dir>/session-id`).

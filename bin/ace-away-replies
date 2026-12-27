@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Threads that wait on somebody whose mailbox says they are away.
+
+    bin/ace-env bin/ace-away-replies            # list them
+    bin/ace-env bin/ace-away-replies --check    # exit 1 if any (for a turn close-out)
+    bin/ace-env bin/ace-away-replies --json
+
+An automatic away reply never reaches the inbox: a Gmail filter files it under
+`ignored/out-of-office`, on a thread of its own. So a turn that reads `in:inbox` hands a partner's
+thread to a person who is away and never finds out; the partner waits until somebody notices. This
+looks where the filter puts them, and names each thread where ACE wrote to that person and they
+have not answered since. A person who has written anything after their away reply is back, and is
+not listed.
+
+It only reads. Who takes a thread over is not decided here: tell the run's operator (or ACE's
+owner when no run fits), as `skills/inbox-triage` § 4 says. Never write to a new person, and never
+to anyone outside, because of this list.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AWAY = '(label:ignored/out-of-office OR subject:("automatic reply" OR "out of office" OR autoreply))'
+AWAY_SUBJECT = re.compile(r"automatic reply|auto-?reply|out of (the )?office|réponse automatique", re.I)
+
+
+def address(sender: str) -> str:
+    m = re.search(r"<([^<>]+)>", sender or "")
+    return (m.group(1) if m else sender or "").strip().lower()
+
+
+def when(m: dict) -> dt.datetime:
+    """`internalDateIso` where gog gives it; its `date` is minutes only, in the machine's own zone."""
+    t = dt.datetime.fromisoformat((m.get("internalDateIso") or m.get("date") or "1970-01-01").replace("Z", "+00:00"))
+    return t if t.tzinfo else t.astimezone()
+
+
+def is_away(m: dict) -> bool:
+    return bool(AWAY_SUBJECT.search(m.get("subject") or "")) or any("out-of-office" in str(l) for l in m.get("labels") or [])
+
+
+def waiting(away: list[dict], sent: dict[str, list[dict]], received: dict[str, list[dict]], now: dt.datetime) -> list[dict]:
+    """The threads each away person is holding. `sent` and `received` are keyed by their address."""
+    latest: dict[str, dict] = {}
+    for m in away:
+        who = address(m.get("from", ""))
+        if who and (who not in latest or when(m) > when(latest[who])):
+            latest[who] = m
+    out = []
+    for who, notice in sorted(latest.items()):
+        theirs = [m for m in received.get(who, []) if not is_away(m)]
+        if any(when(m) > when(notice) for m in theirs):
+            continue  # back
+        threads: dict[str, dict] = {}
+        for m in sent.get(who, []):
+            if m["threadId"] not in threads or when(m) > when(threads[m["threadId"]]):
+                threads[m["threadId"]] = m
+        held = [{"thread": t, "subject": m.get("subject", ""), "days": max(0, (now - when(m)).days)}
+                for t, m in threads.items()
+                if not any(r["threadId"] == t and when(r) > when(m) for r in theirs)]
+        if held:
+            out.append({"person": who, "away_since": when(notice).date().isoformat(), "waiting": sorted(held, key=lambda h: -h["days"])})
+    return out
+
+
+def search(query: str, account: str, client: str) -> list[dict]:
+    r = subprocess.run(["gog", "gmail", "messages", "search", query, "--all", "--max", "500", "-a", account, "--client", client, "--json"],
+                       capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        # Never "nobody is away": a mailbox that could not be read is not an empty one.
+        sys.exit(f"could not read the mailbox, so nothing is known about who is away: {(r.stderr or r.stdout).strip()[:300]}\n"
+                 "Run it through bin/ace-env.")
+    return json.loads(r.stdout or "{}").get("messages") or []
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--days", type=int, default=21, help="how far back to look (default 21)")
+    p.add_argument("--check", action="store_true", help="exit 1 when a thread waits on somebody away")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--client", help="gog client (default: bin/ace-gog-client)")
+    a = p.parse_args()
+    with open(os.path.join(REPO, "config", "agent.json"), encoding="utf-8") as f:
+        account = json.load(f)["email"]
+    client = a.client or subprocess.run([os.path.join(REPO, "bin", "ace-gog-client")], capture_output=True, text=True).stdout.strip()
+
+    window = f"newer_than:{a.days}d"
+    away = [m for m in search(f"{AWAY} {window}", account, client) if is_away(m) and address(m.get("from", "")) != account]
+    people = sorted({address(m.get("from", "")) for m in away} - {""})
+    sent = {w: search(f"from:{account} to:{w} {window}", account, client) for w in people}
+    received = {w: search(f"from:{w} {window}", account, client) for w in people}
+    found = waiting(away, sent, received, dt.datetime.now(dt.timezone.utc))
+
+    if a.json:
+        print(json.dumps(found, indent=2))
+    elif not found:
+        print(f"No thread waits on somebody whose mailbox answered that they are away (last {a.days} days).")
+    else:
+        for f_ in found:
+            print(f"{f_['person']} is away (automatic reply on {f_['away_since']}). Waiting on them:")
+            for h in f_["waiting"]:
+                print(f"  thread {h['thread']}  {h['days']}d since ACE wrote  {h['subject']}")
+        print("\nIn this turn: say so on the thread's card, and ask the run's operator (or ACE's owner) who takes it over.\n"
+              "Do not choose a new person yourself, and do not write to anyone outside about it.")
+    return 1 if a.check and found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

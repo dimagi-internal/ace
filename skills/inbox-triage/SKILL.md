@@ -490,6 +490,14 @@ lets an open thread age silently between turns (HENIKE waited 23 days). Every tu
 - Any thread **older than 5 days** is escalated explicitly to the routed run's operator
   (`initiated_by` / `last_actor` in `run_state.yaml`) in the close-out, every turn, until resolved —
   not just listed.
+- **A thread that waits on somebody who is away: run `bin/ace-env bin/ace-away-replies`.** Their
+  automatic reply is filtered to `ignored/out-of-office` on a thread of its own, so no inbox pass
+  shows it. For each thread it names, in the same turn and without waiting for the 5 days: put it
+  on the thread's card, and ask the run's operator (ACE's owner when no run fits) who takes it
+  over. Hand it to a backup yourself only when the operator already named one on the card. Never
+  pick a new person, and never tell anyone outside.
+- **Handing a partner's thread to a person: write on its card who has it and since when.** If they
+  have done nothing after 2 working days, escalate it the same way.
 
 **EXCEPTION — an item the operator has DELIBERATELY PARKED is not escalated on age (Jon,
 2026-09-16).** The rule above exists for the thread nobody decided about; it says nothing about the

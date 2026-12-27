@@ -14,7 +14,8 @@ import crypto from 'node:crypto';
 
 export const sha256 = (s: string | Buffer) => crypto.createHash('sha256').update(s).digest('hex');
 
-export interface Link { label: string; url?: string; run?: boolean }
+/** `expect`: words the reader will see on the page the link opens, for the check before publishing. */
+export interface Link { label: string; url?: string; run?: boolean; expect?: string }
 export interface Fact { h: string; p?: string }
 export interface Picture { image: string; crop?: [number, number, number, number]; alt: string; caption?: string }
 /** The feature on screen and its part in the outcome: a crop alone tells an outsider neither. */
@@ -71,6 +72,9 @@ export interface SlidePlan {
   outside?: { source: string; checked: string };
   /** Figures that come from outside the simulation, listed so the typed-figure check passes them. */
   typed_ok?: string[];
+  /** Said on the slide: which of its figures or pictures were typed in for the simulation, and not
+   *  produced by the product it shows. Without it such a slide is not published (`typedIn`). */
+  typed_in?: string;
   /** The slide is kept as a person edited it: `deck/hand/<id>.html` is used as it stands. */
   by_hand?: boolean;
 }
@@ -100,7 +104,10 @@ export interface DeckPlan {
   sections: Record<string, { description: string; start: string }>;
   slides: SlidePlan[];
 }
-export interface Step { dir: string; index: number; frame: Record<string, unknown>; data: Record<string, unknown> }
+export interface Step { dir: string; index: number; frame: Record<string, unknown>; data: Record<string, unknown>;
+  /** The surface each top-level key of `data` was saved for. */
+  data_from?: Record<string, string>;
+}
 /** What a slide was when it was last published: its file, its plan, and the simulation it told. */
 export interface LockSlide { html: string; plan: string; steps: Record<string, string>; figures: Record<string, string> }
 export interface DeckLock {
@@ -183,7 +190,7 @@ export function stepDigest(step: Step): string {
 
 function slideTexts(s: SlidePlan): string[] {
   const out: string[] = [];
-  const skip = new Set(['id', 'steps', 'layout', 'tone', 'image', 'url', 'cols', 'kind', 'typed_ok', 'answers', 'outside', 'facts_at', 'stack', 'by_hand', 'key']);
+  const skip = new Set(['id', 'steps', 'layout', 'tone', 'image', 'url', 'cols', 'kind', 'typed_ok', 'answers', 'expect', 'outside', 'facts_at', 'stack', 'by_hand', 'key']);
   const walk = (v: unknown, k = '') => {
     if (skip.has(k)) return;
     if (typeof v === 'string') out.push(v);
@@ -208,6 +215,52 @@ export function unbackedFigures(s: SlidePlan, steps: Map<string, Step>): string[
     figures(JSON.stringify([f.as_of, f.label, f.summary, f.numbers, f.ran_for_real, gallery])).forEach((x) => known.add(x));
   }
   return [...new Set(slideTexts(s).flatMap((t) => figures(t.replace(/\{\{.+?\}\}/g, ''))).filter((x) => !known.has(x)))];
+}
+
+export interface TypedIn {
+  /** Typed in, and shown on this slide: a picture, a figure read from the data, or a number in its words. */
+  typed: string[];
+  /** From a screen whose step does not record where its figures came from. */
+  not_recorded: string[];
+  /** The slide presents these as the product's and does not say otherwise. */
+  passed_off: boolean;
+}
+
+/** Where a slide's pictures and figures came from, by each screen's `figures_from`. */
+export function typedIn(s: SlidePlan, steps: Map<string, Step>): TypedIn {
+  type Shown = { surface?: string; image?: string; figures_from?: string };
+  const typed: string[] = [];
+  const not_recorded: string[] = [];
+  const note = (what: string, shown?: Shown) => {
+    if (!shown?.figures_from) not_recorded.push(what);
+    else if (shown.figures_from === 'typed') typed.push(what);
+  };
+  for (const p of [...(s.pictures ?? []), ...(s.product?.page ? [s.product.page] : [])]) {
+    const [dir, file = ''] = p.image.split('/');
+    const f = steps.get(dir)?.frame ?? {};
+    note(p.image, ((f.panels ?? []) as Shown[]).find((x) => file === `${x.surface}.png` || file === `${x.surface}.phone.png`)
+      ?? ((f.gallery ?? []) as Shown[]).find((x) => x.image === file));
+  }
+  for (const [, expr] of JSON.stringify(s).matchAll(/\{\{(.+?)\}\}/g)) {
+    const m = /^@(\S+)\s+(.*)$/.exec(expr.split('|')[0].trim());
+    const step = steps.get(m ? m[1] : s.steps?.[0] ?? '');
+    for (const term of (m ? m[2] : expr.split('|')[0]).split(' - ').map((t) => t.trim())) {
+      // `frame.…` and `steps` are the step's own words, not a screen's data.
+      if (!step || term === 'steps' || term.startsWith('frame.')) continue;
+      const surface = step.data_from?.[/^[^.[]+/.exec(term)?.[0] ?? ''];
+      note(`{{${expr}}}`, ((step.frame.panels ?? []) as Shown[]).find((x) => x.surface === surface));
+    }
+  }
+  const numbers = unbackedFigures({ ...s, typed_ok: undefined, typed_in: undefined }, steps);
+  const vouched = new Set((s.typed_ok ?? []).flatMap(figures));
+  typed.push(...numbers);
+  const presents = Boolean(s.product) || [s.chip, ...(s.blocks ?? []).map((b) => b.chip)].some((c) => c?.kind === 'real');
+  return {
+    typed: [...new Set(typed)],
+    not_recorded: [...new Set(not_recorded)],
+    // A number in `typed_ok` was checked by whoever wrote it there; it is still listed.
+    passed_off: presents && !s.typed_in?.trim() && typed.some((t) => !vouched.has(t)),
+  };
 }
 
 // ---------------------------------------------------------------- slides
@@ -254,7 +307,8 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
   const stepPills = told.length > 3 ? [pill(`Steps ${told[0].index + 1} to ${told[told.length - 1].index + 1}`, stepUrl(plan, told[0]))]
     : told.map((st) => pill(`Step ${st.index + 1}`, stepUrl(plan, st)));
   const pills = s.layout === 'cover' ? linkPills(s.links) : [...stepPills, ...linkPills(s.links)];
-  const foot = `<div class="ft"><div class="pills">${pills.join('')}</div>${s.foot ? `<p class="src">${T(s.foot)}</p>` : ''}</div>`;
+  const source = [s.typed_in, s.foot].filter(Boolean).join(' ');
+  const foot = `<div class="ft"><div class="pills">${pills.join('')}</div>${source ? `<p class="src">${T(source)}</p>` : ''}</div>`;
   const chip = (c?: { kind: string; t: string }) => (c ? `<p class="chip ${c.kind}">${T(c.t)}</p>` : '');
   const at = s.stage ? (plan.journey ?? []).indexOf(s.stage) : -1;
   if (s.stage && at < 0) throw new Error(`${s.id}: ${s.stage} is not in the journey`);
@@ -337,12 +391,27 @@ export function renderSlide(plan: DeckPlan, s: SlidePlan, steps: Map<string, Ste
     body = `${head}\n${withProduct(`<div class="two${s.stack ? ' stack' : ''}">${blocks.join('')}</div>${s.note ? `\n<p class="nl">${T(s.note)}</p>` : ''}`)}\n${foot}`;
   } else if (s.layout === 'links') {
     const rows = (s.groups ?? []).map((g) => `<div class="lg"><div class="lt"><h3>${T(g.h)}</h3><p>${T(g.p)}</p></div><div class="pr">${linkPills(g.links).join('')}</div></div>`);
-    body = `${head}\n<div class="legs">${rows.join('')}</div>${s.foot ? `\n<div class="ft"><p class="src">${T(s.foot)}</p></div>` : ''}`;
+    body = `${head}\n<div class="legs">${rows.join('')}</div>${source ? `\n<div class="ft"><p class="src">${T(source)}</p></div>` : ''}`;
   } else {
     throw new Error(`${s.id}: no layout ${String(s.layout)}`);
   }
   const from = s.steps?.length ? ` data-steps="${esc(s.steps.join(' '))}"` : '';
   return `<section id="${esc(s.id)}" class="${['sl', cls.trim()].filter(Boolean).join(' ')}"${from}>\n${body}\n<aside>${esc(P(s.notes))}</aside>\n</section>\n`;
+}
+
+/** The words a reader should find behind each link of these slides: a step's label for a link to that
+ *  step, `expect` for the rest. */
+export function linkExpects(plan: DeckPlan, slides: SlidePlan[], steps: Map<string, Step>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const s of slides) {
+    const mine = (s.steps ?? []).flatMap((d) => steps.get(d) ?? []);
+    for (const st of mine) if (st.frame.label) out[stepUrl(plan, st)] = String(st.frame.label);
+    for (const l of [...(s.links ?? []), ...(s.groups ?? []).flatMap((g) => g.links)]) {
+      const url = l.run ? mine[0] && runUrl(mine[0]) : l.url && fill(l.url, s, steps);
+      if (url && l.expect) out[url] = fill(l.expect, s, steps);
+    }
+  }
+  return out;
 }
 
 /** A second deck names the slides it takes from the first (`use: <id>`) and gives only what differs,
