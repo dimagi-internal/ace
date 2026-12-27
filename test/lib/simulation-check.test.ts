@@ -38,14 +38,39 @@ describe('checkSimulation', () => {
     expect(r.ok).toBe(false);
     expect(r.errors[0]).toMatch(/who played whom/);
   });
-  it('refuses a wrong-page link and warns on an unchecked one and a repeated capture', () => {
+  it('refuses a wrong-page link and a repeated capture, and warns on an unchecked link', () => {
     const r = checkSimulation({}, [
       frame({ panels: [{ surface: 'report', shown_on: 'browser', captured_at: 'x', snapshot: { url: 'https://run', status: 'wrong_page' }, links: [{ label: 'live', url: 'https://y' }] }] }),
       frame({ dir: '02-b', as_of: 'Day 2' }),
     ], TODAY);
     expect(r.errors.join('\n')).toMatch(/saved run" is wrong_page/);
     expect(r.warnings.join('\n')).toMatch(/never checked/);
-    expect(r.warnings.join('\n')).toMatch(/02-b \/ report: report.png is identical to 01-a/);
+    expect(r.errors.join('\n')).toMatch(/02-b \/ report: report.png is the same picture as 01-a \/ report/);
+  });
+  it('refuses one picture under two surfaces, in one step or two, unless the panel says why it repeats', () => {
+    const panel = (surface: string, over = {}) => ({ surface, shown_on: 'browser', captured_at: 'x', ...over });
+    const two = (over = {}) => checkSimulation({}, [
+      frame({ panels: [panel('report'), panel('map', over)], files: ['report.png', 'map.png'], hashes: { 'report.png': 'h1', 'map.png': 'h1' } }),
+      frame({ dir: '02-b', as_of: 'Day 2', panels: [panel('phone', over)], files: ['phone.phone.png'], hashes: { 'phone.phone.png': 'h1' } }),
+    ], TODAY).errors;
+    expect(two()).toHaveLength(2);
+    expect(two({ same_picture: 'nothing changed on this page between the two days' })).toEqual([]);
+  });
+  it("refuses a Labs link or screen of another programme than the simulation's own, unless it says why", () => {
+    const url = 'https://labs.connect.dimagi.com/labs/workflow/5/run/?run_id=7&program_id=8';
+    const l = { label: 'Report', url, status: 'ok' };
+    const sim = (over = {}) => checkSimulation({ program_id: 9, links: [{ ...l, ...over }] }, [frame({
+      manage_links: [{ ...l, ...over }],
+      gallery: [{ title: 'Report', url, status: 'ok', ...over }],
+      panels: [{ surface: 'report', shown_on: 'browser', captured_at: 'x', captured_url: url, snapshot: { url, status: 'ok', ...over }, ...over }],
+    })], TODAY).errors;
+    expect(sim()).toHaveLength(5);
+    expect(sim()[0]).toMatch(/all links: "Report" is of another Labs programme than this simulation's \(9\)/);
+    expect(sim({ other_programme: 'the real study this one is modelled on' })).toEqual([]);
+    // Its own programme, a page that names none, and another product's programme numbers are fine.
+    for (const u of [url.replace('=8', '=9'), 'https://labs.connect.dimagi.com/labs/maps/x/', 'https://connect.dimagi.com/a/x/program/8/']) {
+      expect(checkSimulation({ program_id: 9, links: [{ ...l, url: u }] }, [frame()], TODAY).errors).toEqual([]);
+    }
   });
   it('refuses a dead link wherever it is: the all-links list, a step\'s gallery, a management page', () => {
     const bad = { label: 'Day 7 report', url: 'https://run', status: 'wrong_page' };

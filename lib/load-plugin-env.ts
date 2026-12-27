@@ -83,13 +83,14 @@
  */
 
 import { config as dotenvConfig } from 'dotenv';
+import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { resolvePluginDataDir, logPluginDataDirDiag } from './plugin-data-dir.js';
+import { installedPluginDataDir, resolvePluginDataDir, logPluginDataDirDiag } from './plugin-data-dir.js';
 
 export interface LoadedPluginEnv {
   /** The `.env` path dotenv was pointed at. */
   path: string;
-  /** True when that path resolved from the installed plugin's DATA dir. */
+  /** True when that path is in the installed plugin's DATA dir. */
   fromPluginData: boolean;
   /** True when the file existed and parsed. */
   loaded: boolean;
@@ -103,16 +104,18 @@ export interface LoadedPluginEnv {
 }
 
 /**
- * Load `<plugin-data>/.env`, falling back to `<cwd>/.env` when the caller is
- * running from a dev checkout rather than the installed plugin cache. Returns
+ * Load `<plugin-data>/.env`. A caller running from a clone rather than the installed
+ * plugin cache reads `<cwd>/.env` when there is one, else the installed plugin's: a
+ * script run by full path used to find no settings on a machine that had them. When that
+ * file is not there, reads the turn's env file, as the MCP servers do: a cloud runner that
+ * keeps secrets off disk has no other. Returns
  * where it looked so a caller can name that path in its own error message —
  * "missing" is only actionable if the operator knows which file to look in.
  */
 export function loadPluginEnv(callerMetaUrl: string): LoadedPluginEnv {
-  const dataDir = resolvePluginDataDir(callerMetaUrl);
-  const envPath = dataDir
-    ? path.join(dataDir, '.env')
-    : path.join(process.cwd(), '.env');
+  const cwdEnv = path.join(process.cwd(), '.env');
+  const dataDir = resolvePluginDataDir(callerMetaUrl) ?? (fs.existsSync(cwdEnv) ? null : installedPluginDataDir());
+  const envPath = dataDir ? path.join(dataDir, '.env') : cwdEnv;
   const result = dotenvConfig({ path: envPath, quiet: true });
   const info: LoadedPluginEnv = {
     path: envPath,
@@ -121,6 +124,7 @@ export function loadPluginEnv(callerMetaUrl: string): LoadedPluginEnv {
     keys: Object.keys(result.parsed ?? {}).length,
   };
   announce(info);
+  if (!info.loaded) loadTurnEnvFile();
   return info;
 }
 

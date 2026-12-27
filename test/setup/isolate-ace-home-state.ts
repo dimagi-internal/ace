@@ -113,6 +113,11 @@ process.env.ACE_SEND_LEDGER = path.join(workerTmpDir, 'pending-sends.jsonl');
 delete process.env.CANOPY_AGENT_ENV_FILE;
 delete process.env.AGENT_ENV_FILE;
 
+// (9) the installed ACE. A script run from this clone reads the installed plugin's `.env`
+// when its own folder has none (lib/load-plugin-env.ts), so a test that starts one would get
+// the machine's REAL tokens. Tests of that lookup write their own registry.
+process.env.ACE_PLUGIN_REGISTRY = path.join(workerTmpDir, 'no-installed-plugins.json');
+
 afterAll(() => {
   try {
     fs.rmSync(workerTmpDir, { recursive: true, force: true });

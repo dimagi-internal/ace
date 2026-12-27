@@ -30,7 +30,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
@@ -53,11 +53,12 @@ function sink(): { written: string[]; stream: NodeJS.WritableStream } {
 }
 
 /** Run a fixture in its own cwd and hand back BOTH streams, separated. */
-function runFixture(dir: string, body: string): { stdout: string; stderr: string; status: number | null } {
+function runFixture(dir: string, body: string, env: NodeJS.ProcessEnv = process.env): { stdout: string; stderr: string; status: number | null } {
   const fixture = path.join(dir, 'fixture.ts');
   writeFileSync(fixture, body);
   const res = spawnSync(process.execPath, [...TSX, fixture], {
     cwd: dir,
+    env,
     encoding: 'utf8',
     input: '',
     timeout: 180_000,
@@ -138,6 +139,60 @@ describe('loadPluginEnv — stdout belongs to the caller', () => {
       expect(status, stderr).toBe(0);
       expect(JSON.parse(stdout)).toEqual([]);
       expect(stderr).toContain('[ace-env] no .env at');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('loadPluginEnv from a working copy', () => {
+  // A script run by full path from a clone looked only in the current folder and reported its keys missing.
+  const body =
+    `import { loadPluginEnv } from ${JSON.stringify(LOADER)};\n` +
+    `loadPluginEnv(import.meta.url);\n` +
+    `console.log(JSON.stringify(process.env.ACE_STREAM_FIXTURE_A ?? null));\n`;
+  const install = (dir: string, key: string, data: string): NodeJS.ProcessEnv => {
+    const plugins = path.join(dir, 'plugins');
+    mkdirSync(path.join(plugins, 'data', data), { recursive: true });
+    writeFileSync(path.join(plugins, 'data', data, '.env'), 'ACE_STREAM_FIXTURE_A=installed\n');
+    const registry = path.join(plugins, 'installed_plugins.json');
+    writeFileSync(registry, JSON.stringify({ version: 2, plugins: { 'nova@x': [{}], [key]: [{ installPath: '/x' }] } }));
+    const env: NodeJS.ProcessEnv = { ...process.env, ACE_PLUGIN_REGISTRY: registry };
+    delete env.CLAUDE_PLUGIN_DATA;
+    return env;
+  };
+
+  it.each([['ace@ace', 'ace-ace'], ['ace@canopy-agents', 'ace-canopy-agents']])(
+    'reads the settings of the installed plugin (%s) when the current folder has none', (key, data) => {
+      const dir = mkdtempSync(path.join(os.tmpdir(), 'ace-env-clone-'));
+      try {
+        const { stdout, stderr } = runFixture(dir, body, install(dir, key, data));
+        expect(JSON.parse(stdout), stderr).toBe('installed');
+        expect(stderr).toContain(`${path.join('data', data, '.env')} (plugin data)`);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+  it("reads the turn's env file when the machine keeps no .env on disk", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'ace-env-clone-'));
+    try {
+      const turn = path.join(dir, 'turn.env');
+      writeFileSync(turn, 'ACE_STREAM_FIXTURE_A=turn\n');
+      const none = path.join(dir, 'none.json');
+      const go = (env: NodeJS.ProcessEnv) => JSON.parse(runFixture(dir, body, { ...env, CANOPY_AGENT_ENV_FILE: turn }).stdout);
+      expect(go({ ...process.env, ACE_PLUGIN_REGISTRY: none })).toBe('turn');
+      expect(go(install(dir, 'ace@ace', 'ace-ace'))).toBe('installed');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('still prefers the .env of the folder it was started in', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'ace-env-clone-'));
+    try {
+      writeFileSync(path.join(dir, '.env'), 'ACE_STREAM_FIXTURE_A=mine\n');
+      expect(JSON.parse(runFixture(dir, body, install(dir, 'ace@ace', 'ace-ace')).stdout)).toBe('mine');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

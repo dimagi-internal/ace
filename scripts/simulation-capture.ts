@@ -117,11 +117,15 @@ interface PanelPlan {
   captured_on?: string;
   caption?: string;
   capture_note?: string;
+  /** Why this picture is also shown on another screen, or is another Labs programme's page: without
+   * it scripts/simulation-check.ts refuses either. */
+  same_picture?: string;
+  other_programme?: string;
   highlights?: string[];
   /** The live objects this panel shows, each with its provenance (lib/simulation-links.ts). */
-  links?: { label: string; url: string; provenance: string; access?: string }[];
+  links?: { label: string; url: string; provenance: string; access?: string; other_programme?: string }[];
   /** The frozen copy: a Labs workflow saved run only. */
-  snapshot?: { url: string; label?: string };
+  snapshot?: { url: string; label?: string; other_programme?: string };
 }
 
 interface FramePlan {
@@ -134,7 +138,7 @@ interface FramePlan {
   ran_for_real?: string;
   /** Where a person does or watches this step's work (Connect's work-area, assignment and visits
    * pages; the Labs monitor run), shown prominently in the step. */
-  manage_links?: { label: string; url: string; access?: string; blocked?: string }[];
+  manage_links?: { label: string; url: string; access?: string; blocked?: string; other_programme?: string }[];
   /** Every page a reviewer might click into from this step, captured now (lib/simulation-gallery.ts):
    * pages as screenshots (g-NN.png), downloads as a preview of the rows they held at this step. */
   gallery?: GalleryPlan[];
@@ -157,7 +161,7 @@ interface SimPlan {
   storage_state?: string;
   surfaces: string[];
   /** Every link worth clicking, grouped (Labs, Connect, CommCare HQ, …). */
-  links?: { group: string; label: string; url: string; provenance: string; access?: string; note?: string }[];
+  links?: { group: string; label: string; url: string; provenance: string; access?: string; note?: string; other_programme?: string }[];
   frames: FramePlan[];
   events?: { at: string; surface: string; text: string; provenance: string; frame?: string }[];
 }
@@ -236,6 +240,8 @@ async function main() {
         ...(p.source ? { source: p.source } : {}),
         caption: p.caption ? fillTemplate(p.caption, vars) : '',
         ...(p.capture_note ? { capture_note: fillTemplate(p.capture_note, vars) } : {}),
+        ...(p.same_picture ? { same_picture: p.same_picture } : {}),
+        ...(p.other_programme ? { other_programme: p.other_programme } : {}),
         ...(p.highlights ? { highlights: p.highlights } : {}),
         ...screenLabel(p, where, takenAt),
         links: parseLinks(
@@ -250,6 +256,7 @@ async function main() {
       if (snapshot) entry.snapshot = snapshot;
       if (p.url) {
         const url = prog(fillTemplate(p.url, vars));
+        entry.captured_url = url;
         const opts: CaptureOptions = { ...p, url };
         shots.push(buildShot(where, opts, path.join(dir, `${p.surface}.png`),
           p.phone ? path.join(dir, `${p.surface}.phone.png`) : undefined, storage));
@@ -273,6 +280,7 @@ async function main() {
         ...(url ? { url } : {}),
         ...(g.note ? { note: fillTemplate(g.note, vars) } : {}),
         ...(g.blocked ? { blocked: g.blocked } : {}),
+        ...(g.other_programme ? { other_programme: g.other_programme } : {}),
       };
       if ((g.kind ?? 'page') === 'csv') {
         item.preview = csvPreview(fs.readFileSync(local(fillTemplate(g.csv_file!, vars)), 'utf8'));

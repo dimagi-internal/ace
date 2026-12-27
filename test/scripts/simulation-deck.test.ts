@@ -5,7 +5,10 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { run as cli } from '../../scripts/simulation-deck.js';
+import { sha256 } from '../../lib/simulation-deck.js';
+import { chromium } from 'playwright';
+
+import { noteRendered, run as cli } from '../../scripts/simulation-deck.js';
 
 /** The whole loop on a two-slide deck: publish, move the simulation, edit the deck, bring them back together. */
 let sim: string;
@@ -15,7 +18,14 @@ const put = (p: string, body: string | Buffer) => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, body);
 };
-const run = (cmd: string, ...args: string[]) => cli([cmd, '--dir', sim, ...args]);
+const cmdRun = (cmd: string, ...args: string[]) => cli([cmd, '--dir', sim, ...args]);
+/** As ACE works: every build is drawn and looked at, then built again to get the list to publish. */
+const run = async (cmd: string, ...args: string[]) => {
+  const r = await cmdRun(cmd, ...args);
+  if (cmd !== 'build' || !r.not_looked_at) return r;
+  noteRendered(sim, new Map(r.not_looked_at.map((id: string) => [id, { png: 'x', problems: [] }])));
+  return cmdRun(cmd, ...args);
+};
 const names = (r: Record<string, any>) => r.publish.map((f: { as: string }) => f.as);
 /** What the artifact server would hold after publishing the last build. */
 const publish = async () => {
@@ -137,7 +147,71 @@ describe('simulation-deck', () => {
     await expect(run('build', '--audience', '../x')).rejects.toThrow(/lower case/);
   });
 
+  it('lists nothing to publish until each slide being sent was drawn at full size', async () => {
+    done(80);
+    const r = await cmdRun('build', '--live', live);
+    expect(r).toMatchObject({ not_looked_at: ['week'], nothing_to_publish_yet: expect.stringMatching(/render/) });
+    expect(r.publish).toBeUndefined();
+    noteRendered(sim, new Map([['week', { png: 'x', problems: ['does not fit: 80 done'] }]]));
+    const after = await cmdRun('build', '--live', live);
+    expect(names(after)).toEqual(['project/slides/week.html']);
+    expect(after.layout_problems).toEqual({ week: ['does not fit: 80 done'] });
+  });
+
+  it('asks for every slide when the shared stylesheet is being sent, changed or not', async () => {
+    // The deck was published with an older stylesheet, and drawn with it.
+    const old = 'section { color: red }';
+    fs.writeFileSync(path.join(live, 'deck.css'), old);
+    const lockFile = path.join(sim, 'deck/deck.lock.json');
+    fs.writeFileSync(lockFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(lockFile, 'utf8')), css: sha256(old) }));
+    fs.rmSync(path.join(sim, 'deck/.rendered.json'));
+    expect((await cmdRun('build', '--live', live)).not_looked_at).toEqual(['plan', 'week']);
+  });
+
   it('takes several pictures after one --set', async () => {
     expect((await run('pictures', '--set', '0123456789ab=/_blob/a', '0123456789ac=/_blob/b')).pictures).toBe(3);
+  });
+});
+
+// Draws in a real browser, so it runs only where one is installed (not on the PR check).
+describe.skipIf(!fs.existsSync(chromium.executablePath()))('simulation-deck render', () => {
+  it('draws each slide at full size, clears it for publishing, and says which ones look different', async () => {
+    // Without the web font: the network is not under test.
+    const build = async () => {
+      const r = await cmdRun('build', '--live', live);
+      const preview = path.join(sim, 'deck/.build/preview.html');
+      fs.writeFileSync(preview, fs.readFileSync(preview, 'utf8').replace(/<link [^>]*>/, ''));
+      return r;
+    };
+    done(80);
+    await build();
+    const first = await cmdRun('render');
+    expect(first.slides).toHaveLength(2);
+    expect(await sharp(first.slides[0]).metadata()).toMatchObject({ width: 1920, height: 1080 });
+    expect(first.problems).toEqual({});
+    expect(names(await build())).toEqual(['project/slides/week.html']);
+    expect((await cmdRun('render')).look_different).toEqual([]);
+    done(81);
+    await build();
+    expect((await cmdRun('render')).look_different).toEqual(['week']);
+  });
+
+  it('draws a deck made by hand, in its order, and names what the slide app will drop and what did not load', async () => {
+    const project = path.join(sim, 'hand-made');
+    put(path.join(project, 'deck.json'), JSON.stringify({ order: ['b', 'a'] }));
+    put(path.join(project, 'deck.css'), 'p { font-size: 30px; margin: 0 } .big { font-size: 60px }');
+    put(path.join(project, 'slides/a.html'), '<section id="a"><p>Total <span class="big">80</span> and <b>bold</b></p></section>');
+    put(path.join(project, 'slides/b.html'), '<section id="b"><p style="margin-top:1070px">Low</p><img src="/_blob/pic" alt="Map"><img src="/_blob/gone" alt="Chart"></section>');
+    const pictures = path.join(sim, 'pics');
+    put(path.join(pictures, 'pic.png'), await sharp({ create: { width: 20, height: 10, channels: 3, background: '#000' } }).png().toBuffer());
+    const go = () => cli(['render', '--project', project, '--pictures', pictures]);
+    const r = await go();
+    expect(r.slides.map((f: string) => path.basename(f))).toEqual(['b.png', 'a.png']);
+    expect(r.problems.a).toEqual(['the slide app drops the size, padding or background of: 80']);
+    expect(r.problems.b).toEqual(expect.arrayContaining(['does not fit: Low', 'picture did not load: Chart']));
+    expect(r.problems.b).not.toContain('picture did not load: Map');
+    // A style meant for one slide that reaches another: only the stylesheet changed.
+    put(path.join(project, 'deck.css'), 'p { font-size: 26px; margin: 0 }');
+    expect((await go()).look_different).toEqual(['b', 'a']);
   });
 });

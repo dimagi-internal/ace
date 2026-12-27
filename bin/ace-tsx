@@ -9,6 +9,8 @@
 # cache's .bin/tsx is a dereferenced copy that cannot find its chunks (ace#2252;
 # test/scripts/tsx-invocation.test.ts). The working directory is NOT changed, so
 # relative file arguments after the script still resolve against the caller.
+# Started in another ACE checkout that has the script too, it says so on stderr: the
+# installed copy runs, and an edited one runs only by its full path.
 # Enforced: test/scripts/ace-root-tsx.test.ts.
 set -eu
 
@@ -17,8 +19,12 @@ if [ $# -lt 1 ]; then
   exit 64
 fi
 ROOT="$("$(cd "$(dirname "$0")" && pwd)/ace-root")"
-SCRIPT="$1"; shift
+SCRIPT="$1"; REL="$1"; shift
 case "$SCRIPT" in /*) ;; *) SCRIPT="$ROOT/$SCRIPT" ;; esac
+if [ "$SCRIPT" = "$ROOT/$REL" ] && [ -f "$SCRIPT" ] && [ -f "$PWD/$REL" ] \
+  && [ -f "$PWD/.claude-plugin/plugin.json" ] && ! [ "$PWD/$REL" -ef "$SCRIPT" ]; then
+  echo "[ace-tsx] running the installed copy, $SCRIPT. For the one in this folder: ace-tsx $PWD/$REL" >&2
+fi
 TSX="$ROOT/node_modules/tsx/dist/cli.mjs"
 if [ ! -f "$SCRIPT" ]; then
   echo "[ace-tsx] ERROR: $SCRIPT not found under the ACE root ($ROOT) — run /ace:update." >&2

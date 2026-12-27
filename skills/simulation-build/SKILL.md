@@ -265,7 +265,7 @@ full-page capture stops at the window's height. Set `height` to the pane's full 
 last section must be there. Measure any crop or outline on that picture, not from element positions in
 the page, which sat 142 px off.
 
-**Run the scripts by relative path from the repo root** (`ace-tsx scripts/<name>.ts`), as written above.
+**An edited script runs only by its full path** (`ace-tsx <clone>/scripts/<name>.ts`): the relative path above runs the installed copy, and says so. Both read the installed settings.
 
 **Pictures are waited for.** A shot whose picture never loads is refused (`picture_missing`, naming it);
 set `allow_missing_pictures: true` on that panel only when the missing picture is not the point. Maps drawn
@@ -285,7 +285,10 @@ HQ, and stamps `status` + `checked_at`; a link that opens on a known empty state
 `other_programme`: after a programme is rebuilt, they are the ones left behind. `simulation-check.ts` refuses a simulation that would mislead: steps out of order
 or after today, a screen that does not say `shown_on` or when it was captured, a browser
 capture captioned as a phone, a real step that does not say who played whom, a missing capture,
-a dead link anywhere in the simulation; it warns on a capture repeated across steps (a stale page). The upload
+a dead link anywhere in the simulation, one picture shown twice, a Labs page of another programme. When a
+repeat or another programme's page is right, say why in the plan: `same_picture:` on the panel, `other_programme:` on
+the panel, link, `snapshot` or gallery page. It cannot see a screen whose data is later than its step, or a screen that
+names one worker where the step names four: read each changed step's names, counts and dates against its picture. The upload
 runs the same checks, and asks ace-web whether the key works, before it writes anything. `--prune` on
 upload removes Drive files the local copy no longer has. ACE reaching
 a page is not the reader reaching it: say in `access` who can (e.g. "members of ACE's Connect

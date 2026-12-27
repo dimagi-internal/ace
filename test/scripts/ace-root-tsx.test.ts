@@ -122,6 +122,22 @@ describe('bin/ace-tsx', () => {
     expect(got.cwd).toBe(cwd);
   });
 
+  it('says which copy it ran when started in another ACE checkout', () => {
+    const installed = makeAceRoot(join(dir, 'reg'), '2.0.0');
+    const clone = makeAceRoot(join(dir, 'clone'), '3.0.0');
+    const go = (script: string, cwd: string) => spawnSync('bash', [ACE_TSX_BIN, script], {
+      env: env({ registry: makeRegistry({ 'ace@ace': installed }) }), encoding: 'utf8', cwd,
+    });
+    const r = go('scripts/hello.ts', clone);
+    expect(JSON.parse(r.stdout).argv).toEqual([join(installed, 'scripts', 'hello.ts')]);
+    expect(r.stderr).toContain(`running the installed copy, ${join(installed, 'scripts', 'hello.ts')}`);
+    expect(r.stderr).toContain(`ace-tsx ${join(clone, 'scripts', 'hello.ts')}`);
+    // Nothing to say when there is only one copy it could mean.
+    expect(go(join(clone, 'scripts', 'hello.ts'), clone).stderr).toBe('');
+    expect(go('scripts/hello.ts', installed).stderr).toBe('');
+    expect(go('scripts/hello.ts', dir).stderr).toBe('');
+  });
+
   it('fails loud on a script missing from the root', () => {
     const b = makeAceRoot(join(dir, 'reg'), '2.0.0');
     const r = spawnSync('bash', [ACE_TSX_BIN, 'scripts/nope.ts'], {

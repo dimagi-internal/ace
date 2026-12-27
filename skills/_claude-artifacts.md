@@ -55,8 +55,19 @@ Once it opens, the login is an outside Editor of an artifact in another organisa
 The slide app keeps only colour, bold, italic, underline, sup, sub and links INSIDE a line of text. Font size, padding
 and backgrounds on an inline element are dropped, and table cells lose their font sizes (2026-12-22: pills and
 tables rendered plain). So give a pill, a tag or a big number its own block element, build tables as rows of blocks,
-keep text at 24px or more, and crop a screenshot until its text can be read at slide size. Check each slide at full
-size, not as a thumbnail.
+keep text at 24px or more, and crop a screenshot until its text can be read at slide size.
+
+**Before each save, and before saying a deck is ready, draw the whole deck at full size** and open each changed slide's
+picture, never a sheet of thumbnails:
+
+```bash
+ace-tsx scripts/simulation-deck.ts render --project <folder with deck.json, deck.css and slides/> --pictures <folder>
+```
+
+It works on a deck made by hand. It lists what runs off a slide, text under 24px, pictures that did not load and
+styling the app will drop (`problems`), and slides that changed since the last drawing (`look_different`): a style added for one slide often
+reaches another. Save the deck's uploaded pictures in `--pictures` as `<id>.<ext>`. In the hand-over, say which slides you opened, and that it was ACE's
+drawing and not the app, unless it was. A deck made from a simulation uses `render --dir` (`skills/simulation-to-slides`).
 
 ## When you make or change one
 

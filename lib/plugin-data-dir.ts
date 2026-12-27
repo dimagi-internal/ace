@@ -35,6 +35,7 @@
 
 import * as path from 'node:path';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export interface DerivedPluginDataDir {
@@ -93,6 +94,26 @@ export function resolvePluginDataDir(callerMetaUrl: string): string | null {
     return derived.path;
   }
   return null;
+}
+
+/**
+ * The DATA dir of the ACE this machine has installed, for a script run from a clone, whose own
+ * path says nothing about it. The same answer as `ace_data_dir` in bin/_ace-plugin-paths.sh:
+ * installed_plugins.json's `ace@<marketplace>` entry (`ace@ace` first) names `data/ace-<marketplace>`.
+ * Null when there is no registry, no such entry, or no such folder.
+ */
+export function installedPluginDataDir(env: NodeJS.ProcessEnv = process.env): string | null {
+  const registry = env.ACE_PLUGIN_REGISTRY || path.join(os.homedir(), '.claude', 'plugins', 'installed_plugins.json');
+  try {
+    const doc = JSON.parse(fs.readFileSync(registry, 'utf8')) as { plugins?: Record<string, unknown> };
+    const keys = Object.keys(doc.plugins ?? doc);
+    const key = keys.includes('ace@ace') ? 'ace@ace' : keys.find((k) => k.startsWith('ace@'));
+    if (!key) return null;
+    const dir = path.join(path.dirname(registry), 'data', key.replace('@', '-'));
+    return fs.existsSync(dir) ? dir : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

@@ -80,6 +80,8 @@ export interface GalleryPlan {
   note?: string;
   /** A short tag shown only when the reader can NOT open it ("needs an HQ login"). */
   blocked?: string;
+  /** Why this is another Labs programme's page (lib/simulation-check.ts). */
+  other_programme?: string;
   /** page: capture options, as a panel's. */
   storage_state?: string;
   width?: number;

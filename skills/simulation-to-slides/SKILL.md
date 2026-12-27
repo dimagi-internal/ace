@@ -129,7 +129,9 @@ Download the simulation's folder from Drive first if it is not here. `<sim>` is 
    ace-tsx scripts/simulation-deck.ts render --dir <sim>
    ```
 
-   `render` writes each slide at full size and lists what does not fit. Open every picture, not a
+   `render` writes each slide at full size and lists what does not fit, and `look_different`: slides drawn before
+   that have changed, by their own words or by a style meant for another. `build` lists nothing to
+   publish until every slide it would send has been drawn as it is now. Open every picture, not a
    sheet of thumbnails: a crop through a line of text passes every check but this one. Then read
    one slide alone, as someone who missed the others: which product is this, what does it do, why
    does the programme need it? Rewrite any slide that does not answer. Read the titles alone, in
