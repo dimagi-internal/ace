@@ -10,9 +10,10 @@
  * is why the script binds a real listener — pinned below.
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import * as path from 'node:path';
-import { machineLabel, tokenFromCallback } from '../../scripts/ace-web-bot-token-mint.js';
+import { machineLabel, storedToken, supersededTokens, tokenFromCallback } from '../../scripts/ace-web-bot-token-mint.js';
 import { REPO_ROOT as ROOT } from '../helpers/repo';
 
 const read = (p: string) => readFileSync(path.join(ROOT, p), 'utf8');
@@ -71,5 +72,44 @@ describe('machineLabel', () => {
   it('is stable per machine, so a re-mint can revoke its predecessors', () => {
     expect(machineLabel('Jonathans-MBP.localdomain')).toBe('ace-bot-jonathans-mbp');
     expect(machineLabel('Jonathans-MBP.localdomain')).toBe(machineLabel('Jonathans-MBP.localdomain'));
+  });
+});
+
+// ace#3787: two sessions on one machine kept revoking each other's token in the middle of a turn.
+describe('supersededTokens', () => {
+  const now = Date.parse('2026-12-27T12:00:00Z');
+  const row = (id: number, created_at: string, name = 'ace-bot-box') => ({ id, name, created_at });
+
+  it('leaves a sibling session\'s recent token alone', () => {
+    const rows = [row(2, '2026-12-27T11:59:00Z'), row(1, '2026-12-27T11:00:00Z')];
+    expect(supersededTokens(rows, 'ace-bot-box', now)).toEqual([]);
+  });
+
+  it('still clears this machine\'s tokens over a day old, and nobody else\'s', () => {
+    const rows = [
+      row(3, '2026-12-27T11:59:00Z'),
+      row(1, '2026-12-20T11:00:00Z'),
+      row(9, '2026-12-01T11:00:00Z', 'ace-bot-other'),
+    ];
+    expect(supersededTokens(rows, 'ace-bot-box', now).map((r) => r.id)).toEqual([1]);
+  });
+
+  it('keeps the newest whatever its age, and one whose date cannot be read', () => {
+    expect(supersededTokens([row(1, '2026-01-01T00:00:00Z')], 'ace-bot-box', now)).toEqual([]);
+    expect(supersededTokens([row(2, '2026-12-27T11:00:00Z'), row(1, '')], 'ace-bot-box', now)).toEqual([]);
+  });
+});
+
+describe('storedToken', () => {
+  it('reads the token from .env, so a stale one in the environment does not force a new mint', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'ace-web-token-'));
+    try {
+      const env = path.join(dir, '.env');
+      expect(storedToken(env)).toBeUndefined();
+      writeFileSync(env, 'OTHER=1\nACE_WEB_PAT_TOKEN="fresh"\n');
+      expect(storedToken(env)).toBe('fresh');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

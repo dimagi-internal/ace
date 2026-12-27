@@ -604,7 +604,7 @@ fi
 # on this machine only (the local-only block of $ENV_OUT). Nothing is stored in
 # the vault and no one clicks through a browser: re-running setup keeps a
 # token that still works, or mints a fresh one labelled for this machine and
-# revokes this machine's older ones. See scripts/ace-web-bot-token-mint.ts.
+# revokes this machine's tokens over a day old. See scripts/ace-web-bot-token-mint.ts.
 if [ "$SKIP_ENV" != "1" ] && [ -f "$ENV_OUT" ]; then
   ACEWEB_TSX="$ROOT/node_modules/tsx/dist/cli.mjs"
   if [ -f "$ACEWEB_TSX" ] && [ -f "$ROOT/scripts/ace-web-bot-token-mint.ts" ]; then

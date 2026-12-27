@@ -39,12 +39,12 @@
  *
  * Called by `bin/ace-setup` and the doctor's heal — there is no separate step
  * and no stored copy anywhere but this machine's `.env`. `--ensure`:
- *   - keeps the current ACE_WEB_PAT_TOKEN if it already authenticates as
- *     ace@dimagi-ai.com (no browser launched);
+ *   - keeps the ACE_WEB_PAT_TOKEN in the plugin .env, or else the one in the
+ *     environment, if it already authenticates as ace@dimagi-ai.com (no browser);
  *   - otherwise mints a token labelled for THIS machine (`ace-bot-<host>`),
  *     writes it to the local-only block of the plugin .env (the block
- *     `/ace:setup` preserves), and revokes this machine's earlier tokens, so
- *     re-running never accumulates them.
+ *     `/ace:setup` preserves), and revokes this machine's tokens over a day
+ *     old, so they never pile up and a session still running keeps its own.
  * It is the same move ACE already makes for Connect and OCS — log in as ACE
  * on first use and keep the result locally — except ace-web wants a token
  * rather than a cookie.
@@ -55,6 +55,7 @@
 
 import { chromium } from 'playwright';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { createServer } from 'node:http';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
@@ -70,7 +71,7 @@ const CONNECT_BASE = (process.env.CONNECT_BASE_URL || 'https://connect.dimagi.co
 const LOOPBACK_PORT = 49_152 + Math.floor(Math.random() * 10_000);
 const CB = `http://127.0.0.1:${LOOPBACK_PORT}/cb`;
 
-/** Stable per machine, so a re-mint can find and revoke its predecessors. */
+/** Stable per machine, so a re-mint can find its predecessors and revoke the old ones. */
 export function machineLabel(host: string = hostname()): string {
   const h = host.split('.')[0].replace(/[^A-Za-z0-9-]/g, '').toLowerCase() || 'host';
   return `ace-bot-${h}`;
@@ -196,14 +197,33 @@ async function isAceToken(token: string | undefined): Promise<boolean> {
   }
 }
 
-/** Revoke every OTHER token on ACE's account that carries this machine's label. */
+/** Longer than any turn lasts: a token younger than this may be in another session's hands. */
+export const SIBLING_MIN_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Pure: the tokens a re-mint may revoke. Several ACE sessions share a machine (or its short
+ * hostname), so they share this label. Revoking a recent one cuts off a session that is still
+ * using it (ace#3787). The newest is always kept, and so is one whose age cannot be read.
+ */
+export function supersededTokens<T extends { name: string; created_at: string }>(
+  rows: T[],
+  label: string,
+  now: number = Date.now(),
+): T[] {
+  return rows
+    .filter((r) => r.name === label)
+    .sort((x, y) => y.created_at.localeCompare(x.created_at))
+    .slice(1)
+    .filter((r) => now - Date.parse(r.created_at) > SIBLING_MIN_AGE_MS);
+}
+
+/** Revoke this machine's OLD tokens; recent ones may belong to a session still running. */
 export async function revokeSiblings(token: string, label: string): Promise<number[]> {
   const res = await fetch(`${BASE}/api/tokens`, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) return [];
   const rows = (await res.json()) as Array<{ id: number; name: string; created_at: string }>;
-  const mine = rows.filter((r) => r.name === label).sort((x, y) => y.created_at.localeCompare(x.created_at));
   const revoked: number[] = [];
-  for (const old of mine.slice(1)) {
+  for (const old of supersededTokens(rows, label)) {
     const del = await fetch(`${BASE}/api/tokens/${old.id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
@@ -218,7 +238,22 @@ export function pluginEnvPath(): string {
   return `${dir}/.env`;
 }
 
+/** The token in the plugin .env, which an older value in the shell's environment hides. */
+export function storedToken(envPath: string = pluginEnvPath()): string | undefined {
+  try {
+    const line = /^[ \t]*ACE_WEB_PAT_TOKEN=(.*)$/m.exec(readFileSync(envPath, 'utf8'));
+    return line?.[1].trim().replace(/^(['"])(.*)\1$/, '$2') || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 async function ensure(): Promise<number> {
+  // .env first: what this script promises is a working token THERE, for the next script to read.
+  if (await isAceToken(storedToken())) {
+    console.log(`PASS ace_web_token: ACE_WEB_PAT_TOKEN already authenticates as ${EXPECTED_EMAIL}`);
+    return 0;
+  }
   if (await isAceToken(process.env.ACE_WEB_PAT_TOKEN)) {
     console.log(`PASS ace_web_token: ACE_WEB_PAT_TOKEN already authenticates as ${EXPECTED_EMAIL}`);
     return 0;
@@ -231,7 +266,7 @@ async function ensure(): Promise<number> {
   const revoked = await revokeSiblings(token, label);
   console.log(
     `PASS ace_web_token: signed in to ace-web as ${EXPECTED_EMAIL}, minted "${label}" into ${envPath}` +
-      (revoked.length ? ` (revoked this machine's older token(s): ${revoked.join(', ')})` : ''),
+      (revoked.length ? ` (revoked this machine's token(s) over a day old: ${revoked.join(', ')})` : ''),
   );
   return 0;
 }
