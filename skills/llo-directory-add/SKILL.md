@@ -270,7 +270,8 @@ date.
   of that tab's name column (`lastFilledRow`, 1-based). The 2026-10-14
   off-by-one came from mixing a 0-based count with 1-based sheet rows.
 - **Emptiness.** It reads each target row across the full header width and
-  reports `target_row_empty`, on all three tabs.
+  reports `target_row_empty`, on all three tabs. A tab that is full to its last
+  grid row counts as empty past it, and `apply` adds the missing rows itself.
 - **Join date** (`join_date`). It refuses (`ready: false`, with `problems`):
   - a join date that is not `--submitted`, so a row dated today when the org
     submitted earlier fails

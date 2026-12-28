@@ -64,6 +64,8 @@ const emailFormula = (n: number) =>
 
 type Grid = { values: string[][]; formulas: string[][] };
 let sheet: Record<string, Grid>;
+/** Rows each tab's grid has; like Sheets, a read or write past it is an error, not a blank. */
+let gridRows: Record<string, number>;
 let calls: { cmd: string; args: string[] }[];
 
 function colIndex(letters: string): number {
@@ -98,8 +100,18 @@ function fakeExec(cmd: string, args: string[]): string {
   }
   if (cmd !== 'gog') throw new Error(`unexpected command ${cmd}`);
   const [, verb, , range] = args;
+  if (verb === 'metadata') {
+    return JSON.stringify(Object.entries(gridRows).map(([title, rowCount]) => ({ properties: { title, gridProperties: { rowCount, columnCount: 26 } } })));
+  }
+  if (verb === 'insert') {
+    const [dimension, start] = args.slice(4);
+    if (dimension !== 'rows' || Number(start) !== gridRows[range] || !args.includes('--after')) throw new Error('rows must be added after the last one');
+    gridRows[range] += Number(args[args.indexOf('--count') + 1]);
+    return '';
+  }
   const r = parseRange(range);
   const grid = sheet[r.tab];
+  if (r.r1 > gridRows[r.tab] || (verb === 'update' && r.r2 > gridRows[r.tab])) throw new Error(`Range (${range}) exceeds grid limits`);
   if (verb === 'get') {
     const src = args[args.indexOf('--render') + 1] === 'FORMULA' ? grid.formulas : grid.values;
     const out: string[][] = [];
@@ -166,6 +178,7 @@ const gogCalls = (verb: string) => calls.filter((c) => c.cmd === 'gog' && c.args
 
 beforeEach(() => {
   calls = [];
+  gridRows = { Organizations: 1000, Contacts: 1000, 'Dates Fixture': 1000 };
   const orgHeader = ['Organization Name', 'Website', 'Organization Notes', 'Email addresses from Contacts sheet'];
   const orgRows = [
     ['Old Org', 'https://old.example.org', 'n', 'old@old.example.org'],
@@ -224,6 +237,14 @@ describe('batch-plan / batch-apply', () => {
       'b@beta.example.invalid',
       'g@gamma.example.invalid',
     ]);
+  });
+
+  it('adds only the rows a full or nearly full tab is short of', () => {
+    gridRows = { Organizations: 3, Contacts: 4, 'Dates Fixture': 1000 };
+    expect(run('batch-plan', three()).result.ready).toBe(true);
+    expect(gogCalls('insert')).toHaveLength(0);
+    expect(run('batch-apply', three()).code).toBe(0);
+    expect(gridRows).toEqual({ Organizations: 6, Contacts: 5, 'Dates Fixture': 1000 });
   });
 
   it('dates each org by its own submission, one dates row per org', () => {
