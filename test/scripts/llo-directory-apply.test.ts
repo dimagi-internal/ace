@@ -76,6 +76,8 @@ const emailFormula = (n: number) =>
 
 type Grid = { values: string[][]; formulas: string[][] };
 let sheet: Record<string, Grid>;
+/** Rows each tab's grid has; like Sheets, a read or write past it is an error, not a blank. */
+let gridRows: Record<string, number>;
 let calls: { cmd: string; args: string[] }[];
 
 function colIndex(letters: string): number {
@@ -110,8 +112,18 @@ function fakeExec(cmd: string, args: string[]): string {
   }
   if (cmd !== 'gog') throw new Error(`unexpected command ${cmd}`);
   const [, verb, , range] = args;
+  if (verb === 'metadata') {
+    return JSON.stringify(Object.entries(gridRows).map(([title, rowCount]) => ({ properties: { title, gridProperties: { rowCount, columnCount: 26 } } })));
+  }
+  if (verb === 'insert') {
+    const [dimension, start] = args.slice(4);
+    if (dimension !== 'rows' || Number(start) !== gridRows[range] || !args.includes('--after')) throw new Error('rows must be added after the last one');
+    gridRows[range] += Number(args[args.indexOf('--count') + 1]);
+    return '';
+  }
   const r = parseRange(range);
   const grid = sheet[r.tab];
+  if (r.r1 > gridRows[r.tab] || (verb === 'update' && r.r2 > gridRows[r.tab])) throw new Error(`Range (${range}) exceeds grid limits`);
   if (verb === 'get') {
     const src = args[args.indexOf('--render') + 1] === 'FORMULA' ? grid.formulas : grid.values;
     const out: string[][] = [];
@@ -188,6 +200,7 @@ const DATES = {
 
 beforeEach(() => {
   calls = [];
+  gridRows = { Organizations: 1000, Contacts: 1000, 'Dates Fixture': 1000 };
   const orgHeader = ['Organization Name', 'Website', 'Organization Notes', 'Email addresses from Contacts sheet'];
   const orgRows = [
     ['Old Org', 'https://old.example.org', 'n', 'old@old.example.org'],
@@ -260,6 +273,16 @@ describe('llo-directory apply', () => {
     main(['apply', ...planArgs()], deps);
     sheet.Organizations.formulas[3][3] = 'ada@new.example.org';
     expect(main(['verify', ...files(ORG, CONTACT), '--org-row', '4', '--contact-row', '3', '--dates-row', '4'], deps)).toBe(1);
+  });
+
+  // 2026-12-28: Contacts and Organizations had filled their grids (1108 and 1132 rows), and every
+  // read of the next row was a 400 "exceeds grid limits".
+  it('adds the missing row to a full tab, on apply only', () => {
+    gridRows = { Organizations: 3, Contacts: 2, 'Dates Fixture': 1000 };
+    expect(planOf(planArgs()).ready).toBe(true);
+    expect(calls.some((c) => c.args[1] === 'insert')).toBe(false);
+    expect(main(['apply', ...planArgs()], deps)).toBe(0);
+    expect(gridRows).toEqual({ Organizations: 4, Contacts: 3, 'Dates Fixture': 1000 });
   });
 
   it('plan prints the writes as data, with no shell command strings', () => {
@@ -390,6 +413,16 @@ describe('llo-directory enrich', () => {
     expect(out.verify.contact.row).toBe(2);
     expect(out.verify.new_contact.row).toBe(3);
     expect(sheet.Contacts.values[1]).toEqual(['Bo', 'Old Org', 'old@old.example.org']);
+    expect(sheet.Contacts.values[2]).toEqual(['Cy', 'Old Org', 'cy@old.example.org']);
+  });
+
+  it('adds a second contact when the Contacts tab is full', () => {
+    gridRows.Contacts = 2;
+    const org = json('org.json', { 'Organization Name': 'Old Org' });
+    const extra = json('n.json', { 'Contact Full Name': 'Cy', 'Organization Name': 'Old Org', 'Email Address': 'cy@old.example.org' });
+    expect(run(['enrich-plan', '--org', org, '--new-contact', extra]).out.ready).toBe(true);
+    expect(gridRows.Contacts).toBe(2);
+    expect(run(['enrich-apply', '--org', org, '--new-contact', extra]).code).toBe(0);
     expect(sheet.Contacts.values[2]).toEqual(['Cy', 'Old Org', 'cy@old.example.org']);
   });
 

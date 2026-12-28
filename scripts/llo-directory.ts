@@ -147,6 +147,34 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
   };
   const print = (obj: unknown) => deps.log(JSON.stringify(obj, null, 2));
 
+  /** Rows each tab's grid has. Reading or writing past the last one is a 400 "exceeds grid limits". */
+  let grid: Map<string, number> | undefined;
+  const gridRows = (sheetId: string, tab: string): number => {
+    if (!grid) {
+      const { account, client } = deps.identity();
+      const tabs: { properties: { title: string; gridProperties: { rowCount: number } } }[] = JSON.parse(
+        read('gog', ['sheets', 'metadata', sheetId, '-a', account, '--client', client, '-j', '--results-only']),
+      );
+      grid = new Map(tabs.map((t) => [t.properties.title, t.properties.gridProperties.rowCount]));
+    }
+    const rows = grid.get(tab);
+    if (!rows) throw new Error(`The directory has no ${JSON.stringify(tab)} tab with rows`);
+    return rows;
+  };
+  /** Whether rows `first`..`last` hold nothing; rows the tab does not have yet are empty. */
+  const rowsAreEmpty = (sheetId: string, tab: string, header: string[], first: number, last = first): boolean => {
+    const end = Math.min(last, gridRows(sheetId, tab));
+    return end < first || rowIsEmpty(sheetGet(sheetId, rowRange(tab, header, first).replace(/(\d+)$/, String(end))));
+  };
+  /** Before a write: add the blank rows `tab` is short of, so that row `last` exists. */
+  const ensureRows = (sheetId: string, tab: string, last: number): void => {
+    const have = gridRows(sheetId, tab);
+    if (last <= have) return;
+    const { account, client } = deps.identity();
+    deps.exec('gog', ['sheets', 'insert', sheetId, tab, 'rows', String(have), '--after', '--count', String(last - have), '-a', account, '--client', client]);
+    grid!.set(tab, last);
+  };
+
   const cmd = argv[0];
   const { contract, sha } = liveContract();
   const id = contract.directoryId;
@@ -240,9 +268,9 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
       return nearestFormulaColumns(sheetGet(id, range, 'FORMULA'), first, target - 1);
     };
     const spansEmpty = n === 0 ? true :
-      rowIsEmpty(sheetGet(id, span(orgTab, orgHeader, orgFirst, n))) &&
-      rowIsEmpty(sheetGet(id, span(contactTab, contactHeader, contactFirst, n))) &&
-      rowIsEmpty(sheetGet(id, span(datesTab, datesHeader, datesFirst, n)));
+      rowsAreEmpty(id, orgTab, orgHeader, orgFirst, orgFirst + n - 1) &&
+      rowsAreEmpty(id, contactTab, contactHeader, contactFirst, contactFirst + n - 1) &&
+      rowsAreEmpty(id, datesTab, datesHeader, datesFirst, datesFirst + n - 1);
     const rowsFor = (key: 'org' | 'contact' | 'dates', header: string[], tab: string) => writeItems.map((i) => buildRow(header, i[key], tab));
     const orgRows = rowsFor('org', orgHeader, orgTab);
     const contactRows = rowsFor('contact', contactHeader, contactTab);
@@ -275,6 +303,9 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
       print({ applied: false, reason: n === 0 ? 'nothing to write (every item has a problem, or the batch is empty)' : !spansEmpty ? 'a target row is not empty' : 'some items have problems: fix them or pass --skip-problem-items', ...plan });
       return 1;
     }
+    ensureRows(id, orgTab, orgFirst + n - 1);
+    ensureRows(id, contactTab, contactFirst + n - 1);
+    ensureRows(id, datesTab, datesFirst + n - 1);
     const who = deps.identity();
     for (const w of writes) deps.exec('gog', gogUpdateArgs(id, w, who)); // one attempt each: a write is not retried blind
 
@@ -416,7 +447,7 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
         const first = Math.max(2, target - FORMULA_WINDOW);
         return nearestFormulaColumns(sheetGet(id, rowRange(contactTab, contactHeader, first).replace(/(\d+)$/, String(target - 1)), 'FORMULA'), first, target - 1);
       })();
-      const empty = rowIsEmpty(sheetGet(id, rowRange(contactTab, contactHeader, target)));
+      const empty = rowsAreEmpty(id, contactTab, contactHeader, target);
       if (!empty) problems.push(`Contacts row ${target} is not empty`);
       const writes = planRowWrites({ tab: contactTab, headerRow: contactHeader, row, targetRow: target, precedentRow: target - 1, formulas });
       newContact = { row, target, empty, writes, formulas };
@@ -447,6 +478,7 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
       print({ applied: false, reason: writes.length === 0 && problems.length === 0 ? 'nothing to write: every drafted value is already there or kept' : 'plan has problems', ...plan });
       return 1;
     }
+    if (newContact) ensureRows(id, contactTab, newContact.target);
     const who = deps.identity();
     for (const w of writes) deps.exec('gog', gogUpdateArgs(id, w, who)); // one attempt each: a write is not retried blind
 
@@ -581,10 +613,10 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
 
     const orgRange = rowRange(orgTab, orgHeader, orgTarget);
     const contactRange = rowRange(contactTab, contactHeader, contactTarget);
-    const orgEmpty = rowIsEmpty(sheetGet(id, orgRange));
-    const contactEmpty = rowIsEmpty(sheetGet(id, contactRange));
+    const orgEmpty = rowsAreEmpty(id, orgTab, orgHeader, orgTarget);
+    const contactEmpty = rowsAreEmpty(id, contactTab, contactHeader, contactTarget);
     const datesRange = rowRange(datesTab, datesHeader, datesTarget);
-    const datesEmpty = rowIsEmpty(sheetGet(id, datesRange));
+    const datesEmpty = rowsAreEmpty(id, datesTab, datesHeader, datesTarget);
     const writes = [
       ...planRowWrites({ tab: orgTab, headerRow: orgHeader, row: orgRow, targetRow: orgTarget, precedentRow: orgTarget - 1, formulas: formulasAbove(orgTab, orgHeader, orgTarget) }),
       ...planRowWrites({ tab: contactTab, headerRow: contactHeader, row: contactRow, targetRow: contactTarget, precedentRow: contactTarget - 1, formulas: formulasAbove(contactTab, contactHeader, contactTarget) }),
@@ -612,6 +644,9 @@ export function main(argv: string[], deps: Deps = defaultDeps): number {
       print({ applied: false, reason: 'plan is not ready: a duplicate, a target row that is not empty, an existing dates row, or a join date that is not the org\'s own submission date', plan });
       return 1;
     }
+    ensureRows(id, orgTab, orgTarget);
+    ensureRows(id, contactTab, contactTarget);
+    ensureRows(id, datesTab, datesTarget);
     const who = deps.identity();
     for (const w of writes) deps.exec('gog', gogUpdateArgs(id, w, who)); // one attempt each: a write is not retried blind
     const result = verify(orgTarget, contactTarget, datesTarget);
