@@ -83,6 +83,7 @@ import {
   type Shot,
 } from '../lib/preview-capture.js';
 import { loadSharp } from '../lib/media-resize-sharp.js';
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
 import { safeErrorReport } from '../lib/safe-error.js';
@@ -123,11 +124,11 @@ function log(msg: string): void {
 async function fetchGaps(opp: string, run: string, refresh = false): Promise<ReturnType<typeof parsePreviewGaps>> {
   const local = arg('gaps-json');
   if (local) return parsePreviewGaps(JSON.parse(fs.readFileSync(local, 'utf8')));
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
   const workspace = arg('workspace') ?? process.env.ACE_WEB_WORKSPACE;
-  if (!base || !token) die('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (run /ace:setup — it writes ACE’s own ace-web token)');
   if (!workspace) die('no workspace: pass --workspace or set ACE_WEB_WORKSPACE in the plugin .env');
+  const failed = ensureAceWebSignIn();
+  if (failed) die(failed);
+  const { ACE_WEB_BASE_URL: base, ACE_WEB_PAT_TOKEN: token } = process.env;
   const url = previewGapsUrl(base as string, workspace as string, opp, run, refresh);
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
   if (!res.ok) die(`GET ${url} → HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);

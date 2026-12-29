@@ -39,6 +39,7 @@ import { Readable } from 'node:stream';
 
 import { drive as driveApi, type drive_v3 } from '@googleapis/drive';
 
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { AceGoogleAuth } from '../lib/ace-google-auth.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { checkFolder, programmeNote, toRead } from '../lib/simulation-folder.js';
@@ -167,12 +168,15 @@ interface Preflight {
   env?: NodeJS.ProcessEnv;
   /** Asks ace-web whether the key opens the workspace. */
   probe?: (url: string, token: string) => Promise<{ ok: boolean; status: number }>;
+  /** Signs ACE in when this machine has no working ace-web token; returns why it could not. */
+  signIn?: (env: NodeJS.ProcessEnv, refused: boolean) => string | null;
 }
 
 /** Everything that would stop the upload or publish a bad simulation, found before Drive changes. */
 export async function preflight(
   dir: string,
-  { sync, workspace, env = process.env, probe = (url, token) => fetch(url, { headers: { Authorization: `Bearer ${token}` } }) }: Preflight,
+  { sync, workspace, env = process.env, probe = (url, token) => fetch(url, { headers: { Authorization: `Bearer ${token}` } }),
+    signIn = (e, refused) => ensureAceWebSignIn(e, { refused }) }: Preflight,
 ): Promise<{ problems: string[]; warnings: string[] }> {
   const { errors, warnings } = checkFolder(dir);
   const problems = [...errors, ...warnings.filter((w) => w.includes('was never checked'))];
@@ -181,12 +185,18 @@ export async function preflight(
     if (unread.length) problems.push(`open the pictures of these steps and record what each shows (simulation-check.ts --reads): ${unread.map((s) => `${s.step} (${s.why})`).join(', ')}`);
   }
   if (sync) {
-    const { ACE_WEB_BASE_URL: base, ACE_WEB_PAT_TOKEN: token } = env;
-    if (!base || !token) problems.push('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are needed to sync to ace-web: run /ace:setup (or pass --no-sync)');
     if (!workspace) problems.push('no --workspace and no ACE_WEB_WORKSPACE: cannot sync to ace-web (or pass --no-sync)');
-    if (base && token && workspace) {
-      const r = await probe(`${base.replace(/\/+$/, '')}/api/workspaces/${encodeURIComponent(workspace)}`, token);
-      if (!r.ok) problems.push(`ace-web refused ACE_WEB_PAT_TOKEN for workspace ${workspace}: HTTP ${r.status}`);
+    // Last, and only for a folder that can go up: the sign-in may take minutes.
+    if (!problems.length) {
+      let failed = signIn(env, false);
+      const ask = () => probe(`${env.ACE_WEB_BASE_URL!.replace(/\/+$/, '')}/api/workspaces/${encodeURIComponent(workspace!)}`, env.ACE_WEB_PAT_TOKEN!);
+      let r = failed ? null : await ask();
+      if (r?.status === 401) {
+        failed = signIn(env, true);
+        if (!failed) r = await ask();
+      }
+      if (failed) problems.push(`${failed} (or pass --no-sync)`);
+      else if (!r!.ok) problems.push(`ace-web refused ACE's sign-in for workspace ${workspace}: HTTP ${r!.status}`);
     }
   }
   return { problems, warnings: warnings.filter((w) => !problems.includes(w)) };
