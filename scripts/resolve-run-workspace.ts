@@ -13,6 +13,7 @@
  * `/ace:run` start (agents/ace-orchestrator.md § Starting a New Opportunity
  * step 1) and halts on exit 2. Logic: lib/run-workspace.ts.
  */
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { parseOppRef } from '../lib/run-paths.js';
 import {
@@ -38,21 +39,31 @@ async function main(): Promise<number> {
   try {
     const ref = parseOppRef(target);
     const workspace = ref.workspace ?? defaultWorkspace(env);
-    let response: TenancyResponse | null = null;
-    let responseError: Error | null = null;
-    if (workspace) {
-      try {
-        response = await fetchOppTenancy({
-          baseUrl: env.ACE_WEB_BASE_URL,
-          token: env.ACE_WEB_PAT_TOKEN,
-          workspace,
-          opp: ref.opp,
-        });
-      } catch (e) {
-        responseError = e instanceof Error ? e : new Error(String(e));
+    const resolve = async () => {
+      let response: TenancyResponse | null = null;
+      let responseError: Error | null = null;
+      if (workspace) {
+        try {
+          response = await fetchOppTenancy({
+            baseUrl: env.ACE_WEB_BASE_URL,
+            token: env.ACE_WEB_PAT_TOKEN,
+            workspace,
+            opp: ref.opp,
+          });
+        } catch (e) {
+          responseError = e instanceof Error ? e : new Error(String(e));
+        }
       }
-    }
-    const rw = resolveRunWorkspace({ workspace: ref.workspace, opp: ref.opp, env, response, responseError });
+      return resolveRunWorkspace({ workspace: ref.workspace, opp: ref.opp, env, response, responseError });
+    };
+    const rw = await resolve().catch((e: unknown) => {
+      // Only a run that cannot go on without ace-web waits for a sign-in.
+      if (!(e instanceof RunWorkspaceError) || e.code !== 'ACE_WEB_NOT_CONFIGURED') throw e;
+      const failed = ensureAceWebSignIn(env);
+      if (!failed) return resolve();
+      process.stderr.write(`resolve-run-workspace: ${failed}\n`);
+      throw e;
+    });
     out = renderRunWorkspaceYaml(rw);
     if (ref.runId) out += `\n  run_id: ${ref.runId}`;
     ok = true;

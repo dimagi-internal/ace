@@ -164,6 +164,7 @@ import { hqDomainFromRunState, hqEnterpriseFlipSteps } from '../lib/hq-enterpris
 import { Sessions } from './browser-sessions.js';
 import { execFileSync, spawn } from 'node:child_process';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 // Before any credential read (ACE_WEB_*, ACE_HQ_*) — ace#1957.
@@ -212,11 +213,20 @@ function options(): ReleaseOptions {
   };
 }
 
+/** ace-web's address and ACE's token, signing ACE in on a machine that has none. */
+let signInFailed: string | null = null; // one try per run: it can take minutes
+function aceWebSignIn(): { base: string; token: string } {
+  signInFailed ??= ensureAceWebSignIn();
+  if (signInFailed) throw new Error(signInFailed);
+  return { base: process.env.ACE_WEB_BASE_URL as string, token: process.env.ACE_WEB_PAT_TOKEN as string };
+}
+
 async function tenancyFor(ws: string, opp: string): Promise<Tenancy | null> {
   const local = readJson<Tenancy & { tenancy?: Tenancy }>(arg('tenancy'));
   if (local) return local.tenancy ?? local;
   try {
-    const body = await fetchOppTenancy({ baseUrl: process.env.ACE_WEB_BASE_URL, token: process.env.ACE_WEB_PAT_TOKEN, workspace: ws, opp });
+    const { base, token } = aceWebSignIn();
+    const body = await fetchOppTenancy({ baseUrl: base, token, workspace: ws, opp });
     return (body.tenancy as Tenancy | null | undefined) ?? null;
   } catch {
     return null; // unread tenancy is reported by the plan as `plan-tenancy-unread`
@@ -231,9 +241,13 @@ async function tenancyFor(ws: string, opp: string): Promise<Tenancy | null> {
 async function aceWebMembershipFor(ws: string): Promise<AceWebMembership | null> {
   const local = readJson<AceWebMembership>(arg('ace-web-membership'));
   if (local) return local;
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) return null;
+  let base: string;
+  let token: string;
+  try {
+    ({ base, token } = aceWebSignIn());
+  } catch (e) {
+    return { members: [], pending_invites: [], error: safeErrorText(e) };
+  }
   const get = async (p: string) => {
     const r = await fetch(`${base.replace(/\/+$/, '')}/api/workspaces/${ws}/${p}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
     if (!r.ok) throw new Error(`GET /api/workspaces/${ws}/${p} → ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -332,12 +346,10 @@ interface Product {
 }
 
 async function links(): Promise<void> {
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required');
   const ws = need('workspace');
   const opp = need('opp');
   const run = need('run');
+  const { base, token } = aceWebSignIn();
   const snapRes = await fetch(`${base.replace(/\/+$/, '')}/api/w/${ws}/opps/${opp}?run_id=${encodeURIComponent(run)}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
   });
@@ -606,9 +618,9 @@ function sharedFlags(): string[] {
 }
 
 async function resolveRunFolder(ws: string, opp: string, runId: string): Promise<{ run: string; runState: string; confidentiality: string | null | undefined }> {
-  const base = (process.env.ACE_WEB_BASE_URL ?? '').replace(/\/+$/, '');
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (or pass --run-folder)');
+  const signedIn = aceWebSignIn();
+  const { token } = signedIn;
+  const base = signedIn.base.replace(/\/+$/, '');
   const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const child = async (parent: string, name: string, folder: boolean): Promise<string | null> => {

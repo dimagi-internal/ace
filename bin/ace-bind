@@ -32,6 +32,8 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -48,14 +50,50 @@ def _fail(msg: str) -> int:
 PROGRAM_FIELD = "connect_program_ids"
 
 
-def _request(workspace: str, opp: str, method: str = "GET", body: dict | None = None) -> dict:
-    base = (tg.plugin_env("ACE_WEB_BASE_URL") or "").rstrip("/")
+ACE_WEB = "https://labs.connect.dimagi.com/ace"  # lib/ace-web-sign-in.ts
+SIGN_IN_TIMEOUT = 480  # a first sign-in may download a browser
+
+
+def _token() -> str | None:
+    """ACE's token: the environment or plugin .env, else the env file canopy hands a cloud turn (as lib/load-plugin-env.ts)."""
     token = tg.plugin_env("ACE_WEB_PAT_TOKEN")
-    if not base or not token:
-        raise RuntimeError(
-            "ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required to fetch tenancy "
-            "(mint a token with /ace:ace-web-pat-mint)."
-        )
+    path = os.environ.get("CANOPY_AGENT_ENV_FILE") or os.environ.get("AGENT_ENV_FILE")
+    if token or not path:
+        return token
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                m = re.match(r"^\s*(?:export\s+)?ACE_WEB_PAT_TOKEN=(.*)$", line)
+                if m:
+                    return m.group(1).strip().strip("'\"") or None
+    except OSError:
+        pass
+    return None
+
+
+def _sign_in() -> None:
+    """Sign ACE in to ace-web on a machine that has no token; the token lands in the plugin .env."""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    sys.stderr.write("ace-bind: no ace-web sign-in on this machine; signing in as ACE (up to a few minutes)\n")
+    try:
+        done = subprocess.run(
+            ["node", os.path.join(root, "node_modules/tsx/dist/cli.mjs"),
+             os.path.join(root, "scripts/ace-web-sign-in.ts")],
+            cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=SIGN_IN_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise RuntimeError(f"ACE could not sign in to ace-web ({type(exc).__name__}): run /ace:setup") from exc
+    if done.returncode:
+        said = (done.stderr or "").strip().splitlines()
+        raise RuntimeError(said[-1] if said else "ACE could not sign in to ace-web: run /ace:setup")
+
+
+def _request(workspace: str, opp: str, method: str = "GET", body: dict | None = None) -> dict:
+    if not _token():
+        _sign_in()
+    base = (tg.plugin_env("ACE_WEB_BASE_URL") or ACE_WEB).rstrip("/")
+    token = _token()
+    if not token:
+        raise RuntimeError("ACE signed in to ace-web, but no token was stored on this machine: run /ace:setup")
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
     data = None
     if body is not None:
