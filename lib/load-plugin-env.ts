@@ -124,7 +124,8 @@ export function loadPluginEnv(callerMetaUrl: string): LoadedPluginEnv {
     keys: Object.keys(result.parsed ?? {}).length,
   };
   announce(info);
-  if (!info.loaded) loadTurnEnvFile();
+  // Always, as in bootstrapServerEnv: on a cloud runner the plugin .env may hold only ACE's ace-web token.
+  loadTurnEnvFile();
   return info;
 }
 
@@ -147,8 +148,8 @@ export function announce(info: LoadedPluginEnv, stream: NodeJS.WritableStream = 
 
 /**
  * Load the env file canopy hands a turn, when there is one: `CANOPY_AGENT_ENV_FILE`
- * (a cloud runner's per-turn tmpfs file, used when secrets stay off disk, so there
- * is no `<plugin-data>/.env` at all) or `AGENT_ENV_FILE`. Existing `process.env`
+ * (a cloud runner's per-turn tmpfs file, used when secrets stay off disk, so
+ * `<plugin-data>/.env` is absent or holds only the ace-web token ACE signed in for) or `AGENT_ENV_FILE`. Existing `process.env`
  * values win, as in `loadPluginEnv`. Returns the path read, or null.
  *
  * Why: ace turn 478487fe on cloud-ec2-live (2026-10-30, canopy-web investigation 18)
