@@ -292,10 +292,7 @@ if [ "$PREFLIGHT" = "1" ]; then
 
   # Local copy of get_env — mirrors the runtime-readiness helper. Strips quotes.
   pf_get_env() {
-    [ -z "$ENV_FILE" ] && return
-    local raw
-    raw="$(grep -E "^[[:space:]]*$1=" "$ENV_FILE" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*$1=//; s/^['\"]//; s/['\"]$//")"
-    printf '%s' "$raw"
+    ace_env_value "$1" "$ENV_FILE" "$DATA_DIR"
   }
 
   # Presence-only — never echo the actual value. Returns "present" or "missing".
@@ -1324,7 +1321,7 @@ ENV_FILE="$(ace_env_file "$DATA_DIR" "$ROOT")"
 
 if [ -n "$ENV_FILE" ]; then
   if [ "$ENV_FILE" != "$DATA_DIR/.env" ] && [ "$ENV_FILE" != "$ROOT/.env" ]; then
-    pass "env_file: $ENV_FILE (canopy's per-turn env file; this runner keeps secrets off disk, so there is no $DATA_DIR/.env and none is needed)"
+    pass "env_file: $ENV_FILE (canopy's per-turn env file; this runner keeps secrets off disk, so no full $DATA_DIR/.env is needed)"
   elif [ -n "${CLAUDE_PLUGIN_DATA:-}" ]; then
     pass "env_file: $ENV_FILE (CLAUDE_PLUGIN_DATA set to $CLAUDE_PLUGIN_DATA)"
   else
@@ -1337,10 +1334,7 @@ fi
 # get_env KEY — prints the value of KEY from $ENV_FILE, or empty if absent.
 # Strips surrounding quotes.
 get_env() {
-  [ -z "$ENV_FILE" ] && return
-  local raw
-  raw="$(grep -E "^[[:space:]]*$1=" "$ENV_FILE" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*$1=//; s/^['\"]//; s/['\"]$//")"
-  printf '%s' "$raw"
+  ace_env_value "$1" "$ENV_FILE" "$DATA_DIR"
 }
 
 # Single reader for config/agent.json — the authoritative source for the gog

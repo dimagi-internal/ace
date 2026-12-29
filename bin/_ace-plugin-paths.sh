@@ -91,11 +91,33 @@ ace_file_size()  { stat -c %s "$1" 2>/dev/null || stat -f %z "$1" 2>/dev/null ||
 # a runner turn whose secrets stay off disk (CANOPY_AGENT_ENV_FILE, AGENT_ENV_FILE:
 # the names lib/load-plugin-env.ts `loadTurnEnvFile` reads). On such a runner there
 # is no .env and none can be written, so stopping at the first two reports every
-# credential as unset while the MCP servers are using them.
+# credential as unset while the MCP servers are using them. The same goes for a .env
+# holding only the ace-web token ACE signed in for (lib/ace-web-sign-in.ts): it is
+# printed only when there is no other.
 ace_env_file() {
-  local f
+  local f token_only=""
   for f in "$1/.env" "$2/.env" "${CANOPY_AGENT_ENV_FILE:-}" "${AGENT_ENV_FILE:-}"; do
-    if [ -n "$f" ] && [ -f "$f" ] && [ -r "$f" ]; then printf '%s' "$f"; return 0; fi
+    if [ -n "$f" ] && [ -f "$f" ] && [ -r "$f" ]; then
+      # One reader, no pipe: under pipefail a pipe cut short would read a full .env as token-only.
+      if awk '/^[ \t]*(export[ \t]+)?ACE_WEB_PAT_TOKEN=/ { tok = 1; next }
+              /^[ \t]*(export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*=/ { other = 1 }
+              END { exit !(tok && !other) }' "$f"; then
+        token_only="${token_only:-$f}"; continue
+      fi
+      printf '%s' "$f"; return 0
+    fi
+  done
+  printf '%s' "$token_only"
+}
+
+# ace_env_value KEY ENV_FILE DATA_DIR — KEY's value, quotes stripped, from <data-dir>/.env
+# (which wins, as in lib/load-plugin-env.ts), else from ENV_FILE.
+ace_env_value() {
+  local f raw
+  for f in "$3/.env" "$2"; do
+    [ -n "$f" ] && [ -r "$f" ] || continue
+    raw="$(grep -E "^[[:space:]]*$1=" "$f" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*$1=//; s/^['\"]//; s/['\"]$//" || true)"
+    if [ -n "$raw" ]; then printf '%s' "$raw"; return 0; fi
   done
   return 0
 }
