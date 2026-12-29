@@ -246,7 +246,7 @@ async function aceWebMembershipFor(ws: string): Promise<AceWebMembership | null>
   try {
     ({ base, token } = aceWebSignIn());
   } catch (e) {
-    return { members: [], pending_invites: [], error: (e as Error).message };
+    return { members: [], pending_invites: [], error: safeErrorText(e) };
   }
   const get = async (p: string) => {
     const r = await fetch(`${base.replace(/\/+$/, '')}/api/workspaces/${ws}/${p}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
