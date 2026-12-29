@@ -98,8 +98,10 @@ ace_env_file() {
   local f token_only=""
   for f in "$1/.env" "$2/.env" "${CANOPY_AGENT_ENV_FILE:-}" "${AGENT_ENV_FILE:-}"; do
     if [ -n "$f" ] && [ -f "$f" ] && [ -r "$f" ]; then
-      if grep -q '^[[:space:]]*ACE_WEB_PAT_TOKEN=' "$f" &&
-         ! grep -E '^[[:space:]]*(export[[:space:]]+)?[A-Za-z_][A-Za-z0-9_]*=' "$f" | grep -qv '^[[:space:]]*ACE_WEB_PAT_TOKEN='; then
+      # One reader, no pipe: under pipefail a pipe cut short would read a full .env as token-only.
+      if awk '/^[ \t]*(export[ \t]+)?ACE_WEB_PAT_TOKEN=/ { tok = 1; next }
+              /^[ \t]*(export[ \t]+)?[A-Za-z_][A-Za-z0-9_]*=/ { other = 1 }
+              END { exit !(tok && !other) }' "$f"; then
         token_only="${token_only:-$f}"; continue
       fi
       printf '%s' "$f"; return 0
@@ -108,13 +110,13 @@ ace_env_file() {
   printf '%s' "$token_only"
 }
 
-# ace_env_value KEY ENV_FILE DATA_DIR — KEY's value, quotes stripped, from ENV_FILE, else
-# from <data-dir>/.env (the ace-web token's place when ENV_FILE is the turn's file).
+# ace_env_value KEY ENV_FILE DATA_DIR — KEY's value, quotes stripped, from <data-dir>/.env
+# (which wins, as in lib/load-plugin-env.ts), else from ENV_FILE.
 ace_env_value() {
   local f raw
-  for f in "$2" "$3/.env"; do
+  for f in "$3/.env" "$2"; do
     [ -n "$f" ] && [ -r "$f" ] || continue
-    raw="$(grep -E "^[[:space:]]*$1=" "$f" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*$1=//; s/^['\"]//; s/['\"]$//")"
+    raw="$(grep -E "^[[:space:]]*$1=" "$f" 2>/dev/null | tail -1 | sed -E "s/^[[:space:]]*$1=//; s/^['\"]//; s/['\"]$//" || true)"
     if [ -n "$raw" ]; then printf '%s' "$raw"; return 0; fi
   done
   return 0

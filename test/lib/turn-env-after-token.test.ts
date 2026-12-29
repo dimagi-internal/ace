@@ -43,6 +43,14 @@ describe('the shell (ace_env_file)', () => {
     fs.appendFileSync(own(), 'OCS_TEAM_SLUG=own-team\n');
     expect(pick()).toBe(own());
   });
+  it('knows a long full .env under pipefail, and gives the plugin .env\'s value first', () => {
+    fs.appendFileSync(own(), Array.from({ length: 2000 }, (_, i) => `KEY_${i}=some-long-value\n`).join(''));
+    fs.appendFileSync(turn(), 'ACE_WEB_PAT_TOKEN=turntok\n');
+    const sh = (c: string) => spawnSync('bash', ['-c', `set -euo pipefail; . ${REPO_ROOT}/bin/_ace-plugin-paths.sh; ${c}`], { env: env(), encoding: 'utf8' });
+    expect(sh(`ace_env_file ${tmp}/data ${tmp}/none`).stdout).toBe(own());
+    const get = (k: string) => sh(`ace_env_value ${k} ${turn()} ${tmp}/data; echo " $?"`).stdout;
+    expect([get('ACE_WEB_PAT_TOKEN'), get('OCS_TEAM_SLUG'), get('NOT_THERE')]).toEqual(['tok 0\n', 'turn-team 0\n', ' 0\n']);
+  });
   it('the doctor sees the turn\'s keys and the token', () => {
     const out = spawnSync(path.join(REPO_ROOT, 'bin/ace-doctor'), ['--preflight'], { env: env(), encoding: 'utf8', timeout: 60_000 }).stdout;
     expect(out).toMatch(/ace_web_pat_token: present/);
