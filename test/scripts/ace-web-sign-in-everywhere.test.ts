@@ -1,5 +1,5 @@
 /** A machine with no ace-web token signs ACE in by itself; no script stops and asks for /ace:setup first. */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -63,10 +63,42 @@ describe('bin/ace-bind on a machine with no ace-web token', () => {
     expect(fs.existsSync(path.join(tmp, 'ran'))).toBe(false);
     expect(asked).toEqual(['/api/w/spark/opps/x/tenancy Bearer have']);
   });
+  it('uses the token in the env file canopy hands a cloud turn', async () => {
+    fs.writeFileSync(path.join(tmp, 'turn.env'), 'ACE_WEB_PAT_TOKEN=turn\n');
+    const r = await bind('touch "$HOME/ran"', { CANOPY_AGENT_ENV_FILE: path.join(tmp, 'turn.env') });
+    expect(r.code).toBe(0);
+    expect(fs.existsSync(path.join(tmp, 'ran'))).toBe(false);
+    expect(asked).toEqual(['/api/w/spark/opps/x/tenancy Bearer turn']);
+  });
   it('says why when it cannot, and asks ace-web nothing', async () => {
     const r = await bind('echo "ACE could not sign in to ace-web on this machine (page moved): run /ace:setup" >&2; exit 1');
     expect(r.code).toBe(1);
     expect(r.err).toMatch(/page moved.*\/ace:setup/);
     expect(asked).toEqual([]);
   });
+});
+
+describe('scripts run on a machine with no ace-web token and no ACE login', () => {
+  const run = (script: string, args: string[], extra: Record<string, string> = {}) => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ace-no-login-'));
+    const r = spawnSync(process.execPath, [path.join(REPO_ROOT, 'node_modules/tsx/dist/cli.mjs'), path.join(REPO_ROOT, 'scripts', script), ...args], {
+      env: { PATH: process.env.PATH, HOME: tmp, CLAUDE_PLUGIN_DATA: tmp, PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1', ...extra }, encoding: 'utf8', timeout: 60_000,
+    });
+    fs.rmSync(tmp, { recursive: true, force: true });
+    return r;
+  };
+  const TRIED = /signing in as ACE/;
+  it('the default workspace runs from .env and waits for no sign-in', () => {
+    const r = run('resolve-run-workspace.ts', ['x'], { ACE_WEB_WORKSPACE: 'dimagi-team', ACE_HQ_DOMAIN: 'd', CONNECT_PM_ORG: 'p', CONNECT_HOLDING_ORG: 'h', OCS_TEAM_SLUG: 't' });
+    expect(r.stderr).not.toMatch(TRIED);
+  }, 70_000);
+  it('a partner workspace tries the sign-in, and prints only its block on stdout', () => {
+    const r = run('resolve-run-workspace.ts', ['spark/x']);
+    expect(r.stderr).toMatch(TRIED);
+    expect(r.status).toBe(2);
+    expect(r.stdout).toMatch(/^run_workspace:\n {2}status: fail\n {2}code: ACE_WEB_NOT_CONFIGURED/);
+  }, 70_000);
+  it('links names a missing flag before it signs in', () => {
+    expect(run('release-readiness.ts', ['links']).stderr).not.toMatch(TRIED);
+  }, 70_000);
 });

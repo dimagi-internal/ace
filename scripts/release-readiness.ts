@@ -214,9 +214,10 @@ function options(): ReleaseOptions {
 }
 
 /** ace-web's address and ACE's token, signing ACE in on a machine that has none. */
+let signInFailed: string | null = null; // one try per run: it can take minutes
 function aceWebSignIn(): { base: string; token: string } {
-  const failed = ensureAceWebSignIn();
-  if (failed) throw new Error(failed);
+  signInFailed ??= ensureAceWebSignIn();
+  if (signInFailed) throw new Error(signInFailed);
   return { base: process.env.ACE_WEB_BASE_URL as string, token: process.env.ACE_WEB_PAT_TOKEN as string };
 }
 
@@ -224,7 +225,8 @@ async function tenancyFor(ws: string, opp: string): Promise<Tenancy | null> {
   const local = readJson<Tenancy & { tenancy?: Tenancy }>(arg('tenancy'));
   if (local) return local.tenancy ?? local;
   try {
-    const body = await fetchOppTenancy({ baseUrl: process.env.ACE_WEB_BASE_URL, token: process.env.ACE_WEB_PAT_TOKEN, workspace: ws, opp });
+    const { base, token } = aceWebSignIn();
+    const body = await fetchOppTenancy({ baseUrl: base, token, workspace: ws, opp });
     return (body.tenancy as Tenancy | null | undefined) ?? null;
   } catch {
     return null; // unread tenancy is reported by the plan as `plan-tenancy-unread`
@@ -239,9 +241,13 @@ async function tenancyFor(ws: string, opp: string): Promise<Tenancy | null> {
 async function aceWebMembershipFor(ws: string): Promise<AceWebMembership | null> {
   const local = readJson<AceWebMembership>(arg('ace-web-membership'));
   if (local) return local;
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) return null;
+  let base: string;
+  let token: string;
+  try {
+    ({ base, token } = aceWebSignIn());
+  } catch (e) {
+    return { members: [], pending_invites: [], error: (e as Error).message };
+  }
   const get = async (p: string) => {
     const r = await fetch(`${base.replace(/\/+$/, '')}/api/workspaces/${ws}/${p}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
     if (!r.ok) throw new Error(`GET /api/workspaces/${ws}/${p} → ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -340,10 +346,10 @@ interface Product {
 }
 
 async function links(): Promise<void> {
-  const { base, token } = aceWebSignIn();
   const ws = need('workspace');
   const opp = need('opp');
   const run = need('run');
+  const { base, token } = aceWebSignIn();
   const snapRes = await fetch(`${base.replace(/\/+$/, '')}/api/w/${ws}/opps/${opp}?run_id=${encodeURIComponent(run)}`, {
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
   });
