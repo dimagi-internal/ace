@@ -319,6 +319,14 @@ improvements ship once (a canopy PR) instead of N backports.
   It exits non-zero while a thread ACE handed to somebody waits behind their automatic away reply,
   which never reaches the inbox. Escalate each one as `inbox-triage` § 4 says, and name it in the
   close-out.
+- **No run dies unnoticed: `bin/ace-stopped-runs --file --check` in every full turn, before you
+  close.** It finds runs somebody asked for whose session died (nothing written for 12 hours, no
+  deliberate stop, last 30 days only) and files one board card for each. For each one listed, resume
+  the run with `/ace:run <ws>/<opp>/<run-id>`, or tell the person who asked that it stopped (under
+  the turn mode, like any reply); then close its card, which settles that stop. Exit 2 means it could
+  not read or file something: say so in the close-out, never "no stopped runs". Name each run on the
+  **Runs advanced** or **Blocked/awaiting** line. Older runs are never messaged about. (ace#3829: two
+  runs died on 2026-10-30 and one requester waited two months.)
 - **Close-out (core Step 4) ACE shape:** mark fully-handled threads read via
   `bin/ace-mark-read <threadId> …` — NOT threads still awaiting a human decision (`manual` mode, or
   an intrinsic checkpoint). The shim refuses (exit 3) a thread whose newest message is not ACE's:
