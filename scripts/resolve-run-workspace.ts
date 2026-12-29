@@ -13,6 +13,7 @@
  * `/ace:run` start (agents/ace-orchestrator.md § Starting a New Opportunity
  * step 1) and halts on exit 2. Logic: lib/run-workspace.ts.
  */
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 import { parseOppRef } from '../lib/run-paths.js';
 import {
@@ -42,6 +43,8 @@ async function main(): Promise<number> {
     let responseError: Error | null = null;
     if (workspace) {
       try {
+        const failed = ensureAceWebSignIn(env);
+        if (failed) process.stderr.write(`resolve-run-workspace: ${failed}\n`); // the read below then says what it needs
         response = await fetchOppTenancy({
           baseUrl: env.ACE_WEB_BASE_URL,
           token: env.ACE_WEB_PAT_TOKEN,

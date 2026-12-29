@@ -93,6 +93,7 @@ import {
   recordMappedRewrite,
   type ContentLedger,
 } from '../lib/release-readiness.js';
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 loadPluginEnv(import.meta.url);
@@ -160,9 +161,10 @@ const COPY_TIMEOUT_MS = Number(flag('copy-timeout-min') ?? 40) * 60_000;
 
 // ── ace-web ──────────────────────────────────────────────────────────
 
+const notSignedIn = ensureAceWebSignIn();
+if (notSignedIn) die(notSignedIn);
 const ACE_WEB = (process.env.ACE_WEB_BASE_URL ?? '').replace(/\/+$/, '');
 const PAT = process.env.ACE_WEB_PAT_TOKEN ?? '';
-if (!ACE_WEB || !PAT) die('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (/ace:setup)');
 
 async function aceWeb(method: string, p: string, body?: unknown): Promise<{ status: number; json: any }> {
   const res = await fetch(`${ACE_WEB}${p}`, {

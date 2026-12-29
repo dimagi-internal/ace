@@ -164,6 +164,7 @@ import { hqDomainFromRunState, hqEnterpriseFlipSteps } from '../lib/hq-enterpris
 import { Sessions } from './browser-sessions.js';
 import { execFileSync, spawn } from 'node:child_process';
 import { runConnectOrgs } from '../lib/connect-orgs.js';
+import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
 
 // Before any credential read (ACE_WEB_*, ACE_HQ_*) — ace#1957.
@@ -210,6 +211,13 @@ function options(): ReleaseOptions {
     allow_cross_workspace_forward: flag('allow-cross-workspace-forward'),
     allow_shared_connect: shared === 'connect',
   };
+}
+
+/** ace-web's address and ACE's token, signing ACE in on a machine that has none. */
+function aceWebSignIn(): { base: string; token: string } {
+  const failed = ensureAceWebSignIn();
+  if (failed) throw new Error(failed);
+  return { base: process.env.ACE_WEB_BASE_URL as string, token: process.env.ACE_WEB_PAT_TOKEN as string };
 }
 
 async function tenancyFor(ws: string, opp: string): Promise<Tenancy | null> {
@@ -332,9 +340,7 @@ interface Product {
 }
 
 async function links(): Promise<void> {
-  const base = process.env.ACE_WEB_BASE_URL;
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required');
+  const { base, token } = aceWebSignIn();
   const ws = need('workspace');
   const opp = need('opp');
   const run = need('run');
@@ -606,9 +612,9 @@ function sharedFlags(): string[] {
 }
 
 async function resolveRunFolder(ws: string, opp: string, runId: string): Promise<{ run: string; runState: string; confidentiality: string | null | undefined }> {
-  const base = (process.env.ACE_WEB_BASE_URL ?? '').replace(/\/+$/, '');
-  const token = process.env.ACE_WEB_PAT_TOKEN;
-  if (!base || !token) throw new Error('ACE_WEB_BASE_URL and ACE_WEB_PAT_TOKEN are required (or pass --run-folder)');
+  const signedIn = aceWebSignIn();
+  const { token } = signedIn;
+  const base = signedIn.base.replace(/\/+$/, '');
   const auth = new AceGoogleAuth();
   const drive = google.drive({ version: 'v3', auth });
   const child = async (parent: string, name: string, folder: boolean): Promise<string | null> => {
