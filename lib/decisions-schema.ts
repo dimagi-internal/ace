@@ -373,7 +373,7 @@ export const DecisionRowSchema = z
           "optional (an absent owner reads as `author`).",
       ),
     params: z
-      .record(z.unknown())
+      .record(z.string(), z.unknown())
       .optional()
       .describe(
         "Specifics an enum cannot hold, kept OUT of the compared value. `named: [FOCCAD]` for " +

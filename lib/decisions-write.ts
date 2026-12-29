@@ -411,12 +411,12 @@ function loadOrSeedLog(args: LoadArgs, warnings: string[]): DecisionsLog {
 }
 
 interface ZodLikeIssue {
-  path: (string | number)[];
+  path: PropertyKey[];
   message: string;
 }
 
 function formatIssues(issues: readonly ZodLikeIssue[]): string {
   return issues
-    .map((it) => `${it.path.length > 0 ? it.path.join(".") : "<root>"}: ${it.message}`)
+    .map((it) => `${it.path.length > 0 ? it.path.map(String).join(".") : "<root>"}: ${it.message}`)
     .join("; ");
 }

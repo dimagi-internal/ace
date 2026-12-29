@@ -310,7 +310,7 @@ server.tool(
   'mobile_run_recipe',
   {
     recipePath: z.string(),
-    envVars: z.record(z.string()).default({}),
+    envVars: z.record(z.string(), z.string()).default({}),
     // Run-scoped output ROOT, not the literal output dir. Each dispatch
     // writes into `<screenshotDir>/<recipeId>/` and the start-of-run wipe
     // (#756) targets only that subdir, so two journeys handed the same

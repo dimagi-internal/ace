@@ -209,7 +209,7 @@ describe('update_yaml_file takes a file-based patch (ace#2184)', () => {
     });
 
     it('makes patch OPTIONAL so localFilePath can stand alone', () => {
-      expect(schema).toMatch(/^\s{4}patch: z\.record\(z\.unknown\(\)\)\.optional\(\)/m);
+      expect(schema).toMatch(/^\s{4}patch: z\.record\(z\.string\(\), z\.unknown\(\)\)\.optional\(\)/m);
     });
 
     it('enforces exactly-one through the shared resolver, not ad-hoc in the handler', () => {

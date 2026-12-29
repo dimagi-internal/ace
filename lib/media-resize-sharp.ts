@@ -8,7 +8,7 @@
  * native binary degrades to "no resizer" rather than crashing the script.
  */
 
-type SharpFactory = typeof import('sharp');
+type SharpFactory = typeof import('sharp').default;
 
 let cached: SharpFactory | null | undefined;
 
@@ -16,8 +16,7 @@ let cached: SharpFactory | null | undefined;
 export async function loadSharp(): Promise<SharpFactory | null> {
   if (cached !== undefined) return cached;
   try {
-    const mod = await import('sharp');
-    cached = ((mod as { default?: SharpFactory }).default ?? mod) as SharpFactory;
+    cached = (await import('sharp')).default;
   } catch {
     cached = null;
   }

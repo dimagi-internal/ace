@@ -24,7 +24,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { zodToJsonSchema } from 'zod-to-json-schema';
+import { z } from 'zod';
 import {
   PHASE_PRODUCTS_SCHEMAS,
   REQUIRED_PRODUCT_KEYS,
@@ -36,6 +36,12 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_PATH = path.join(REPO_ROOT, 'docs', 'phase-products-schema.json');
 
+/** The schema under `definitions.<name>`, the shape this file has always had. */
+function namedJsonSchema(schema: z.ZodType, name: string): Record<string, unknown> {
+  const { $schema, ...body } = z.toJSONSchema(schema, { target: 'draft-7', reused: 'inline' });
+  return { $ref: `#/definitions/${name}`, definitions: { [name]: body }, $schema };
+}
+
 function build(): string {
   const phases: Record<string, unknown> = {};
   for (const [phase, schema] of Object.entries(PHASE_PRODUCTS_SCHEMAS)) {
@@ -44,7 +50,7 @@ function build(): string {
     // phase declares none, so a consumer can keep its carry-all fallback.
     const producers = (PRODUCT_PRODUCERS as Record<string, Record<string, string> | undefined>)[phase];
     phases[phase] = {
-      schema: zodToJsonSchema(schema as any, { name: `${phase}-products`, $refStrategy: 'none' }),
+      schema: namedJsonSchema(schema as z.ZodType, `${phase}-products`),
       requiredProductKeys: (REQUIRED_PRODUCT_KEYS as Record<string, string[]>)[phase] ?? [],
       productProducers: producers ?? null,
       unattributedProductKeys: (

@@ -96,7 +96,7 @@ const SpecZ = z
     base_url: z.string().min(1),
     // `auth` optional per upstream — public pages omit it entirely.
     auth: AuthZ.optional(),
-    personas: z.record(PersonaZ),
+    personas: z.record(z.string(), PersonaZ),
     scenes: z.array(SceneZ),
   })
   .passthrough();

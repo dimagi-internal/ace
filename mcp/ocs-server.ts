@@ -332,7 +332,7 @@ server.tool(
     total_num_triggers: z.number().int().positive().optional().describe('Number of times to fire (default 1).'),
     trigger_from_first_message: z.boolean().optional().describe('Trigger relative to the first message vs. last interaction (default false = last).'),
     action_type: z.enum(['log', 'send_message_to_bot', 'end_conversation', 'schedule_trigger', 'pipeline_start']),
-    action_params: z.record(z.union([z.string(), z.number(), z.boolean()])).optional().describe('Action-type-specific params: pipeline_start needs {pipeline_id, input_type}; send_message_to_bot needs {message_to_bot}; schedule_trigger needs many; log/end_conversation need none.'),
+    action_params: z.record(z.string(), z.union([z.string(), z.number(), z.boolean()])).optional().describe('Action-type-specific params: pipeline_start needs {pipeline_id, input_type}; send_message_to_bot needs {message_to_bot}; schedule_trigger needs many; log/end_conversation need none.'),
   },
   async (args) => result(await composite.addChatbotEvent(args)),
 );
@@ -345,7 +345,7 @@ server.tool(
     node_type: z.string().describe('OCS data.type value — e.g. "DynamicRouterNode", "PythonNode", "LLMResponseWithPrompt", "StartNode", "EndNode".'),
     node_id: z.string().optional().describe('Explicit node id; auto-generated if omitted.'),
     position: z.object({ x: z.number(), y: z.number() }).optional(),
-    params: z.record(z.any()).optional().describe('Node-specific config blob, passed through into data.params verbatim.'),
+    params: z.record(z.string(), z.any()).optional().describe('Node-specific config blob, passed through into data.params verbatim.'),
     connect_from: z.string().optional().describe('Existing node id; if set, creates edge connect_from→new_node.'),
     connect_to: z.string().optional().describe('Existing node id; if set, creates edge new_node→connect_to.'),
     disconnect_edge: z.object({ source: z.string(), target: z.string() }).optional().describe('Optional edge to remove before adding new wiring. Use with connect_from + connect_to to splice in.'),
