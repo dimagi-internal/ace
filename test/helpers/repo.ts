@@ -29,6 +29,17 @@ export function readSkill(name: string): string {
   return readRepo(join('skills', name, 'SKILL.md'));
 }
 
+/**
+ * Every markdown file of one skill's guide, repo-relative, `SKILL.md` first: the core and the files
+ * beside it that it sends the reader to. A rule that scans a skill for something it must NOT say reads
+ * these, or it stops checking a paragraph the moment the paragraph moves to a side file.
+ */
+export function skillGuideFiles(name: string): string[] {
+  const dir = `skills/${name}`;
+  const side = readdirSync(repoPath(dir)).filter((n) => n.endsWith('.md') && n !== 'SKILL.md' && n !== 'CHANGELOG.md');
+  return [`${dir}/SKILL.md`, ...side.sort().map((n) => `${dir}/${n}`)];
+}
+
 /** Read `agents/<name>.md`. */
 export function readAgent(name: string): string {
   return readRepo(join('agents', `${name}.md`));

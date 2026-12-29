@@ -22,7 +22,7 @@ import type { AddressInfo } from 'node:net';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { orchestratorDocs, REPO_ROOT } from '../helpers/repo';
+import { orchestratorDocs, REPO_ROOT, skillGuideFiles } from '../helpers/repo';
 
 const GUARD = path.join(REPO_ROOT, 'hooks', 'tenancy_guard.py');
 const BIND = path.join(REPO_ROOT, 'bin', 'ace-bind');
@@ -314,7 +314,7 @@ describe('entry points bind to the configured workspace', () => {
   });
 
   it('no entry point hardcodes a shell fallback workspace', () => {
-    for (const rel of ['agents/ace-orchestrator.md', ...orchestratorDocs(), 'commands/step.md', 'skills/inbox-triage/SKILL.md']) {
+    for (const rel of ['agents/ace-orchestrator.md', ...orchestratorDocs(), 'commands/step.md', ...skillGuideFiles('inbox-triage')]) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
       expect(text, rel).not.toMatch(/ace-bind"?\s+"?\$\{ACE_WEB_WORKSPACE/);
     }

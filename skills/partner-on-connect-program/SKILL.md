@@ -190,7 +190,7 @@ the opportunity.
 
 A change too large to finish in one turn (an app edit plus release, a multi-step
 reconfiguration) is dispatched to its own session with the project, the context-doc link and
-the asks verbatim, the same way `inbox-triage` dispatches a run.
+the asks verbatim, the same way `inbox-triage` dispatches a run (`skills/inbox-triage/work.md`, "Start a run").
 
 ## When a build becomes a program project
 

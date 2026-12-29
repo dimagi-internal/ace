@@ -111,8 +111,8 @@ interactive browser OAuth that a headless turn cannot run (jjackson/ace#1147).
      and pass it to `bin/ace-email --to <set>`, choosing reply-all vs. direct on purpose. A raw
      `gog gmail read` text dump hid `Cc:` and silently dropped cc'd recipients; the canopy reader
      is structured, so that can't happen. Download any attachment with `canopy email
-     fetch-attachment <messageId> <attachmentId> --repo . --out <dir>` (see inbox-triage's File
-     action). Per canopy `docs/agent-operating-model.md § 1b` reply-quality rule 5 (jjackson/ace#828).
+     fetch-attachment <messageId> <attachmentId> --repo . --out <dir>` (see the File action in
+     `skills/inbox-triage/work.md`). Per canopy `docs/agent-operating-model.md § 1b` reply-quality rule 5 (jjackson/ace#828).
 
 7. **Log the operation — the routing contract.** For every send/reply, the calling skill MUST record
    `thread_id` + `message_id` + recipients + date in the run's comms-log
