@@ -106,7 +106,7 @@ describe('which plans are ending', () => {
   it('leaves out a renewed plan, and files nothing for it', async () => {
     const r = await run({ a: page({ next_subscription: next() }) }, ['--file', '--check']);
     expect(r.code).toBe(0);
-    expect(r.out).toContain('a: renewed');
+    expect(r.out).toContain('a: renewed, CommCare Advanced Edition starts 2026-03-10');
     expect(cards()).toEqual([]);
   });
 
@@ -187,6 +187,7 @@ describe('the card', () => {
     ['a space whose name only contains this one', { title: 'HQ plan for a-b ends 2026-03-10' }],
     ['the same name on another server', { title: 'HQ plan for a ends 2026-03-10', links: [{ url: 'https://eu.commcarehq.org/a/a/settings/' }] }],
     ['an old end that was moved to this one', { ext_id: 'T9', status: 'done', title: 'HQ plan for a ends 10 March 2025', notes: 'Extended: a now ends Mar 10, 2026' }],
+    ['the plan before, renewed until now and closed', { status: 'done', title: 'HQ plan for a ended 2025-12-31, renewed until 2026-03-10' }],
     ['another kind of plan', { status: 'done', title: 'Write the test plan for a by 2026-03-10' }],
     ['a space with a longer dotted name', { title: 'HQ plan for a.b ends 2026-03-10' }],
     ['other work in the space', { title: 'Rebuild the apps in a', notes: 'The plan ends 2026-03-10.' }],
@@ -200,6 +201,18 @@ describe('the card', () => {
     putCard({ key: 'CON-1', ext_id: 'T1', title: 'HQ plan for a ends 2026-03-10' });
     await run({ 'us/a': page(), 'eu/a': page() });
     expect(cards().map((c) => c.title)).toEqual(['HQ plan for a ends 2026-03-10', 'HQ plan of a (eu) ends 2026-03-10']);
+  });
+
+  it.each(['HQ plans for a and b end 10 March', 'HQ plan for a ends March 10th, 2026'])('is not made beside an open one by hand titled "%s"', async (title) => {
+    putCard({ key: 'CON-1', ext_id: 'T12', title });
+    await run({ a: page() });
+    expect(cards()).toHaveLength(1);
+  });
+
+  it('is made in spite of one by hand that names another server', async () => {
+    putCard({ key: 'CON-1', ext_id: 'T1', title: 'HQ plan for a (eu) ends 2026-03-10' });
+    await run({ 'us/a': page(), 'eu/a': page() });
+    expect(cards().map((c) => c.title)).toEqual(['HQ plan for a (eu) ends 2026-03-10', 'HQ plan of a ends 2026-03-10']);
   });
 
   it('for a space that is already paused does not ask for something before a day that is gone', async () => {
@@ -235,6 +248,8 @@ describe('what could not be read is unknown, never fine', () => {
     ['a next plan without a start date', page({ next_subscription: next({ date_start: undefined }) })],
     ['a next plan that may be a pause', page({ next_subscription: next({ is_paused: undefined }) })],
     ['a next plan whose name says nothing of its size', page({ next_subscription: next({ name: 'Practice space (no charge)' }) })],
+    ['a next plan whose name speaks of two sizes', page({ next_subscription: next({ name: 'Enterprise Partners Standard Plan' }) })],
+    ['a next plan that is Pro Bono, not Pro', page({ edition: 'Pro', next_subscription: next({ name: 'Pro Bono Plan' }) })],
     ['a paused plan without its date', page({ is_paused: true, date_start: null, date_end: '--' })],
   ])('%s', async (_, p) => {
     const r = await run({ a: p, b: page({ date_end: '--', days_left: null }) }, ['--file', '--check']);

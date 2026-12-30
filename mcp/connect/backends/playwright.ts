@@ -850,6 +850,7 @@ export class PlaywrightBackend implements ConnectClient {
       // real error and must still surface.
       if (res.status() !== 200) {
         if (page === 1) throw await httpErrorFor(res, path);
+        truncatedReason = `page ${page} of /a/${organization_slug}/opportunity/ answered HTTP ${res.status()}`;
         break;
       }
       const html = await res.text();

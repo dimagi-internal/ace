@@ -44,7 +44,7 @@ export async function within<T>(ms: number, work: Promise<T>): Promise<T> {
 /** What a plan's page says. `end` is a UTC day in ms. */
 export type PlanVerdict =
   | { kind: 'open' }
-  | { kind: 'later' | 'renewed' | 'paused'; end: number }
+  | { kind: 'later' | 'renewed' | 'paused'; end: number; next?: string }
   | { kind: 'ending'; end: number; days: number; note?: string; over?: boolean };
 
 export interface EndingPlan {
@@ -71,8 +71,11 @@ function hqDay(v: string | null): number | null {
 }
 
 const EDITIONS = ['free', 'standard', 'pro', 'advanced', 'enterprise'];
-/** Where a plan's name puts it in `EDITIONS`, by the largest it names; -1 when it names none. */
-const sizeOf = (name: string) => EDITIONS.reduce((size, e, i) => (new RegExp(`\\b${e}\\b`, 'i').test(name) ? i : size), /\bcommunity edition\b/i.test(name) ? 0 : -1);
+/** Where a plan's name puts it in `EDITIONS`; -1 when it names none, or more than one. */
+function sizeOf(name: string): number {
+  const named = EDITIONS.filter((e) => new RegExp(`\\b${e}\\b(?! bono)`, 'i').test(name));
+  return named.length === 1 ? EDITIONS.indexOf(named[0]) : -1;
+}
 
 /** Throws when the page does not say enough: that plan is unknown, never fine. */
 export function judgePlan(plan: SubscriptionInfo, now: number): PlanVerdict {
@@ -106,12 +109,13 @@ export function judgePlan(plan: SubscriptionInfo, now: number): PlanVerdict {
   if (next.is_paused) return { kind: 'ending', end, days, note: 'What follows it is a pause.' };
   // HQ carries on only into a plan that starts the same day (accounting/tasks.py `_deactivate_subscription`).
   if (starts !== end) return { kind: 'ending', end, days, note: `The next plan starts ${iso(starts)}, so HQ pauses the space first.` };
-  if (next.name === plan.name) return { kind: 'renewed', end };
+  const renewed = { kind: 'renewed', end, next: next.name ?? undefined } as const;
+  if (next.name === plan.name) return renewed;
   // HQ gives the next plan's name and not its edition, and a scheduled downgrade is queued here too.
   const [size, had] = [sizeOf(next.name ?? ''), sizeOf(plan.edition)];
   if (size < 0 || had < 0) throw new Error(`it ends ${iso(end)}, and ${JSON.stringify(next.name)} follows, which may be a smaller plan`);
   if (size < had) return { kind: 'ending', end, days, note: `A smaller plan follows it: ${next.name}.` };
-  return { kind: 'renewed', end };
+  return renewed;
 }
 
 const label = (s: Space) => (s.server === 'us' ? s.domain : `${s.domain} (${s.server})`);
@@ -128,31 +132,37 @@ export interface PlanBoard {
   file(plan: EndingPlan): CardState;
 }
 
+const CLOSED = ['done', 'declined'];
+
 /** One card per server, space and end date: canopy keys a card by its ext_id, so a repeat cannot make a second. */
 const cardId = ({ space, ends }: EndingPlan) =>
   `hq-plan-${createHash('sha256').update([space.server, space.domain, ends].join('|')).digest('hex').slice(0, 16)}`;
 
-/** Somebody's own card about this space's plan and this end date. */
+/** Somebody's own open card about this space's plan and this end date. */
 function speaksOf(card: Record<string, any>, { space, ends }: EndingPlan): boolean {
-  if (/^hq-plan-[0-9a-f]{16}$/.test(card.ext_id ?? '')) return false;
+  // A closed one is often about the end before this one.
+  if (/^hq-plan-[0-9a-f]{16}$/.test(card.ext_id ?? '') || CLOSED.includes(card.status)) return false;
   const title = String(card.title ?? '');
   const name = space.domain.replace(/[^\w-]/g, '\\$&');
   if (!/\b(plans?|subscriptions?)\b/i.test(title) || !/\b(end(s|ed|ing)?|expir\w*|renew\w*)\b/i.test(title)) return false;
   if (!new RegExp(`(^|[^\\w.-])${name}(?![\\w-]|\\.\\w)`, 'i').test(title)) return false;
   const all = JSON.stringify([card.ext_id, title, card.next_action, card.notes, card.links]);
   const hosts = [...all.matchAll(new RegExp(`https?://([\\w.-]+)/a/${name}/`, 'gi'))].map((m) => m[1]);
-  // Without a link it is about the main server, unless it names another.
-  if (hosts.length ? !hosts.includes(new URL(space.baseUrl).host) : space.server !== 'us' && !new RegExp(`\\b${space.server}\\b`, 'i').test(title)) return false;
+  // Without a link it is about the server it names, else the main one.
+  const named = /\b(eu|india)\b/i.exec(title.replace(new RegExp(name, 'gi'), ''))?.[1].toLowerCase() ?? 'us';
+  if (hosts.length ? !hosts.includes(new URL(space.baseUrl).host) : space.server !== named) return false;
   const [y, m, d] = ends.split('-').map(Number);
   const month = `${MONTHS[m - 1].slice(0, 3)}(?:${MONTHS[m - 1].slice(3)})?`;
-  return new RegExp(`${ends}|${ends.replace(/-/g, '')}|\\b${month} 0?${d},? ${y}|\\b0?${d} ${month},? ${y}`, 'i')
+  // People leave the year out. A year that is there must be this one.
+  const year = `(?!\\d|(?:,? (?!${y})\\d{4}))`;
+  return new RegExp(`${ends}|${ends.replace(/-/g, '')}|\\b${month} 0?${d}(?:st|nd|rd|th)?${year}|\\b0?${d}(?:st|nd|rd|th)? ${month}\\b${year}`, 'i')
     // Not in its notes: a card about last year's end may well say when the plan ends now.
     .test([card.ext_id, title, card.due].join(' '));
 }
 
 export function canopyPlanBoard(canopy: string): PlanBoard {
   const { call, read } = aceBoardCli(canopy);
-  const stateOf = (card: Record<string, any>): CardState => ({ key: card.key, closed: ['done', 'declined'].includes(card.status) });
+  const stateOf = (card: Record<string, any>): CardState => ({ key: card.key, closed: CLOSED.includes(card.status) });
   let all: Record<string, any>[] | undefined;
   const find = (plan: EndingPlan) => {
     const own = read(cardId(plan));
@@ -234,7 +244,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
 
   const unknown = list.unreachable.map((u) => ({ ...u }));
   const ending: EndingPlan[] = [];
-  const others: Record<'later' | 'renewed' | 'paused', { space: string; date: string }[]> = { later: [], renewed: [], paused: [] };
+  const others: Record<'later' | 'renewed' | 'paused', { space: string; date: string; next?: string }[]> = { later: [], renewed: [], paused: [] };
   let read = 0;
   await Promise.all(list.spaces.map(async (space) => {
     try {
@@ -244,7 +254,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
       if (verdict.kind === 'ending') {
         ending.push({ space, ends: iso(verdict.end), days: verdict.days, plan: plan.name || plan.edition, note: verdict.note, over: verdict.over });
       } else if (verdict.kind !== 'open') {
-        others[verdict.kind].push({ space: label(space), date: iso(verdict.end) });
+        others[verdict.kind].push({ space: label(space), date: iso(verdict.end), next: 'next' in verdict ? verdict.next : undefined });
       }
     } catch (e) {
       unknown.push({ space: label(space), why: (e as Error).message.split('\n')[0] });
@@ -282,7 +292,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   }
   if (unknown.length) print('Could not be read, so unknown whether they are ending:');
   for (const u of unknown) print(`  ${u.space}: ${u.why}`);
-  for (const r of others.renewed) print(`${r.space}: renewed, the next plan starts ${r.date}.`);
+  for (const r of others.renewed) print(`${r.space}: renewed, ${r.next} starts ${r.date}.`);
   for (const p of others.paused) print(`${p.space}: paused since ${p.date}.`);
   for (const l of others.later) print(`${l.space}: ends ${l.date}, not soon.`);
   for (const p of problems) print(p);
