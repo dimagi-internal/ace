@@ -144,6 +144,12 @@ export interface SubscriptionInfo {
   is_paused: boolean;
   date_start: string | null;
   date_end: string | null;
+  /** HQ says the plan has no end date. `date_end: null` without this means HQ gave no date. */
+  no_end_date: boolean;
+  days_left: number | null;
+  is_auto_renew: boolean;
+  /** What follows this plan; null when HQ did not say. HQ also queues a paused plan here. */
+  next_subscription: { exists: boolean; is_paused: boolean | null; date_start: string | null; name: string | null } | null;
   /** `edition` is not Free/Community and the plan is not paused. */
   is_paid_edition: boolean;
 }
@@ -151,7 +157,8 @@ export interface SubscriptionInfo {
 /**
  * Parse HQ's DomainSubscriptionView page into a SubscriptionInfo. Pure, so the
  * markup contract is unit-tested against real page excerpts. Returns null when
- * the `plan` page-data div is absent (not the subscription page).
+ * the `plan` page-data div is absent (not the subscription page) or does not
+ * say whether the plan is paused.
  */
 export function parseSubscriptionPage(html: string, domain: string): SubscriptionInfo | null {
   const m = html.match(/<div data-name=["']plan["'] data-value=["']([^"']*)["']/);
@@ -164,9 +171,11 @@ export function parseSubscriptionPage(html: string, domain: string): Subscriptio
     .replace(/&amp;/g, '&');
   let plan: Record<string, unknown>;
   try { plan = JSON.parse(decoded) as Record<string, unknown>; } catch { return null; }
+  if (typeof plan?.is_paused !== 'boolean') return null;
   const edition = String(plan.edition ?? '');
-  const isPaused = !!plan.is_paused;
+  const isPaused = plan.is_paused;
   const str = (v: unknown) => (v == null || v === '--' ? null : String(v));
+  const next = plan.next_subscription as Record<string, unknown> | null | undefined;
   return {
     domain,
     edition,
@@ -176,6 +185,17 @@ export function parseSubscriptionPage(html: string, domain: string): Subscriptio
     is_paused: isPaused,
     date_start: str(plan.date_start),
     date_end: str(plan.date_end),
+    no_end_date: plan.date_end === '--',
+    days_left: typeof plan.days_left === 'number' ? plan.days_left : null,
+    is_auto_renew: plan.is_auto_renew === true,
+    next_subscription: typeof next?.exists === 'boolean'
+      ? {
+          exists: next.exists,
+          is_paused: typeof next.is_paused === 'boolean' ? next.is_paused : null,
+          date_start: str(next.date_start),
+          name: str(next.name),
+        }
+      : null,
     is_paid_edition: !!edition && !/^(free|community|paused)$/i.test(edition) && !isPaused,
   };
 }
@@ -1346,7 +1366,12 @@ export class CommCareBackend {
           `commcare_get_subscription GET ${path} redirected to ${location} — ace@ is not an admin of ${args.domain}.`,
         );
       }
-      if (res.status() === 404 || res.status() === 403) {
+      if (res.status() === 403) {
+        throw new Error(
+          `commcare_get_subscription GET ${path} returned 403 — ace@ may not see the plan of ${args.domain} (HQ shows it to the space's admins).`,
+        );
+      }
+      if (res.status() === 404) {
         throw new Error(
           `commcare_get_subscription GET ${path} returned ${res.status()} — ${args.domain} does not exist or ace@ is not a member.`,
         );

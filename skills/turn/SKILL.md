@@ -328,6 +328,12 @@ improvements ship once (a canopy PR) instead of N backports.
   not read or file something: say so in the close-out, never "no stopped runs". Name each run on the
   **Runs advanced** or **Blocked/awaiting** line. Older runs are never messaged about. (ace#3829: two
   runs died on 2026-10-30 and one requester waited two months.)
+- **No HQ plan ends unseen: `bin/ace-hq-plan-ends --file --check` in every full turn, before you
+  close.** It reads the CommCare HQ plan of every project space live work uses and files one board card
+  for each that ends within 14 days with nothing to follow it. Exit 1: name each on the
+  **Blocked/awaiting** line until its plan is renewed. Exit 2: name the spaces it calls unknown and why;
+  never write that their plans are fine. ACE cannot change a plan: the card says who can. (ace#3835:
+  two plans were found by chance the day before they ended.)
 - **Close-out (core Step 4) ACE shape:** mark fully-handled threads read via
   `bin/ace-mark-read <threadId> …` — NOT threads still awaiting a human decision (`manual` mode, or
   an intrinsic checkpoint). The shim refuses (exit 3) a thread whose newest message is not ACE's:

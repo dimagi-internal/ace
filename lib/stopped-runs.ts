@@ -6,10 +6,10 @@
  * Everything that decides is here, with the I/O passed in; `scripts/stopped-runs.ts` supplies Drive
  * and canopy-web.
  */
-import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 
+import { aceBoardCli } from './ace-board-cli.js';
 import { PHASE_DEFS, normalizePhaseKey } from './artifact-manifest.js';
 import { parseOutcome } from './run-record.js';
 
@@ -514,27 +514,13 @@ export interface CardState {
 
 /** ACE's board, through the canopy CLI. */
 export function canopyBoard(canopy: string): Board {
-  const call = (...args: string[]): string => {
-    try {
-      return execFileSync(canopy, ['agent', ...args, '--slug', 'ace'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
-    } catch (e) {
-      const why = String((e as { stderr?: string }).stderr || (e as Error).message).trim();
-      throw new Error(why.split('\n').pop());
-    }
-  };
+  const { call, read: readCard } = aceBoardCli(canopy);
   // One card per run folder: canopy keys a card by its ext_id, so a repeat cannot make a second.
   const id = (run: StoppedRun) => `stopped-run-${run.folderId}`;
   // What tells this stop from a later one of the same run.
   const mark = (run: StoppedRun) => `[stop ${run.progress}]`;
   const stopped = (run: StoppedRun) => [`Stopped ${run.stoppedAt}: ${run.where}. ${mark(run)}`, ...run.cautions].join('\n');
-  const read = (run: StoppedRun): Obj | null => {
-    try {
-      return JSON.parse(call('task', id(run), '--full'));
-    } catch (e) {
-      if (/no task '/.test((e as Error).message)) return null;
-      throw e;
-    }
-  };
+  const read = (run: StoppedRun): Obj | null => readCard(id(run));
   const stateOf = (card: Obj | null, run: StoppedRun): CardState =>
     !card || !String(card.notes).includes(mark(run))
       ? { state: 'none' }

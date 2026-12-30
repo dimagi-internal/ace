@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ace-hq-plan-ends — CommCare HQ plans that end within 14 days, in the spaces ACE's live work uses (ace#3835).
+#
+#   bin/ace-hq-plan-ends                   # list them; writes nothing
+#   bin/ace-hq-plan-ends --file --check    # one board card each; exit 1 while one is ending, 2 if any is unknown
+#
+# Which spaces, and what counts as ending: lib/hq-plan-ends-read.ts, lib/hq-plan-ends.ts.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ace-tsx" scripts/hq-plan-ends.ts "$@"
