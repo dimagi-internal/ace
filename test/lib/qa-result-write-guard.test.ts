@@ -20,8 +20,8 @@ describe('qaResultWriteRefusal', () => {
   it('refuses the real hand-rolled results that read as "Passed (0/0)"', () => {
     const bednet = readFileSync(join(FIX, 'bednet-check-2-visit-20260908-1544-demo-data-setup-qa_result.yaml'), 'utf8');
     const spark = readFileSync(join(FIX, 'spark-facilitator-20260926-1800-semantic-registry-author-qa_result.yaml'), 'utf8');
-    expect(qaResultWriteRefusal('demo-data-setup-qa_result.yaml', bednet)).toMatch(/INVALID_QA_RESULT.*stats: Required/);
-    expect(qaResultWriteRefusal('semantic-registry-author-qa_result.yaml', spark)).toMatch(/INVALID_QA_RESULT.*failures: Required/);
+    expect(qaResultWriteRefusal('demo-data-setup-qa_result.yaml', bednet)).toMatch(/INVALID_QA_RESULT.*stats: Invalid input: expected .*, received undefined/);
+    expect(qaResultWriteRefusal('semantic-registry-author-qa_result.yaml', spark)).toMatch(/INVALID_QA_RESULT.*failures: Invalid input: expected .*, received undefined/);
   });
 
   it('accepts the same gates written through the shared writer', () => {
