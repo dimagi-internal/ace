@@ -17,6 +17,13 @@ unbound and are logged to `unbound-writes.log`. Before each write, confirm that 
 ID appears in the project's context-doc Scope, and say in the report that the work ran
 unbound.
 
+## A program with no project yet
+
+An act-tier
+sender asking for work on a program that has no project yet is not a dead end. Escalate
+with the proposal to open one (`skills/partner-on-connect-program` § The project), and
+let the owner decide.
+
 ## The action
 
 - **Advance the run** *(act tier only)* — e.g. "approved, go ahead" on a pause-point thread →

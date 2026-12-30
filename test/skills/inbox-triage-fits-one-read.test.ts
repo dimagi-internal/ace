@@ -4,16 +4,15 @@
  * preview. `SKILL.md` holds every step; a rarer case is in a file beside it, named at its step.
  */
 import { describe, expect, it } from 'vitest';
-import { basename } from 'node:path';
 import { mdSection, readRepo, readSkill, skillGuideFiles } from '../helpers/repo';
 
 /** Under the 30,000 cut, with room for what is read beside it. */
 const ONE_READ = 25_000;
 
 const files = skillGuideFiles('inbox-triage');
-const side = files.slice(1).map((f) => basename(f));
+const side = files.slice(1).map((f) => f.slice('skills/inbox-triage/'.length));
 const core = readSkill('inbox-triage');
-const linked = (text: string) => [...new Set([...text.matchAll(/\]\(([\w-]+\.md)\)/g)].map((m) => m[1]))].sort();
+const linked = (text: string) => [...new Set([...text.matchAll(/\]\(([\w-][\w/-]*\.md)\)/g)].map((m) => m[1]))].sort();
 
 describe('the inbox guide fits one read', () => {
   it.each(files)('%s', (rel) => {

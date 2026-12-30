@@ -35,12 +35,6 @@ Part of [`SKILL.md`](SKILL.md) § 2d (Reply) and § 2e. The turn mode, the pre-s
 consistent, and never manufacture a decision out of a thread already classified read-only —
 either you've decided and you show the result, or you have a real question and ask it cleanly.
 
-## A reported labs page fault
-
-**A reported labs page fault:** when the thread reports "Please select an opportunity from the
-labs context" or a link losing its `&opportunity_id=`, the first remedy is to log out of labs
-and back in (`playbook/integrations/connect-labs.md` § Troubleshooting). Lead with it.
-
 ## A member asks for a shared-state change (the Sophie-style flow)
 
 **A member asks for a shared-state change but the tier is correspond or unlisted (the
