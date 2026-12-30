@@ -193,6 +193,18 @@ describe('listOpportunities pagination (#1590)', () => {
     expect(calls).toHaveLength(3);
   });
 
+  it('does not call a listing complete when a later page fails', async () => {
+    const { backend } = fakeConnect({ total: 150 });
+    const request = (backend as unknown as { opts: { request: APIRequestContext } }).opts.request;
+    const get = request.get.bind(request);
+    request.get = (async (url: string) => (/[?&]page=2\b/.test(url)
+      ? { status: () => 502, headers: () => ({}), text: async () => '' }
+      : get(url))) as unknown as APIRequestContext['get'];
+    const { opportunities, listing } = await backend.listOpportunities({ organization_slug: 'ai-demo-space' });
+    expect(opportunities).toHaveLength(100);
+    expect(listing).toMatchObject({ complete: false, truncated_reason: expect.stringContaining('HTTP 502') });
+  });
+
   it('walks the pages even when the server IGNORES page_size (the live shape)', async () => {
     // The live 2026-08-23 observation was exactly 20 rows back. If a
     // deployment pins the page at DEFAULT_PAGE_SIZE, the walk must still

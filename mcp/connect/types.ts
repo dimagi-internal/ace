@@ -107,6 +107,7 @@ export interface Opportunity {
 
 export interface AppSnapshot {
   cc_domain: string;                   // HQ project space slug
+  hq_host?: string;                    // HQ server the app link points at, when read from Connect's page
   cc_app_id: string;                   // bare HQ app id (32-char hex)
   name: string;                        // human app name (resolved by Connect from HQ)
   learn_modules?: LearnModuleSnapshot[];
