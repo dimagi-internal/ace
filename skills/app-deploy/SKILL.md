@@ -197,7 +197,8 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
 
    ```
    npx tsx "$CLAUDE_PLUGIN_ROOT/scripts/nova-whole-app-call.ts" --tool upload_app_to_hq \
-     --args '{"app_id":"<nova_app_id>","domain":"<ACE_HQ_DOMAIN>"}'
+     --args '{"app_id":"<nova_app_id>","domain":"<ACE_HQ_DOMAIN>"}' \
+     --after-error "<the bound tool's error>" --after-seconds <how long it ran>
    ```
 
    Exit 0 prints the same result the bound tool returns: branch on it as
@@ -209,6 +210,19 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
    and slows Nova for everyone (the 12-hour retry of
    voidcraft-labs/commcare-nova#1010). `/ace:doctor`'s
    `nova_whole_app_latency` says when it is healthy again.
+
+   **Any upload that failed twice the same way is not sent a third time
+   without a cause.** Never write a retry loop or a script of your own for it:
+   the count is inside `lib/nova-rpc.ts` and holds across processes. Exit 4
+   means "not sent", with the earlier tries and what to compare (this app with
+   a small one; now with its last good upload). Fixing the app and saving it
+   opens the call by itself. Otherwise pass
+   `--run <opp>/<run-id> --cause "<what made it fail, and why that is gone>" --compared "<what you ran: what it showed>"`:
+   one more try per cause. Write the cause and the comparison to the verdict's
+   `auto_surfaced` too. With no cause you can act on, record
+   `[BLOCKER] nova-upload-repeat` with the printed tries, and go on with the
+   work that does not need this upload. A bound-tool failure counts only when
+   you report it with `--after-error`, so after the first one use the script.
 
    Capture from the response:
    - HQ application ID

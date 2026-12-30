@@ -604,7 +604,13 @@ registry's metadata. Locked by `test/scripts/ace-nova-check.test.ts`.
   *Enforced:* `lib/nova-whole-app-stall.ts` classifies it as
   `NOVA_WHOLE_APP_STALL`, allows one retry, runs that discriminator and halts
   with an issue body (`scripts/nova-whole-app-call.ts`; `withNovaRetry` never
-  retries it; `test/lib/nova-whole-app-stall.test.ts`). The canary is
+  retries it; `test/lib/nova-whole-app-stall.test.ts`). Between processes,
+  `lib/nova-upload-ledger.ts` counts the failures of one identical upload
+  inside `novaRpc` and refuses the third without a tested cause
+  (`NOVA_UPLOAD_REPEAT_REFUSED`, helper exit 4; record per machine in
+  `~/.ace/nova-upload-ledger/`; `test/lib/nova-upload-ledger.test.ts`). It
+  does not see the bound MCP tool, unless its failure is reported with
+  `--after-error`. The canary is
   `/ace:doctor`'s `nova_whole_app_latency` (`scripts/probe-nova-latency.ts`,
   WARN > 60 s, FAIL > 180 s). Config, per-machine `.env` local-only block:
   `ACE_NOVA_LATENCY_APP_ID` = a large app ACE can view with case selections +

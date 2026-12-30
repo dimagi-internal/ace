@@ -27,6 +27,12 @@
       "tool": "Bash",
       "pattern": "\\A(?=[\\s\\S]*\\bgh\\s+(?:issue|pr)\\s+(?:create|comment|edit)\\b)(?=[\\s\\S]*(?:--body-file|(?<![\\w-])-F)[=\\s])[\\s\\S]*(?:(?:(?:(?:--body-file|(?<![\\w-])-F)[=\\s][\\s\\\\]*['\\\"]?|\\b(?:cp|mv|cat)\\b[^;&|\\n]*)|\\b\\w+=['\\\"]?)(?:/private)?/tmp/(?:[^\\s'\\\"]*/)?(?<![\\w.-])(?:pr|issue|body)(?:[-_]?(?:pr|issue|body|\\d+))*\\.md(?!\\w)|\\b(\\w+)=['\\\"]?(?:/private)?/tmp/[\\s\\S]*(?:(?:--body-file|(?<![\\w-])-F)[=\\s][\\s\\\\]*['\\\"]?|\\b(?:cp|mv|cat)\\b[^;&|\\n]*)\\$\\{?\\1\\}?['\\\"]?/(?:[^\\s'\\\"]*/)?(?<![\\w.-])(?:pr|issue|body)(?:[-_]?(?:pr|issue|body|\\d+))*\\.md(?!\\w)|\\bcd\\s+['\\\"]?(?:/private)?/tmp/[\\s\\S]*(?:--body-file|(?<![\\w-])-F)[=\\s][\\s\\\\]*['\\\"]?(?:\\./)?(?<![\\w.-])(?:pr|issue|body)(?:[-_]?(?:pr|issue|body|\\d+))*\\.md(?!\\w))",
       "message": "BLOCKED: this body file has a GENERIC basename in a tmp directory that other agents share, so it may hold a sibling's text (renaming it does not help): write the body fresh with the Write tool to <your session scratchpad>/agent-<issue>/pr-body-<issue>-<slug>.md and publish that path. The scratchpad is the /tmp/claude-<uid>/.../scratchpad directory your session prompt names; any other /tmp path, a `mktemp -d` one included, is refused. Do not `rm` or `cp` the old file in the same call."
+    },
+    {
+      "tool": "Bash",
+      "command_position": true,
+      "pattern": "(?:\\S*/)?(?:curl|wget|https?|xh)\\s(?=[\\s\\S]*(?:mcp\\.commcare\\.app|NOVA_MCP_URL))[\\s\\S]*?name[\\\\\\\"']*\\s*:\\s*[\\\\\\\"']*upload_app_to_hq\\b",
+      "message": "BLOCKED: a raw `upload_app_to_hq` request to Nova. It skips the count of failed tries, so a loop around it can re-send one failing upload all night. Send it with `npx tsx \"$CLAUDE_PLUGIN_ROOT/scripts/nova-whole-app-call.ts\" --tool upload_app_to_hq --args '{\"app_id\":\"...\",\"domain\":\"...\"}'`: same result on stdout, and after two same failures it says what to compare and takes the cause (`--cause`, `--compared`). See skills/app-deploy/SKILL.md Step 3."
     }
   ],
   "approve": []
