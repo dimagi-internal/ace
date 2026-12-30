@@ -336,12 +336,13 @@ Read the full structured JSON of a Google Doc — paragraphs, tables, smart chip
 
 ### `docs_batch_update`
 
-Execute raw Google Docs API batchUpdate requests. Supports all 40 request types: insertText, replaceAllText, deleteContentRange, insertTable, updateTextStyle, etc. See https://developers.google.com/docs/api/reference/rest/v1/documents/request for the full request schema.
+Execute raw Google Docs API batchUpdate requests. Supports all 40 request types: insertText, replaceAllText, deleteContentRange, insertTable, updateTextStyle, etc. See https://developers.google.com/docs/api/reference/rest/v1/documents/request for the full request schema. Refuses a doc that somebody other than ACE changed last: a direct edit would silently undo their words.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `documentId` | `z.string` | **required** | The Google Doc ID |
 | `requests` | `z.array` | **required** | Array of Docs API request objects, e.g. [{"insertText": {"location": {"index": 1}, "text": "Hello"}}] |
+| `editOverOthers` | `z.boolean` | optional | Set true only when a person asked for this edit to this doc. Without it, a doc last changed by somebody other than ACE is left alone. |
 
 ### `docs_insert_email_blocks`
 
