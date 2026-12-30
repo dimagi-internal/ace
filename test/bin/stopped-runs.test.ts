@@ -157,6 +157,9 @@ describe('which runs are stopped', () => {
       { phases: timed(41, { status: 'blocked' }) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd', started_at: ago(41), finished_at: ago(40) } }) },
       { halt_reason: 'no inputs', phases: phases() },
+      { paused: { at: ago(40), by: 'the owner', reason: 'x' }, phases: timed(41) },
+      { paused: { at: ago(40.1), reason: 'x' }, phases: timed(40) }, // the phase in flight finished minutes later
+      { phases: timed(41, { status: 'pending', paused: { at: ago(40) } }) },
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('hidden');
   });
 
@@ -169,6 +172,9 @@ describe('which runs are stopped', () => {
       { phases: { ...timed(40), 'commcare-setup': { status: 'done', halt_reason: 'old' } } },
       { ...blocker({ at: 'ocs-setup', as_of: ago(60) }), phases: timed(70, { status: 'in_progress', dispatch: { id: 'd2', started_at: ago(41) } }) },
       { blockers: [{ class: 'tooling', state: 'cleared' }], halt_reason: null },
+      { paused: { at: ago(60), reason: 'x' }, phases: timed(40) },
+      { paused: false, phases: timed(40) },
+      { paused: null, phases: timed(40) },
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('listed');
   });
 
@@ -179,6 +185,8 @@ describe('which runs are stopped', () => {
       { ...blocker({ as_of: ago(40).slice(0, 10) }), phases: timed(40) }, // the same day
       { ...blocker({ at: 'connect-setup' }), phases: timed(40) }, // that phase then finished
       { halt_reason: 'x', run_halted_at: 'yesterday', phases: timed(40) },
+      { paused: true, phases: timed(40) },
+      { paused: { reason: 'no time given' }, phases: timed(40) },
       { run_halted_at: ago(60), last_actor_at: ago(40), phases: timed(70) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd2', started_at: ago(40) } }) },
       { phases: timed(41, { status: 'blocked', dispatch: { id: 'd2', started_at: ago(40) } }) },

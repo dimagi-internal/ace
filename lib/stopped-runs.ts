@@ -227,6 +227,11 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
       const at = Math.max(0, ...HALT_TIMES.map((k) => time(o[k])).filter((t) => t > 0));
       found.push(judge(phase, at, at));
     }
+    // `paused: { at, by, reason }`: a person stopped it. Without a time, nothing says it still holds.
+    if (o.paused) {
+      const at = time(isObj(o.paused) ? o.paused.at : o.paused) || 0;
+      found.push(judge(phase, at, at));
+    }
     for (const b of openBlockers(o)) {
       const blocker = isObj(b) ? b : {};
       const key = normalizePhaseKey(String(blocker.at ?? '').split('/')[0]);
