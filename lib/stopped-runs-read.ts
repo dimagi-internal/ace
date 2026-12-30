@@ -79,12 +79,20 @@ export function driveRuns(drive: Drive): Pick<Deps, 'runs' | 'newestWrite'> {
   return { runs, newestWrite };
 }
 
-/** `get` answers a path under canopy-web's session list, or null when there is no such session. */
+/** `get` answers a path under canopy-web's session list, or null when it answers 404. */
 export function canopySessions(get: (path: string) => Promise<unknown>): Deps['sessions'] {
-  let open: Promise<unknown> | undefined;
+  // A list that is not there is not an empty list.
+  const list = async (query: string): Promise<SessionRow[]> => {
+    const rows = await get(query);
+    if (!Array.isArray(rows)) throw new Error('canopy-web gave no session list');
+    return rows;
+  };
+  let open: Promise<SessionRow[]> | undefined;
   return async (run) => {
-    open ??= get('?agent=ace&state=active&limit=500');
-    const rows = [...(((await open) as SessionRow[] | null) ?? [])];
+    open ??= list('?agent=ace&state=active&limit=500');
+    const rows = [...(await open)];
+    const opp = run.run.split('/').at(-2)!;
+    for (const s of await list(`?opp_slug=${encodeURIComponent(opp)}&state=active&limit=100`)) rows.push({ ...s, aboutOpp: true });
     for (const id of run.claimedBy) {
       if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
       // canopy-web also finds a session by its runner key, but does not always return that key.

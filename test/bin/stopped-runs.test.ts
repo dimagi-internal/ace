@@ -83,7 +83,7 @@ async function run(records: RunRecord[], args: string[] = [], over: Partial<Deps
   return { code, out };
 }
 const listed = async (s: unknown, over: Partial<RunRecord> = {}, deps: Partial<Deps> = {}) =>
-  JSON.parse((await run([record(s, over)], ['--json'], deps)).out).length === 1;
+  JSON.parse((await run([record(s, over)], ['--json'], deps)).out).stopped.length === 1;
 
 describe('which runs are stopped', () => {
   it('lists a run left with the next phase pending, naming who asked and where it stopped', async () => {
@@ -105,6 +105,20 @@ describe('which runs are stopped', () => {
     expect(await listed(state({ phases: { 'idea-to-design': { status: 'done' } } }))).toBe(true);
   });
 
+  it('lists a run with no requester recorded, naming whoever is', async () => {
+    const who = async (over: Record<string, unknown>) => JSON.parse((await run([record(state(over))], ['--json'])).out).stopped[0]?.requester;
+    const board = { triggered_by: { surface: 'board' } };
+    expect(await who({ ...board, initiated_by: 'sam@example.org' })).toBe('sam@example.org');
+    expect(await who(board)).toBe('requester not recorded');
+    expect(await who({ ...board, initiated_by: 'unknown' })).toBe('requester not recorded');
+    expect(await who({ ...board, initiated_by: 'ace@dimagi-ai.com' })).toBe('requester not recorded'); // ACE did not ask itself
+    await run([record(state(board))], ['--file']);
+    const card = Object.values(cards())[0];
+    expect(card.next_action).toMatch(/find who asked/);
+    expect(card.title + card.notes).not.toMatch(/asked for by/);
+    expect(card.owner).toBeNull();
+  });
+
   it('does not list a run nobody asked for', async () => {
     expect(await listed(state({ triggered_by: undefined }))).toBe(false);
   });
@@ -118,7 +132,35 @@ describe('which runs are stopped', () => {
     for (const s of ['blocked', 'error', 'aborted']) expect(await listed(state({ phases: phases('done', 'done', s) })), s).toBe(false);
     expect(await listed(state({ outcome: { state: 'superseded', determined_by: 'next-run', closed_by: '20261101-0900' } }))).toBe(false);
     const next = record(state({ run_id: '20261101-0900', triggered_by: undefined, lineage: { supersedes: '20261031-1408' } }), { folderId: 'f2', runId: '20261101-0900' });
-    expect(JSON.parse((await run([record(), next], ['--json'])).out)).toEqual([]);
+    expect(JSON.parse((await run([record(), next], ['--json'])).out).stopped).toEqual([]);
+  });
+
+  it('takes a recorded halt or open blocker for a pause, until the run goes on past it', async () => {
+    const blocker = (over: object) => ({ blockers: [{ class: 'awaiting-human', state: 'open', ...over }] });
+    for (const halt of [
+      { halt_reason: 'waiting on a decision' }, { run_halted_at: ago(40) }, { session_halt: { why: 'limit' } },
+      blocker({}), blocker({ as_of: ago(40).slice(0, 10) }),
+      { phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'in_progress', halt_reason: 'team missing' } } },
+    ]) expect(await listed(state(halt)), JSON.stringify(halt)).toBe(false);
+
+    const later = { ...phases('done', 'done', 'done', 'done'), 'connect-setup': { status: 'done', completed_at: ago(40) } };
+    expect(await listed(state({ run_halted_at: ago(60), halt_reason: 'x', phases: later }))).toBe(true);
+    expect(await listed(state({ ...blocker({ as_of: ago(90) }), phases: later }))).toBe(true);
+    expect(await listed(state({ blockers: [{ class: 'tooling', state: 'cleared' }], halt_reason: null }))).toBe(true);
+  });
+
+  it('reads a finished run in the step-map layout as finished: the last two Phase 8 steps are done by hand later', async () => {
+    const steps = (...names: string[]) => Object.fromEntries(names.map((n) => [n, 'done']));
+    const old = (phase8: object) => ({ phases: {
+      ...Object.fromEntries(PHASES.slice(0, 7).map((p) => [p, steps('a', 'b')])),
+      'solicitation-management': phase8,
+      'execution-management': { 'llo-onboarding': 'pending' },
+    } });
+    const later = { 'solicitation-monitor': 'pending', 'solicitation-review': 'pending' };
+    expect(await listed(state(old({ ...steps('solicitation-create', 'llo-invite'), ...later })))).toBe(false);
+    expect(await listed(state(old({ steps: { 'solicitation-create': { status: 'done' }, 'solicitation-review': { status: 'pending' } } })))).toBe(false);
+    expect(await listed(state(old({ 'solicitation-create': 'done', 'llo-invite': 'pending', ...later })))).toBe(true);
+    expect(await listed(state(old({ 'solicitation-create': 'pending', 'llo-invite': 'pending', ...later })))).toBe(true);
   });
 
   it('does not list a run at the stop its operator asked for, but does before that stop', async () => {
@@ -198,6 +240,41 @@ describe('the card', () => {
     expect(cards()).toEqual(b);
   });
 
+  it('stays closed when only last_actor_at moved, and reopens when a step went on', async () => {
+    const at = (step: string, hours: number) => state({
+      last_actor_at: ago(hours),
+      phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'in_progress', steps: { 'ocs-agent-setup': { status: step } } } },
+    });
+    const close = () => {
+      const b = cards();
+      Object.values(b)[0].status = 'done';
+      fs.writeFileSync(boardFile, JSON.stringify(b));
+    };
+    await run([record(at('in_progress', 40))], ['--file']);
+    close();
+    expect((await run([record(at('in_progress', 20), { modifiedAt: ago(20) })], ['--file', '--check'])).code).toBe(0);
+    expect(Object.values(cards())[0].status).toBe('done');
+    expect((await run([record(at('done', 20), { modifiedAt: ago(20) })], ['--file', '--check'])).code).toBe(1);
+    expect(Object.values(cards()).map((c) => c.status)).toEqual(['todo']);
+  });
+
+  it('warns when a live session is on the same opportunity but names no run', async () => {
+    const file = async (rows: SessionRow[]) => {
+      fs.writeFileSync(boardFile, '{}');
+      const r = await run([record()], ['--file'], { sessions: async () => rows });
+      return { out: r.out, notes: Object.values(cards())[0].notes as string };
+    };
+    const live: SessionRow = { id: 's7', title: 'Building demo-opp', running: true, runner_online: true };
+    for (const row of [live, { ...live, title: 'Build', aboutOpp: true }]) {
+      const r = await file([row]);
+      expect(r.notes).toMatch(/session may still be working.*s7/i);
+      expect(r.out).toMatch(/session may still be working.*s7/i);
+    }
+    for (const row of [{ ...live, running: false }, { ...live, title: 'Building demo-opp-two' }]) {
+      expect((await file([row])).notes).not.toMatch(/may still be working/i);
+    }
+  });
+
   it('is reopened, not doubled, when the run was resumed and stopped again', async () => {
     await run([record()], ['--file']);
     const b = cards();
@@ -241,14 +318,58 @@ describe('what it could not read is never "none"', () => {
 
   it('names a record that is not YAML, and still lists the others', async () => {
     const r = await run([record(state(), { text: 'phases: [unclosed', runId: '20261030-0000', folderId: 'f3' }), record()]);
+    expect(r.code).toBe(2);
     expect(r.out).toMatch(/could not be read.*20261030-0000/s);
     expect(r.out).toContain('20261031-1408');
   });
 
-  it('says that the sessions were not checked', async () => {
-    const r = await run([record()], [], { sessions: async () => { throw new Error('401'); } });
+  it('fails on a broken, empty or shapeless record, in the text and in the JSON', async () => {
+    for (const broken of ['', 'phases: [unclosed', 'just words', 'phases: done\ntriggered_by: {surface: board}']) {
+      const text = await run([record(state(), { text: broken })], ['--file', '--check']);
+      expect(text.code, broken).toBe(2);
+      expect(text.out).not.toMatch(/No run/);
+      const json = await run([record(state(), { text: broken })], ['--json', '--check']);
+      expect(json.code, broken).toBe(2);
+      expect(JSON.parse(json.out)).toMatchObject({ stopped: [], unreadable: [{ run: 'demo-opp/20261031-1408' }] });
+      const old = await run([record(state(), { text: broken, modifiedAt: ago(31 * 24) })], ['--check']);
+      expect(old.code, broken).toBe(0); // older than 30 days: never named
+      expect(old.out).not.toContain('20261031-1408');
+    }
+    expect(cards()).toEqual({});
+  });
+
+  it('reports a run whose times are missing or malformed as unreadable, unless it may be older', async () => {
+    const day = 24;
+    for (const times of [
+      { created: undefined, last_actor_at: undefined },
+      { created: 'yesterday', last_actor_at: 'soon' },
+      { created: ago(35 * day), last_actor_at: 'soon' },
+      { created: ago(35 * day), last_actor_at: undefined },
+    ]) {
+      const r = await run([record(state(times))], ['--json', '--file', '--check']);
+      expect(r.code, JSON.stringify(times)).toBe(2);
+      expect(JSON.parse(r.out)).toMatchObject({ stopped: [], unreadable: [{ run: 'demo-opp/20261031-1408' }] });
+      const old = await run([record(state(times), { modifiedAt: ago(31 * day) })], ['--json', '--check']);
+      expect(old.code).toBe(0);
+      expect(JSON.parse(old.out)).toMatchObject({ stopped: [], unreadable: [] });
+    }
+    // A time that can be read says it is old, and a finished run needs no times.
+    expect((await run([record(state({}, 35 * day))], ['--check'])).code).toBe(0);
+    expect((await run([record(state({ created: undefined, last_actor_at: undefined, phases: phases(...Array(8).fill('done')) }))], ['--check'])).code).toBe(0);
+    expect(cards()).toEqual({});
+  });
+
+  it('files nothing when the sessions could not be read, a 404 on the list included', async () => {
+    const sessions = canopySessions(async () => null);
+    const r = await run([record()], ['--file', '--check'], { sessions });
+    expect(r.code).toBe(2);
     expect(r.out).toContain('20261031-1408');
-    expect(r.out).toMatch(/sessions could not be checked: 401/);
+    expect(r.out).toMatch(/sessions could not be read/);
+    expect(cards()).toEqual({});
+    const json = await run([record()], ['--json', '--file'], { sessions: async () => { throw new Error('401'); } });
+    expect(json.code).toBe(2);
+    expect(JSON.parse(json.out).problems.join()).toMatch(/401/);
+    expect(cards()).toEqual({});
   });
 });
 
@@ -279,9 +400,18 @@ describe('what it reads', () => {
 
   it('finds the run across pages, skips a copy kept outside runs/, and looks inside phase folders', async () => {
     const idle = await run([], ['--json'], drive(ago(39)));
-    expect(JSON.parse(idle.out)).toMatchObject([{ run: 'ws/demo-opp/20261031-1408', folderId: 'run1', idleHours: 39 }]);
-    expect(JSON.parse((await run([], ['--json'], drive(ago(1)))).out)).toEqual([]);
+    expect(JSON.parse(idle.out).stopped).toMatchObject([{ run: 'ws/demo-opp/20261031-1408', folderId: 'run1', idleHours: 39 }]);
+    expect(JSON.parse((await run([], ['--json'], drive(ago(1)))).out).stopped).toEqual([]);
     expect((await run([], [], drive(ago(39), true))).code).toBe(2);
+  });
+
+  it('asks for the sessions of the opportunity, and says when one that claimed the run is not on canopy-web', async () => {
+    const key = '00000000-0000-4000-8000-000000000002';
+    const sessions = canopySessions(async (p) => (p.includes('opp_slug=demo-opp') ? [{ id: 's8', running: true, runner_online: true }] : p.startsWith('?') ? [] : null));
+    const s = state({ phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'in_progress', dispatch: { id: 'd', session: key } } } });
+    const r = await run([record(s)], ['--file'], { sessions });
+    expect(r.out).toMatch(/may still be working.*s8/i);
+    expect(Object.values(cards())[0].notes).toContain(`${key}, which canopy-web does not show`);
   });
 
   it('asks canopy-web once for the open sessions, and for a session that claimed a phase by its key', async () => {
@@ -293,8 +423,9 @@ describe('what it reads', () => {
     });
     const s = state({ phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'in_progress', dispatch: { id: 'd', session: key } } } });
     const r = await run([record(s), record(state(), { folderId: 'f2', runId: '20261031-2000' })], ['--json'], { sessions });
-    expect(JSON.parse(r.out)).toMatchObject([{ folderId: 'f2' }]);
-    expect(asked).toEqual(['?agent=ace&state=active&limit=500', key]);
+    expect(JSON.parse(r.out).stopped).toMatchObject([{ folderId: 'f2' }]);
+    expect(asked.filter((p) => p.startsWith('?agent=ace'))).toEqual(['?agent=ace&state=active&limit=500']);
+    expect(asked).toContain(key);
   });
 });
 
