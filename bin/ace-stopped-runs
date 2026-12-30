@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ace-stopped-runs — runs somebody asked for whose session died, so nobody was told (ace#3829).
+#
+#   bin/ace-stopped-runs                   # list them; writes nothing
+#   bin/ace-stopped-runs --file --check    # one board card each; exit 1 while one is not settled
+#
+# What counts as stopped, and why 12 hours and 30 days: lib/stopped-runs.ts.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ace-tsx" scripts/stopped-runs.ts "$@"
