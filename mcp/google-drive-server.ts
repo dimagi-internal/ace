@@ -84,6 +84,7 @@ import {
   type ReplacementCoverage,
 } from '../lib/replacement-coverage.js';
 import { assertDimagiOwnerRecipient, assertRevocablePermission, DestructiveGuardError } from '../lib/destructive-guards.js';
+import { LAST_EDITOR_FIELDS, refuseEditOverOther } from '../lib/doc-last-editor.js';
 import { googleDriveLookup, installDriveTenancyGuard } from '../lib/drive-tenancy-guard.js';
 import { extractSheetHyperlinks } from '../lib/sheets-hyperlinks.js';
 import { readGoogleDocText, type DocsGetClient } from '../lib/drive-doc-text.js';
@@ -3438,23 +3439,38 @@ server.tool(
 );
 
 // 17. Batch update a Google Doc (raw API)
+export async function handleDocsBatchUpdate(
+  { documentId, requests, editOverOthers }: {
+    documentId: string;
+    requests: Record<string, unknown>[];
+    editOverOthers?: boolean;
+  },
+  docsClient: typeof docs = docs,
+  driveClient: typeof drive = drive,
+) {
+  if (!editOverOthers) {
+    // Metadata Drive will not give us is not a reason to block the edit.
+    const meta = await driveClient.files
+      .get({ fileId: documentId, fields: LAST_EDITOR_FIELDS, supportsAllDrives: true })
+      .catch(() => null);
+    const refusal = refuseEditOverOther(meta?.data?.lastModifyingUser, false);
+    if (refusal) throw new Error(refusal);
+  }
+  const resp = await docsClient.documents.batchUpdate({ documentId, requestBody: { requests } });
+  return { documentId: resp.data.documentId, replies: resp.data.replies };
+}
+
 server.tool(
   'docs_batch_update',
-  'Execute raw Google Docs API batchUpdate requests. Supports all 40 request types: insertText, replaceAllText, deleteContentRange, insertTable, updateTextStyle, etc. See https://developers.google.com/docs/api/reference/rest/v1/documents/request for the full request schema.',
+  'Execute raw Google Docs API batchUpdate requests. Supports all 40 request types: insertText, replaceAllText, deleteContentRange, insertTable, updateTextStyle, etc. See https://developers.google.com/docs/api/reference/rest/v1/documents/request for the full request schema. Refuses a doc that somebody other than ACE changed last: a direct edit would silently undo their words.',
   {
     documentId: z.string().describe('The Google Doc ID'),
     requests: z.array(z.record(z.string(), z.unknown())).describe('Array of Docs API request objects, e.g. [{"insertText": {"location": {"index": 1}, "text": "Hello"}}]'),
+    editOverOthers: z.boolean().optional().describe('Set true only when a person asked for this edit to this doc. Without it, a doc last changed by somebody other than ACE is left alone.'),
   },
-  async ({ documentId, requests }) => {
+  async (args) => {
     try {
-      const resp = await docs.documents.batchUpdate({
-        documentId,
-        requestBody: { requests },
-      });
-      return result({
-        documentId: resp.data.documentId,
-        replies: resp.data.replies,
-      });
+      return result(await handleDocsBatchUpdate(args));
     } catch (e: any) {
       return error(e.message);
     }
