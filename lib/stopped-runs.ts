@@ -281,7 +281,7 @@ const THEN_LIFTED = new RegExp(`(\\b(then|since|now|was|and)( been)?|[;,.]) ?${R
 /** Speaks of a pause, in words the patterns above do not settle. */
 const MAY_BE_PAUSED = /\bpaus(e|ed|ing)\b|\bon hold\b|\bdo not (resume|continue|proceed)\b|\b(needs|pending|await\w*|waiting for) (\w+ ){0,2}go ahead\b/;
 /** The same, where the owner speaks. */
-const MAY_BE_STOPPED = /^(await\w*|waiting)\b|\b(stop(ped|ping)?|halted|frozen)\b(?! (a|an|the|old|nova|waiting|phase)\b)/;
+const MAY_BE_STOPPED = /^(await\w*|waiting)\b|\b(stop(ped|ping)?|halted|frozen)\b(?! (a|an|the|old|nova|phase)\b)/;
 /** Speaks of going on, now or soon. */
 const GOING = /^(running|in progress|active|live|resuming|proceed\w*|continu(e|ing)|resume)\b/;
 const CAUSE_OF_DEATH = /\b(died|dead|expired|crash\w*|time ?out|timed out|error|failed|outage|50\d)\b/;
@@ -392,10 +392,12 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
 
   const lastActor = time(state.last_actor_at) || 0;
   const going = status === 'lifted' || GOING.test(words(runStatus));
+  // A date in the wording does not date the pause, but work after that day makes one doubtful.
+  const named = span(runStatus);
   const unclear = ranOut || hint || went.some((t) => t >= pause.from) || (pause.from
     ? lastActor > pause.to + (going ? HALT_GRACE : IDLE_HOURS * HOUR)
     // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
-    : going || all.some((x) => x.status === 'in_progress') || resumedAt || state.forked_from || state.lineage?.forked_from);
+    : going || (named && moved.some((t) => t > named.to)) || all.some((x) => x.status === 'in_progress') || resumedAt || state.forked_from || state.lineage?.forked_from);
   return unclear ? { doubt: true, resumedAt } : { paused: { at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason } };
 }
 

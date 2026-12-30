@@ -313,6 +313,8 @@ describe('which runs are stopped', () => {
       { run_status: `paused-by-owner-${ago(60).slice(0, 10)}`, phases: timed(70, { status: 'in_progress', started_at: ago(30) }) },
       { run_status: 'paused by owner, see email of 2026-10-28', phases: timed(41, on) },
       { paused: null, paused_at: ago(60), phases: timed(70) },
+      { run_status: 'paused-by-owner-2026-10-30', phases: timed(41) }, // a phase ended the day after
+      ...['stopped-waiting-for-owner', 'stopped waiting on Pat', 'stopped waiting for nova'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
       ...['acknowledged; stopped', 'work stopped', 'stopped-and-saved', 'stopping', 'frozen'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
       ...['suspended: runner restarted', 'cancelled (session killed)', 'held up by nova'].map((said) => ({ run_status: said, phases: timed(41) })),
       { paused: false, owner_change: change('paused-by-owner'), phases: timed(41) },
