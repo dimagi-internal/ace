@@ -137,7 +137,7 @@ describe('which runs are stopped', () => {
 
   /** `hidden`: a pause. `doubt`: listed, saying a halt is recorded. `listed`: listed without that. */
   const verdict = async (over: Record<string, unknown>) => {
-    const [run1] = JSON.parse((await run([record(state(over))], ['--json'])).out).stopped;
+    const [run1] = JSON.parse((await run([record(state({ created: ago(100), ...over }))], ['--json'])).out).stopped;
     return !run1 ? 'hidden' : /a halt is recorded; it may be paused/.test(run1.cautions.join()) ? 'doubt' : 'listed';
   };
   /** Four phases done, the last of them `last` hours ago; Phase 5 as given. */
@@ -153,7 +153,8 @@ describe('which runs are stopped', () => {
       { run_halted_at: ago(40), halt_reason: 'x', phases: timed(40.1) },
       { ...blocker({ as_of: ago(40) }), phases: timed(41) },
       { ...blocker({ at: 'ocs-setup/ocs-agent-setup' }), phases: timed(41) },
-      { phases: timed(41, { status: 'in_progress', halt_reason: 'team missing' }) },
+      { phases: timed(41, { status: 'blocked', started_at: ago(41), blocked_at: ago(40), halt_reason: 'x' }) },
+      { phases: timed(41, { status: 'blocked' }) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd', started_at: ago(41), finished_at: ago(40) } }) },
       { halt_reason: 'no inputs', phases: phases() },
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('hidden');
@@ -181,6 +182,16 @@ describe('which runs are stopped', () => {
       { run_halted_at: ago(60), last_actor_at: ago(40), phases: timed(70) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd2', started_at: ago(40) } }) },
       { phases: timed(41, { status: 'blocked', dispatch: { id: 'd2', started_at: ago(40) } }) },
+      // Restarted, or it may have been.
+      { phases: timed(60, { status: 'in_progress', halt_reason: 'x' }) },
+      { phases: timed(60, { status: 'in_progress', halt_reason: 'x', started_at: ago(41) }) },
+      { ...blocker({ at: 'ocs-setup' }), phases: timed(60, { status: 'in_progress', started_at: ago(41) }) },
+      { phases: timed(60, { status: 'blocked', blocked_at: ago(50), started_at: ago(41) }) },
+      { phases: timed(60, { status: 'blocked', blocked_at: ago(40.1), started_at: ago(40) }) }, // minutes later
+      { phases: timed(60, { status: 'in_progress', halted_at: ago(40.1), started_at: ago(40) }) },
+      { phases: timed(60, { status: 'blocked', halt_reason: 'x', started_at: ago(41) }) },
+      { run_halted_at: ago(50), phases: timed(60, { status: 'blocked', started_at: ago(41) }) },
+      { ...blocker({ at: 'ocs-setup' }), forked_from: '20260901-0000', phases: timed(60) }, // perhaps inherited
       { phases: { ...timed(41), 'commcare-setup': { status: 'error' } } },
       { outcome: { state: 'halted', determined_by: 'operator' }, phases: timed(41) },
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('doubt');
@@ -249,6 +260,28 @@ describe('when a run counts as stopped', () => {
     const p = phases('done', 'done', 'done', 'done') as Record<string, object>;
     p['connect-setup'] = { status: 'done', completed_at: ago(40) };
     expect(await listed(state({ last_actor_at: ago(32 * 24), created: ago(32 * 24), phases: p }))).toBe(true);
+  });
+
+  it('dates a fork by its own creation, not by the phases it inherited', async () => {
+    const day = 24;
+    const inherited = Object.fromEntries(PHASES.slice(0, 4).map((p) => [p, { status: 'done', completed_at: ago(40 * day) }]));
+    const fork = (created: string, last?: string) => state({ created, last_actor_at: last, forked_from: '20260920-0000', phases: inherited });
+    for (const last of [undefined, ago(40 * day), 'soon']) {
+      const young = fork(ago(41), last);
+      expect(await listed(young), String(last)).toBe(true);
+      const broken = await run([record(young, { text: `${stringify(young)}\nbroken: [` })], ['--json', '--check']);
+      expect(broken.code).toBe(2);
+      expect(JSON.parse(broken.out).unreadable).toHaveLength(1);
+      // All its own times over 30 days back: never named, whole or broken, though the file is newer.
+      const old = fork(ago(31 * day), last);
+      for (const text of [stringify(old), `${stringify(old)}\nbroken: [`]) {
+        const r = await run([record(old, { text })], ['--json', '--check']);
+        expect(r.code).toBe(0);
+        expect(JSON.parse(r.out)).toEqual({ stopped: [], unreadable: [], problems: [] });
+      }
+    }
+    // A halt older than the fork was inherited with it.
+    expect(await listed({ ...fork(ago(41)), run_halted_at: ago(39 * day) })).toBe(true);
   });
 
   it('lists a run whose only recorded time is a creation inside the 30 days', async () => {

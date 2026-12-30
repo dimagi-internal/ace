@@ -108,12 +108,24 @@ function stepsOf(block: Obj): [string, string][] {
     .map(([name, v]) => [name, text(isObj(v) ? v.status : v) ?? 'unrecorded']);
 }
 
-/** A dispatch claimed the phase and nothing says that dispatch ended. */
-function dispatchOpen(block: unknown): boolean {
-  if (!isObj(block) || !isObj(block.dispatch) || block.dispatch.finished_at) return false;
-  const ended = Math.max(0, ...[block.completed_at, ...HALT_TIMES.map((k) => block[k])].map(time).filter((t) => t > 0));
-  return !(ended >= time(block.dispatch.started_at));
+const newestOf = (...values: unknown[]) => Math.max(0, ...values.map(time).filter((t) => t > 0));
+const openBlockers = (o: unknown): unknown[] =>
+  isObj(o) && Array.isArray(o.blockers) ? o.blockers.filter((b) => b && !(isObj(b) && b.state && b.state !== 'open')) : [];
+
+/** When a phase that is not finished last ended or halted, and last began, as far as it is recorded. */
+function endAndStart(state: Obj, block: unknown): { ended: number; started: number } {
+  const b = isObj(block) ? block : {};
+  const dispatch = isObj(b.dispatch) ? b.dispatch : {};
+  return {
+    ended: newestOf(b.completed_at, dispatch.finished_at, ...[b, state].flatMap((o) => [
+      ...HALT_TIMES.map((k) => o[k]), ...openBlockers(o).map((x) => isObj(x) && x.as_of),
+    ])),
+    started: newestOf(b.started_at, dispatch.started_at),
+  };
 }
+
+/** When the run came to be. It cannot have stopped before that, whatever times it inherited. */
+const createdAt = (state: Obj, now: number) => newestOf(...[state.created, state.forked_at].filter((t) => time(t) <= now));
 
 function phaseStatus(block: unknown): string {
   if (typeof block === 'string') return block;
@@ -131,12 +143,12 @@ function phaseStatus(block: unknown): string {
 /** Times that say when a run was asked for or begun, not how long it went on. */
 const NOT_A_STOP_TIME = new Set(['requested_at', 'created_at', 'start_notice_sent_at', 'forked_at', 'resolved_at']);
 
-/** The newest usable time in the text of a record that cannot be used otherwise. 0 when there is none. */
-function newestInText(yaml: string, now: number): number {
-  const times = [...yaml.matchAll(/(\w+_at)\s*:\s*["']?(\d{4}-\d{2}-\d{2}[^"'\s,}]*)/g)]
-    .filter(([, key]) => !NOT_A_STOP_TIME.has(key))
-    .map(([, , at]) => Date.parse(at));
-  return Math.max(0, ...times.filter((t) => t > 0 && t <= now));
+/** Does the text of a record that cannot be used otherwise still show that the run stopped before `oldest`? */
+function textIsOld(yaml: string, now: number, oldest: number): boolean {
+  const times = [...yaml.matchAll(/(\w+)\s*:\s*["']?(\d{4}-\d{2}-\d{2}[^"'\s,}]*)/g)].map(([, key, at]) => ({ key, at: Date.parse(at) }));
+  const newest = (wanted: (key: string) => boolean) => Math.max(0, ...times.filter((t) => wanted(t.key) && t.at <= now).map((t) => t.at));
+  const stop = newest((key) => key.endsWith('_at') && !NOT_A_STOP_TIME.has(key));
+  return stop > 0 && Math.max(stop, newest((key) => key === 'created' || key === 'forked_at')) < oldest;
 }
 
 /** Newest `*_at` time in the run's record that is not in the future. 0 when there is none. */
@@ -171,7 +183,9 @@ function progressOf(blocks: { key: string; block: unknown; status: string }[]) {
   });
   return {
     id: createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, 12),
-    newest: Math.max(0, ...rows.flatMap((row) => row.slice(2).map(time)).filter((t) => t > 0)),
+    newest: newestOf(...rows.flatMap((row) => row.slice(2))),
+    // Each row is [name, status, started, completed, dispatch started].
+    newestStart: newestOf(...rows.flatMap((row) => [row[2], row[4]])),
   };
 }
 
@@ -183,7 +197,7 @@ const begun = (p: PhaseNow) => p.status !== 'pending' && p.status !== 'skipped';
  * nothing can have come after one, `none` when the run went on past them all, and `doubt` when the
  * record does not tell which came first. Doubt is listed, never hidden.
  */
-function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: number): 'none' | 'pause' | 'doubt' {
+function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: number, lastStart: number): 'none' | 'pause' | 'doubt' {
   const lastActor = time(state.last_actor_at) || 0;
   const undated = all.some((p) => begun(p) && !(isObj(p.block) && time(p.block.completed_at ?? p.block.started_at) > 0));
 
@@ -193,9 +207,16 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
     if (to > 0) {
       if (progressed > to + HALT_GRACE) return 'none';
       if (lastActor > to + HALT_GRACE || (undated && !lastActor)) return 'doubt';
+      // Something began after it, or on the same undated day.
+      if (lastStart > from) return 'doubt';
       if (progressed <= from + HALT_GRACE) return 'pause';
     }
-    if (phase === next) return dispatchOpen(next.block) ? 'doubt' : 'pause';
+    // Undated from here on. A fork may have inherited it.
+    if (state.forked_from || state.lineage?.forked_from) return 'doubt';
+    if (phase === next) {
+      const { ended, started } = endAndStart(state, next.block);
+      return !begun(next) || (ended > 0 && started <= ended) ? 'pause' : 'doubt';
+    }
     return all.some(begun) ? 'doubt' : 'pause';
   };
 
@@ -206,8 +227,7 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
       const at = Math.max(0, ...HALT_TIMES.map((k) => time(o[k])).filter((t) => t > 0));
       found.push(judge(phase, at, at));
     }
-    for (const b of Array.isArray(o.blockers) ? o.blockers : []) {
-      if (!b || (isObj(b) && b.state && b.state !== 'open')) continue;
+    for (const b of openBlockers(o)) {
       const blocker = isObj(b) ? b : {};
       const key = normalizePhaseKey(String(blocker.at ?? '').split('/')[0]);
       const from = time(blocker.as_of) || 0;
@@ -249,15 +269,18 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
   let doubt = false;
   if (at >= 0 && HALTED.has(all[at].status)) {
     const wentOn = all.slice(at + 1).some(begun);
-    if (!wentOn && !dispatchOpen(all[at].block)) return null;
-    // Later phases began, or a new dispatch took the halted one up: it may have died since.
+    const { ended, started } = endAndStart(state, all[at].block);
+    // `started > ended` also when no end is recorded: then nothing says the halt came last.
+    if (!wentOn && started <= ended) return null;
+    // Later phases began, or the halted one was started again: it may have died since.
     doubt = true;
     if (wentOn) at = all.findIndex((p) => !FINISHED.has(p.status) && !HALTED.has(p.status));
   }
   if (at < 0) return null;
   const next = all[at];
   const progress = progressOf(all);
-  const halt = haltOnRecord(state, all, next, progress.newest);
+  const created = createdAt(state, now);
+  const halt = haltOnRecord(state, all, next, Math.max(progress.newest, created), Math.max(progress.newestStart, created));
   if (halt === 'pause' && !doubt) return null;
 
   if (next.status === 'pending') {
@@ -268,12 +291,11 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     if (last && state.mode === 'review' && REVIEW_CHECKPOINTS.has(last.ordinal)) return null;
   }
 
-  // It cannot have stopped before it was created, so a recent `created` will do when nothing else is there.
-  const created = time(state.created);
-  const newest = newestRecorded(state, now) || (created >= oldest && created <= now ? created : 0);
+  const recorded = newestRecorded(state, now);
+  const newest = Math.max(recorded, created);
   if (newest < oldest) {
-    // A time that says it stopped before the limit settles it. `created` alone does not say when it stopped.
-    if (newest > 0) return null;
+    // Its last time says it stopped before the limit. `created` alone does not say when it stopped.
+    if (recorded > 0) return null;
     throw new UnreadableRecord('its recorded times are missing or malformed');
   }
   return {
@@ -446,9 +468,8 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   const states: { record: RunRecord; state: Obj }[] = [];
   const unreadable: { run: string; why: string }[] = [];
   const cannotRead = (record: RunRecord, why: string) => {
-    const newest = newestInText(record.text, now);
     // It stopped before the limit, so it is never named.
-    if (newest > 0 && newest < oldest) return;
+    if (textIsOld(record.text, now, oldest)) return;
     unreadable.push({ run: `${record.opp}/${record.runId}`, why });
   };
   for (const record of found.records) {
