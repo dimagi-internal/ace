@@ -86,6 +86,17 @@ export interface StoppedRun {
   progress: string;
   /** Why a session may still be on it, although none names it. */
   cautions: string[];
+  /** Set when somebody paused the run on purpose: listed apart, never as one to resume. */
+  paused?: OwnerPause;
+}
+
+export interface OwnerPause {
+  /** When, as far as it is recorded. */
+  at?: string;
+  by?: string;
+  reason?: string;
+  /** The run's record moved on after the pause, though no phase shows that the run did. */
+  movedOn: boolean;
 }
 
 /** The run's record is there, but does not say enough to judge it. */
@@ -227,8 +238,8 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
       const at = Math.max(0, ...HALT_TIMES.map((k) => time(o[k])).filter((t) => t > 0));
       found.push(judge(phase, at, at));
     }
-    // `paused: { at, by, reason }`: a person stopped it. Without a time, nothing says it still holds.
-    if (o.paused) {
+    // The run's own pause is `ownerPause`'s; this is one phase's.
+    if (phase && o.paused) {
       const at = time(isObj(o.paused) ? o.paused.at : o.paused) || 0;
       found.push(judge(phase, at, at));
     }
@@ -248,6 +259,78 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
     found.push(judge(all.find((p) => p.key === key), 0, 0));
   }
   return found.includes('pause') ? 'pause' : found.includes('doubt') ? 'doubt' : 'none';
+}
+
+const LIFTED = /\b(resum|unpaus|lift|clear|overturn|withdrawn|no longer|not (paus|stop))/i;
+const PAUSED = /\b(paus|on hold|cancel|abort|called off)/i;
+const STOPPED = /\b(stop|halt)/i;
+const words = (v: unknown) => (text(v) ?? '').replace(/[-_]+/g, ' ');
+const saysPaused = (v: unknown) => PAUSED.test(words(v)) && !LIFTED.test(words(v));
+const saysStopped = (v: unknown) => STOPPED.test(words(v)) && !LIFTED.test(words(v));
+
+/** When a block says the run was taken up again. */
+const liftTimes = (o: unknown): unknown[] =>
+  isObj(o) ? ['resumed_at', 'unpaused_at', 'lifted_at', 'resumed', 'lifted'].flatMap((k) => [o[k], isObj(o[k]) && o[k].at]) : [];
+
+/**
+ * The pause somebody put on the whole run, while it stands. One pause is often written in several
+ * places (`paused`, `run_status`, the status of an `owner_change_*` entry), and a resume seldom clears
+ * them all. So they are read as one, dated by the newest: a run that went on after that is not paused,
+ * whatever is left in its record.
+ */
+function ownerPause(state: Obj, all: PhaseNow[], now: number): OwnerPause | null {
+  const found: { from: number; to: number; own: boolean; by?: string; reason?: string }[] = [];
+  const add = (at: unknown, own: boolean, o: Obj) => {
+    const from = time(at) || 0;
+    // A bare date covers its whole day.
+    const to = from && from + (/^\d{4}-\d{2}-\d{2}$/.test(String(at)) ? 24 * HOUR : 0);
+    found.push({ from, to, own, by: text(o.by), reason: text(o.reason) ?? text(o.summary) });
+  };
+  const lifts = [state, ...Object.values(state)].flatMap(liftTimes);
+
+  const p = state.paused;
+  if (isObj(p)) {
+    const over = p.active === false || LIFTED.test(words(p.status ?? p.state));
+    if (over) lifts.push(p.at);
+    else add(p.at ?? p.paused_at ?? p.since ?? state.paused_at, true, p);
+    lifts.push(p.cleared_at);
+  } else if (p && !LIFTED.test(words(p)) && !/^(no|none|false)$/i.test(words(p))) add(time(p) > 0 ? p : state.paused_at, true, {});
+
+  for (const [key, o] of Object.entries(state)) {
+    if (!/^owner_change(_|$)/.test(key) || !isObj(o)) continue;
+    const at = o.at ?? o.received ?? o.received_at;
+    if (LIFTED.test(words(o.status))) lifts.push(at);
+    else if (saysPaused(o.status) || saysStopped(o.status)) {
+      const stopped = o.paused_at ?? o.stopped_at;
+      add(stopped ?? at, Boolean(stopped), o);
+    }
+  }
+  // `stopped` alone may be what somebody wrote on finding it dead.
+  if (saysPaused(state.run_status) || (saysStopped(state.run_status) && /\b(owner|operator)\b/i.test(words(state.run_status)))) add(undefined, false, {});
+  if (!found.length || LIFTED.test(words(state.run_status))) return null;
+
+  const pause = found.reduce((a, b) => (b.from > a.from ? b : a));
+  const standing = (movedOn: boolean): OwnerPause => ({
+    at: pause.from ? new Date(pause.from).toISOString() : undefined,
+    by: pause.by ?? found.find((f) => f.by)?.by,
+    reason: pause.reason ?? found.find((f) => f.reason)?.reason,
+    movedOn,
+  });
+  // Nothing says when, so nothing can be said to have come after it.
+  if (!pause.from) return standing(false);
+  if (newestOf(...lifts.filter((t) => time(t) <= now)) >= pause.from) return null;
+  // A fork inherited it.
+  if (createdAt(state, now) > pause.to) return null;
+
+  // An owner's change is dated when it came. Its status is written later, once the work under way has wound down.
+  const settled = pause.to + HALT_GRACE;
+  const long = pause.to + IDLE_HOURS * HOUR;
+  const moved = all.map((x) => ({ key: x.key, at: progressOf([x]).newest })).filter((x) => x.at > settled);
+  const newestStart = newestOf(...all.flatMap(({ block: b }) => (isObj(b) ? [b.started_at, isObj(b.dispatch) && b.dispatch.started_at] : [])));
+  if (moved.some((x) => x.at > long)) return null;
+  // The phase under way may finish after the pause; a second one does not begin.
+  if (pause.own && (newestStart > settled || moved.length > 1)) return null;
+  return standing((time(state.last_actor_at) || 0) > long);
 }
 
 /**
@@ -286,7 +369,8 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
   const progress = progressOf(all);
   const created = createdAt(state, now);
   const halt = haltOnRecord(state, all, next, Math.max(progress.newest, created), Math.max(progress.newestStart, created));
-  if (halt === 'pause' && !doubt) return null;
+  const paused = ownerPause(state, all, now) ?? undefined;
+  if (halt === 'pause' && !doubt && !paused) return null;
 
   if (next.status === 'pending') {
     const last = all.slice(0, at).reverse().find((p) => p.status !== 'skipped');
@@ -314,6 +398,7 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     claimedBy: all.flatMap((p) => (isObj(p.block) && isObj(p.block.dispatch) && text(p.block.dispatch.session)) || []),
     progress: progress.id,
     cautions: doubt || halt === 'doubt' ? ['Check first: a halt is recorded; it may be paused.'] : [],
+    paused,
   };
 }
 
@@ -433,12 +518,12 @@ export const USAGE = `ace-stopped-runs: runs somebody asked for whose session di
   bin/ace-stopped-runs           # list them (writes nothing)
   bin/ace-stopped-runs --file    # and make or reopen one board card for each
   bin/ace-stopped-runs --check   # exit 1 while one has no closed card
-  bin/ace-stopped-runs --json    # {stopped, unreadable, problems}
+  bin/ace-stopped-runs --json    # {stopped, paused, unreadable, problems}
   --hours N  silence that counts as stopped (default ${IDLE_HOURS})
   --days N   how far back to look (default and most: ${MAX_AGE_DAYS})
 
 Exit 2: something could not be read or filed, so the answer is not complete.
-It never writes to a run and never messages anybody.`;
+A run paused on purpose is listed apart, and gets no card. It never writes to a run and never messages anybody.`;
 
 function number(args: string[], flag: string, fallback: number): number {
   const i = args.indexOf(flag);
@@ -493,6 +578,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   );
 
   const stopped: StoppedRun[] = [];
+  const paused: StoppedRun[] = [];
   /** Runs whose sessions could not be read: one may be at work, so they get no card. */
   const unsure = new Set<StoppedRun>();
   for (const { record, state } of states) {
@@ -518,6 +604,10 @@ export async function main(args: string[], deps: Deps): Promise<number> {
       continue;
     }
     if (lastWrite > quiet) continue;
+    if (run.paused) {
+      paused.push({ ...run, lastWrite: new Date(lastWrite).toISOString(), idleHours: Math.floor((now - lastWrite) / HOUR) });
+      continue;
+    }
     let cautions = run.cautions;
     let sessionsRead = true;
     try {
@@ -548,7 +638,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   const code = problems.length || unreadable.length ? 2 : args.includes('--check') && open.length ? 1 : 0;
 
   if (args.includes('--json')) {
-    print(JSON.stringify({ stopped: open.map((run) => ({ ...run, card: cards.get(run)?.key })), unreadable, problems }, null, 2));
+    print(JSON.stringify({ stopped: open.map((run) => ({ ...run, card: cards.get(run)?.key })), paused, unreadable, problems }, null, 2));
     return code;
   }
   if (!open.length && !problems.length && !unreadable.length) print(`No run that somebody asked for has stopped unnoticed (last ${days} days).`);
@@ -559,6 +649,12 @@ export async function main(args: string[], deps: Deps): Promise<number> {
     for (const c of run.cautions) print(`  ${c}`);
   }
   if (open.length) print('\nIn this turn, for each: resume the run, or tell the person who asked that it stopped. Then close its card.');
+  if (paused.length) print('Paused on purpose, so not to be resumed unless whoever paused it says so:');
+  for (const { run, paused: p } of paused) {
+    const why = p!.reason && p!.reason.replace(/\s+/g, ' ');
+    print(`  ${run}: paused${p!.at ? ` ${p!.at}` : ', no time recorded'}${p!.by ? ` by ${p!.by}` : ''}${why ? `: ${why.length > 160 ? `${why.slice(0, 160)}…` : why}` : ''}`);
+    if (p!.movedOn) print('    Its record moved on after that: check that the pause still holds.');
+  }
   if (unreadable.length) print(`Run records that could not be read, so nothing is known about them: ${unreadable.map((u) => `${u.run} (${u.why})`).join(', ')}`);
   for (const p of problems) print(p);
   return code;

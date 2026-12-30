@@ -157,8 +157,6 @@ describe('which runs are stopped', () => {
       { phases: timed(41, { status: 'blocked' }) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd', started_at: ago(41), finished_at: ago(40) } }) },
       { halt_reason: 'no inputs', phases: phases() },
-      { paused: { at: ago(40), by: 'the owner', reason: 'x' }, phases: timed(41) },
-      { paused: { at: ago(40.1), reason: 'x' }, phases: timed(40) }, // the phase in flight finished minutes later
       { phases: timed(41, { status: 'pending', paused: { at: ago(40) } }) },
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('hidden');
   });
@@ -185,8 +183,6 @@ describe('which runs are stopped', () => {
       { ...blocker({ as_of: ago(40).slice(0, 10) }), phases: timed(40) }, // the same day
       { ...blocker({ at: 'connect-setup' }), phases: timed(40) }, // that phase then finished
       { halt_reason: 'x', run_halted_at: 'yesterday', phases: timed(40) },
-      { paused: true, phases: timed(40) },
-      { paused: { reason: 'no time given' }, phases: timed(40) },
       { run_halted_at: ago(60), last_actor_at: ago(40), phases: timed(70) },
       { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd2', started_at: ago(40) } }) },
       { phases: timed(41, { status: 'blocked', dispatch: { id: 'd2', started_at: ago(40) } }) },
@@ -205,6 +201,72 @@ describe('which runs are stopped', () => {
     ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('doubt');
     await run([record(state({ halt_reason: 'x', phases: timed(40) }))], ['--file']);
     expect(Object.values(cards())[0].notes).toMatch(/a halt is recorded; it may be paused/);
+  });
+
+  /** Where a run is listed: among the stopped, apart as paused, or nowhere. */
+  const place = async (over: Record<string, unknown>) => {
+    const o = JSON.parse((await run([record(state({ created: ago(100), ...over }))], ['--json'])).out);
+    return o.stopped.length ? 'stopped' : o.paused.length ? 'paused' : 'nowhere';
+  };
+  const change = (status: string | undefined, at = ago(43)) => ({ at, by: 'pat@example.org', summary: 'start from the app we have', status });
+
+  it('lists a run its owner paused apart, wherever the pause is written', async () => {
+    for (const over of [
+      { paused: { at: ago(40), by: 'the owner', reason: 'x' }, phases: timed(41) },
+      { paused: { at: ago(40.1), reason: 'x' }, phases: timed(40) },
+      { paused: true, phases: timed(40) },
+      { paused: { reason: 'no time given' }, phases: timed(40) },
+      { paused: ago(40), phases: timed(41) },
+      { paused: ago(40).slice(0, 10), phases: timed(40) }, // a date alone is that whole day
+      { paused: { at: ago(43) }, phases: timed(43.6, { status: 'done', started_at: ago(43.5), completed_at: ago(40) }), last_actor_at: ago(40) },
+      { run_status: 'paused', phases: timed(40) },
+      { run_status: 'stopped-by-owner', phases: timed(40) },
+      { owner_change: change('paused-by-owner-stop'), phases: timed(41) }, // two phases ended before the work wound down
+      { owner_change: change(undefined), owner_change_2: change('stopped by the owner'), phases: timed(41) },
+      { owner_change_2: change('paused'), paused: { at: ago(40) }, run_status: 'adapting-the-old-app', phases: timed(41) },
+      { paused: { at: ago(40) }, owner_change_2: change('resumed', ago(50)), phases: timed(41) }, // paused again since
+      { paused: { at: ago(40) }, halt_reason: 'x', phases: timed(41) },
+      { paused: { at: ago(40) }, phases: { ...timed(41), 'commcare-setup': { status: 'error' } } },
+    ]) expect(await place(over), JSON.stringify(over)).toBe('paused');
+  });
+
+  it('lists it among the stopped again when it went on after the pause and then died', async () => {
+    const on = { status: 'in_progress', started_at: ago(40) };
+    for (const over of [
+      { paused: { at: ago(60) }, phases: timed(70, on) },
+      { paused: { at: ago(60) }, run_status: 'paused', owner_change: change('paused-by-owner', ago(61)), phases: timed(70, on) }, // nobody cleared it
+      { paused: { at: ago(41) }, phases: timed(43, on) },
+      { paused: { at: ago(60) }, phases: timed(70, { status: 'in_progress', dispatch: { id: 'd', started_at: ago(40) } }) },
+      { paused: { at: ago(60) }, phases: timed(70, { status: 'done', completed_at: ago(40) }) }, // one phase, no start recorded
+      { owner_change_2: change('paused-by-owner', ago(60)), phases: timed(70, on) },
+      { paused: { at: ago(60), resumed_at: ago(50) }, phases: timed(70) },
+      { paused: { at: ago(60), status: 'lifted' }, run_status: 'paused', owner_change: change('paused', ago(61)), phases: timed(70) },
+      { paused: { at: ago(60) }, resume_2: { resumed_at: ago(50) }, phases: timed(70) },
+      { paused: { at: ago(60) }, owner_change_2: change('resumed-by-owner', ago(50)), phases: timed(70) },
+      { paused: { at: ago(60) }, run_status: 'resumed', phases: timed(70) },
+      { paused: { at: ago(60) }, forked_from: '20260901-0000', created: ago(50), phases: timed(70) },
+      { owner_change: change(undefined), phases: timed(40) },
+      { owner_change: change('applied'), run_status: 'adapting-the-old-app', phases: timed(40) },
+      { owner_change: change('no longer paused'), phases: timed(40) },
+      { run_status: 'stopped', phases: timed(40) }, // perhaps written on finding it dead
+    ]) expect(await place(over), JSON.stringify(over)).toBe('stopped');
+  });
+
+  it('files no card for a paused run and does not fail on it, but shows it with who and why', async () => {
+    const s = state({ created: ago(100), paused: { at: ago(40), by: 'pat@example.org', reason: 'not a fresh build' }, phases: timed(41) });
+    const r = await run([record(s)], ['--file', '--check']);
+    expect(r.code).toBe(0);
+    expect(cards()).toEqual({});
+    expect(r.out).toMatch(/Paused on purpose.*\n.*20261031-1408: paused .* by pat@example\.org: not a fresh build/);
+    expect(r.out).not.toMatch(/resume the run|moved on/);
+    const moved = await run([record({ ...s, paused: { at: ago(60) }, phases: timed(70) })]);
+    expect(moved.out).toMatch(/moved on after that/);
+  });
+
+  it('never names a paused run older than the limit, or a finished one', async () => {
+    const day = 24;
+    expect(await place({ paused: { at: ago(35 * day) }, created: ago(36 * day), last_actor_at: ago(35 * day) })).toBe('nowhere');
+    expect(await place({ run_status: 'paused', phases: phases(...Array(8).fill('done')) })).toBe('nowhere');
   });
 
   it('does not read an unknown step status as done', async () => {
@@ -285,7 +347,7 @@ describe('when a run counts as stopped', () => {
       for (const text of [stringify(old), `${stringify(old)}\nbroken: [`]) {
         const r = await run([record(old, { text })], ['--json', '--check']);
         expect(r.code).toBe(0);
-        expect(JSON.parse(r.out)).toEqual({ stopped: [], unreadable: [], problems: [] });
+        expect(JSON.parse(r.out)).toEqual({ stopped: [], paused: [], unreadable: [], problems: [] });
       }
     }
     // A halt older than the fork was inherited with it.
@@ -479,7 +541,7 @@ describe('what it could not read is never "none"', () => {
       for (const text of [stringify(s), `${stringify(s)}\nbroken: [`]) {
         const r = await run([record(s, { text })], ['--json', '--check']);
         expect(r.code, text).toBe(0);
-        expect(JSON.parse(r.out)).toEqual({ stopped: [], unreadable: [], problems: [] });
+        expect(JSON.parse(r.out)).toEqual({ stopped: [], paused: [], unreadable: [], problems: [] });
       }
     }
     // A time that can be read says it is old, and a finished run needs no times.
