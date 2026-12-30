@@ -274,12 +274,14 @@ const PAUSED = new RegExp([
   '^(await\\w*|waiting (for|on)) (the )?(owner|operator)\\b',
 ].join('|'));
 /** In an owner's change these are the owner's; in `run_status` they may be what killed it (`halted: nova 503`). */
-const STOPPED = new RegExp(`${RUN}(stop(ped)?|halted|aborted)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending|as|awaiting|waiting|requested|acknowledged)\\b)`);
+const STOPPED = new RegExp(`${RUN}(stop(ped)?|halted|aborted)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending|as|awaiting|requested|acknowledged)\\b)`);
 const RESUMED = '(resumed|unpaused|un paused|lifted|cleared|restarted|reopened|continued)';
 const LIFTED = new RegExp(`${RUN}(${RESUMED}\\b(?! (the|a|an|old|nova)\\b)|resume$|resume approved|overturned|withdrawn|no longer (paused|stopped)|not (paused|stopped|on hold)|go ahead)`);
 const THEN_LIFTED = new RegExp(`(\\b(then|since|now|was|and)( been)?|[;,.]) ?${RESUMED}\\b`);
 /** Speaks of a pause, in words the patterns above do not settle. */
-const MAY_BE_PAUSED = /\bpaus(e|ed|ing)\b|\bon hold\b|\bdo not (resume|continue|proceed)\b|\bgo ahead\b|^(await\w*|waiting)\b/;
+const MAY_BE_PAUSED = /\bpaus(e|ed|ing)\b|\bon hold\b|\bdo not (resume|continue|proceed)\b|\b(needs|pending|await\w*|waiting for) (\w+ ){0,2}go ahead\b/;
+/** The same, where the owner speaks. */
+const MAY_BE_STOPPED = /^(await\w*|waiting)\b|\b(stop(ped|ping)?|halted|frozen)\b(?! (a|an|the|old|nova|waiting|phase)\b)/;
 /** Speaks of going on, now or soon. */
 const GOING = /^(running|in progress|active|live|resuming|proceed\w*|continu(e|ing)|resume)\b/;
 const CAUSE_OF_DEATH = /\b(died|dead|expired|crash\w*|time ?out|timed out|error|failed|outage|50\d)\b/;
@@ -287,7 +289,7 @@ const CAUSE_OF_DEATH = /\b(died|dead|expired|crash\w*|time ?out|timed out|error|
 function saying(v: unknown, ownerSpeaks = false): 'paused' | 'lifted' | 'both' | undefined {
   const said = words(v);
   if (LIFTED.test(said)) return 'lifted';
-  if (!PAUSED.test(said) && !(ownerSpeaks && STOPPED.test(said))) return MAY_BE_PAUSED.test(said) ? 'both' : undefined;
+  if (!PAUSED.test(said) && !(ownerSpeaks && STOPPED.test(said))) return MAY_BE_PAUSED.test(said) || (ownerSpeaks && MAY_BE_STOPPED.test(said)) ? 'both' : undefined;
   return THEN_LIFTED.test(said) || (!ownerSpeaks && CAUSE_OF_DEATH.test(said)) ? 'both' : 'paused';
 }
 const OUT_OF_QUOTA = /\b(usage|rate|session|token|weekly|hour) limit\b|\blimit reached\b|\bout of credits\b/;
@@ -314,6 +316,8 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
   const found: { from: number; to: number; own: boolean; by?: string; reason?: string }[] = [];
   let resumedAt = 0;
   let hint = false;
+  /** When an owner's change spoke of going on. */
+  const went: number[] = [];
   const lift = (v: unknown, later = 0) => {
     const at = span(v);
     if (at && at.from <= now) resumedAt = Math.max(resumedAt, Math.min(at.to + later, now));
@@ -328,7 +332,7 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
     found.push({ ...(span(at) ?? { from: 0, to: 0 }), own, by: text(o.by), reason: text(o.reason) ?? text(o.summary) });
 
   [state, ...Object.values(state)].forEach((o) => isObj(o) && liftsIn(o, LIFTS).forEach((v) => lift(v)));
-  for (const [key, o] of Object.entries(state)) if (/^resume(_|$)/.test(key) && isObj(o)) lift(o.at);
+  for (const [key, o] of Object.entries(state)) if (/^resume(_\d+)?$/.test(key) && isObj(o)) lift(o.at);
   const p = Array.isArray(state.paused) ? state.paused.at(-1) : state.paused;
   if (isObj(p)) {
     const at = dated(p) ?? state.paused_at;
@@ -339,17 +343,18 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
     if (p.active === false || said === 'lifted' || ends.some((k) => p[k] === true) || (!at && liftsIn(p, ends).length)) lift(at, HALT_GRACE);
     else if (Object.values(p).some((v) => v !== null && v !== '')) add(at, true, p);
     hint ||= said === 'both' || Boolean(p.resumed_by);
-  } else if (p === false || /^(no|none|false)$/.test(words(p)) || saying(p) === 'lifted') hint = true;
+  } else if (p === false || p === null || /^(no|none|false)$/.test(words(p)) || saying(p) === 'lifted') hint = true;
   else if (p) {
     add(span(p) ? p : state.paused_at, true, { reason: span(p) ? undefined : p });
     hint ||= saying(p) === 'both';
-  } else if (span(state.paused_at)) add(state.paused_at, true, { by: state.paused_by });
+  }
+  if (!p && span(state.paused_at)) add(state.paused_at, true, { by: state.paused_by });
 
   for (const [key, o] of Object.entries(state)) {
     if (!/^owner_change(_|$)/.test(key) || !isObj(o)) continue;
     const said = saying(o.status, true);
     if (said === 'lifted') lift(dated(o));
-    hint ||= GOING.test(words(o.status));
+    if (GOING.test(words(o.status))) went.push(span(dated(o))?.to ?? Infinity);
     if (said !== 'paused' && said !== 'both') continue;
     lift(o.cleared_at);
     const stopped = [o.paused_at, o.stopped_at].find((v) => span(v));
@@ -360,8 +365,9 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
   const runStatus = current.status ?? current.state;
   const status = saying(runStatus);
   if (status === 'paused' || status === 'both') {
-    add([current.at, state.run_status_at, runStatus, state.paused_at].find((v) => span(v)), true, { by: current.by, reason: current.reason ?? runStatus });
-    hint ||= status === 'both';
+    add([current.at, state.run_status_at, state.paused_at].find((v) => span(v)), true, { by: current.by, reason: current.reason ?? runStatus });
+    // Without the owner named, these may be what killed it.
+    hint ||= status === 'both' || (/^(suspended|cancell?ed|held)\b/.test(words(runStatus)) && !/\b(owner|operator|user)\b/.test(words(runStatus)));
   }
   if (!found.length) return p ? { resumedAt } : {};
 
@@ -386,7 +392,7 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
 
   const lastActor = time(state.last_actor_at) || 0;
   const going = status === 'lifted' || GOING.test(words(runStatus));
-  const unclear = ranOut || hint || (pause.from
+  const unclear = ranOut || hint || went.some((t) => t >= pause.from) || (pause.from
     ? lastActor > pause.to + (going ? HALT_GRACE : IDLE_HOURS * HOUR)
     // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
     : going || all.some((x) => x.status === 'in_progress') || resumedAt || state.forked_from || state.lineage?.forked_from);

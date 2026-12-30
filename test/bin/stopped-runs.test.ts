@@ -228,15 +228,17 @@ describe('which runs are stopped', () => {
       { paused: { at: ago(40) }, owner_change_2: change('resumed', ago(50)), phases: timed(41) }, // paused again since
       { paused: { at: ago(40) }, halt_reason: 'x', phases: timed(41) },
       // What would lift it is not that it was lifted.
-      ...['paused-until-owner-resumes', 'paused, do not resume without Pat', 'paused until the owner clears it', 'paused-awaiting-clearance', 'paused until resumed by Pat', 'paused, not yet resumed', 'on-hold', 'held-by-owner', 'suspended-by-owner', 'parked', 'waiting-for-owner', 'stopped-by-user', 'run paused by the owner', 'cancelled',
+      ...['paused-until-owner-resumes', 'paused, do not resume without Pat', 'paused until the owner clears it', 'paused-awaiting-clearance', 'paused until resumed by Pat', 'paused, not yet resumed', 'on-hold', 'held-by-owner', 'suspended-by-owner', 'parked', 'waiting-for-owner', 'stopped-by-user', 'run paused by the owner',
         'paused, to be resumed by Pat', 'paused; will be resumed after review', 'paused, resuming Monday', 'paused; needs go ahead from Pat', 'paused; phase 3 cleared and saved', 'paused by owner, old build withdrawn',
         'stopped-as-requested by the owner', 'paused the run as asked', 'acknowledged; run paused', 'user-stopped', 'stop-requested']
         .flatMap((said) => [{ run_status: said }, { owner_change: change(said) }, { paused: { at: ago(40) }, run_status: said }, { paused: { at: ago(40), status: said } }].map((o) => ({ ...o, phases: timed(41) }))),
       { paused: { at: ago(40) }, run_status: 'resumed', phases: timed(41) }, // left from an earlier pause
       { owner_change: change('paused-by-owner', ago(43.5)), paused: { at: ago(43.5) }, phases: timed(41) }, // the change's time, copied
       { paused_at: ago(40), paused_by: 'pat', phases: timed(41) },
+      { paused: { at: ago(40) }, resume_plan: { at: ago(40), how: 'when Pat says' }, phases: timed(41) },
+      { paused: { at: ago(40) }, owner_change: change('in-progress', ago(60)), phases: timed(41) }, // said before the pause
       { run_status: { state: 'paused', at: ago(40) }, phases: timed(41) },
-      ...['stopped-as-requested', 'stopped-awaiting-instructions', 'halt-requested', 'stop acknowledged'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
+      ...['stopped-as-requested', 'stopped-awaiting-instructions', 'halt-requested', 'stop acknowledged', 'cancelled'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
       { paused: { at: ago(40), resumed_at: ago(60) }, phases: timed(41) }, // paused again, the old resume left in
       { paused: { at: ago(40) }, owner_change: { ...change('paused-by-owner', ago(40)), resolved_at: ago(39.9) }, phases: timed(41) },
       { paused: { at: ago(40), by: 'pat@example.org', reason: 'visit quota to be decided' }, phases: timed(41) },
@@ -251,7 +253,6 @@ describe('which runs are stopped', () => {
     for (const over of [
       { paused: { at: ago(60) }, phases: timed(70, on) },
       { paused: { at: ago(60) }, run_status: 'paused', owner_change: change('paused-by-owner', ago(61)), phases: timed(70, on) }, // nobody cleared it
-      { run_status: `paused-by-owner-${ago(60).slice(0, 10)}`, phases: timed(70, { status: 'in_progress', started_at: ago(30) }) },
       { run_status: { state: 'paused', at: ago(60) }, phases: timed(70, on) },
       { paused: { at: ago(60) }, resume: { at: ago(50) }, phases: timed(70) },
       { paused: { at: ago(60) }, run_resumed_at: ago(50), phases: timed(70) },
@@ -282,6 +283,9 @@ describe('which runs are stopped', () => {
       { paused: { at: ago(60) }, phases: timed(70, { status: 'in_progress', resumed_at: ago(40) }) },
       { paused: { by: 'pat', requested_at: ago(60) }, phases: timed(70, on) },
       { paused: {}, phases: timed(40) },
+      { run_status: 'paused-until-2026-11-10', paused: { at: ago(60) }, resumed_at: ago(50), phases: timed(70, on) },
+      ...['awaiting-nova-build', 'waiting for ocs indexing', 'awaiting-review'].map((said) => ({ run_status: said, phases: timed(40) })),
+      { owner_change: change('approved, go ahead with the old app'), phases: timed(41) },
     ]) expect(await place(over), JSON.stringify(over)).toBe('stopped');
   });
 
@@ -306,6 +310,11 @@ describe('which runs are stopped', () => {
       { paused: { at: ago(50) }, owner_change_2: change('proceed', ago(45)), phases: timed(60) },
       ...['acknowledged-paused', 'work paused', 'do-not-resume', 'awaiting-go-ahead', 'waiting for Pat', 'pausing'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
       ...['suspended: session expired', 'cancelled: tool timeout'].map((said) => ({ run_status: said, phases: timed(41) })),
+      { run_status: `paused-by-owner-${ago(60).slice(0, 10)}`, phases: timed(70, { status: 'in_progress', started_at: ago(30) }) },
+      { run_status: 'paused by owner, see email of 2026-10-28', phases: timed(41, on) },
+      { paused: null, paused_at: ago(60), phases: timed(70) },
+      ...['acknowledged; stopped', 'work stopped', 'stopped-and-saved', 'stopping', 'frozen'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
+      ...['suspended: runner restarted', 'cancelled (session killed)', 'held up by nova'].map((said) => ({ run_status: said, phases: timed(41) })),
       { paused: false, owner_change: change('paused-by-owner'), phases: timed(41) },
       { paused: { at: ago(60), by: 'ace@example.org', reason: '5-hour limit reached' }, phases: timed(61) },
       ...['paused-then-resumed', 'paused before phase 4, then resumed', 'paused until Monday; resumed Monday'].map((said) => ({ owner_change: change(said), phases: timed(41) })),
