@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const SKILL = readFileSync(join(process.cwd(), 'skills/inbox-triage/SKILL.md'), 'utf8');
+const SKILL = readFileSync(join(process.cwd(), 'skills/inbox-triage/record.md'), 'utf8');
 
 describe('inbox-triage authors claims for an act-tier decision', () => {
   it('names the pending claims file', () => {

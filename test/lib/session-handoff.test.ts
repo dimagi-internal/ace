@@ -266,7 +266,7 @@ describe('the halt paths are told to use it (ace#1093)', () => {
   it('inbox-triage gives an UNROUTABLE thread a parked-draft home (ace#2381)', () => {
     // The comms-log home only exists under a run folder; an unroutable
     // thread's parked draft must land on its board task instead.
-    const skill = read('skills/inbox-triage/SKILL.md');
+    const skill = read('skills/inbox-triage/parking.md');
     expect(skill).toMatch(/unroutable thread has no comms-log/i);
     expect(skill).toMatch(/parked draft goes on the board\s+task/i);
   });

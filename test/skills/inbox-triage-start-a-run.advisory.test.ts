@@ -19,7 +19,7 @@ import { join } from 'node:path';
  */
 describe('inbox-triage: Start a run action (ace#2961)', () => {
   const skill = readFileSync(
-    join(__dirname, '../../skills/inbox-triage/SKILL.md'),
+    join(__dirname, '../../skills/inbox-triage/work.md'),
     'utf8',
   );
 

@@ -171,7 +171,7 @@ export const ACE_OWNED_OPP_ROOT: OppRootEntry[] = [
       'an outbound email ACE ITSELF drafted and parked awaiting sign-off. Migrated, ACE reads ' +
       'its own unsent prose back as curated Phase 1 source evidence — the no-inferred-backstory ' +
       'class through the same self-referential back door as the retired ledger. Note the ' +
-      'CONVENTION is to park a draft in the thread comms-log (skills/inbox-triage § 4b step 2), ' +
+      'CONVENTION is to park a draft in the thread comms-log (skills/inbox-triage § Parked drafts), ' +
       'which is already claimed below; this entry covers the standalone doc that gets written ' +
       'anyway, and a false positive is now visible because Step 5b logs what it declines',
     ref: 'dimagi-internal/ace#2112',

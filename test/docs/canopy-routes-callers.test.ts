@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { REPO_ROOT as ROOT, orchestratorDocs } from '../helpers/repo';
+import { REPO_ROOT as ROOT, orchestratorDocs, skillGuideFiles } from '../helpers/repo';
 
 /**
  * Who may steer ACE is canopy-web's decision — never a file in this repo.
@@ -93,7 +93,7 @@ describe('an unproven member is fixed at the domain, not hard-coded around', () 
   // Jonathan, 2026-10-07: the unaligned-DKIM domain was fixed at its DNS; the docs
   // keep the general rule and must not grow per-domain workarounds.
   it('routing docs name no specific domain or signing host', () => {
-    for (const f of ['CLAUDE.md', 'skills/inbox-triage/SKILL.md', 'skills/answer-caller/SKILL.md']) {
+    for (const f of ['CLAUDE.md', ...skillGuideFiles('inbox-triage'), 'skills/answer-caller/SKILL.md']) {
       expect(read(f), f).not.toMatch(/dimagi-associate\.com|gappssmtp/);
     }
   });

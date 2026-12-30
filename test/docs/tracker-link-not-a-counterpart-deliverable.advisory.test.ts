@@ -66,11 +66,12 @@ describe('a tracker link is never a counterpart deliverable (ace#2386)', () => {
   });
 
   it('inbox-triage step 2d: a defect that is a question gets ASKED, not filed at them', () => {
-    const doc = read('skills/inbox-triage/SKILL.md');
-    const step2d = flat(
-      doc.slice(doc.indexOf('d. **Decide the intent'), doc.indexOf('e. **Approval step')),
-    );
-    expect(step2d, 'step 2d not found').not.toBe('');
+    // The step names the rule and sends every reply to reply.md, which holds it in full.
+    const core = read('skills/inbox-triage/SKILL.md');
+    const step = flat(core.slice(core.indexOf('d. **Decide the intent'), core.indexOf('e. **Turn-mode step')));
+    expect(step).toMatch(/read `reply\.md` before you draft/);
+    expect(step).toMatch(/never cite a GitHub issue or PR/);
+    const step2d = flat(read('skills/inbox-triage/reply.md'));
     expect(step2d).toContain('Never cite a GitHub issue or PR');
     expect(step2d).toMatch(/is ASKED as a question/);
     expect(step2d).toMatch(/asked for BY NUMBER/);

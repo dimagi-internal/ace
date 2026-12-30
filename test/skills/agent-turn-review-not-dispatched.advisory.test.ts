@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, skillGuideFiles } from '../helpers/repo';
 
 /**
  * ACE's pre-send review must never instruct its own bypass.
@@ -37,7 +37,7 @@ import { REPO_ROOT as ROOT } from '../helpers/repo';
 const REFERRERS = [
   'skills/agent-turn-review/SKILL.md',
   'skills/turn/SKILL.md',
-  'skills/inbox-triage/SKILL.md',
+  ...skillGuideFiles('inbox-triage'),
   'skills/self-review/SKILL.md',
 ];
 

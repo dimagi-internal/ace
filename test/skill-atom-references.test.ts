@@ -11,7 +11,7 @@
  *   1. Build the live atom registry by parsing `server.tool('<name>', …)`
  *      calls in every `mcp/*-server.ts` (same parse the registration-
  *      coverage test uses).
- *   2. Scan every `skills/*\/SKILL.md` for backtick-wrapped tokens that
+ *   2. Scan every `.md` of each skill folder (bar its CHANGELOG) for backtick-wrapped tokens that
  *      LOOK atom-shaped (prefix matches a real MCP namespace).
  *   3. For each mentioned token:
  *      - If it's in the registry → fine.
@@ -38,7 +38,7 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { orchestratorDocs } from './helpers/repo';
+import { listSkills, orchestratorDocs, skillGuideFiles } from './helpers/repo';
 
 const REPO_ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -196,7 +196,7 @@ function extractRegisteredAtoms(): Set<string> {
 function extractDocMentions(): Map<string, Set<string>> {
   // Returns a map: token → set of source-doc paths that mention it.
   // Scans every markdown file in the three locations skills reference
-  // atoms from: `skills/*/SKILL.md`, `agents/*.md`, and
+  // atoms from: each skill folder's `.md` files, `agents/*.md`, and
   // `playbook/integrations/*.md`. The PR-S widening added the latter
   // two — same drift class, just a different surface (procedure docs
   // and integration playbooks can paraphrase atoms as easily as
@@ -209,10 +209,10 @@ function extractDocMentions(): Map<string, Set<string>> {
   );
   const mentions = new Map<string, Set<string>>();
   const sources: string[] = [];
-  const skillsDir = path.join(REPO_ROOT, 'skills');
-  for (const d of fs.readdirSync(skillsDir)) {
-    const p = path.join(skillsDir, d, 'SKILL.md');
-    if (fs.existsSync(p)) sources.push(p);
+  // Every file of a skill's guide, not only SKILL.md: a paragraph that moves to
+  // a side file keeps its check. CHANGELOG.md is history and may name dead atoms.
+  for (const s of listSkills()) {
+    for (const r of skillGuideFiles(s)) sources.push(path.join(REPO_ROOT, r));
   }
   // docs/orchestrator-reference.md and docs/orchestrator/ hold orchestrator
   // procedure that moved out of agents/ (anything there registers as a
