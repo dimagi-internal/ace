@@ -97,22 +97,46 @@ const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : und
 
 const time = (v: unknown) => (typeof v === 'string' ? Date.parse(v) : NaN);
 
+/** What an older phase block holds beside its steps. Step names have no underscore. */
+const NOT_A_STEP = new Set(['status', 'verdict', 'mode', 'notes', 'note', 'reason', 'summary', 'outcome', 'dispatch', 'products', 'steps', 'blocker', 'blockers', 'error']);
+
 /** `[step, status]` of a phase block: under `steps`, or in the older shape where the block is the map. */
 function stepsOf(block: Obj): [string, string][] {
-  return Object.entries(isObj(block.steps) ? block.steps : block).flatMap(([name, v]): [string, string][] => {
-    const status = isObj(v) ? text(v.status) : text(v);
-    const known = status && (STEP_SETTLED.has(status) || HALTED.has(status) || status === 'pending' || status === 'in_progress');
-    return known ? [[name, status]] : [];
-  });
+  const nested = isObj(block.steps);
+  return Object.entries(nested ? block.steps : block)
+    .filter(([name]) => nested || !(NOT_A_STEP.has(name) || name.includes('_')))
+    .map(([name, v]) => [name, text(isObj(v) ? v.status : v) ?? 'unrecorded']);
+}
+
+/** A dispatch claimed the phase and nothing says that dispatch ended. */
+function dispatchOpen(block: unknown): boolean {
+  if (!isObj(block) || !isObj(block.dispatch) || block.dispatch.finished_at) return false;
+  const ended = Math.max(0, ...[block.completed_at, ...HALT_TIMES.map((k) => block[k])].map(time).filter((t) => t > 0));
+  return !(ended >= time(block.dispatch.started_at));
 }
 
 function phaseStatus(block: unknown): string {
   if (typeof block === 'string') return block;
   if (!isObj(block)) return 'pending';
-  if (text(block.status)) return block.status.trim();
+  const own = text(block.status);
+  // Begun, whatever the status still says.
+  if (own === 'pending' && (block.started_at || isObj(block.dispatch))) return 'in_progress';
+  if (own) return own;
   const steps = stepsOf(block).filter(([name]) => !AFTER_THE_RUN.has(name)).map(([, status]) => status);
   if (steps.every((s) => s === 'pending')) return 'pending';
+  // A status nobody knows (`failed`) is not a finished one.
   return steps.find((s) => HALTED.has(s)) ?? (steps.every((s) => STEP_SETTLED.has(s)) ? 'done' : 'in_progress');
+}
+
+/** Times that say when a run was asked for or begun, not how long it went on. */
+const NOT_A_STOP_TIME = new Set(['requested_at', 'created_at', 'start_notice_sent_at', 'forked_at', 'resolved_at']);
+
+/** The newest usable time in the text of a record that cannot be used otherwise. 0 when there is none. */
+function newestInText(yaml: string, now: number): number {
+  const times = [...yaml.matchAll(/(\w+_at)\s*:\s*["']?(\d{4}-\d{2}-\d{2}[^"'\s,}]*)/g)]
+    .filter(([, key]) => !NOT_A_STOP_TIME.has(key))
+    .map(([, , at]) => Date.parse(at));
+  return Math.max(0, ...times.filter((t) => t > 0 && t <= now));
 }
 
 /** Newest `*_at` time in the run's record that is not in the future. 0 when there is none. */
@@ -129,8 +153,8 @@ function newestRecorded(state: Obj, now: number): number {
       walk(v);
     }
   };
-  see(state.created);
   see(state.last_actor_at);
+  HALT_TIMES.forEach((k) => see(state[k]));
   walk(state.phases);
   return newest;
 }
@@ -139,9 +163,11 @@ function newestRecorded(state: Obj, now: number): number {
 function progressOf(blocks: { key: string; block: unknown; status: string }[]) {
   const rows = blocks.flatMap(({ key, block, status }) => {
     const b = isObj(block) ? block : {};
-    const times = (o: unknown) => (isObj(o) ? [o.started_at, o.completed_at] : []);
+    const times = (o: unknown) => (isObj(o) ? [o.started_at, o.completed_at, ...(isObj(o.dispatch) ? [o.dispatch.started_at] : [])] : []);
     const steps = stepsOf(b).map(([name, st]) => [`${key}/${name}`, st, ...times((isObj(b.steps) ? b.steps : b)[name])]);
-    return [[key, status, ...times(b)], ...steps];
+    // A new dispatch is a new start, even when nothing else in the phase shows it.
+    const claim = isObj(b.dispatch) ? [[`${key} dispatch`, String(b.dispatch.id)]] : [];
+    return [[key, status, ...times(b)], ...claim, ...steps];
   });
   return {
     id: createHash('sha256').update(JSON.stringify(rows)).digest('hex').slice(0, 12),
@@ -149,28 +175,61 @@ function progressOf(blocks: { key: string; block: unknown; status: string }[]) {
   };
 }
 
-/** Did the run record a halt or an open blocker, and not go on since? */
-function pausedOnRecord(state: Obj, phase: unknown, progressed: number): boolean {
-  const wentOn = (at: number) => at > 0 && progressed > at + HALT_GRACE;
-  for (const o of [state, phase]) {
-    if (!isObj(o)) continue;
-    const times = HALT_TIMES.map((k) => o[k]).filter(Boolean);
-    if ((times.length || HALT_KEYS.some((k) => o[k])) && !wentOn(Math.max(0, ...times.map(time).filter((t) => t > 0)))) return true;
+type PhaseNow = { key: string; ordinal: number; block: unknown; status: string };
+const begun = (p: PhaseNow) => p.status !== 'pending' && p.status !== 'skipped';
+
+/**
+ * What the halts and open blockers on record say about a run standing at `next`: a `pause` only when
+ * nothing can have come after one, `none` when the run went on past them all, and `doubt` when the
+ * record does not tell which came first. Doubt is listed, never hidden.
+ */
+function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: number): 'none' | 'pause' | 'doubt' {
+  const lastActor = time(state.last_actor_at) || 0;
+  const undated = all.some((p) => begun(p) && !(isObj(p.block) && time(p.block.completed_at ?? p.block.started_at) > 0));
+
+  /** `phase` is where it bit, when known; it was written between `from` and `to`, when known. */
+  const judge = (phase: PhaseNow | undefined, from: number, to: number) => {
+    if (phase && all.some((p) => p.ordinal > phase.ordinal && begun(p))) return 'none';
+    if (to > 0) {
+      if (progressed > to + HALT_GRACE) return 'none';
+      if (lastActor > to + HALT_GRACE || (undated && !lastActor)) return 'doubt';
+      if (progressed <= from + HALT_GRACE) return 'pause';
+    }
+    if (phase === next) return dispatchOpen(next.block) ? 'doubt' : 'pause';
+    return all.some(begun) ? 'doubt' : 'pause';
+  };
+
+  const found: string[] = [];
+  const look = (o: unknown, phase?: PhaseNow) => {
+    if (!isObj(o)) return;
+    if ([...HALT_KEYS, ...HALT_TIMES].some((k) => o[k])) {
+      const at = Math.max(0, ...HALT_TIMES.map((k) => time(o[k])).filter((t) => t > 0));
+      found.push(judge(phase, at, at));
+    }
     for (const b of Array.isArray(o.blockers) ? o.blockers : []) {
       if (!b || (isObj(b) && b.state && b.state !== 'open')) continue;
+      const blocker = isObj(b) ? b : {};
+      const key = normalizePhaseKey(String(blocker.at ?? '').split('/')[0]);
+      const from = time(blocker.as_of) || 0;
       // A bare date covers its whole day.
-      const asOf = isObj(b) && typeof b.as_of === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.as_of) ? `${b.as_of}T23:59:59Z` : isObj(b) && b.as_of;
-      if (!wentOn(time(asOf))) return true;
+      const day = /^\d{4}-\d{2}-\d{2}$/.test(String(blocker.as_of)) ? 24 * HOUR : 0;
+      found.push(judge(all.find((p) => p.key === key) ?? phase, from, from && from + day));
     }
+  };
+  look(state);
+  for (const p of all) if (p.status !== 'skipped') look(p.block, p);
+  if (isObj(state.outcome) && state.outcome.state === 'halted') {
+    const key = normalizePhaseKey(String(state.outcome.stopped_at ?? '').split('/')[0]);
+    found.push(judge(all.find((p) => p.key === key), 0, 0));
   }
-  return false;
+  return found.includes('pause') ? 'pause' : found.includes('doubt') ? 'doubt' : 'none';
 }
 
 /**
  * The run as stopped, or null when it is finished, waits on purpose, stopped before `oldest`, or
  * nobody asked for it. Throws `UnreadableRecord` when its times cannot say how old the stop is.
  */
-export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest: number): Omit<StoppedRun, 'lastWrite' | 'idleHours' | 'cautions'> | null {
+export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest: number): Omit<StoppedRun, 'lastWrite' | 'idleHours'> | null {
   if (state.phases !== undefined && !isObj(state.phases)) throw new UnreadableRecord('its phases are not a mapping');
   if (state.triggered_by === undefined || state.triggered_by === null) return null;
   const asked = isObj(state.triggered_by) ? state.triggered_by : {};
@@ -178,18 +237,28 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
   // `initiated_by` is whoever's machine started the run; ACE's own address says nothing of who asked.
   const starter = [text(state.initiated_by)].find((who) => who && who !== 'unknown' && !/^ace@/i.test(who));
   const requester = text(asked.requester) ?? (threadId && `whoever wrote thread ${threadId}`) ?? starter ?? NO_REQUESTER;
-  if (state.outcome && parseOutcome(state.outcome).ok) return null;
+  // A recorded end is an end. `halted` is weighed below, like any other halt.
+  if (state.outcome && parseOutcome(state.outcome).ok && state.outcome.state !== 'halted') return null;
 
   const blocks = isObj(state.phases) ? state.phases : {};
   const all = RUN_PHASES.map((p) => {
     const block = blocks[p.agentName] ?? blocks[p.key];
     return { ...p, block, status: phaseStatus(block) };
   });
-  const at = all.findIndex((p) => !FINISHED.has(p.status));
-  if (at < 0 || HALTED.has(all[at].status)) return null;
+  let at = all.findIndex((p) => !FINISHED.has(p.status));
+  let doubt = false;
+  if (at >= 0 && HALTED.has(all[at].status)) {
+    const wentOn = all.slice(at + 1).some(begun);
+    if (!wentOn && !dispatchOpen(all[at].block)) return null;
+    // Later phases began, or a new dispatch took the halted one up: it may have died since.
+    doubt = true;
+    if (wentOn) at = all.findIndex((p) => !FINISHED.has(p.status) && !HALTED.has(p.status));
+  }
+  if (at < 0) return null;
   const next = all[at];
   const progress = progressOf(all);
-  if (pausedOnRecord(state, next.block, progress.newest)) return null;
+  const halt = haltOnRecord(state, all, next, progress.newest);
+  if (halt === 'pause' && !doubt) return null;
 
   if (next.status === 'pending') {
     const last = all.slice(0, at).reverse().find((p) => p.status !== 'skipped');
@@ -199,11 +268,12 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     if (last && state.mode === 'review' && REVIEW_CHECKPOINTS.has(last.ordinal)) return null;
   }
 
-  const newest = newestRecorded(state, now);
+  // It cannot have stopped before it was created, so a recent `created` will do when nothing else is there.
+  const created = time(state.created);
+  const newest = newestRecorded(state, now) || (created >= oldest && created <= now ? created : 0);
   if (newest < oldest) {
-    // Old only when the run's own last time says so; `created` alone does not say when it stopped.
-    const last = time(state.last_actor_at);
-    if (last > 0 && last <= now) return null;
+    // A time that says it stopped before the limit settles it. `created` alone does not say when it stopped.
+    if (newest > 0) return null;
     throw new UnreadableRecord('its recorded times are missing or malformed');
   }
   return {
@@ -216,6 +286,7 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     summaryUrl: text(state.ace_web_summary_url),
     claimedBy: all.flatMap((p) => (isObj(p.block) && isObj(p.block.dispatch) && text(p.block.dispatch.session)) || []),
     progress: progress.id,
+    cautions: doubt || halt === 'doubt' ? ['Check first: a halt is recorded; it may be paused.'] : [],
   };
 }
 
@@ -292,7 +363,7 @@ export function canopyBoard(canopy: string): Board {
       const title = `Stopped run: ${run.run}, ${askedBy(run)}`.slice(0, 300);
       const known = run.requester !== NO_REQUESTER;
       const tell = known ? `tell ${run.requester} it stopped` : `find who asked (${NO_REQUESTER}) and tell them it stopped`;
-      const next = `Resume it (/ace:run ${run.run}), or ${tell}; then close this card.`.slice(0, 300);
+      const next = `${run.cautions.length ? 'Read the notes first. ' : ''}Resume it (/ace:run ${run.run}), or ${tell}; then close this card.`.slice(0, 300);
       if (card) {
         call('set', '--task-id', id(run), '--status', 'todo', '--title', title, '--next-action', next, '--append-notes', stopped(run));
       } else {
@@ -374,7 +445,12 @@ export async function main(args: string[], deps: Deps): Promise<number> {
 
   const states: { record: RunRecord; state: Obj }[] = [];
   const unreadable: { run: string; why: string }[] = [];
-  const cannotRead = (record: RunRecord, why: string) => unreadable.push({ run: `${record.opp}/${record.runId}`, why });
+  const cannotRead = (record: RunRecord, why: string) => {
+    const newest = newestInText(record.text, now);
+    // It stopped before the limit, so it is never named.
+    if (newest > 0 && newest < oldest) return;
+    unreadable.push({ run: `${record.opp}/${record.runId}`, why });
+  };
   for (const record of found.records) {
     // Its file is older than the limit, so the run is too.
     if (!(Date.parse(record.modifiedAt) >= oldest)) continue;
@@ -401,7 +477,9 @@ export async function main(args: string[], deps: Deps): Promise<number> {
       run = unfinishedRun(record, state, now, oldest);
     } catch (e) {
       if (!(e instanceof UnreadableRecord)) throw e;
-      cannotRead(record, e.message);
+      // Written lately: it may be working, and the next turn looks again.
+      const wrote = await deps.newestWrite(record).catch(() => record.modifiedAt);
+      if (Math.max(Date.parse(record.modifiedAt), Date.parse(wrote)) <= quiet) cannotRead(record, e.message);
       continue;
     }
     if (!run) continue;
@@ -414,12 +492,12 @@ export async function main(args: string[], deps: Deps): Promise<number> {
       continue;
     }
     if (lastWrite > quiet) continue;
-    let cautions: string[] = [];
+    let cautions = run.cautions;
     let sessionsRead = true;
     try {
       const rows = await deps.sessions(run);
       if (rows.some((s) => worksOn(s, run!))) continue;
-      cautions = cautionsFor(rows, run);
+      cautions = [...cautions, ...cautionsFor(rows, run)];
     } catch (e) {
       sessionsRead = false;
       problems.push(`${run.run}: its sessions could not be read, so one may be working on it and no card was filed: ${(e as Error).message}`);

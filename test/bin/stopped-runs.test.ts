@@ -135,18 +135,66 @@ describe('which runs are stopped', () => {
     expect(JSON.parse((await run([record(), next], ['--json'])).out).stopped).toEqual([]);
   });
 
-  it('takes a recorded halt or open blocker for a pause, until the run goes on past it', async () => {
-    const blocker = (over: object) => ({ blockers: [{ class: 'awaiting-human', state: 'open', ...over }] });
-    for (const halt of [
-      { halt_reason: 'waiting on a decision' }, { run_halted_at: ago(40) }, { session_halt: { why: 'limit' } },
-      blocker({}), blocker({ as_of: ago(40).slice(0, 10) }),
-      { phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'in_progress', halt_reason: 'team missing' } } },
-    ]) expect(await listed(state(halt)), JSON.stringify(halt)).toBe(false);
+  /** `hidden`: a pause. `doubt`: listed, saying a halt is recorded. `listed`: listed without that. */
+  const verdict = async (over: Record<string, unknown>) => {
+    const [run1] = JSON.parse((await run([record(state(over))], ['--json'])).out).stopped;
+    return !run1 ? 'hidden' : /a halt is recorded; it may be paused/.test(run1.cautions.join()) ? 'doubt' : 'listed';
+  };
+  /** Four phases done, the last of them `last` hours ago; Phase 5 as given. */
+  const timed = (last: number, phase5: object = { status: 'pending' }) => ({
+    ...Object.fromEntries(PHASES.slice(0, 4).map((p, i) => [p, { status: 'done', completed_at: ago(last + 3 - i) }])),
+    'ocs-setup': phase5,
+  });
+  const blocker = (over: object) => ({ blockers: [{ class: 'awaiting-human', state: 'open', ...over }] });
 
-    const later = { ...phases('done', 'done', 'done', 'done'), 'connect-setup': { status: 'done', completed_at: ago(40) } };
-    expect(await listed(state({ run_halted_at: ago(60), halt_reason: 'x', phases: later }))).toBe(true);
-    expect(await listed(state({ ...blocker({ as_of: ago(90) }), phases: later }))).toBe(true);
-    expect(await listed(state({ blockers: [{ class: 'tooling', state: 'cleared' }], halt_reason: null }))).toBe(true);
+  it('takes a halt that nothing came after for a pause', async () => {
+    for (const halt of [
+      { run_halted_at: ago(40) },
+      { run_halted_at: ago(40), halt_reason: 'x', phases: timed(40.1) },
+      { ...blocker({ as_of: ago(40) }), phases: timed(41) },
+      { ...blocker({ at: 'ocs-setup/ocs-agent-setup' }), phases: timed(41) },
+      { phases: timed(41, { status: 'in_progress', halt_reason: 'team missing' }) },
+      { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd', started_at: ago(41), finished_at: ago(40) } }) },
+      { halt_reason: 'no inputs', phases: phases() },
+    ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('hidden');
+  });
+
+  it('does not let an old halt hide a run that went on after it', async () => {
+    for (const halt of [
+      { run_halted_at: ago(60), halt_reason: 'x', phases: timed(40) },
+      { ...blocker({ as_of: ago(90) }), phases: timed(40) },
+      { ...blocker({ at: 'commcare-setup/app-deploy' }), phases: timed(40) },
+      { ...blocker({ at: 'commcare-setup' }) }, // the order of the phases is enough
+      { phases: { ...timed(40), 'commcare-setup': { status: 'done', halt_reason: 'old' } } },
+      { ...blocker({ at: 'ocs-setup', as_of: ago(60) }), phases: timed(70, { status: 'in_progress', dispatch: { id: 'd2', started_at: ago(41) } }) },
+      { blockers: [{ class: 'tooling', state: 'cleared' }], halt_reason: null },
+    ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('listed');
+  });
+
+  it('lists the run, saying a halt is recorded, when it cannot tell which came first', async () => {
+    for (const halt of [
+      { halt_reason: 'waiting on a decision', phases: timed(40) },
+      { ...blocker({}), phases: timed(40) },
+      { ...blocker({ as_of: ago(40).slice(0, 10) }), phases: timed(40) }, // the same day
+      { ...blocker({ at: 'connect-setup' }), phases: timed(40) }, // that phase then finished
+      { halt_reason: 'x', run_halted_at: 'yesterday', phases: timed(40) },
+      { run_halted_at: ago(60), last_actor_at: ago(40), phases: timed(70) },
+      { phases: timed(41, { status: 'in_progress', halt_reason: 'x', dispatch: { id: 'd2', started_at: ago(40) } }) },
+      { phases: timed(41, { status: 'blocked', dispatch: { id: 'd2', started_at: ago(40) } }) },
+      { phases: { ...timed(41), 'commcare-setup': { status: 'error' } } },
+      { outcome: { state: 'halted', determined_by: 'operator' }, phases: timed(41) },
+    ]) expect(await verdict(halt), JSON.stringify(halt)).toBe('doubt');
+    await run([record(state({ halt_reason: 'x', phases: timed(40) }))], ['--file']);
+    expect(Object.values(cards())[0].notes).toMatch(/a halt is recorded; it may be paused/);
+  });
+
+  it('does not read an unknown step status as done', async () => {
+    const steps = (o: object) => ({ 'idea-to-design': { status: 'done' }, 'scenarios-and-acceptance': o });
+    const rest = Object.fromEntries(PHASES.slice(2, 8).map((p) => [p, { status: 'done' }]));
+    for (const block of [{ a: 'done', b: 'failed' }, { b: 'failed' }, { a: 'done', b: { status: 'failed' } }, { steps: { a: { status: 'done' }, b: { status: 'crashed' } } }, { a: 'done', b: null }]) {
+      expect(await verdict({ phases: { ...steps(block), ...rest } }), JSON.stringify(block)).toBe('listed');
+    }
+    expect(await verdict({ phases: { ...steps({ a: 'done', verdict: 'pass', summary_artifact: 'x.md', completed_at: ago(40) }), ...rest } })).toBe('hidden');
   });
 
   it('reads a finished run in the step-map layout as finished: the last two Phase 8 steps are done by hand later', async () => {
@@ -203,6 +251,10 @@ describe('when a run counts as stopped', () => {
     expect(await listed(state({ last_actor_at: ago(32 * 24), created: ago(32 * 24), phases: p }))).toBe(true);
   });
 
+  it('lists a run whose only recorded time is a creation inside the 30 days', async () => {
+    expect(await listed(state({ last_actor_at: undefined }))).toBe(true);
+  });
+
   it('does not list a run a session is working on now, and does when that session’s machine is gone', async () => {
     const s = (over: Partial<SessionRow>): SessionRow => ({ id: 's1', title: '', opening: '/ace:turn --thread th1', running: true, runner_online: true, ...over });
     const withSession = (x: SessionRow, st: unknown = state()) => listed(st, {}, { sessions: async () => [x] });
@@ -256,6 +308,28 @@ describe('the card', () => {
     expect(Object.values(cards())[0].status).toBe('done');
     expect((await run([record(at('done', 20), { modifiedAt: ago(20) })], ['--file', '--check'])).code).toBe(1);
     expect(Object.values(cards()).map((c) => c.status)).toEqual(['todo']);
+  });
+
+  it('reopens after a second death in the same phase, seen only in its new dispatch', async () => {
+    const at = (id: string, hours: number, status: string, extra = {}) => state({
+      phases: { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status, dispatch: { id, session: id, started_at: ago(hours), ...extra } } },
+    });
+    for (const status of ['in_progress', 'pending']) {
+      fs.writeFileSync(boardFile, '{}');
+      await run([record(at('d1', 41, status))], ['--file']);
+      const b = cards();
+      Object.values(b)[0].status = 'done';
+      fs.writeFileSync(boardFile, JSON.stringify(b));
+      // A later heartbeat of the same dispatch is not a new start.
+      expect((await run([record(at('d1', 41, status, { heartbeat_at: ago(40) }))], ['--file', '--check'])).code).toBe(0);
+      expect((await run([record(at('d2', 20, status), { modifiedAt: ago(20) })], ['--file', '--check'])).code).toBe(1);
+      expect(Object.values(cards()).map((c) => c.status)).toEqual(['todo']);
+    }
+  });
+
+  it('sees a phase begun past the operator’s stop though it still reads pending', async () => {
+    const p = { ...phases('done', 'done', 'done', 'done'), 'ocs-setup': { status: 'pending', dispatch: { id: 'd', started_at: ago(40) } } };
+    expect(await listed(state({ operator_stop_after_phase: { phase: 'connect-setup', status: 'fired' }, phases: p }))).toBe(true);
   });
 
   it('warns when a live session is on the same opportunity but names no run', async () => {
@@ -352,6 +426,20 @@ describe('what it could not read is never "none"', () => {
       const old = await run([record(state(times), { modifiedAt: ago(31 * day) })], ['--json', '--check']);
       expect(old.code).toBe(0);
       expect(JSON.parse(old.out)).toMatchObject({ stopped: [], unreadable: [] });
+    }
+    // Written in the last 12 hours: it may be working.
+    const bad = state({ created: undefined, last_actor_at: 'soon' });
+    expect((await run([record(bad, { modifiedAt: ago(2) })], ['--check'])).code).toBe(0);
+    expect((await run([record(bad)], ['--check'], { newestWrite: async () => ago(2) })).code).toBe(0);
+    // Any time that shows it stopped before the limit keeps it unnamed, whatever else is missing or broken.
+    const p = { ...phases('done', 'done', 'done'), 'connect-setup': { status: 'done', completed_at: ago(35 * day) } };
+    for (const last_actor_at of [undefined, 'soon', ago(35 * day)]) {
+      const s = state({ created: ago(36 * day), last_actor_at, phases: p });
+      for (const text of [stringify(s), `${stringify(s)}\nbroken: [`]) {
+        const r = await run([record(s, { text })], ['--json', '--check']);
+        expect(r.code, text).toBe(0);
+        expect(JSON.parse(r.out)).toEqual({ stopped: [], unreadable: [], problems: [] });
+      }
     }
     // A time that can be read says it is old, and a finished run needs no times.
     expect((await run([record(state({}, 35 * day))], ['--check'])).code).toBe(0);
