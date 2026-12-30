@@ -1025,17 +1025,19 @@ export class PlaywrightBackend implements ConnectClient {
     let learnAppId = '';
     let deliverAppDomain = '';
     let deliverAppId = '';
+    let learnHost: string | undefined;
+    let deliverHost: string | undefined;
     if (detailHtmlText) {
       const detailHtml = detailHtmlText;
-      const matches = [...detailHtml.matchAll(/\/a\/([a-z0-9_-]+)\/apps\/(?:view\/)?([a-f0-9]{32})/g)];
+      const matches = [...detailHtml.matchAll(/(?:https?:\/\/([\w.-]+))?\/a\/([a-z0-9_-]+)\/apps\/(?:view\/)?([a-f0-9]{32})/g)];
       const seen = new Set<string>();
-      const uniq: Array<{ domain: string; appId: string }> = [];
+      const uniq: Array<{ domain: string; appId: string; host?: string }> = [];
       for (const m of matches) {
-        const key = `${m[1]}/${m[2]}`;
-        if (!seen.has(key)) { seen.add(key); uniq.push({ domain: m[1], appId: m[2] }); }
+        const key = `${m[2]}/${m[3]}`;
+        if (!seen.has(key)) { seen.add(key); uniq.push({ domain: m[2], appId: m[3], host: m[1] }); }
       }
-      if (uniq[0]) { learnAppId = uniq[0].appId; learnAppDomain = uniq[0].domain; }
-      if (uniq[1]) { deliverAppId = uniq[1].appId; deliverAppDomain = uniq[1].domain; }
+      if (uniq[0]) { learnAppId = uniq[0].appId; learnAppDomain = uniq[0].domain; learnHost = uniq[0].host; }
+      if (uniq[1]) { deliverAppId = uniq[1].appId; deliverAppDomain = uniq[1].domain; deliverHost = uniq[1].host; }
     }
 
     return {
@@ -1098,10 +1100,10 @@ export class PlaywrightBackend implements ConnectClient {
       program_name: detail.program_name,
       dashboard_read: dashboardRead,
       learn_app: learnAppId
-        ? { cc_domain: learnAppDomain, cc_app_id: learnAppId, name: '' }
+        ? { cc_domain: learnAppDomain, cc_app_id: learnAppId, name: '', ...(learnHost ? { hq_host: learnHost } : {}) }
         : undefined,
       deliver_app: deliverAppId
-        ? { cc_domain: deliverAppDomain, cc_app_id: deliverAppId, name: '' }
+        ? { cc_domain: deliverAppDomain, cc_app_id: deliverAppId, name: '', ...(deliverHost ? { hq_host: deliverHost } : {}) }
         : undefined,
     };
   };

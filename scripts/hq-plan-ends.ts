@@ -63,7 +63,7 @@ async function runSpaces(): Promise<UsedSpaces> {
   const problems = complete ? [] : ['Drive searched only part of the shared drives, so a run and its space may be missing here.'];
   const spaces = records.flatMap((r) => {
     try {
-      return spacesInRun(r.text).map((domain) => ({ domain, usedBy: `run ${r.opp}/${r.runId}` }));
+      return spacesInRun(r.text).map((s) => ({ ...s, usedBy: `run ${r.opp}/${r.runId}` }));
     } catch (e) {
       problems.push(`The record of run ${r.opp}/${r.runId} could not be read, so its project space is not known: ${(e as Error).message.split('\n')[0]}`);
       return [];
@@ -72,6 +72,8 @@ async function runSpaces(): Promise<UsedSpaces> {
   return { spaces, problems };
 }
 
+/** One read per server goes first: a server with its own login would else sign in once for every space. */
+const first = new Map<string, Promise<unknown>>();
 let code = 2;
 try {
   code = await main(process.argv.slice(2), {
@@ -80,7 +82,12 @@ try {
     readPlan: async (space) => {
       const hq = registry.get(space.server);
       if (!hq) throw new Error(`ACE has no login for the ${space.server} server`);
-      return hq.getSubscription({ domain: space.domain });
+      const read = () => hq.getSubscription({ domain: space.domain });
+      const before = first.get(space.server);
+      if (before) return before.then(read);
+      const mine = read();
+      first.set(space.server, mine.catch(() => undefined));
+      return mine;
     },
     board: canopyPlanBoard(canopyExe() ?? 'canopy'),
     print: (line) => console.log(line),

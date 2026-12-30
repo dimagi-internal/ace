@@ -114,8 +114,15 @@ describe('which plans are ending', () => {
     ['the pause HQ queues by itself', { is_paused: true, name: 'CommCare Paused Edition' }],
     ['a plan that starts after a gap, in which HQ pauses the space', { date_start: 'Mar 12, 2026' }],
     ['the Free plan, which closes the API', { name: 'CommCare Free Edition' }],
+    ['a smaller plan', { name: 'CommCare Standard Edition - Pay Monthly' }],
   ])('does not take for a renewal: %s', async (_, over) => {
     expect((await json({ a: page({ next_subscription: next(over) }) })).ending).toHaveLength(1);
+  });
+
+  it.each([
+    ['its own name again', 'Made-up Plan'], ['a larger edition', 'CommCare Enterprise Edition'], ['an edition beside the word Community', 'Community Health Partners Enterprise 2026'],
+  ])('takes for a renewal: %s', async (_, name) => {
+    expect(await json({ a: page({ next_subscription: next({ name }) }) })).toMatchObject({ ending: [], unknown: [], renewed: [{ space: 'a' }] });
   });
 
   it('counts auto-renew only once HQ has queued the next plan', async () => {
@@ -128,7 +135,7 @@ describe('which plans are ending', () => {
     await run({ a: page() });
     const paused = page({ edition: 'Paused', name: 'CommCare Paused Edition', is_paused: true, date_start: 'Mar 10, 2026', date_end: '--', days_left: null });
     const r = await run({ a: paused }, ['--file', '--check'], { now: Date.parse('2026-03-12T09:00:00Z') });
-    expect(r.code).toBe(1);
+    expect(r.code).toBe(3);
     expect(r.out).toContain('ended 2026-03-10');
     expect(cards()).toHaveLength(1);
   });
@@ -143,7 +150,7 @@ describe('which plans are ending', () => {
 describe('the card', () => {
   it('is made once per space and end date, whatever the server, and says what to do by when', async () => {
     const pages = { 'us/a': page(), 'eu/a': page(), 'us/b': page() };
-    expect((await run(pages, ['--file', '--check'])).code).toBe(1);
+    expect((await run(pages, ['--file', '--check'])).code).toBe(3);
     await run(pages);
     expect((await run(pages, ['--check'])).out).toMatch(/CON-1[^]*CON-2[^]*CON-3/);
     expect(cards()).toHaveLength(3);
@@ -163,7 +170,7 @@ describe('the card', () => {
     putCard({ ...cards()[0], status: 'done' });
     const r = await run({ a: page() }, ['--file', '--check']);
     expect(cards()).toHaveLength(1);
-    expect(r.code).toBe(1);
+    expect(r.code).toBe(3);
     expect(r.out).toMatch(/CON-1, closed/);
   });
 
@@ -177,8 +184,11 @@ describe('the card', () => {
 
   it.each([
     ['another end date', { title: 'HQ plan for a ended', notes: 'Ended Mar 10, 2025.' }],
-    ['a space whose name only contains this one', { title: 'HQ plan for a-b ends 10 March', notes: '2026-03-10' }],
-    ['the same name on another server', { title: 'HQ plan for a ends', notes: '2026-03-10', links: [{ url: 'https://eu.commcarehq.org/a/a/settings/' }] }],
+    ['a space whose name only contains this one', { title: 'HQ plan for a-b ends 2026-03-10' }],
+    ['the same name on another server', { title: 'HQ plan for a ends 2026-03-10', links: [{ url: 'https://eu.commcarehq.org/a/a/settings/' }] }],
+    ['an old end that was moved to this one', { ext_id: 'T9', status: 'done', title: 'HQ plan for a ends 10 March 2025', notes: 'Extended: a now ends Mar 10, 2026' }],
+    ['another kind of plan', { status: 'done', title: 'Write the test plan for a by 2026-03-10' }],
+    ['a space with a longer dotted name', { title: 'HQ plan for a.b ends 2026-03-10' }],
     ['other work in the space', { title: 'Rebuild the apps in a', notes: 'The plan ends 2026-03-10.' }],
   ])('is made in spite of a card about %s', async (_, card) => {
     putCard({ key: 'CON-1', ext_id: 'T1', ...card });
@@ -186,9 +196,22 @@ describe('the card', () => {
     expect(cards()).toHaveLength(2);
   });
 
+  it('by hand and without a link or server covers the US space only', async () => {
+    putCard({ key: 'CON-1', ext_id: 'T1', title: 'HQ plan for a ends 2026-03-10' });
+    await run({ 'us/a': page(), 'eu/a': page() });
+    expect(cards().map((c) => c.title)).toEqual(['HQ plan for a ends 2026-03-10', 'HQ plan of a (eu) ends 2026-03-10']);
+  });
+
+  it('for a space that is already paused does not ask for something before a day that is gone', async () => {
+    await run({ a: page({ edition: 'Paused', name: 'CommCare Paused Edition', is_paused: true, date_start: 'Feb 26, 2026', date_end: '--', days_left: null }) });
+    expect(cards()[0].title).toBe('HQ plan of a ended 2026-02-26');
+    expect(cards()[0].next_action).not.toMatch(/before/);
+    expect(cards()[0].notes).not.toMatch(/Paused Edition.*ends/);
+  });
+
   it('is never made without --file', async () => {
     const r = await run({ a: page() }, ['--check']);
-    expect([r.code, cards()]).toEqual([1, []]);
+    expect([r.code, cards()]).toEqual([3, []]);
   });
 
   it('that cannot be written is a failure, and the plan is still named', async () => {
@@ -211,6 +234,7 @@ describe('what could not be read is unknown, never fine', () => {
     ['a plan about to end with no word on the next one', page({ next_subscription: undefined })],
     ['a next plan without a start date', page({ next_subscription: next({ date_start: undefined }) })],
     ['a next plan that may be a pause', page({ next_subscription: next({ is_paused: undefined }) })],
+    ['a next plan whose name says nothing of its size', page({ next_subscription: next({ name: 'Practice space (no charge)' }) })],
     ['a paused plan without its date', page({ is_paused: true, date_start: null, date_end: '--' })],
   ])('%s', async (_, p) => {
     const r = await run({ a: p, b: page({ date_end: '--', days_left: null }) }, ['--file', '--check']);
@@ -234,6 +258,21 @@ describe('what could not be read is unknown, never fine', () => {
     expect(r.code).toBe(2);
     expect(r.out).toContain('Read 1 of 2');
     expect((await run({}, [], { spaces: async () => { throw new Error('boom'); } })).code).toBe(2);
+  });
+
+  it('gives up on a read that never answers, and still shows the rest', async () => {
+    const never = new Promise<never>(() => {});
+    const r = await run({ a: page(), b: page() }, ['--file'], {
+      patience: 50, readPlan: (s) => (s.domain === 'b' ? never : Promise.resolve(parseSubscriptionPage(page(), 'a')!)),
+    });
+    expect(r.code).toBe(2);
+    expect(r.out).toMatch(/a: ends[^]*b: no answer/);
+    const list = await liveSpaces({
+      patience: 50, servers: [{ server: 'us', baseUrl: 'https://www.commcarehq.org', domain: 'home' }],
+      memberSpaces: async () => ['m'], opportunitySpaces: async () => ({ spaces: [], problems: [] }), runSpaces: () => never,
+    });
+    expect(list.spaces).toHaveLength(2);
+    expect(list.problems.join()).toMatch(/runs on Drive.*no answer/);
   });
 
   it('refuses a flag it does not know', async () => {
@@ -268,6 +307,11 @@ describe('which spaces live work uses', () => {
     }));
     expect(r.unreachable.map((u) => u.space)).toEqual(['partner', 'other']);
     expect(r.unreachable[0].why).toMatch(/Opp 1.*opp\/run/);
+  });
+
+  it('does not take a space for the one of the same name on another server', async () => {
+    const r = await liveSpaces(sources({ runSpaces: async () => ({ spaces: [{ domain: 'home', usedBy: 'opp/run', host: 'eu.commcarehq.org' }, { domain: 'demo', usedBy: 'opp/run', host: 'eu.commcarehq.org' }], problems: [] }) }));
+    expect(r.unreachable.map((u) => u.space)).toEqual(['home (eu.commcarehq.org)']);
   });
 
   it('still reads the home space of a server that would not list its spaces, and says so', async () => {
@@ -307,8 +351,13 @@ describe('the spaces of opportunities and runs', () => {
   });
 
   it('asks the other org when one cannot open it', async () => {
-    const r = await spacesOfOpportunities(['nm', 'pm'], connect({ nm: ['1'], pm: ['1'] }, { 'nm/1': new Error('HTTP 404'), 'pm/1': opp({ deliver_app: undefined }) }));
+    const r = await spacesOfOpportunities(['nm', 'pm'], connect({ nm: ['1'], pm: ['1'] }, { 'nm/1': new Error('HTTP 404'), 'pm/1': opp({ deliver_app: { cc_domain: 'learn' } }) }));
     expect(r).toMatchObject({ spaces: [{ domain: 'learn' }], problems: [] });
+  });
+
+  it('says when it saw only one of the two apps', async () => {
+    const r = await spacesOfOpportunities(['nm'], connect({ nm: ['1'] }, { 'nm/1': opp({ deliver_app: undefined }) }));
+    expect(r).toMatchObject({ spaces: [{ domain: 'learn' }], problems: [expect.stringContaining('Opp 1')] });
   });
 
   it('does not trust "inactive" from a page without the edit form', async () => {
@@ -328,8 +377,9 @@ describe('the spaces of opportunities and runs', () => {
 
   it('finds the space of a run in a field or only in a link', () => {
     const run = (apps: string) => `phases:\n  commcare-setup:\n    products:\n      apps:\n${apps}`;
-    expect(spacesInRun(run('        domain: a\n        learn: {hq_url: "https://www.commcarehq.org/a/a/apps/view/1/"}'))).toEqual(['a']);
-    expect(spacesInRun(run('        learn: {hq_url: "https://eu.commcarehq.org/a/b/apps/view/1/"}'))).toEqual(['b']);
+    expect(spacesInRun(run('        domain: a\n        learn: {hq_url: "https://www.commcarehq.org/a/a/apps/view/1/"}'))).toEqual([{ domain: 'a', host: 'www.commcarehq.org' }]);
+    expect(spacesInRun(run('        learn: {hq_url: "https://eu.commcarehq.org/a/b/apps/view/1/"}'))).toEqual([{ domain: 'b', host: 'eu.commcarehq.org' }]);
+    expect(spacesInRun(run('        domain: c'))).toEqual([{ domain: 'c' }]);
     expect(spacesInRun('phases: {}')).toEqual([]);
     expect(() => spacesInRun('a: [')).toThrow();
   });

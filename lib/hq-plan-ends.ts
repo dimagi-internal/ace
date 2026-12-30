@@ -30,11 +30,22 @@ export interface SpaceList {
   problems: string[];
 }
 
+/** Waits so long and no longer: a server that never answers must not take the whole answer with it. */
+export async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`no answer within ${Math.round(ms / 1000)}s`)), ms); });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** What a plan's page says. `end` is a UTC day in ms. */
 export type PlanVerdict =
   | { kind: 'open' }
   | { kind: 'later' | 'renewed' | 'paused'; end: number }
-  | { kind: 'ending'; end: number; days: number; note?: string };
+  | { kind: 'ending'; end: number; days: number; note?: string; over?: boolean };
 
 export interface EndingPlan {
   space: Space;
@@ -43,6 +54,8 @@ export interface EndingPlan {
   days: number;
   plan: string;
   note?: string;
+  /** HQ has paused the space already. */
+  over?: boolean;
 }
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -57,6 +70,10 @@ function hqDay(v: string | null): number | null {
   return new Date(day).getUTCDate() === Number(m[2]) ? day : null;
 }
 
+const EDITIONS = ['free', 'standard', 'pro', 'advanced', 'enterprise'];
+/** Where a plan's name puts it in `EDITIONS`, by the largest it names; -1 when it names none. */
+const sizeOf = (name: string) => EDITIONS.reduce((size, e, i) => (new RegExp(`\\b${e}\\b`, 'i').test(name) ? i : size), /\bcommunity edition\b/i.test(name) ? 0 : -1);
+
 /** Throws when the page does not say enough: that plan is unknown, never fine. */
 export function judgePlan(plan: SubscriptionInfo, now: number): PlanVerdict {
   const today = Math.floor(now / DAY) * DAY;
@@ -65,7 +82,7 @@ export function judgePlan(plan: SubscriptionInfo, now: number): PlanVerdict {
     const end = hqDay(plan.date_start);
     if (end === null) throw new Error('the space is paused, and HQ does not say since when');
     const days = Math.round((end - today) / DAY);
-    return days >= -WARN_DAYS ? { kind: 'ending', end, days, note: 'HQ has paused the space.' } : { kind: 'paused', end };
+    return days >= -WARN_DAYS ? { kind: 'ending', end, days, over: true, note: 'HQ has paused the space.' } : { kind: 'paused', end };
   }
   if (plan.no_end_date) return { kind: 'open' };
   const end = hqDay(plan.date_end);
@@ -89,9 +106,11 @@ export function judgePlan(plan: SubscriptionInfo, now: number): PlanVerdict {
   if (next.is_paused) return { kind: 'ending', end, days, note: 'What follows it is a pause.' };
   // HQ carries on only into a plan that starts the same day (accounting/tasks.py `_deactivate_subscription`).
   if (starts !== end) return { kind: 'ending', end, days, note: `The next plan starts ${iso(starts)}, so HQ pauses the space first.` };
-  if (/\b(free|community)\b/i.test(next.name ?? '') && plan.is_paid_edition) {
-    return { kind: 'ending', end, days, note: `What follows it is ${next.name}, without API access.` };
-  }
+  if (next.name === plan.name) return { kind: 'renewed', end };
+  // HQ gives the next plan's name and not its edition, and a scheduled downgrade is queued here too.
+  const [size, had] = [sizeOf(next.name ?? ''), sizeOf(plan.edition)];
+  if (size < 0 || had < 0) throw new Error(`it ends ${iso(end)}, and ${JSON.stringify(next.name)} follows, which may be a smaller plan`);
+  if (size < had) return { kind: 'ending', end, days, note: `A smaller plan follows it: ${next.name}.` };
   return { kind: 'renewed', end };
 }
 
@@ -118,13 +137,17 @@ function speaksOf(card: Record<string, any>, { space, ends }: EndingPlan): boole
   if (/^hq-plan-[0-9a-f]{16}$/.test(card.ext_id ?? '')) return false;
   const title = String(card.title ?? '');
   const name = space.domain.replace(/[^\w-]/g, '\\$&');
-  if (!/\b(plans?|subscriptions?)\b/i.test(title) || !new RegExp(`(^|[^\\w.-])${name}($|[^\\w-])`, 'i').test(title)) return false;
+  if (!/\b(plans?|subscriptions?)\b/i.test(title) || !/\b(end(s|ed|ing)?|expir\w*|renew\w*)\b/i.test(title)) return false;
+  if (!new RegExp(`(^|[^\\w.-])${name}(?![\\w-]|\\.\\w)`, 'i').test(title)) return false;
   const all = JSON.stringify([card.ext_id, title, card.next_action, card.notes, card.links]);
   const hosts = [...all.matchAll(new RegExp(`https?://([\\w.-]+)/a/${name}/`, 'gi'))].map((m) => m[1]);
-  if (hosts.length && !hosts.includes(new URL(space.baseUrl).host)) return false;
+  // Without a link it is about the main server, unless it names another.
+  if (hosts.length ? !hosts.includes(new URL(space.baseUrl).host) : space.server !== 'us' && !new RegExp(`\\b${space.server}\\b`, 'i').test(title)) return false;
   const [y, m, d] = ends.split('-').map(Number);
   const month = `${MONTHS[m - 1].slice(0, 3)}(?:${MONTHS[m - 1].slice(3)})?`;
-  return new RegExp(`${ends}|${ends.replace(/-/g, '')}|\\b${month} 0?${d},? ${y}|\\b0?${d} ${month},? ${y}`, 'i').test(all);
+  return new RegExp(`${ends}|${ends.replace(/-/g, '')}|\\b${month} 0?${d},? ${y}|\\b0?${d} ${month},? ${y}`, 'i')
+    // Not in its notes: a card about last year's end may well say when the plan ends now.
+    .test([card.ext_id, title, card.due].join(' '));
 }
 
 export function canopyPlanBoard(canopy: string): PlanBoard {
@@ -146,14 +169,18 @@ export function canopyPlanBoard(canopy: string): PlanBoard {
     file(plan) {
       const known = look(plan);
       if (known) return known;
-      const { space, ends } = plan;
+      const { space, ends, over } = plan;
       call('add', '--ext-id', cardId(plan), '--status', 'todo', '--assigned', 'ace', '--due', ends,
-        '--title', `HQ plan of ${label(space)} ends ${ends}`.slice(0, 300),
-        '--next-action', `Get an HQ superuser to extend this plan or queue the next one before ${ends}, then read the plan again and close this card.`,
+        '--title', `HQ plan of ${label(space)} ${over ? 'ended' : 'ends'} ${ends}`.slice(0, 300),
+        '--next-action', over
+          ? 'HQ has paused this space: get an HQ superuser to put it back on a plan, then read the plan again and close this card.'
+          : `Get an HQ superuser to extend this plan or queue the next one before ${ends}, then read the plan again and close this card.`,
         '--links', `Current plan|${planUrl(space)},Superuser page|${planUrl(space).replace('/subscription/', '/internal_subscription_management/')}`,
         '--notes', [
-          `The plan "${plan.plan}" of project space ${space.domain} on ${space.baseUrl} ends ${ends}. ${plan.note ?? 'No next plan is queued.'}`,
-          'HQ stops it early that day. A paused space does not open its project pages, and ACE cannot build or release apps there.',
+          over
+            ? `Project space ${space.domain} on ${space.baseUrl} has been paused since ${ends}, when its plan ended.`
+            : `The plan "${plan.plan}" of project space ${space.domain} on ${space.baseUrl} ends ${ends}. ${plan.note ?? 'No next plan is queued.'} HQ stops it early that day.`,
+          'A paused space does not open its project pages, and ACE cannot build or release apps there.',
           `Used by: ${space.usedBy.slice(0, 10).join('; ')}${space.usedBy.length > 10 ? `; and ${space.usedBy.length - 10} more` : ''}.`,
           'Filed by bin/ace-hq-plan-ends. ACE cannot change a plan itself.',
         ].join('\n'));
@@ -171,6 +198,8 @@ export interface Deps {
   /** Throws when the plan cannot be read. */
   readPlan(space: Space): Promise<SubscriptionInfo>;
   board: PlanBoard;
+  /** The longest to wait for one plan, in ms. */
+  patience?: number;
   print(line: string): void;
 }
 
@@ -179,10 +208,11 @@ export const USAGE = `ace-hq-plan-ends: CommCare HQ plans that end within ${WARN
 
   bin/ace-hq-plan-ends           # list them (writes nothing)
   bin/ace-hq-plan-ends --file    # and make one board card for each that has none
-  bin/ace-hq-plan-ends --check   # exit 1 while one is ending
+  bin/ace-hq-plan-ends --check   # exit 3 while one is ending
   bin/ace-hq-plan-ends --json
 
-Exit 2: a plan, the list of spaces or the board could not be read, so the answer is not complete.
+Exit 2: a plan, the list of spaces or the board could not be read, so the answer is not complete;
+plans listed as ending still are. Any other code but 0 and 3 is a crash: nothing is known.
 It changes nothing on HQ and messages nobody.`;
 
 export async function main(args: string[], deps: Deps): Promise<number> {
@@ -208,11 +238,11 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   let read = 0;
   await Promise.all(list.spaces.map(async (space) => {
     try {
-      const plan = await deps.readPlan(space);
+      const plan = await within(deps.patience ?? 60_000, deps.readPlan(space));
       const verdict = judgePlan(plan, now);
       read += 1;
       if (verdict.kind === 'ending') {
-        ending.push({ space, ends: iso(verdict.end), days: verdict.days, plan: plan.name || plan.edition, note: verdict.note });
+        ending.push({ space, ends: iso(verdict.end), days: verdict.days, plan: plan.name || plan.edition, note: verdict.note, over: verdict.over });
       } else if (verdict.kind !== 'open') {
         others[verdict.kind].push({ space: label(space), date: iso(verdict.end) });
       }
@@ -235,7 +265,8 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   }
 
   const total = list.spaces.length + list.unreachable.length;
-  const code = problems.length || unknown.length ? 2 : args.includes('--check') && ending.length ? 1 : 0;
+  // Not 1: that is what node answers for any crash.
+  const code = problems.length || unknown.length ? 2 : args.includes('--check') && ending.length ? 3 : 0;
   if (args.includes('--json')) {
     print(JSON.stringify({
       spaces: total, read,
@@ -247,7 +278,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   print(`Read ${read} of ${total} project space plans. ${ending.length} ${ending.length === 1 ? 'ends' : 'end'} within ${WARN_DAYS} days; ${unknown.length} unknown.`);
   for (const plan of ending) {
     const card = cards.get(plan);
-    print(`  ${label(plan.space)}: ${plan.days < 0 || plan.note?.startsWith('HQ has paused') ? 'ended' : 'ends'} ${plan.ends} (${plan.plan}). ${plan.note ?? 'No next plan is queued.'}${card ? ` Card ${card.key}${card.closed ? ', closed, but the plan still ends' : ''}.` : ''}`);
+    print(`  ${label(plan.space)}: ${plan.days < 0 || plan.over ? 'ended' : 'ends'} ${plan.ends} (${plan.plan}). ${plan.note ?? 'No next plan is queued.'}${card ? ` Card ${card.key}${card.closed ? ', closed, but the plan still ends' : ''}.` : ''}`);
   }
   if (unknown.length) print('Could not be read, so unknown whether they are ending:');
   for (const u of unknown) print(`  ${u.space}: ${u.why}`);

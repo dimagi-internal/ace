@@ -3,15 +3,16 @@
  *
  * The base is HQ's own list of the spaces ACE belongs to: it builds in those, or copies apps from them.
  * Active opportunities in ACE's Connect orgs and recent runs add the spaces ACE does not belong to,
- * which can only be named: Connect and a run record say which space, not which HQ server.
+ * which can only be named.
  */
 import { parse } from 'yaml';
 
 import type { ConnectClient } from '../mcp/connect/client.js';
-import type { Space, SpaceList } from './hq-plan-ends.js';
+import { within, type Space, type SpaceList } from './hq-plan-ends.js';
 
 export interface UsedSpaces {
-  spaces: { domain: string; usedBy: string }[];
+  /** `host`: the HQ server, when the source says. */
+  spaces: { domain: string; usedBy: string; host?: string }[];
   problems: string[];
 }
 export interface SpaceSources {
@@ -20,13 +21,15 @@ export interface SpaceSources {
   memberSpaces(server: string): Promise<string[]>;
   opportunitySpaces(): Promise<UsedSpaces>;
   runSpaces(): Promise<UsedSpaces>;
+  /** The longest to wait for each of these, in ms. */
+  patience?: number;
 }
 
 export async function liveSpaces(src: SpaceSources): Promise<SpaceList> {
   const problems: string[] = [];
   const attempt = async <T>(what: string, read: () => Promise<T>, otherwise: T): Promise<T> => {
     try {
-      return await read();
+      return await within(src.patience ?? 90_000, read());
     } catch (e) {
       problems.push(`${what} could not be read, so a space may be missing here: ${(e as Error).message.split('\n')[0]}`);
       return otherwise;
@@ -53,29 +56,32 @@ export async function liveSpaces(src: SpaceSources): Promise<SpaceList> {
   });
 
   const outside = new Map<string, string[]>();
-  for (const { domain: name, usedBy } of [...opportunities.spaces, ...runs.spaces]) {
+  for (const { domain: name, usedBy, host } of [...opportunities.spaces, ...runs.spaces]) {
     const domain = name.toLowerCase();
-    const known = [...spaces.values()].filter((s) => s.domain === domain);
+    const known = [...spaces.values()].filter((s) => s.domain === domain && (!host || new URL(s.baseUrl).host === host));
     for (const s of known) if (!s.usedBy.includes(usedBy)) s.usedBy.push(usedBy);
-    if (!known.length) outside.set(domain, [...new Set([...(outside.get(domain) ?? []), usedBy])]);
+    const where = host && host !== 'www.commcarehq.org' ? `${domain} (${host})` : domain;
+    if (!known.length) outside.set(where, [...new Set([...(outside.get(where) ?? []), usedBy])]);
   }
   return {
     spaces: [...spaces.values()],
     unreachable: [...outside].map(([space, by]) => ({
       space,
-      why: `ACE is not a member of it on any HQ server it can reach. Used by ${by.slice(0, 5).join('; ')}${by.length > 5 ? `; and ${by.length - 5} more` : ''}`,
+      why: `ACE is not a member of it there, as far as HQ says. Used by ${by.slice(0, 5).join('; ')}${by.length > 5 ? `; and ${by.length - 5} more` : ''}`,
     })),
     problems,
   };
 }
 
 /** The spaces of the apps a run made. Throws when the record cannot be parsed. */
-export function spacesInRun(text: string): string[] {
+export function spacesInRun(text: string): { domain: string; host?: string }[] {
   const apps = parse(text)?.phases?.['commcare-setup']?.products?.apps;
   if (!apps || typeof apps !== 'object') return [];
   const said = JSON.stringify(apps);
   const named = [apps, ...Object.values(apps)].map((a) => (a as { domain?: unknown } | null)?.domain).filter((d): d is string => typeof d === 'string' && d !== '');
-  return [...new Set([...named, ...[...said.matchAll(/commcarehq\.org\/a\/([\w.-]+)/g)].map((m) => m[1])])];
+  const linked = new Map([...said.matchAll(/([\w-]+\.commcarehq\.org)\/a\/([\w.-]+)/g)].map((m) => [m[0], { domain: m[2], host: m[1] }]));
+  const unlinked = [...new Set(named)].filter((d) => ![...linked.values()].some((l) => l.domain === d));
+  return [...linked.values(), ...unlinked.map((domain) => ({ domain }))];
 }
 
 type Listed = Pick<ConnectClient, 'listOpportunities' | 'getOpportunity'>;
@@ -110,11 +116,13 @@ export async function spacesOfOpportunities(orgs: string[], connect: Listed): Pr
           why = '';
           // Without the edit form (it alone gives the short description) an inactive reading may be wrong.
           if (!opp.active && opp.short_description !== undefined) break;
-          const domains = new Set([opp.learn_app?.cc_domain, opp.deliver_app?.cc_domain].filter((d): d is string => Boolean(d)));
-          for (const domain of domains) spaces.push({ domain, usedBy: `Connect opportunity ${name}` });
+          const apps = [opp.learn_app, opp.deliver_app].filter((a) => a?.cc_domain);
+          for (const [, a] of new Map(apps.map((a) => [`${a!.hq_host}/${a!.cc_domain}`, a!]))) {
+            spaces.push({ domain: a.cc_domain, usedBy: `Connect opportunity ${name}`, ...(a.hq_host ? { host: a.hq_host } : {}) });
+          }
           // Set up only in part: Connect shows no page for it, and nobody can work in it yet.
-          if (domains.size || opp.dashboard_read === 'setup_incomplete') break;
-          why = 'Connect does not show its apps';
+          if (apps.length === 2 || opp.dashboard_read === 'setup_incomplete') break;
+          why = `Connect shows ${apps.length} of its 2 apps`;
         } catch (e) {
           why = (e as Error).message.split('\n')[0];
         }
