@@ -261,76 +261,104 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
   return found.includes('pause') ? 'pause' : found.includes('doubt') ? 'doubt' : 'none';
 }
 
-const LIFTED = /\b(resum|unpaus|lift|clear|overturn|withdrawn|no longer|not (paus|stop))/i;
-const PAUSED = /\b(paus|on hold|cancel|abort|called off)/i;
-const STOPPED = /\b(stop|halt)/i;
-const words = (v: unknown) => (text(v) ?? '').replace(/[-_]+/g, ' ');
-const saysPaused = (v: unknown) => PAUSED.test(words(v)) && !LIFTED.test(words(v));
-const saysStopped = (v: unknown) => STOPPED.test(words(v)) && !LIFTED.test(words(v));
+const words = (v: unknown) => (text(v) ?? '').replace(/[-_\s]+/g, ' ').toLowerCase();
+/** What follows says when it may go on, not that it did: `paused until the owner resumes it`. */
+const CONDITION = /\b(until|till|unless|pending|await\w*|waiting|before|when|once|if|never|(do|does|must|may|can|should) ?n[o']?t|not (yet|to|be|resumed|cleared|lifted|restarted))\b.*/;
+const LIFTED = /\b(resumed|resuming|unpaused|lifted|cleared|restarted|reopened|continued|overturned|withdrawn|no longer|not (paused|stopped|on hold)|go ahead)\b/;
+const saysLifted = (v: unknown) => LIFTED.test(words(v).replace(CONDITION, ''));
+/** About the run, not about something in it: `cancelled the fresh build` pauses nothing. */
+const PAUSED = new RegExp([
+  /^((the|run|build|owner|operator|was|is|has|been|now) )*(paused?|on hold|held|suspended|parked)\b(?! (the|a|an|old|nova)\b)/,
+  /^((the|run|build|owner|operator|was|is|has|been|now) )*(stop(ped)?|halted|cancell?ed|aborted|called off)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending)\b)/,
+  /\b(paused?|stop(ped)?|halted|held|on hold|suspended|parked|cancell?ed|aborted|called off)( \w+){0,3} by (the )?(owner|operator|user)\b/,
+  /\b(owner|operator|user) (pause|stop|hold)\b/,
+  /^(await\w*|waiting (for|on)) (the )?(owner|operator)\b/,
+].map((r) => r.source).join('|'));
+const saysPaused = (v: unknown) => PAUSED.test(words(v)) && !saysLifted(v);
+const OUT_OF_QUOTA = /\b(usage|rate|session|token|weekly) limit|\bquota\b/;
 
-/** When a block says the run was taken up again. */
-const liftTimes = (o: unknown): unknown[] =>
-  isObj(o) ? ['resumed_at', 'unpaused_at', 'lifted_at', 'resumed', 'lifted'].flatMap((k) => [o[k], isObj(o[k]) && o[k].at]) : [];
+/** From when to when a recorded time can be. One without a clock time, or not quite a time, is that whole day. */
+function span(v: unknown): { from: number; to: number } | null {
+  const at = time(v);
+  if (at > 0 && /\d:\d\d/.test(String(v))) return { from: at, to: at };
+  const day = time(/\d{4}-\d{2}-\d{2}/.exec(typeof v === 'string' ? v : '')?.[0]) || at;
+  return day > 0 ? { from: day, to: day + 24 * HOUR } : null;
+}
 
 /**
- * The pause somebody put on the whole run, while it stands. One pause is often written in several
- * places (`paused`, `run_status`, the status of an `owner_change_*` entry), and a resume seldom clears
- * them all. So they are read as one, dated by the newest: a run that went on after that is not paused,
- * whatever is left in its record.
+ * The pause somebody put on the whole run. One pause is often written in several places (`paused`,
+ * `run_status`, the status of an `owner_change_*` entry), and a resume seldom clears them all. So they
+ * are read as one, dated by the newest: a run that went on after that is not paused, whatever is left
+ * in its record. `resumedAt` is a resume on record; `doubt`, that the record says both.
  */
-function ownerPause(state: Obj, all: PhaseNow[], now: number): OwnerPause | null {
+function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerPause; doubt?: boolean; resumedAt?: number } {
+  // `own`: the time is the pause's own.
   const found: { from: number; to: number; own: boolean; by?: string; reason?: string }[] = [];
-  const add = (at: unknown, own: boolean, o: Obj) => {
-    const from = time(at) || 0;
-    // A bare date covers its whole day.
-    const to = from && from + (/^\d{4}-\d{2}-\d{2}$/.test(String(at)) ? 24 * HOUR : 0);
-    found.push({ from, to, own, by: text(o.by), reason: text(o.reason) ?? text(o.summary) });
+  let resumedAt = 0;
+  const lift = (v: unknown, later = 0) => {
+    const at = span(v);
+    if (at && at.from <= now) resumedAt = Math.max(resumedAt, Math.min(at.to + later, now));
   };
-  const lifts = [state, ...Object.values(state)].flatMap(liftTimes);
+  const LIFTS = ['resumed', 'resumed_at', 'unpaused_at', 'lifted', 'lifted_at'];
+  const liftsIn = (o: unknown, keys = LIFTS) => {
+    if (isObj(o)) keys.forEach((k) => [o[k], isObj(o[k]) && o[k].at].forEach((v) => lift(v)));
+  };
+  /** A block that is about the pause itself. */
+  const over = (o: Obj) => {
+    const keys = [...LIFTS, 'cleared', 'cleared_at', 'resolved_at', 'ended_at', 'released_at'];
+    liftsIn(o, keys);
+    return o.active === false || keys.some((k) => o[k] === true || span(o[k])) || saysLifted(o.status ?? o.state);
+  };
+  const add = (at: unknown, own: boolean, o: Obj = {}) =>
+    found.push({ ...(span(at) ?? { from: 0, to: 0 }), own, by: text(o.by), reason: text(o.reason) ?? text(o.summary) });
 
-  const p = state.paused;
+  [state, ...Object.values(state)].forEach((o) => liftsIn(o));
+  const p = Array.isArray(state.paused) ? state.paused.at(-1) : state.paused;
   if (isObj(p)) {
-    const over = p.active === false || LIFTED.test(words(p.status ?? p.state));
-    if (over) lifts.push(p.at);
-    else add(p.at ?? p.paused_at ?? p.since ?? state.paused_at, true, p);
-    lifts.push(p.cleared_at);
-  } else if (p && !LIFTED.test(words(p)) && !/^(no|none|false)$/i.test(words(p))) add(time(p) > 0 ? p : state.paused_at, true, {});
+    const at = p.at ?? p.paused_at ?? p.since ?? state.paused_at;
+    // The same pause may be written down elsewhere a few minutes later.
+    if (over(p)) lift(at, HALT_GRACE);
+    else add(at, true, p);
+  } else if (p && !saysLifted(p) && !/^(no|none|false)$/.test(words(p))) add(span(p) ? p : state.paused_at, true, { reason: span(p) ? undefined : p });
 
   for (const [key, o] of Object.entries(state)) {
     if (!/^owner_change(_|$)/.test(key) || !isObj(o)) continue;
-    const at = o.at ?? o.received ?? o.received_at;
-    if (LIFTED.test(words(o.status))) lifts.push(at);
-    else if (saysPaused(o.status) || saysStopped(o.status)) {
-      const stopped = o.paused_at ?? o.stopped_at;
-      add(stopped ?? at, Boolean(stopped), o);
-    }
+    const came = o.at ?? o.received ?? o.received_at;
+    const stopped = o.paused_at ?? o.stopped_at;
+    if (saysLifted(o.status)) lift(came);
+    else if (saysPaused(o.status) && !over(o)) add(stopped ?? came, Boolean(stopped), o);
   }
   // `stopped` alone may be what somebody wrote on finding it dead.
-  if (saysPaused(state.run_status) || (saysStopped(state.run_status) && /\b(owner|operator)\b/i.test(words(state.run_status)))) add(undefined, false, {});
-  if (!found.length || LIFTED.test(words(state.run_status))) return null;
+  if (saysPaused(state.run_status) && !/^(stopped|halted)$/.test(words(state.run_status))) add(state.paused_at, true, { reason: state.run_status });
+  if (!found.length) return { resumedAt };
 
-  const pause = found.reduce((a, b) => (b.from > a.from ? b : a));
-  const standing = (movedOn: boolean): OwnerPause => ({
-    at: pause.from ? new Date(pause.from).toISOString() : undefined,
-    by: pause.by ?? found.find((f) => f.by)?.by,
-    reason: pause.reason ?? found.find((f) => f.reason)?.reason,
-    movedOn,
-  });
-  // Nothing says when, so nothing can be said to have come after it.
-  if (!pause.from) return standing(false);
-  if (newestOf(...lifts.filter((t) => time(t) <= now)) >= pause.from) return null;
-  // A fork inherited it.
-  if (createdAt(state, now) > pause.to) return null;
+  const pause = found.reduce((a, b) => (b.from > a.from || (b.from === a.from && !b.own) ? b : a));
+  const lastActor = time(state.last_actor_at) || 0;
+  const by = pause.by ?? found.find((f) => f.by)?.by;
+  const reason = pause.reason ?? found.find((f) => f.reason)?.reason;
+  const standing = {
+    paused: {
+      at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason,
+      movedOn: lastActor > pause.to + IDLE_HOURS * HOUR,
+    },
+  };
+  // Nobody paused it: it ran out, and should have gone on by itself.
+  if (OUT_OF_QUOTA.test(words(reason)) && (!by || /^ace\b/i.test(by))) return { doubt: true, resumedAt };
+  // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
+  if (!pause.from) return resumedAt || state.forked_from || state.lineage?.forked_from ? { doubt: true, resumedAt } : standing;
+  if (resumedAt >= pause.from) return { resumedAt };
+  if (createdAt(state, now) > pause.to) return {};
+  if (saysLifted(state.run_status) && lastActor > pause.to + HALT_GRACE) return { doubt: true };
 
   // An owner's change is dated when it came. Its status is written later, once the work under way has wound down.
-  const settled = pause.to + HALT_GRACE;
-  const long = pause.to + IDLE_HOURS * HOUR;
-  const moved = all.map((x) => ({ key: x.key, at: progressOf([x]).newest })).filter((x) => x.at > settled);
-  const newestStart = newestOf(...all.flatMap(({ block: b }) => (isObj(b) ? [b.started_at, isObj(b.dispatch) && b.dispatch.started_at] : [])));
-  if (moved.some((x) => x.at > long)) return null;
+  const settled = pause.to + (pause.own ? HALT_GRACE : 3 * HOUR);
+  const blocks = all.map((x) => ({ x, b: isObj(x.block) ? x.block : {} }));
+  const dispatchOf = (b: Obj): Obj => (isObj(b.dispatch) ? b.dispatch : {});
+  const moved = blocks.map(({ x, b }) => newestOf(dispatchOf(b).heartbeat_at, new Date(progressOf([x]).newest).toISOString())).filter((t) => t > settled);
+  const newestStart = newestOf(...blocks.flatMap(({ b }) => [b.started_at, dispatchOf(b).started_at]));
   // The phase under way may finish after the pause; a second one does not begin.
-  if (pause.own && (newestStart > settled || moved.length > 1)) return null;
-  return standing((time(state.last_actor_at) || 0) > long);
+  const wentOn = newestStart > settled || moved.length > 1 || moved.some((t) => t > pause.to + IDLE_HOURS * HOUR);
+  return wentOn ? {} : standing;
 }
 
 /**
@@ -353,24 +381,27 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     const block = blocks[p.agentName] ?? blocks[p.key];
     return { ...p, block, status: phaseStatus(block) };
   });
+  const { paused, doubt: pauseDoubt, resumedAt = 0 } = ownerPause(state, all, now);
+  const progress = progressOf(all);
+  /** A resume is on record after the halt that ended at `ended`, and nothing has moved since. */
+  const resumedAfter = (ended: number) => resumedAt > 0 && resumedAt >= ended && resumedAt >= progress.newest;
   let at = all.findIndex((p) => !FINISHED.has(p.status));
   let doubt = false;
   if (at >= 0 && HALTED.has(all[at].status)) {
     const wentOn = all.slice(at + 1).some(begun);
     const { ended, started } = endAndStart(state, all[at].block);
     // `started > ended` also when no end is recorded: then nothing says the halt came last.
-    if (!wentOn && started <= ended) return null;
+    if (!wentOn && started <= ended && !resumedAfter(ended)) return null;
     // Later phases began, or the halted one was started again: it may have died since.
     doubt = true;
     if (wentOn) at = all.findIndex((p) => !FINISHED.has(p.status) && !HALTED.has(p.status));
   }
   if (at < 0) return null;
   const next = all[at];
-  const progress = progressOf(all);
   const created = createdAt(state, now);
   const halt = haltOnRecord(state, all, next, Math.max(progress.newest, created), Math.max(progress.newestStart, created));
-  const paused = ownerPause(state, all, now) ?? undefined;
-  if (halt === 'pause' && !doubt && !paused) return null;
+  const resumed = resumedAfter(newestOf(...[state, next.block].flatMap((o) => (isObj(o) ? HALT_TIMES.map((k) => o[k]) : []))));
+  if (halt === 'pause' && !doubt && !paused && !resumed) return null;
 
   if (next.status === 'pending') {
     const last = all.slice(0, at).reverse().find((p) => p.status !== 'skipped');
@@ -397,7 +428,7 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     summaryUrl: text(state.ace_web_summary_url),
     claimedBy: all.flatMap((p) => (isObj(p.block) && isObj(p.block.dispatch) && text(p.block.dispatch.session)) || []),
     progress: progress.id,
-    cautions: doubt || halt === 'doubt' ? ['Check first: a halt is recorded; it may be paused.'] : [],
+    cautions: doubt || pauseDoubt || halt !== 'none' ? ['Check first: a halt is recorded; it may be paused.'] : [],
     paused,
   };
 }
@@ -653,7 +684,8 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   for (const { run, paused: p } of paused) {
     const why = p!.reason && p!.reason.replace(/\s+/g, ' ');
     print(`  ${run}: paused${p!.at ? ` ${p!.at}` : ', no time recorded'}${p!.by ? ` by ${p!.by}` : ''}${why ? `: ${why.length > 160 ? `${why.slice(0, 160)}…` : why}` : ''}`);
-    if (p!.movedOn) print('    Its record moved on after that: check that the pause still holds.');
+    if (!p!.at) print('    Nothing says when: check that the pause still holds.');
+    else if (p!.movedOn) print('    Its record moved on after that: check that the pause still holds.');
   }
   if (unreadable.length) print(`Run records that could not be read, so nothing is known about them: ${unreadable.map((u) => `${u.run} (${u.why})`).join(', ')}`);
   for (const p of problems) print(p);
