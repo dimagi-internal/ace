@@ -86,6 +86,8 @@ export interface StoppedRun {
   progress: string;
   /** Why a session may still be on it, although none names it. */
   cautions: string[];
+  /** It was paused on purpose, and the record does not say whether that still holds. */
+  pauseUnclear?: boolean;
   /** Set when somebody paused the run on purpose: listed apart, never as one to resume. */
   paused?: OwnerPause;
 }
@@ -95,8 +97,6 @@ export interface OwnerPause {
   at?: string;
   by?: string;
   reason?: string;
-  /** The run's record moved on after the pause, though no phase shows that the run did. */
-  movedOn: boolean;
 }
 
 /** The run's record is there, but does not say enough to judge it. */
@@ -262,20 +262,30 @@ function haltOnRecord(state: Obj, all: PhaseNow[], next: PhaseNow, progressed: n
 }
 
 const words = (v: unknown) => (text(v) ?? '').replace(/[-_\s]+/g, ' ').toLowerCase();
-/** What follows says when it may go on, not that it did: `paused until the owner resumes it`. */
-const CONDITION = /\b(until|till|unless|pending|await\w*|waiting|before|when|once|if|never|(do|does|must|may|can|should) ?n[o']?t|not (yet|to|be|resumed|cleared|lifted|restarted))\b.*/;
-const LIFTED = /\b(resumed|resuming|unpaused|lifted|cleared|restarted|reopened|continued|overturned|withdrawn|no longer|not (paused|stopped|on hold)|go ahead)\b/;
-const saysLifted = (v: unknown) => LIFTED.test(words(v).replace(CONDITION, ''));
+const RUN = '^((the|run|build|owner|operator|user|was|is|has|been|now|pause) )*';
 /** About the run, not about something in it: `cancelled the fresh build` pauses nothing. */
 const PAUSED = new RegExp([
-  /^((the|run|build|owner|operator|was|is|has|been|now) )*(paused?|on hold|held|suspended|parked)\b(?! (the|a|an|old|nova)\b)/,
-  /^((the|run|build|owner|operator|was|is|has|been|now) )*(stop(ped)?|halted|cancell?ed|aborted|called off)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending)\b)/,
-  /\b(paused?|stop(ped)?|halted|held|on hold|suspended|parked|cancell?ed|aborted|called off)( \w+){0,3} by (the )?(owner|operator|user)\b/,
-  /\b(owner|operator|user) (pause|stop|hold)\b/,
-  /^(await\w*|waiting (for|on)) (the )?(owner|operator)\b/,
-].map((r) => r.source).join('|'));
-const saysPaused = (v: unknown) => PAUSED.test(words(v)) && !saysLifted(v);
-const OUT_OF_QUOTA = /\b(usage|rate|session|token|weekly) limit|\bquota\b/;
+  `${RUN}(paused?|on hold|hold|held|suspended|parked)\\b(?! (a|an|old|nova|the (?!run\\b))\\b)`,
+  `${RUN}(cancell?ed|called off)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending)\\b)`,
+  '\\brun (is |was |now )?(paused|stopped|on hold)\\b',
+  '\\b(paused?|stop(ped)?|halted|held|on hold|suspended|parked|cancell?ed|aborted|called off)( \\w+){0,3} by (the )?(owner|operator|user)\\b',
+  '\\b(owner|operator|user) (paused?|stop(ped)?|hold)\\b',
+  '^(stop|pause) requested\\b',
+  '^(await\\w*|waiting (for|on)) (the )?(owner|operator)\\b',
+].join('|'));
+/** In an owner's change these are the owner's; in `run_status` they may be what killed it (`halted: nova 503`). */
+const STOPPED = new RegExp(`${RUN}(stop(ped)?|halted|aborted)( ?([(,.;:]|$)| (by|at|on|per|until|for|after|here|pending)\\b)`);
+const RESUMED = '(resumed|unpaused|un paused|lifted|cleared|restarted|reopened|continued)';
+const LIFTED = new RegExp(`${RUN}(${RESUMED}\\b(?! (the|a|an|old|nova)\\b)|resume$|resume approved|overturned|withdrawn|no longer (paused|stopped)|not (paused|stopped|on hold)|go ahead)`);
+const THEN_LIFTED = new RegExp(`(\\b(then|since|now|was|and)( been)?|[;,.]) ?${RESUMED}\\b`);
+/** What a status says of the run. `both` when it names a pause and what may be its end. */
+function saying(v: unknown, ownerSpeaks = false): 'paused' | 'lifted' | 'both' | undefined {
+  const said = words(v);
+  if (LIFTED.test(said)) return 'lifted';
+  if (!PAUSED.test(said) && !(ownerSpeaks && STOPPED.test(said))) return undefined;
+  return THEN_LIFTED.test(said) ? 'both' : 'paused';
+}
+const OUT_OF_QUOTA = /\b(usage|rate|session|token|weekly|hour) limit\b|\blimit reached\b|\bout of credits\b/;
 
 /** From when to when a recorded time can be. One without a clock time, or not quite a time, is that whole day. */
 function span(v: unknown): { from: number; to: number } | null {
@@ -285,80 +295,88 @@ function span(v: unknown): { from: number; to: number } | null {
   return day > 0 ? { from: day, to: day + 24 * HOUR } : null;
 }
 
+const LIFTS = ['resumed', 'resumed_at', 'unpaused_at', 'lifted', 'lifted_at'];
+
 /**
  * The pause somebody put on the whole run. One pause is often written in several places (`paused`,
  * `run_status`, the status of an `owner_change_*` entry), and a resume seldom clears them all. So they
  * are read as one, dated by the newest: a run that went on after that is not paused, whatever is left
- * in its record. `resumedAt` is a resume on record; `doubt`, that the record says both.
+ * in its record. Only a recorded time ends a pause; wording that hints at an end makes it a `doubt`.
+ * `resumedAt` is a resume on record after a pause.
  */
 function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerPause; doubt?: boolean; resumedAt?: number } {
   // `own`: the time is the pause's own.
   const found: { from: number; to: number; own: boolean; by?: string; reason?: string }[] = [];
   let resumedAt = 0;
+  let hint = false;
   const lift = (v: unknown, later = 0) => {
     const at = span(v);
     if (at && at.from <= now) resumedAt = Math.max(resumedAt, Math.min(at.to + later, now));
   };
-  const LIFTS = ['resumed', 'resumed_at', 'unpaused_at', 'lifted', 'lifted_at'];
-  const liftsIn = (o: unknown, keys = LIFTS) => {
-    if (isObj(o)) keys.forEach((k) => [o[k], isObj(o[k]) && o[k].at].forEach((v) => lift(v)));
-  };
-  /** A block that is about the pause itself. */
-  const over = (o: Obj) => {
-    const keys = [...LIFTS, 'cleared', 'cleared_at', 'resolved_at', 'ended_at', 'released_at'];
-    liftsIn(o, keys);
-    return o.active === false || keys.some((k) => o[k] === true || span(o[k])) || saysLifted(o.status ?? o.state);
+  /** Times a block gives for a resume. */
+  const liftsIn = (o: Obj, keys: string[]) => keys.flatMap((k) => [o[k], isObj(o[k]) && o[k].at]).filter((v) => span(v));
+  const dated = (o: Obj) => {
+    const other = Object.keys(o).filter((k) => /(^|_)(at|on|date|since|received)$/.test(k) && !/resum|lift|clear|unpaus|resolv|expire|until/.test(k));
+    return ['at', 'paused_at', 'since', ...other].map((k) => o[k]).find((v) => span(v));
   };
   const add = (at: unknown, own: boolean, o: Obj = {}) =>
     found.push({ ...(span(at) ?? { from: 0, to: 0 }), own, by: text(o.by), reason: text(o.reason) ?? text(o.summary) });
 
-  [state, ...Object.values(state)].forEach((o) => liftsIn(o));
+  [state, ...Object.values(state)].forEach((o) => isObj(o) && liftsIn(o, LIFTS).forEach((v) => lift(v)));
   const p = Array.isArray(state.paused) ? state.paused.at(-1) : state.paused;
   if (isObj(p)) {
-    const at = p.at ?? p.paused_at ?? p.since ?? state.paused_at;
-    // The same pause may be written down elsewhere a few minutes later.
-    if (over(p)) lift(at, HALT_GRACE);
-    else add(at, true, p);
-  } else if (p && !saysLifted(p) && !/^(no|none|false)$/.test(words(p))) add(span(p) ? p : state.paused_at, true, { reason: span(p) ? undefined : p });
+    const at = dated(p) ?? state.paused_at;
+    const ends = [...LIFTS, 'cleared', 'cleared_at', 'resolved_at', 'ended_at', 'released_at'];
+    liftsIn(p, ends).forEach((v) => lift(v));
+    const said = saying(p.status ?? p.state);
+    // An end with no time is still this block's; the same pause may be written elsewhere minutes later.
+    if (p.active === false || said === 'lifted' || ends.some((k) => p[k] === true) || (!at && liftsIn(p, ends).length)) lift(at, HALT_GRACE);
+    else if (Object.values(p).some((v) => v !== null && v !== '')) add(at, true, p);
+    hint ||= said === 'both';
+  } else if (p === false || /^(no|none|false)$/.test(words(p)) || saying(p) === 'lifted') hint = true;
+  else if (p) {
+    add(span(p) ? p : state.paused_at, true, { reason: span(p) ? undefined : p });
+    hint ||= saying(p) === 'both';
+  }
 
   for (const [key, o] of Object.entries(state)) {
     if (!/^owner_change(_|$)/.test(key) || !isObj(o)) continue;
-    const came = o.at ?? o.received ?? o.received_at;
-    const stopped = o.paused_at ?? o.stopped_at;
-    if (saysLifted(o.status)) lift(came);
-    else if (saysPaused(o.status) && !over(o)) add(stopped ?? came, Boolean(stopped), o);
+    const said = saying(o.status, true);
+    if (said === 'lifted') lift(dated(o));
+    if (said !== 'paused' && said !== 'both') continue;
+    lift(o.cleared_at);
+    const stopped = [o.paused_at, o.stopped_at].find((v) => span(v));
+    add(stopped ?? dated(o), Boolean(stopped), o);
+    hint ||= said === 'both';
   }
-  // `stopped` alone may be what somebody wrote on finding it dead.
-  if (saysPaused(state.run_status) && !/^(stopped|halted)$/.test(words(state.run_status))) add(state.paused_at, true, { reason: state.run_status });
-  if (!found.length) return { resumedAt };
+  const status = saying(state.run_status);
+  if (status === 'paused' || status === 'both') add(state.paused_at, true, { reason: state.run_status });
+  if (!found.length) return p ? { resumedAt } : {};
 
   const pause = found.reduce((a, b) => (b.from > a.from || (b.from === a.from && !b.own) ? b : a));
-  const lastActor = time(state.last_actor_at) || 0;
   const by = pause.by ?? found.find((f) => f.by)?.by;
   const reason = pause.reason ?? found.find((f) => f.reason)?.reason;
-  const standing = {
-    paused: {
-      at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason,
-      movedOn: lastActor > pause.to + IDLE_HOURS * HOUR,
-    },
-  };
   // Nobody paused it: it ran out, and should have gone on by itself.
-  if (OUT_OF_QUOTA.test(words(reason)) && (!by || /^ace\b/i.test(by))) return { doubt: true, resumedAt };
-  // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
-  if (!pause.from) return resumedAt || state.forked_from || state.lineage?.forked_from ? { doubt: true, resumedAt } : standing;
-  if (resumedAt >= pause.from) return { resumedAt };
-  if (createdAt(state, now) > pause.to) return {};
-  if (saysLifted(state.run_status) && lastActor > pause.to + HALT_GRACE) return { doubt: true };
+  const ranOut = OUT_OF_QUOTA.test(words(reason)) && (!by || /^ace(@\S+)?$/i.test(by));
+  if (pause.from && resumedAt >= pause.from) return { resumedAt };
+  if (pause.from && createdAt(state, now) > pause.to) return {};
 
   // An owner's change is dated when it came. Its status is written later, once the work under way has wound down.
   const settled = pause.to + (pause.own ? HALT_GRACE : 3 * HOUR);
   const blocks = all.map((x) => ({ x, b: isObj(x.block) ? x.block : {} }));
   const dispatchOf = (b: Obj): Obj => (isObj(b.dispatch) ? b.dispatch : {});
   const moved = blocks.map(({ x, b }) => newestOf(dispatchOf(b).heartbeat_at, new Date(progressOf([x]).newest).toISOString())).filter((t) => t > settled);
-  const newestStart = newestOf(...blocks.flatMap(({ b }) => [b.started_at, dispatchOf(b).started_at]));
+  const newestStart = newestOf(...blocks.flatMap(({ b }) => [b.started_at, b.resumed_at, dispatchOf(b).started_at]));
   // The phase under way may finish after the pause; a second one does not begin.
   const wentOn = newestStart > settled || moved.length > 1 || moved.some((t) => t > pause.to + IDLE_HOURS * HOUR);
-  return wentOn ? {} : standing;
+  if (pause.from && wentOn) return pause.own ? {} : { doubt: true };
+
+  const lastActor = time(state.last_actor_at) || 0;
+  const unclear = ranOut || hint || (pause.from
+    ? lastActor > pause.to + (status === 'lifted' ? HALT_GRACE : IDLE_HOURS * HOUR)
+    // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
+    : resumedAt || state.forked_from || state.lineage?.forked_from);
+  return unclear ? { doubt: true, resumedAt } : { paused: { at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason } };
 }
 
 /**
@@ -400,7 +418,7 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
   const next = all[at];
   const created = createdAt(state, now);
   const halt = haltOnRecord(state, all, next, Math.max(progress.newest, created), Math.max(progress.newestStart, created));
-  const resumed = resumedAfter(newestOf(...[state, next.block].flatMap((o) => (isObj(o) ? HALT_TIMES.map((k) => o[k]) : []))));
+  const resumed = resumedAfter(Math.max(0, ...all.map((p) => endAndStart(state, p.status === 'skipped' ? {} : p.block).ended)));
   if (halt === 'pause' && !doubt && !paused && !resumed) return null;
 
   if (next.status === 'pending') {
@@ -428,7 +446,11 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     summaryUrl: text(state.ace_web_summary_url),
     claimedBy: all.flatMap((p) => (isObj(p.block) && isObj(p.block.dispatch) && text(p.block.dispatch.session)) || []),
     progress: progress.id,
-    cautions: doubt || pauseDoubt || halt !== 'none' ? ['Check first: a halt is recorded; it may be paused.'] : [],
+    cautions: [
+      ...(pauseDoubt ? ['It was paused on purpose, and the record does not say whether that still holds. Do not resume it before finding out.'] : []),
+      ...(doubt || halt !== 'none' ? ['Check first: a halt is recorded; it may be paused.'] : []),
+    ],
+    pauseUnclear: pauseDoubt,
     paused,
   };
 }
@@ -506,7 +528,10 @@ export function canopyBoard(canopy: string): Board {
       const title = `Stopped run: ${run.run}, ${askedBy(run)}`.slice(0, 300);
       const known = run.requester !== NO_REQUESTER;
       const tell = known ? `tell ${run.requester} it stopped` : `find who asked (${NO_REQUESTER}) and tell them it stopped`;
-      const next = `${run.cautions.length ? 'Read the notes first. ' : ''}Resume it (/ace:run ${run.run}), or ${tell}; then close this card.`.slice(0, 300);
+      const next = (run.pauseUnclear
+        ? `Do not resume it yet: find out whether its pause still holds. If it does, close this card. If not, resume it (/ace:run ${run.run}) or ${tell}.`
+        : `${run.cautions.length ? 'Read the notes first. ' : ''}Resume it (/ace:run ${run.run}), or ${tell}; then close this card.`
+      ).slice(0, 300);
       if (card) {
         call('set', '--task-id', id(run), '--status', 'todo', '--title', title, '--next-action', next, '--append-notes', stopped(run));
       } else {
@@ -679,13 +704,12 @@ export async function main(args: string[], deps: Deps): Promise<number> {
     print(`  ${askedBy(run)}${run.threadId ? `  thread ${run.threadId}` : ''}${card ? `  card ${card}` : ''}`);
     for (const c of run.cautions) print(`  ${c}`);
   }
-  if (open.length) print('\nIn this turn, for each: resume the run, or tell the person who asked that it stopped. Then close its card.');
+  if (open.length) print('\nIn this turn, for each: resume the run (unless its note says to check first), or tell the person who asked that it stopped. Then close its card.');
   if (paused.length) print('Paused on purpose, so not to be resumed unless whoever paused it says so:');
   for (const { run, paused: p } of paused) {
     const why = p!.reason && p!.reason.replace(/\s+/g, ' ');
     print(`  ${run}: paused${p!.at ? ` ${p!.at}` : ', no time recorded'}${p!.by ? ` by ${p!.by}` : ''}${why ? `: ${why.length > 160 ? `${why.slice(0, 160)}…` : why}` : ''}`);
     if (!p!.at) print('    Nothing says when: check that the pause still holds.');
-    else if (p!.movedOn) print('    Its record moved on after that: check that the pause still holds.');
   }
   if (unreadable.length) print(`Run records that could not be read, so nothing is known about them: ${unreadable.map((u) => `${u.run} (${u.why})`).join(', ')}`);
   for (const p of problems) print(p);
