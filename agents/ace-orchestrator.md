@@ -1204,7 +1204,10 @@ When somebody who may steer the run says to pause, hold or stop it **now**
 and report who paused it, why, and what it waits for. `by` is the person
 who asked. **Never write a pause yourself** (`paused`, `run_status`, the
 `status` of an `owner_change`): `update_yaml_file` refuses it, and
-`bin/ace-stopped-runs` would have to guess what it says.
+`bin/ace-stopped-runs` would have to guess what it says. Those statuses
+take only the words in `RUN_STATUS_VALUES` (`lib/run-pause.ts`), such as
+`running`, `acknowledged` or `applied`; free text goes in a `note` beside
+them.
 
 A `paused` block with `lifted: null` holds the run, whoever wrote it and
 however the run was opened again; so does a pause an older record words

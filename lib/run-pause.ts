@@ -6,7 +6,7 @@
  *
  * Pure: no I/O. How a pause is read, old spellings included, is `lib/stopped-runs.ts`.
  */
-import { SINCE_UNKNOWN, currentPause, isFinished, pauseBlock, saying, type PauseBlock } from './stopped-runs.js';
+import { SINCE_UNKNOWN, currentPause, isFinished, pauseBlock, type PauseBlock } from './stopped-runs.js';
 
 type Obj = Record<string, any>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -61,47 +61,111 @@ export function resumeRun(state: Obj, who: { by: string }, now: number): PauseCh
   };
 }
 
-/** A key that is a pause by its name: `paused_at`, `run_paused`, `on_hold`. */
-const PAUSE_KEY = /^(run_|owner_|operator_)?(paus(e|ed|ing)|on_hold|hold|suspended)(_|$)/;
-const set = (v: unknown) => v !== undefined && v !== null && v !== false;
-/** Docs changes blank lines between a write and the next read, which is not a change. */
-const flat = (v: unknown) => JSON.stringify(v ?? null).replace(/(\\n|\s)+/g, ' ');
-const statuses = (v: unknown): unknown[] => [v].flat().map((o) => (isObj(o) ? (o.status ?? o.state) : o));
+/**
+ * A copied run starts unpaused: lift the pause `copy` took over from `source`, whether or not the source
+ * was resumed since. A pause put on the copy itself stays.
+ */
+export function liftCopiedPause(copy: Obj, source: Obj, now: number): void {
+  const held = (state: Obj) => {
+    const block = pauseBlock(state.paused);
+    const read = block ? undefined : currentPause(state, now);
+    const pause = block ? { at: block.since, by: block.by, reason: block.reason } : (read?.paused ?? read?.doubt);
+    return pause && flat([pause.at, pause.by, pause.reason]);
+  };
+  if (!held(copy) || held(copy) !== held(source)) return;
+  const { changed, paused } = resumeRun(copy, { by: 'clone-run: a copy starts unpaused' }, now);
+  if (changed) copy.paused = paused;
+}
 
-/** The keys of `after` that record a pause of the run outside the block, and did not in `before`. */
-function pausesAroundTheBlock(before: Obj, after: Obj): string[] {
-  const named = (was: Obj, is: Obj, at: string) =>
-    Object.keys(is).filter((k) => PAUSE_KEY.test(k) && `${at}${k}` !== 'paused' && set(is[k]) && flat(is[k]) !== flat(was[k])).map((k) => at + k);
-  const phasesOf = (o: Obj): Obj => (isObj(o.phases) ? o.phases : {});
-  const worded = Object.keys(after).filter((k) => {
-    const owner = /^owner_change/.test(k);
-    if (!owner && !/^(run_)?(status|state)$/.test(k)) return false;
-    const was = statuses(before[k]).map(flat);
-    return statuses(after[k]).some((s) => ['paused', 'both'].includes(saying(s, owner) ?? '') && !was.includes(flat(s)));
-  });
+/**
+ * All that the run's status, and the status of an owner's change, may say. A pause can be worded in
+ * endless ways, so what is no pause is listed, not what is one. Taken from what this repo writes: phase
+ * statuses, `RUN_OUTCOME_STATES`, a feedback item's `declined`, and the owner changes in the tests of
+ * `bin/ace-stopped-runs`. `blocked` and `halted` are left out: they may be a pause, and have fields of
+ * their own (`blockers`, `outcome`).
+ */
+export const RUN_STATUS_VALUES = [
+  'running', 'in_progress', 'acknowledged', 'applied', 'declined', 'done', 'complete', 'completed', 'partial', 'error', 'shipped', 'superseded', 'abandoned',
+];
+const allowed = (v: unknown) => typeof v === 'string' && RUN_STATUS_VALUES.includes(v.trim().toLowerCase().replace(/[-\s]+/g, '_'));
+
+/** Fields that are a pause by their name. Whole names: `pause_points` is none. */
+const PAUSE_FIELDS = new Set([
+  'pause', 'paused', 'is_paused', 'run_paused', 'run_pause', 'owner_paused', 'owner_pause', 'operator_paused', 'operator_pause',
+  'paused_at', 'paused_by', 'paused_since', 'paused_until', 'paused_reason', 'pause_reason', 'pause_requested',
+  'on_hold', 'is_on_hold', 'run_on_hold', 'hold', 'suspended', 'is_suspended', 'run_suspended',
+]);
+const RUN_STATUS = ['run_status', 'run_state', 'status', 'state'];
+const STATUS_FIELDS = ['status', 'state', 'action'];
+
+/** The same for the same content: keys in any order, and any blank lines, which Docs changes between a write and the next read. */
+function flat(v: unknown): string {
+  const sorted = (_: string, o: unknown) => (isObj(o) ? Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1))) : o);
+  return JSON.stringify(v ?? null, sorted).replace(/(\\n|\s)+/g, ' ');
+}
+const same = (a: unknown, b: unknown) => flat(a) === flat(b);
+
+const pauseFields = (was: Obj, is: Obj, at: string) =>
+  Object.keys(is).filter((k) => PAUSE_FIELDS.has(k) && is[k] !== null && is[k] !== false && !same(is[k], was[k])).map((k) => at + k);
+
+/** What is wrong in a status, given bare or as a mapping. */
+function statusProblems(was: unknown, is: unknown, at: string, mustSay = false): string[] {
+  if (is === undefined || is === null || same(was, is)) return [];
+  if (!isObj(is)) return allowed(is) ? [] : [at];
+  const before = isObj(was) ? was : {};
+  const given = STATUS_FIELDS.filter((k) => is[k] !== undefined && is[k] !== null);
   return [
-    ...named(before, after, ''),
-    ...worded,
-    ...Object.entries(phasesOf(after)).flatMap(([p, b]) => (isObj(b) ? named(isObj(phasesOf(before)[p]) ? phasesOf(before)[p] : {}, b, `phases.${p}.`) : [])),
+    ...(mustSay && !given.length ? [at] : []),
+    ...given.filter((k) => !same(before[k], is[k]) && !allowed(is[k])).map((k) => `${at}.${k}`),
+    ...pauseFields(before, is, `${at}.`),
   ];
 }
 
-/** Why a write that turns `before` into `after` is refused, or null. A pause already on record passes. */
+/** An owner's change, or several in a list or a mapping. */
+function entries(v: unknown): unknown[] {
+  if (Array.isArray(v)) return v;
+  const several = isObj(v) && Object.entries(v).every(([k, e]) => isObj(e) && !STATUS_FIELDS.includes(k) && !PAUSE_FIELDS.has(k));
+  return several ? Object.values(v as Obj) : [v];
+}
+
+function ownerProblems(was: unknown, is: unknown, key: string): string[] {
+  if (!/^owner_changes?(_|$)/.test(key)) return [];
+  // `owner_change_note` and `owner_change_at` are no statuses.
+  if (typeof is === 'string' && !/^owner_changes?(_\d+)?$/.test(key) && !/_(status|state|action)$/.test(key)) return [];
+  const before = entries(was);
+  return entries(is).flatMap((e, i) => (before.some((b) => same(b, e)) ? [] : statusProblems(before[i], e, key)));
+}
+
+/** The fields of `after`, beside the block, that may record a pause of the run and did not stand so in `before`. */
+function aroundTheBlock(before: Obj, after: Obj): string[] {
+  const phases = (o: Obj): Obj => (isObj(o.phases) ? o.phases : {});
+  const obj = (v: unknown): Obj => (isObj(v) ? v : {});
+  return [
+    ...pauseFields(before, after, '').filter((k) => k !== 'paused'),
+    ...RUN_STATUS.flatMap((k) => statusProblems(before[k], after[k], k, true)),
+    ...Object.keys(after).flatMap((k) => ownerProblems(before[k], after[k], k)),
+    ...Object.entries(phases(after)).flatMap(([p, b]) => pauseFields(obj(phases(before)[p]), obj(b), `phases.${p}.`)),
+  ];
+}
+
+const HOW_TO_SAY_IT = `A run's status, and the status of an owner's change, is one of: ${RUN_STATUS_VALUES.join(', ')}. Anything more goes in a \`note\` or \`reason\` beside it.`;
+const named = (fields: string[]) => [...new Set(fields)].map((k) => `\`${k}\``).join(', ');
+
+/** Why a write that turns `before` into `after` is refused, or null. What stood there already passes. */
 export function pauseWriteRefusal(before: unknown, after: unknown): string | null {
   const was = isObj(before) ? before : {};
   const is = isObj(after) ? after : {};
-  const found = [...(flat(was.paused) === flat(is.paused) ? [] : ['paused']), ...pausesAroundTheBlock(was, is)];
+  const found = [...(same(was.paused, is.paused) ? [] : ['paused']), ...aroundTheBlock(was, is)];
   if (!found.length) return null;
   return (
-    `PAUSE_BY_COMMAND_ONLY: ${found.map((k) => `\`${k}\``).join(', ')} records or changes a pause of the run. NO DRIVE WRITE HAPPENED. ` +
-    `${HOW_TO_PAUSE} They keep the one \`paused\` block that decides whether anybody is asked to resume the run. ` +
-    'If this is no pause of the run, say it in other words; a run that is over gets an `outcome`.'
+    `PAUSE_BY_COMMAND_ONLY: ${named(found)} pauses the run, lifts its pause, or may be read as a pause. NO DRIVE WRITE HAPPENED. ` +
+    `${HOW_TO_PAUSE} ${HOW_TO_SAY_IT}`
   );
 }
 
 /** What to say of a record whose pause is not in the block, or whose block is not whole. */
 export function pauseWarning(state: Obj): string | null {
   if (pauseBlock(state.paused)) return null;
-  const found = [...(set(state.paused) ? ['paused'] : []), ...pausesAroundTheBlock({}, state)];
-  return found.length ? `${found.join(', ')}: a pause that is not a whole \`paused\` block, so it may be misread. ${HOW_TO_PAUSE}` : null;
+  const found = [...(state.paused === undefined || state.paused === null || state.paused === false ? [] : ['paused']), ...aroundTheBlock({}, state)];
+  return found.length ? `${named(found)}: this may be a pause that is not a whole \`paused\` block, and may be misread. ${HOW_TO_PAUSE} ${HOW_TO_SAY_IT}` : null;
 }

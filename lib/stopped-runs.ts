@@ -286,7 +286,7 @@ const MAY_BE_STOPPED = /^(await\w*|waiting)\b|\b(stop(ped|ping)?|halted|frozen)\
 const GOING = /^(running|in progress|active|live|resuming|proceed\w*|continu(e|ing)|resume)\b/;
 const CAUSE_OF_DEATH = /\b(died|dead|expired|crash\w*|time ?out|timed out|error|failed|outage|50\d)\b/;
 /** What a status says of the run. `both` when it names a pause and what may be its end, or may name one. */
-export function saying(v: unknown, ownerSpeaks = false): 'paused' | 'lifted' | 'both' | undefined {
+function saying(v: unknown, ownerSpeaks = false): 'paused' | 'lifted' | 'both' | undefined {
   const said = words(v);
   if (LIFTED.test(said)) return 'lifted';
   if (!PAUSED.test(said) && !(ownerSpeaks && STOPPED.test(said))) return MAY_BE_PAUSED.test(said) || (ownerSpeaks && MAY_BE_STOPPED.test(said)) ? 'both' : undefined;

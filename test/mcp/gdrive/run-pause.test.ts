@@ -6,9 +6,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parse, stringify } from 'yaml';
 
+import { liftCopiedPause } from '../../../lib/run-pause.js';
 import { validateRunState } from '../../../lib/run-state-validator.js';
 import { main } from '../../../lib/stopped-runs.js';
 import * as server from '../../../mcp/google-drive-server.js';
+import { readRepo } from '../../helpers/repo';
 
 const NOW = Date.parse('2026-11-02T09:00:00Z');
 const at = (hoursAgo: number) => NOW - hoursAgo * 3_600_000;
@@ -28,15 +30,20 @@ const state = (over: object = {}) => ({
 function file(content: unknown, name = 'run_state.yaml') {
   const f = { text: typeof content === 'string' ? content : stringify(content), version: 1 };
   const update = vi.fn(async (req: any) => {
-    f.text = String(req.media.body);
+    f.text = typeof req.media.body === 'string' ? req.media.body : (await req.media.body.toArray()).join('');
     f.version++;
     return { data: { id: 'f1', name, version: String(f.version) } };
   });
   const drive = { files: {
     get: vi.fn(async (req: any) => (req.alt === 'media' ? { data: f.text } : { data: { name, mimeType: 'text/yaml', version: String(f.version) } })),
     export: vi.fn(async () => ({ data: f.text })),
+    list: vi.fn(async () => ({ data: { files: [{ id: 'f1', name, mimeType: 'text/yaml', version: String(f.version) }] } })),
     update,
-  } } as never;
+  }, drives: { get: vi.fn(async () => ({ data: { id: 'd1' } })) } } as any;
+  const parent = `folder-${name}`;
+  const get = drive.files.get.getMockImplementation();
+  drive.files.get.mockImplementation(async (req: any) =>
+    (req.fileId === parent ? { data: { id: parent, driveId: 'd1', mimeType: 'application/vnd.google-apps.folder' } } : get(req)));
   return {
     update,
     now: () => parse(f.text) as any,
@@ -44,6 +51,9 @@ function file(content: unknown, name = 'run_state.yaml') {
       server.handlePauseRun({ fileId: 'f1', by, reason }, drive, at(hoursAgo)),
     resume: (hoursAgo: number, by = 'sam@example.org') => server.handleResumeRun({ fileId: 'f1', by }, drive, at(hoursAgo)),
     write: (patch: Record<string, unknown>) => server.handleUpdateYamlFile({ fileId: 'f1', patch, merge: 'deep' }, drive),
+    create: (content: unknown) => server.handleCreateFile({ name, content: stringify(content), parentFolderId: parent }, drive),
+    upload: (content: unknown, mimeType = 'text/yaml') =>
+      server.handleUploadBinary({ name, buffer: Buffer.from(stringify(content)), mimeType, parentFolderId: parent }, drive),
   };
 }
 
@@ -61,6 +71,9 @@ async function place(content: unknown) {
   const o = JSON.parse(out);
   return o.stopped.length ? (o.stopped[0].pauseUnclear ? 'unclear' : 'stopped') : o.paused.length ? 'paused' : 'nowhere';
 }
+
+/** What `run_status` and the status of an `owner_change` may say. */
+const RUN_VALUES = ['running', 'in_progress', 'acknowledged', 'applied', 'declined', 'done', 'complete', 'completed', 'partial', 'error', 'shipped', 'superseded', 'abandoned'];
 
 const block = (over: object = {}) => ({ by: 'pat@example.org', reason: 'quota', since: ago(60), lifted: null, ...over });
 
@@ -80,6 +93,18 @@ describe('a pause has one spelling', () => {
       { run_paused: true },
       { on_hold: 'until Monday' },
       { phases: { 'ocs-setup': { paused: { at: ago(40) } } } },
+      // Words no list of pauses would have.
+      ...['frozen by owner', 'on ice', 'shelved', 'stopped by Pat', 'awaiting Pat', 'do not dispatch', { value: 'paused' }, true, ['paused']]
+        .flatMap((said) => [{ run_status: said }, { run_state: said }, { status: said }]),
+      ...['on ice', 'deferred', 'standby', 'applied: stopped the Nova build'].flatMap((status) => [
+        { owner_change: { at: ago(40), status } }, { owner_change_2: { at: ago(40), state: status } }, { owner_changes: [{ status: 'applied' }, { status }] },
+        { owner_changes: { first: { status } } },
+      ]),
+      ...[{ paused: true }, { action: 'pause' }, { paused_at: ago(40) }].map((o) => ({ owner_change: { at: ago(40), status: 'acknowledged', ...o } })),
+      { owner_change: 'paused' },
+      { owner_change: { status: { value: 'paused' } } },
+      { owner_change_status: 'on ice' },
+      { is_paused: true },
     ]) {
       const f = file(state());
       await expect(f.write(patch), JSON.stringify(patch)).rejects.toThrow(/pause_run/);
@@ -95,20 +120,46 @@ describe('a pause has one spelling', () => {
     }
   });
 
-  it('lets every other write through, also on a record that holds an old pause', async () => {
+  it('names the values it takes and where the words go', async () => {
+    await expect(file(state()).write({ run_status: 'on ice' })).rejects.toThrow(/running.*applied.*`note`/s);
+  });
+
+  it('lets every other write through', async () => {
     for (const patch of [
       { last_actor_at: ago(1) },
-      { run_status: 'adapting-the-old-app' },
-      { owner_change: { at: ago(40), status: 'applied: stopped the Nova build' } },
+      ...RUN_VALUES.flatMap((said) => [{ run_status: said }, { run_status: { state: said, at: ago(1), reason: 'paused for a while' } }, { owner_change: { at: ago(40), status: said } }]),
+      { run_status: 'In-Progress' },
+      { owner_change: { at: ago(40), by: 'pat@example.org', status: 'applied', note: 'stopped the Nova build, paused nothing' } },
+      { owner_change: { at: ago(40), summary: 'start from the app we have' }, owner_change_at: ago(40), owner_change_note: 'on ice' },
       { operator_stop_after_phase: { phase: 'ocs-setup', status: 'pending' } },
       { phases: { 'ocs-setup': { status: 'in_progress', started_at: ago(1) } } },
       { notes: ['the run was paused by the owner last week'] },
-    ]) {
-      await file(state()).write(patch);
-      await file(state({ run_status: 'paused', owner_change_2: { status: 'paused-by-owner' }, paused: { at: ago(60) } })).write(
-        'run_status' in patch ? {} : patch);
+      { pause_points: [3], hold_minutes: 5, paused_opportunity_id: 'x', suspended_workers: 2, paused_at_step: 'y' },
+      { phases: { 'ocs-setup': { status: 'in_progress', pause_points: [1], hold_minutes: 5, suspended_workers: ['w'] } } },
+    ]) await expect(file(state()).write(patch), JSON.stringify(patch)).resolves.toBeDefined();
+    await file({}, 'opp.yaml').write({ paused: true, status: 'on ice' }); // not a run's record
+  });
+
+  it('lets a record keep an old pause through other writes, and not take a second one', async () => {
+    const old = { run_status: 'frozen by owner', is_paused: true, owner_changes: [{ status: 'on ice' }], owner_change_2: { status: 'paused-by-owner', paused: true }, paused: { at: ago(60), by: 'x' } };
+    const f = file(state(old));
+    await f.write({ last_actor_at: ago(1) });
+    await f.write({ ...old, paused: { by: 'x', at: ago(60) } }); // the same, its keys in another order
+    await f.write({ owner_change_2: { note: 'seen' }, owner_changes: [{ status: 'applied' }, { status: 'on ice' }] });
+    await expect(f.write({ owner_changes: [{ status: 'applied' }, { status: 'on ice' }, { status: 'on ice', at: ago(1) }] })).rejects.toThrow(/pause_run/);
+  });
+
+  it('refuses creating or uploading over a run record the same way', async () => {
+    for (const how of ['create', 'upload'] as const) {
+      const f = file(state());
+      await expect(f[how](state({ run_status: 'on ice' })), how).rejects.toThrow(/pause_run/);
+      expect(f.update).not.toHaveBeenCalled();
+      await f[how](state({ mode: 'review' }));
+      expect(f.now().mode).toBe('review');
     }
-    await file({}, 'opp.yaml').write({ paused: true }); // not a run's record
+    const f = file(state({ paused: block() }));
+    await expect(f.upload(state(), 'text/markdown')).rejects.toThrow(/resume_run/); // another type bins the old file first
+    expect(f.update).not.toHaveBeenCalled();
   });
 
   it('checks a whole-file rewrite the same way', () => {
@@ -120,12 +171,12 @@ describe('a pause has one spelling', () => {
   });
 
   it('validate_run_state points an old or half-written pause to the command, and stays valid', () => {
-    for (const over of [{ run_status: 'paused' }, { paused: { at: ago(40) } }, { paused: { since: ago(40), lifted: null } }]) {
+    for (const over of [{ run_status: 'paused' }, { run_status: 'on ice' }, { owner_change: { status: 'deferred' } }, { is_paused: true }, { paused: { at: ago(40) } }, { paused: { since: ago(40), lifted: null } }]) {
       const v = validateRunState(state(over));
       expect(v.valid).toBe(true);
       expect(v.warnings.map((w) => w.message).join(), JSON.stringify(over)).toMatch(/pause_run/);
     }
-    for (const over of [{}, { paused: block() }, { paused: block({ lifted: { at: ago(50), by: 'x' } }), run_status: 'paused' }]) {
+    for (const over of [{}, { run_status: 'running', pause_points: [1] }, { paused: block() }, { paused: block({ lifted: { at: ago(50), by: 'x' } }), run_status: 'paused' }]) {
       expect(validateRunState(state(over)).warnings.map((w) => w.message).join()).not.toMatch(/pause_run/);
     }
   });
@@ -258,6 +309,24 @@ describe('records with an old or broken pause', () => {
   it('does not hold a fork to the pause it inherited', async () => {
     expect(await place(state({ paused: block(), forked_from: '20260901-0000', created: ago(50), phases: phases(4) }))).toBe('stopped');
     expect(await place(state({ paused: block(), created: ago(50) }))).toBe('unclear'); // no fork: one of its times is wrong
+  });
+
+  it('reads no pause in a value that may be written', async () => {
+    for (const said of RUN_VALUES) {
+      expect(await place(state({ run_status: said, owner_change: change(said) })), said).toBe('stopped');
+    }
+  });
+
+  it('a copy made by clone-run does not start paused, and keeps a pause of its own', () => {
+    const lift = (copy: any, source: any) => { liftCopiedPause(copy, source, NOW); return copy.paused; };
+    for (const over of [{ paused: block() }, { run_status: 'paused' }, { owner_change: change('paused-by-owner') }]) {
+      expect(lift(state(over), state(over)).lifted, JSON.stringify(over)).toMatchObject({ at: new Date(NOW).toISOString() });
+    }
+    const lifted = block({ lifted: { at: ago(50), by: 'x' } });
+    expect(lift(state({ paused: block() }), state({ paused: lifted })).lifted).toBeTruthy(); // resumed at the source since
+    expect(lift(state({ paused: block({ since: ago(5) }) }), state({ paused: block() })).lifted).toBeNull(); // paused after the copy
+    expect(lift(state(), state())).toBeUndefined();
+    expect(readRepo('scripts/clone-run.ts')).toMatch(/saveStage\('ace_web'.*\n.*\n\s*liftCopiedPause\(rs, sourceRunState/);
   });
 
   it('finds a run that died after a pause longer than the limit', async () => {
