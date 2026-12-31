@@ -310,14 +310,16 @@ function canopyRuntime(): string | null {
 const RUNTIME = canopyRuntime();
 const HAS_UV = spawnSync('uv', ['--version'], { timeout: 15_000 }).status === 0;
 
-/** canopy's folder is read-only on a cloud machine, and `uv run --project` builds its environment
- *  inside it: there, build it in the test's own folder instead. */
-function uvEnv(home: string): NodeJS.ProcessEnv {
+/** canopy's folder is read-only on a cloud machine, and `uv run --project` writes its lock file and
+ *  environment inside it: there, run it on a copy in the test's own folder. */
+function uvProject(home: string): string {
   try {
     fs.accessSync(RUNTIME!, fs.constants.W_OK);
-    return process.env;
+    return RUNTIME!;
   } catch {
-    return { ...process.env, UV_PROJECT_ENVIRONMENT: path.join(home, 'canopy-venv') };
+    const copy = path.join(home, 'canopy-runtime');
+    fs.cpSync(RUNTIME!, copy, { recursive: true, filter: (src) => path.basename(src) !== '.venv' });
+    return copy;
   }
 }
 /** `loop.writable_scopes` shipped in canopy#969; an older installed runtime skips (visibly) rather than fails. */
@@ -335,10 +337,9 @@ describe.skipIf(!RUNTIME || !HAS_UV || !HAS_WRITABLE_SCOPES)('canopy loop_config
         'c = loop_config.load(json.load(sys.stdin)["dir"])',
         'print(json.dumps(list(c.loop.writable_scopes)))',
       ].join('\n');
-      const out = spawnSync('uv', ['run', '--quiet', '--project', RUNTIME!, 'python', '-c', script], {
+      const out = spawnSync('uv', ['run', '--quiet', '--project', uvProject(home), 'python', '-c', script], {
         input: JSON.stringify({ dir: r.dddDir }),
         encoding: 'utf8',
-        env: uvEnv(home),
         timeout: 120_000,
       });
       expect(out.status, out.stderr).toBe(0);
@@ -366,10 +367,9 @@ describe.skipIf(!RUNTIME || !HAS_UV)('canopy loop_config.load reads the written 
         '  "product_repo": getattr(c.loop, "product_repo", None), "jargon": list(c.product.lint.jargon),',
         '  "scope": [f["edit_scope"], f["surface"], f["owner"]]}))',
       ].join('\n');
-      const out = spawnSync('uv', ['run', '--quiet', '--project', RUNTIME!, 'python', '-c', script], {
+      const out = spawnSync('uv', ['run', '--quiet', '--project', uvProject(home), 'python', '-c', script], {
         input: JSON.stringify({ dir: r.dddDir, finding: { detail: floor.detail, fix_recommendation: floor.fix_recommendation, route: 'PRODUCT' } }),
         encoding: 'utf8',
-        env: uvEnv(home),
         timeout: 120_000,
       });
       expect(out.status, out.stderr).toBe(0);
