@@ -309,6 +309,17 @@ function canopyRuntime(): string | null {
 
 const RUNTIME = canopyRuntime();
 const HAS_UV = spawnSync('uv', ['--version'], { timeout: 15_000 }).status === 0;
+
+/** canopy's folder is read-only on a cloud machine, and `uv run --project` builds its environment
+ *  inside it: there, build it in the test's own folder instead. */
+function uvEnv(home: string): NodeJS.ProcessEnv {
+  try {
+    fs.accessSync(RUNTIME!, fs.constants.W_OK);
+    return process.env;
+  } catch {
+    return { ...process.env, UV_PROJECT_ENVIRONMENT: path.join(home, 'canopy-venv') };
+  }
+}
 /** `loop.writable_scopes` shipped in canopy#969; an older installed runtime skips (visibly) rather than fails. */
 const HAS_WRITABLE_SCOPES = !!RUNTIME && fs.readFileSync(path.join(RUNTIME, 'scripts', 'ddd', 'loop_config.py'), 'utf8').includes('writable_scopes');
 
@@ -327,6 +338,7 @@ describe.skipIf(!RUNTIME || !HAS_UV || !HAS_WRITABLE_SCOPES)('canopy loop_config
       const out = spawnSync('uv', ['run', '--quiet', '--project', RUNTIME!, 'python', '-c', script], {
         input: JSON.stringify({ dir: r.dddDir }),
         encoding: 'utf8',
+        env: uvEnv(home),
         timeout: 120_000,
       });
       expect(out.status, out.stderr).toBe(0);
@@ -357,6 +369,7 @@ describe.skipIf(!RUNTIME || !HAS_UV)('canopy loop_config.load reads the written 
       const out = spawnSync('uv', ['run', '--quiet', '--project', RUNTIME!, 'python', '-c', script], {
         input: JSON.stringify({ dir: r.dddDir, finding: { detail: floor.detail, fix_recommendation: floor.fix_recommendation, route: 'PRODUCT' } }),
         encoding: 'utf8',
+        env: uvEnv(home),
         timeout: 120_000,
       });
       expect(out.status, out.stderr).toBe(0);
