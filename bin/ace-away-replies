@@ -60,6 +60,11 @@ def only_copied(m: dict, who: str) -> bool:
     return who not in addresses(m.get("to")) and who in addresses(m.get("cc")) | addresses(m.get("bcc"))
 
 
+def shown(sender: str) -> str:
+    """An address as it may stand outside quotation marks: anything else a sender put there is not repeated."""
+    return sender if re.fullmatch(r"[\w.+'-]{1,64}@[\w.-]{1,80}", sender) else "somebody with an unusual address"
+
+
 def clean(text: str, limit: int | None = None) -> str:
     """One line without control or invisible characters: somebody else's text cannot move the cursor or add a line."""
     line = " ".join("".join(c for c in " ".join(text.split()) if unicodedata.category(c)[0] != "C").split())
@@ -145,8 +150,8 @@ def waiting(away: list[dict], sent: dict[str, list[dict]], received: dict[str, l
             if asked and not other:
                 held.append(entry)
                 continue
-            settled.append({**entry, "why": f"{clean(other, 80)} wrote after ACE's last question" if other else "only copied",
-                            "last_mail": [{"from": "ACE" if m["ours"] else clean(m["from"], 80), "date": m["at"].date().isoformat(),
+            settled.append({**entry, "why": f"{shown(other)} wrote after ACE's last question" if other else "only copied",
+                            "last_mail": [{"from": "ACE" if m["ours"] else shown(m["from"]), "date": m["at"].date().isoformat(),
                                            "quoted_text": clean(m["text"], QUOTE)} for m in last_mail(messages, when(min(unanswered, key=when)), who)]})
         if held or settled:
             out.append({"person": who, "away_since": when(notice).date().isoformat(), "waiting": sorted(held, key=lambda h: -h["days"]),
@@ -174,10 +179,11 @@ def own_text(m: dict) -> str:
         text = html.unescape(re.sub(r"<[^<>]+>", "", page))
     if not text.strip():
         text = html.unescape(m.get("snippet") or "")
-    lines = [x for x in (clean(line, 2000) for line in text.splitlines()) if x and not x.startswith(">")]
+    # Only the start is ever shown or searched: enough lines for that, and no mail long enough to stall the run.
+    lines = [x for x in (clean(line, 500) for line in text[:50_000].splitlines()[:200]) if x and not x.startswith(">")]
     text = "\n".join(lines)
     text = re.split(r"(?m)^\W?From:.*\n\W?(?:Sent|Date|To):", text)[0]
-    text = re.sub(r"(?m)^On .*\d{4}.*(?:\n.*)?wrote:$|^(?:Sent from my|Get Outlook for) .*$", "", text)
+    text = re.sub(r"(?m)^On [^\n]{0,200}\n?[^\n]{0,200}wrote:$|^(?:Sent from my|Get Outlook for) .*$", "", text)
     return re.split(r"(?m)^--$", text)[0].strip()
 
 
@@ -215,7 +221,7 @@ def thread_reader(account: str, client: str, ours: set[str]) -> Callable[[str], 
             return (parse(json.loads(r.stdout)["thread"]["messages"], ours) or None) if r.returncode == 0 else None
         except subprocess.TimeoutExpired:
             stuck = True  # do not wait 30 seconds again for each of the others
-        except (ValueError, KeyError, TypeError, AttributeError):
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError, OSError):
             pass  # not the shape we know: the thread was not read
         return None
 
@@ -270,6 +276,8 @@ def search(query: str, account: str, client: str, *flags: str) -> list[dict]:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="backslashreplace")  # a locale without these letters must not end the run
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--days", type=int, default=21, help="how far back to look (default 21)")
     p.add_argument("--check", action="store_true", help="exit 1 when any thread is listed, in either group")
