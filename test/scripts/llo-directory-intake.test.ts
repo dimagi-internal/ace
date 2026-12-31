@@ -120,6 +120,22 @@ describe('a run', () => {
     go();
     expect(Object.keys(calls[0].files[0])).not.toEqual(expect.arrayContaining(['HQ Source']));
   });
+  it('replaces a "not found" HQ basis only when it fills the blank HQ beside it', () => {
+    form = [response('Beta Network')];
+    const replaces = (hqCity: string, basis: string) => {
+      orgs = [['Beta Network', '', '', hqCity, basis]];
+      calls = [];
+      seen.clear();
+      go();
+      const cmds = calls.map((c) => c.cmd);
+      expect(new Set(cmds.map((c) => c.includes('--replace HQ Basis'))).size).toBe(1); // plan and apply agree
+      return { replace: cmds[0].includes('--replace HQ Basis'), basis: calls[0].files[0]['HQ Basis'] };
+    };
+    expect(replaces('', 'not found: no website')).toEqual({ replace: true, basis: expect.stringMatching(/^high: .*Kampala/) });
+    expect(replaces('', '')).toEqual({ replace: false, basis: expect.stringMatching(/^high: /) });
+    expect(replaces('', 'high: their website')).toEqual({ replace: false, basis: undefined });
+    expect(replaces('Gulu, Uganda', 'not found: no website')).toEqual({ replace: false, basis: undefined });
+  });
   it("does not put one person's title on another person's contact row", () => {
     form = [response('Beta Network')];
     orgs = [['Beta Network']];

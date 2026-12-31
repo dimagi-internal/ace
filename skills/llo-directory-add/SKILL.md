@@ -99,7 +99,11 @@ ace-tsx scripts/llo-directory-intake.ts run            # plan: writes nothing
 ace-tsx scripts/llo-directory-intake.ts run --apply    # write, read back, mark processed
 ```
 
-It writes through this skill's own `batch-apply` / `enrich-apply`, never with `--replace` or `--append`,
+**One value it does replace** (approved 2026-12-30): when the form fills a **blank HQ City**, an `HQ Basis`
+that starts "not found" is replaced with the form's own words, because the note is out of date beside the new
+town. Any other `HQ Basis` is kept. The report lists these under `replaced`; name them in the summary.
+
+It writes through this skill's own `batch-apply` / `enrich-apply`, otherwise never with `--replace` or `--append`,
 and remembers what it processed in the `llo-intake` cursor (`canopy cursor`). Read the plan first. Where
 the form's own words settle something the script would not guess (a title run into a name; an HQ town named
 in the address when the HQ answer gives only a state), pass `--decisions f.json`:
@@ -109,7 +113,7 @@ in the address when the HQ answer gives only a state), pass `--decisions f.json`
   written. When the person answers, rerun with `"match"`: the exact listed name, `"new"` or `"skip"`.
 - `failed` was not marked processed, so the next run tries it again.
 - Whether an organisation has used Connect is never set from the form; its answer goes in the notes as self-reported.
-- Replacing a value, or adding a contact to a listed organisation, still needs a person's yes.
+- Replacing any other value, or adding a contact to a listed organisation, still needs a person's yes.
 
 ## The layout is connect-labs', read live, never copied here
 

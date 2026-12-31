@@ -8,9 +8,10 @@
  *   npx tsx scripts/llo-directory-intake.ts run --apply --decisions f   # f: {"<sheet row>": {match, name, title, hqCity}}
  *
  * New organisations go through `llo-directory.ts batch-apply`, listed ones through `enrich-apply`
- * (blank cells only, never --replace/--append), so there is still one writer. What was processed is
- * `canopy cursor` state in ACE's Drive; naming a row in --decisions runs it again regardless. An
- * unsure match is reported once and never written. A failed write is not marked processed.
+ * (blank cells only, plus a "not found" HQ Basis when the form fills the blank HQ City), so there is
+ * still one writer. What was processed is `canopy cursor` state in ACE's Drive; naming a row in
+ * --decisions runs it again regardless. An unsure match is reported once and never written. A failed
+ * write is not marked processed.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,7 +20,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolveGogIdentity } from '../lib/gog-identity.js';
 import { fold, headerIndex, headerKey } from '../lib/llo-directory.js';
-import { draftIntake, enrichmentFor, matchListed, samePerson, type IntakeDecision, type IntakeDraft, type Listed } from '../lib/llo-intake.js';
+import { draftIntake, enrichmentFor, isNotFoundBasis, matchListed, samePerson, type IntakeDecision, type IntakeDraft, type Listed } from '../lib/llo-intake.js';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,7 +46,7 @@ export interface Report {
   responses: number;
   applied: boolean;
   added: { form_row: number; org: string; organizations_row?: number; contacts_row?: number; draft: Omit<IntakeDraft, 'id' | 'ts'> }[];
-  updated: { form_row: number; org: string; organizations_row: number; matched_by: string; filled: Record<string, string>; kept: Difference[]; contact_note?: string }[];
+  updated: { form_row: number; org: string; organizations_row: number; matched_by: string; filled: Record<string, string>; replaced: Difference[]; kept: Difference[]; contact_note?: string }[];
   needs_decision: { form_row: number; org: string; why: string }[];
   failed: { form_row: number; org: string; why: string }[];
 }
@@ -119,8 +120,9 @@ export function run(opts: RunOptions, deps: Deps): Report {
     } else {
       try {
         const row = orgs[m.org.row - 1];
-        const org = { ...enrichmentFor(d, (h) => cell(orgs[0], row, h)), [contract.orgNameHeader]: m.org.name };
+        const org: Record<string, string> = { ...enrichmentFor(d, (h) => cell(orgs[0], row, h)), [contract.orgNameHeader]: m.org.name };
         const args = ['--org', file(`org-${d.sheetRow}.json`, org)];
+        if (org['HQ Basis'] && isNotFoundBasis(cell(orgs[0], row, 'HQ Basis'))) args.push('--replace', 'HQ Basis');
         const email = d.contact['Email Address'] ?? '';
         const mine = people.filter((p) => p.org === fold(m.org.name));
         const same = mine.filter((p) => email && p.email.toLowerCase() === email.toLowerCase());
@@ -132,6 +134,8 @@ export function run(opts: RunOptions, deps: Deps): Report {
         const plan = deps.directory(['enrich-plan', ...args]);
         if (plan.problems.length) throw new Error(plan.problems.join('; '));
         const cells = [...(plan.organizations?.cells ?? []), ...(plan.contact?.cells ?? [])];
+        const differences = (action: string): Difference[] =>
+          cells.filter((c: any) => c.action === action).map((c: any) => ({ header: c.header, directory: c.current, form: c.proposed }));
         if (opts.apply && plan.writes.length) {
           const res = deps.directory(['enrich-apply', ...args]);
           if (!res.ok) throw new Error(`the update did not verify: ${JSON.stringify(res.verify ?? res.reason)}`);
@@ -142,7 +146,8 @@ export function run(opts: RunOptions, deps: Deps): Report {
           organizations_row: m.org.row,
           matched_by: m.by,
           filled: Object.fromEntries(cells.filter((c: any) => c.action === 'fill').map((c: any) => [c.header, c.proposed])),
-          kept: cells.filter((c: any) => c.action === 'kept').map((c: any) => ({ header: c.header, directory: c.current, form: c.proposed })),
+          replaced: differences('replace'),
+          kept: differences('kept'),
           ...(samePersonHit ? {} : { contact_note: `the form's contact, ${d.contact['Contact Full Name'] ?? '(no name)'} <${email}>, is not listed as such; Contacts not changed` }),
         });
         done.push(d);
