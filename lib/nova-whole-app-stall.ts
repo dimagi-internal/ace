@@ -41,6 +41,11 @@ export type NovaWholeAppTool = (typeof NOVA_WHOLE_APP_TOOLS)[number];
  */
 export const NOVA_WHOLE_APP_STALL_MIN_MS = 240_000;
 
+/** The code of the refusal in `lib/nova-upload-ledger.ts`: no Nova call was made, so it is no Nova failure. */
+export const NOVA_UPLOAD_REPEAT_REFUSED = 'NOVA_UPLOAD_REPEAT_REFUSED' as const;
+
+const isRepeatRefused = (e: unknown) => (e as { code?: unknown } | null)?.code === NOVA_UPLOAD_REPEAT_REFUSED;
+
 /** At most one retry of a stalled whole-app call (two attempts in total). */
 export const NOVA_WHOLE_APP_MAX_RETRIES = 1;
 
@@ -81,6 +86,7 @@ function errorText(e: unknown): string {
  * Deliberately NOT a tool-level rejection (`rejected the call`), a 4xx or a 429.
  */
 export function isConnectionCutOff(e: unknown): boolean {
+  if (isRepeatRefused(e)) return false;
   const t = errorText(e);
   if (/rejected the call|http 4\d\d|too many requests/.test(t)) return false;
   return /\bterminated\b|other side closed|und_err_socket|und_err_headers_timeout|und_err_body_timeout|headers timeout|body timeout|socket hang up|socket closed?|econnreset|fetch failed|http 50[234]|aborterror|operation was aborted|timeouterror/.test(
@@ -270,6 +276,7 @@ export async function callNovaWholeApp(
   const maxStallRetries = Math.min(opts.maxRetries ?? NOVA_WHOLE_APP_MAX_RETRIES, NOVA_WHOLE_APP_MAX_RETRIES);
   const maxFast = opts.maxFastRetries ?? 2;
   const stalls: number[] = [];
+  let lastStall = '';
   let fast = 0;
   for (;;) {
     const t0 = now();
@@ -278,9 +285,14 @@ export async function callNovaWholeApp(
     } catch (e) {
       const elapsedMs = now() - t0;
       const c = classifyNovaFailure({ tool, error: e, elapsedMs });
-      if (c.kind === 'whole_app_stall') {
-        stalls.push(elapsedMs);
-        if (stalls.length <= maxStallRetries) continue;
+      // The record says an earlier process already used up the retry: after a stall here, time the baseline.
+      const refused = isRepeatRefused(e);
+      if (c.kind === 'whole_app_stall' || (refused && stalls.length > 0)) {
+        if (!refused) {
+          stalls.push(elapsedMs);
+          lastStall = (e as Error)?.message ?? String(e);
+          if (stalls.length <= maxStallRetries) continue;
+        }
         const discriminator = await runDiscriminator({
           call: opts.call,
           now,
@@ -291,7 +303,7 @@ export async function callNovaWholeApp(
           tool,
           String(args.app_id ?? '?'),
           stalls,
-          (e as Error)?.message ?? String(e),
+          lastStall,
           discriminator,
         );
       }

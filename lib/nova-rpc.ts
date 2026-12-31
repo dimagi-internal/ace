@@ -38,6 +38,9 @@
 // Requires `NOVA_API_KEY`. A Bash-invoked script inherits none of ACE's
 // secrets (ace#1957), so callers should `loadPluginEnv` before the first read.
 
+import { readAppUpdatedAt } from './nova-app-snapshot.js';
+import { GUARDED_UPLOAD_TOOL, guardUpload } from './nova-upload-ledger.js';
+
 /** The endpoint Nova's MCP serves. Overridable for tests and staging. */
 export const NOVA_MCP_URL = 'https://mcp.commcare.app/mcp';
 
@@ -48,6 +51,8 @@ export interface NovaRpcOptions {
   url?: string;
   /** Injected for tests. Defaults to global `fetch`. */
   fetchImpl?: typeof fetch;
+  /** Injected for tests: the clock an upload is timed with. */
+  now?: () => number;
 }
 
 /**
@@ -111,7 +116,10 @@ export function isNovaTransient(message: string): boolean {
 
 let nextId = 0;
 
-/** Make one JSON-RPC call against Nova's MCP endpoint. */
+/**
+ * Make one JSON-RPC call against Nova's MCP endpoint. A whole-app upload goes
+ * through `guardUpload`, which refuses a third identical failing try.
+ */
 export async function novaRpc(
   method: string,
   params?: unknown,
@@ -127,6 +135,18 @@ export async function novaRpc(
   const url = opts.url ?? process.env.NOVA_MCP_URL ?? NOVA_MCP_URL;
   const doFetch = opts.fetchImpl ?? fetch;
 
+  const p = params as { name?: string; arguments?: Record<string, unknown> } | undefined;
+  if (method === 'tools/call' && p?.name === GUARDED_UPLOAD_TOOL) {
+    const args = p.arguments ?? {};
+    return guardUpload(args, () => post(url, apiKey, doFetch, method, params), {
+      appSaved: () => readAppSaved(String(args.app_id ?? ''), opts),
+      now: opts.now,
+    });
+  }
+  return post(url, apiKey, doFetch, method, params);
+}
+
+async function post(url: string, apiKey: string, doFetch: typeof fetch, method: string, params: unknown): Promise<unknown> {
   const res = await doFetch(url, {
     method: 'POST',
     headers: {
@@ -136,11 +156,30 @@ export async function novaRpc(
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: ++nextId, method, params }),
   });
-  if (!res.ok) throw new Error(`Nova ${method} → HTTP ${res.status} ${res.statusText}`);
+  if (!res.ok) {
+    const body = (await res.text().catch(() => '')).slice(0, 2_000); // may say why, e.g. maintenance
+    throw Object.assign(new Error(`Nova ${method} → HTTP ${res.status} ${res.statusText}`), { body });
+  }
 
   const payload = parseNovaRpcBody(await res.text());
   if (payload.error) throw new Error(`Nova ${method} error: ${JSON.stringify(payload.error)}`);
   return payload.result;
+}
+
+const SAVED_TIMEOUT_MS = 10_000;
+
+/** The app's saved value (`updated_at`), or undefined when Nova does not say in time. */
+export async function readAppSaved(appId: string, opts: NovaRpcOptions = {}): Promise<string | undefined> {
+  const call = (tool: string, args: Record<string, unknown>) => novaCall(tool, args, opts);
+  const read = (async () => {
+    const head = (await call('get_app', { app_id: appId })) as any;
+    return (await readAppUpdatedAt(appId, (head?.app ?? head)?.name, call)) ?? undefined;
+  })().catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>((r) => {
+    timer = setTimeout(() => r(undefined), SAVED_TIMEOUT_MS);
+  });
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
 
 /**
