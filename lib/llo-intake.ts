@@ -209,16 +209,23 @@ export function matchListed(d: IntakeDraft, listed: Listed[]): Match {
   return { kind: 'new' };
 }
 
+/** An HQ Basis saying nobody could find a town. */
+export const isNotFoundBasis = (basis: string): boolean => /^not found\b/i.test(basis.trim());
+
 /**
  * What to offer `enrich-apply` for a listed org. It only ever fills blanks, but some blanks must stay
  * blank: a source for an HQ the form did not supply, or the wrong person's job title.
+ *
+ * One exception to "blanks only" (approved 2026-12-30): when the form fills a blank HQ City, a
+ * "not found: …" HQ Basis is out of date beside it, so the new basis is offered and the caller replaces
+ * that cell. Any other basis is somebody's evidence and is kept.
  */
 export function enrichmentFor(d: IntakeDraft, current: (header: string) => string): Record<string, string> {
   const { 'EOIs Applied for (Add Link to EOI)': _eoi, 'HQ Basis': basis, 'HQ Source': source, 'Organization Notes': notes, ...org } = d.org;
   if (!current('Organization Notes')) org['Organization Notes'] = notes.replace('Added by ACE', 'Blank cells on this row filled by ACE');
   if (org['HQ City'] && !current('HQ City')) {
     if (!current('HQ Source')) org['HQ Source'] = source;
-    if (!current('HQ Basis')) org['HQ Basis'] = basis;
+    if (!current('HQ Basis') || isNotFoundBasis(current('HQ Basis'))) org['HQ Basis'] = basis;
   }
   return org;
 }
