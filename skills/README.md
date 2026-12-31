@@ -1092,7 +1092,7 @@ fail `test/lib/decision-vocabularies.test.ts`, and a run's `decisions.yaml` cann
 **Step 1 — let the drift tests tell you which files to edit. Do not work from a list in prose.**
 
 ```bash
-npx vitest run test/skills/archetype-enumeration-discovery.test.ts \
+npm test -- test/skills/archetype-enumeration-discovery.test.ts \
                test/skills/archetype-enum-drift.test.ts \
                test/lib/archetype-enum-docs.test.ts
 ```

@@ -28,9 +28,11 @@ afterAll(() => new Promise<void>((r) => server.close(() => r())));
 
 describe('safeErrorText', () => {
   it('drops the headers Playwright puts in message and stack', () => {
-    // The premise: printing the message alone is NOT safe.
-    expect(hangUp.message).toContain(SECRET);
-    expect(hangUp.stack).toContain(SECRET);
+    // The premise: printing the message alone is NOT safe. (On a cloud machine canopy's Node preload
+    // has already put [hidden] where the value was.)
+    const value = (globalThis as { __canopyHideHeader?: unknown }).__canopyHideHeader ? '[hidden]' : SECRET;
+    expect(hangUp.message).toContain(`sessionid=${value}`);
+    expect(hangUp.stack).toContain(`sessionid=${value}`);
 
     const out = `${safeErrorText(hangUp)}\n${safeErrorFrames(hangUp)}`;
     expect(out).not.toContain(SECRET);

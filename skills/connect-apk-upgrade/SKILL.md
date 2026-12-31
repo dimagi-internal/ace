@@ -404,7 +404,7 @@ other. That test is the reason this list cannot rot — a fourth pin site in a
 new syntax trips its `suspect` scan.
 
 ```bash
-npx vitest run test/lib/apk-pin-sites.test.ts   # the enumeration, machine-checked
+npm test -- test/lib/apk-pin-sites.test.ts   # the enumeration, machine-checked
 ```
 
 **`pin` — MUST all flip together:**
@@ -543,7 +543,7 @@ Each line names what it ASSERTS, so a green tick is a claim someone can check.
 | A4 | `env_freshness` names no stale pid | doctor block |
 | A5 | The live MCP subprocess runs the merged version | the `$PPID` + inner-`VERSION` read in Step 7.3 |
 | A6 | The device actually runs `<new>` | `dumpsys package org.commcare.dalvik \| grep versionName` |
-| A7 | Every `pin` site agrees and no unclassified pin site exists | `npx vitest run test/lib/apk-pin-sites.test.ts` |
+| A7 | Every `pin` site agrees and no unclassified pin site exists | `npm test -- test/lib/apk-pin-sites.test.ts` |
 
 **A2 in full, because the strict reading is not reachable in one pass.** A
 calibration walk can only verify the surfaces it can REACH, and most of the

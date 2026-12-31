@@ -227,7 +227,9 @@ _resolve_rebase_step() {
     git show :1:package.json >"$b" 2>/dev/null || : >"$b"
     git show :2:package.json >"$o"
     git show :3:package.json >"$t"
-    if ! res="$(node "$SCRIPT_DIR/merge-package-json.mjs" "$b" "$o" "$t" "$REPO_ROOT/package.json" 2>&1)"; then
+    # From /: a --require in NODE_OPTIONS (every agent session on a cloud machine has one) makes Node
+    # read package.json in the working directory first, and here that file holds conflict markers.
+    if ! res="$(cd / && node "$SCRIPT_DIR/merge-package-json.mjs" "$b" "$o" "$t" "$REPO_ROOT/package.json" 2>&1)"; then
       rm -f "$b" "$o" "$t"
       _abort_rebase "package.json has a real (non-version) conflict — aborting rebase (ace#3548):" \
         "$res" \

@@ -89,6 +89,7 @@ ACE is a fleet agent on canopy's agent operating model (spec: `docs/superpowers/
 
 ```bash
 npm test                                                          # every blocking test
+npm test -- test/lib/foo.test.ts                                  # one file. Not bare `npx vitest`: it writes into node_modules, read-only on cloud machines
 npm run test:scan                                                 # the blocking tests that only read the repo's files (seconds)
 npm run test:advisory                                             # wording, docs, counts: never block
 OCS_INTEGRATION=1 npm run test:integration                        # hits live OCS; requires ocs-login

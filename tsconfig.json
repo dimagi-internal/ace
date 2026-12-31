@@ -8,7 +8,7 @@
     "skipLibCheck": true,
     "types": ["node"],
     "noEmit": true,
-    "allowImportingTsExtensions": false,
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": false
