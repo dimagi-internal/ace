@@ -253,7 +253,7 @@ ace-tsx scripts/simulation-upload.ts --opp <opp> --dir <local dir>/<sim-id> --wo
 ```
 
 **The saved runs a simulation links to are marked as in use in Labs** by the upload (and by the deck's
-`record`). Labs then refuses to delete them, or their workflow, and names what uses them.
+`record`). Labs then refuses to delete them, or their workflow, and names what uses them (connect-labs#3971).
 `saved_runs.gone` in the output lists links that are already dead: freeze those reports again and relink.
 When clearing old runs, a `CONFLICT` means something links to that run. Leave it, unless you are replacing
 what links to it: then release it with `workflow_run_keep(release: true)`.
