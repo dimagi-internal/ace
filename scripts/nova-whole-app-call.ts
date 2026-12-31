@@ -15,7 +15,8 @@
  * An upload is counted across processes (`lib/nova-upload-ledger.ts`): once the
  * same upload failed twice the same way, it is not sent again (exit 4) until
  *   --cause "<what made it fail, and why that is gone>" --compared "<what you ran: what it showed>"
- * (add --run <opp>/<run-id>) opens ONE more try. Report a failure of the bound
+ * (add --run <opp>/<run-id>) opens ONE more try, twice a day at most. Quick
+ * service errors open again by themselves. Report a failure of the bound
  * MCP tool with --after-error "<its message>" --after-seconds <n>, so it counts.
  *
  * Exit 0 = the tool answered (its JSON result on stdout, or written to --out).
@@ -25,7 +26,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadPluginEnv } from '../lib/load-plugin-env.js';
-import { novaCall, readAppSavedAt } from '../lib/nova-rpc.js';
+import { novaCall, readAppSaved } from '../lib/nova-rpc.js';
 import {
   GUARDED_UPLOAD_TOOL,
   NovaUploadRepeatRefusedError,
@@ -53,12 +54,14 @@ async function main(): Promise<number> {
   loadPluginEnv(import.meta.url);
   if (tool === GUARDED_UPLOAD_TOOL) {
     const afterError = arg('after-error');
-    if (afterError) recordUploadFailure(args, { error: afterError, elapsedMs: (Number(arg('after-seconds')) || 0) * 1000 });
     const cause = arg('cause');
+    const appSaved = afterError || cause !== undefined ? await readAppSaved(String(args.app_id ?? '')) : undefined;
+    if (afterError) {
+      recordUploadFailure(args, { error: afterError, elapsedMs: (Number(arg('after-seconds')) || 0) * 1000, appSaved });
+    }
     if (cause !== undefined) {
-      const appSavedAt = await readAppSavedAt(String(args.app_id ?? ''));
       try {
-        const { recorded } = recordUploadCause(args, { cause, compared: arg('compared') ?? '', run: arg('run'), appSavedAt });
+        const { recorded } = recordUploadCause(args, { cause, compared: arg('compared') ?? '', run: arg('run'), appSaved });
         process.stderr.write(recorded ? `cause recorded, one more try: ${cause}\n` : 'no cause needed yet: not recorded\n');
       } catch (e) {
         process.stderr.write(`not sent: ${(e as Error).message}\n`);

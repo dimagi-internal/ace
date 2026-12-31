@@ -438,7 +438,8 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
     it('DENIES the raw request, plain, wrapped or in a loop, and names the helper', () => {
       const looped = `for i in $(seq 12); do ${curl} && break; sleep 300; done`;
       const escaped = `curl -d "${PAYLOAD.replaceAll('"', '\\"')}" "$NOVA_MCP_URL"`;
-      for (const c of [curl, `timeout 900 ${curl}`, `OUT=$(${curl})`, looped, escaped, curl.replaceAll(' -', ' \\\n  -')]) {
+      const flag = `curl -d '${PAYLOAD}' --url=https://mcp.commcare.app/mcp`;
+      for (const c of [curl, flag, `timeout 900 ${curl}`, `OUT=$(${curl})`, looped, escaped, curl.replaceAll(' -', ' \\\n  -')]) {
         const r = bash(c);
         expect(r.exitCode, c).toBe(2);
         expect(r.stderr).toContain('scripts/nova-whole-app-call.ts');
@@ -462,6 +463,9 @@ function railSuites(runGuard: RunGuard, runRaw: RunRaw): void {
         `grep -rn 'curl.*mcp.commcare.app/mcp.*"name":"upload_app_to_hq"' .`,
         `git commit -m 'curl https://mcp.commcare.app/mcp -d {"name":"upload_app_to_hq"} is refused'`,
         `cat > notes.md <<'X'\n${curl}\nX`,
+        // The address it contacts is GitHub's or Slack's; Nova's stands in the text it posts.
+        `curl -sS -X POST "https://api.github.com/repos/o/r/issues" -d '{"title":"t","body":"curl https://mcp.commcare.app/mcp -d {\\"name\\":\\"upload_app_to_hq\\"} hangs"}'`,
+        `curl -d '{"body":"https://mcp.commcare.app/mcp\\n{\\"name\\": \\"upload_app_to_hq\\"} via $NOVA_MCP_URL"}' "$GH_API/issues"`,
       ]) {
         expect(bash(c).exitCode, c).toBe(0);
       }

@@ -607,7 +607,8 @@ registry's metadata. Locked by `test/scripts/ace-nova-check.test.ts`.
   retries it; `test/lib/nova-whole-app-stall.test.ts`). Between processes,
   `lib/nova-upload-ledger.ts` counts the failures of one identical upload
   inside `novaRpc` and refuses the third without a tested cause
-  (`NOVA_UPLOAD_REPEAT_REFUSED`, helper exit 4; record per machine in
+  (`NOVA_UPLOAD_REPEAT_REFUSED`, helper exit 4; quick service errors reopen
+  after 20 minutes, doubling to a day; record per machine in
   `~/.ace/nova-upload-ledger/`; `test/lib/nova-upload-ledger.test.ts`). It
   does not see the bound MCP tool, unless its failure is reported with
   `--after-error`. The canary is

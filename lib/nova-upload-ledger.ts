@@ -19,9 +19,14 @@
  * has happened twice. What opens it again:
  *
  *   - a tested cause (`--cause` + `--compared` on `scripts/nova-whole-app-call.ts`):
- *     one more try, and the same cause cannot be given twice;
- *   - a success, or a save of the app after its last failure;
- *   - 24 hours.
+ *     one more try. The same cause cannot be given twice, and after two that
+ *     failed no third is taken that day;
+ *   - a success, or a save of the app (its saved value differs from the one
+ *     noted after the failure; this machine's clock plays no part);
+ *   - 24 hours;
+ *   - for a quick service error (5xx, connection refused or dropped): time, as
+ *     the service may be back. 20 minutes, then twice as long after each new
+ *     failure, at most a day. Failures of one process seconds apart are one.
  *
  * Not counted: Nova or HQ saying it is down for maintenance, or a rate limit:
  * there the service has given the cause itself. A record that cannot be
@@ -31,12 +36,19 @@ import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
-import { classifyNovaFailure, NOVA_UPLOAD_REPEAT_REFUSED } from './nova-whole-app-stall.js';
+import { classifyNovaFailure, NOVA_UPLOAD_REPEAT_REFUSED, NOVA_WHOLE_APP_STALL_MIN_MS } from './nova-whole-app-stall.js';
 
 export const GUARDED_UPLOAD_TOOL = 'upload_app_to_hq';
 /** Failures of one kind before a cause is asked for. */
 export const MAX_SAME_FAILURES = 2;
+const MAX_CAUSES = 2;
 const WINDOW_MS = 24 * 3_600_000;
+/** Quick service errors share one kind and one count: a 503 and a refused connection are the same outage. */
+const SERVICE_ERROR = 'service_error';
+const FIRST_WAIT_MS = 20 * 60_000;
+/** One helper run: its first failure and its own quick retries. The cap keeps a loop in one process from hiding here. */
+const BURST_MS = 2 * 60_000;
+const BURST_MAX = 3;
 /** A call without an answer after this long is over, whatever its pid says (pids are reused). */
 const ABANDONED_AFTER_MS = 60 * 60_000;
 const MIN_REASON_CHARS = 20;
@@ -47,14 +59,27 @@ type Args = Record<string, unknown>;
 type Line =
   | { t: 'start'; id: string; at: number; pid?: number; host?: string }
   | { t: 'end'; id: string; at: number; ok: true }
-  | { t: 'end'; id: string; at: number; ok: false; kind: string; ms: number; error: string }
+  | { t: 'end'; id: string; at: number; ok: false; kind: string; ms?: number; error: string; proc?: string }
+  /** The app's `updated_at`, read after a failure: the lines before it are about that version. */
+  | { t: 'saved'; at: number; value: string }
   | ({ t: 'cause' } & UploadCause);
+
+/** A line of a known shape, or false: the file outlives versions of this code. */
+function isLine(l: any): l is Line {
+  const str = (...v: unknown[]) => v.every((x) => typeof x === 'string');
+  if (!l || typeof l !== 'object' || !Number.isFinite(l.at) || l.at <= 0) return false;
+  if (l.t === 'start') return str(l.id);
+  if (l.t === 'end') return str(l.id) && (l.ok === true || (l.ok === false && str(l.kind, l.error)));
+  if (l.t === 'saved') return str(l.value);
+  return l.t === 'cause' && str(l.cause, l.compared) && Array.isArray(l.kinds) && str(...l.kinds);
+}
 
 export interface UploadFailure {
   at: number;
   kind: string;
   ms?: number;
   error: string;
+  proc?: string;
 }
 export interface UploadCause {
   at: number;
@@ -69,6 +94,10 @@ export interface UploadLedger {
   causes: UploadCause[];
   /** Failure kinds that refuse the next try. */
   blocked: string[];
+  /** When the call opens by itself, if only quick service errors block it. */
+  reopensAt?: number;
+  /** The app's saved value is noted since the last change. */
+  savedNoted: boolean;
 }
 
 function canonical(v: unknown): unknown {
@@ -96,7 +125,7 @@ function append(args: Args, line: Line): void {
   }
 }
 
-function readLines(args: Args): Line[] {
+function readLines(args: Args, now: number): Line[] {
   let text: string;
   try {
     text = readFileSync(uploadLedgerPath(args), 'utf8');
@@ -105,9 +134,10 @@ function readLines(args: Args): Line[] {
   }
   return text.split('\n').flatMap((l) => {
     try {
-      return l ? [JSON.parse(l) as Line] : [];
+      const line: unknown = JSON.parse(l);
+      return isLine(line) && line.at <= now ? [line] : [];
     } catch {
-      return []; // a torn line
+      return []; // blank or torn
     }
   });
 }
@@ -123,42 +153,91 @@ function isOver(s: Extract<Line, { t: 'start' }>, now: number): boolean {
   }
 }
 
-/** The record of one identical call. `appSavedAt`: failures before it were of another version of the app. */
-export function readUploadLedger(args: Args, opts: { now?: number; appSavedAt?: number } = {}): UploadLedger {
+/** The record of one identical call. `appSaved`: the app's saved value now; lines about another version do not count. */
+export function readUploadLedger(args: Args, opts: { now?: number; appSaved?: string } = {}): UploadLedger {
   const now = opts.now ?? Date.now();
-  const since = Math.max(now - WINDOW_MS, opts.appSavedAt ?? 0);
-  const lines = readLines(args);
+  const since = now - WINDOW_MS;
+  let lines = readLines(args, now);
   const ended = new Set(lines.flatMap((l) => (l.t === 'end' ? [l.id] : [])));
+  if (opts.appSaved !== undefined) {
+    const other = lines.map((l) => l.t === 'saved' && l.value !== opts.appSaved).lastIndexOf(true);
+    lines = lines.slice(other + 1);
+  }
   let failures: UploadFailure[] = [];
   let causes: UploadCause[] = [];
   let counts = new Map<string, number>();
+  let deadStarts = 0;
+  let service = new ServiceErrors();
   const fail = (f: UploadFailure) => {
+    if (f.kind === SERVICE_ERROR) service.add(f);
     if (f.at < since) return;
     failures.push(f);
-    if (!SELF_EXPLAINED.has(f.kind)) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
+    if (f.kind !== SERVICE_ERROR && !SELF_EXPLAINED.has(f.kind)) counts.set(f.kind, (counts.get(f.kind) ?? 0) + 1);
   };
   for (const l of lines) {
     if (l.t === 'cause') {
       if (l.at < since) continue;
       causes.push(l);
-      for (const k of l.kinds) counts.set(k, MAX_SAME_FAILURES - 1);
+      deadStarts = 0;
+      for (const k of l.kinds) {
+        if (k === SERVICE_ERROR) service.opened = true;
+        else counts.set(k, MAX_SAME_FAILURES - 1);
+      }
     } else if (l.t === 'end') {
       if (!l.ok) fail(l);
       else {
         failures = [];
         causes = [];
         counts = new Map();
+        deadStarts = 0;
+        service = new ServiceErrors();
       }
-    } else if (!ended.has(l.id) && isOver(l, now)) {
-      // Killed before Nova answered, e.g. by the Bash tool's 10-minute limit.
+    } else if (l.t === 'start' && l.at >= since && !ended.has(l.id) && isOver(l, now) && deadStarts++ === 0) {
+      // Killed before Nova answered, e.g. by the Bash tool's 10-minute limit. Nobody knows how it
+      // would have ended, so any number of them counts as one stall and never blocks alone.
       fail({ at: l.at, kind: 'whole_app_stall', error: 'stopped before Nova answered' });
     }
   }
-  return { failures, causes, blocked: [...counts].filter(([, c]) => c >= MAX_SAME_FAILURES).map(([k]) => k) };
+  const blocked = [...counts].filter(([, c]) => c >= MAX_SAME_FAILURES).map(([k]) => k);
+  const opensAt = service.opensAt();
+  const reopensAt = blocked.length === 0 && opensAt > now ? opensAt : undefined;
+  if (opensAt > now) blocked.push(SERVICE_ERROR);
+  return { failures, causes, blocked, reopensAt, savedNoted: lines.some((l) => l.t === 'saved') };
+}
+
+/** Counts outages, not requests, and says when the next try is due. */
+class ServiceErrors {
+  private count = 0;
+  private burst = { proc: undefined as string | undefined, from: 0, size: 0 };
+  private last = 0;
+  /** A cause was given after the last failure. */
+  opened = false;
+
+  add(f: UploadFailure): void {
+    this.opened = false;
+    const b = this.burst;
+    const sameRun = f.proc !== undefined && f.proc === b.proc && f.at - b.from <= BURST_MS && b.size < BURST_MAX;
+    if (sameRun) b.size++;
+    else {
+      // The longest wait is a day, so two days without a failure end the outage.
+      this.count = f.at - this.last > 2 * WINDOW_MS ? 1 : this.count + 1;
+      this.burst = { proc: f.proc, from: f.at, size: 1 };
+    }
+    this.last = f.at;
+  }
+
+  opensAt(): number {
+    if (this.opened || this.count < MAX_SAME_FAILURES) return 0;
+    return this.last + Math.min(FIRST_WAIT_MS * 2 ** (this.count - MAX_SAME_FAILURES), WINDOW_MS);
+  }
 }
 
 const MAINTENANCE =
   /\b(?:down|closed|unavailable|offline) (?:for|due to) (?:\w+ ){0,2}maintenance\b|\b(?:under|undergoing) (?:\w+ ){0,2}maintenance\b|\bmaintenance (?:mode|window)\b/i;
+
+/** Also as the bound MCP tool words it, which `isConnectionCutOff` does not know. */
+const SERVICE_DOWN =
+  /HTTP 5\d\d|\b5\d\d (?:Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out)\b|\bE(?:CONNREFUSED|CONNRESET|TIMEDOUT|NOTFOUND|AI_AGAIN)\b/i;
 
 /** The kind two failures share when a repeat would be blind. Ids and numbers do not make a new kind. */
 export function failureKind(error: unknown, elapsedMs: number): string {
@@ -167,19 +246,28 @@ export function failureKind(error: unknown, elapsedMs: number): string {
   if (c.stall) return c.kind;
   if (MAINTENANCE.test(`${msg} ${(error as { body?: string })?.body ?? ''}`)) return 'maintenance';
   if (/HTTP 429|too many requests/i.test(msg)) return 'rate_limited';
-  if (c.kind === 'cut_off_fast') return c.kind;
-  const http = /HTTP (\d{3})/.exec(msg);
-  if (http) return `http_${http[1]}`;
   const type = /"error_type"\s*:\s*"([\w-]+)"/.exec(msg);
   if (type) return type[1];
+  if (c.kind === 'cut_off_fast' || SERVICE_DOWN.test(msg)) {
+    return elapsedMs < NOVA_WHOLE_APP_STALL_MIN_MS ? SERVICE_ERROR : 'slow_service_error';
+  }
+  const http = /HTTP (\d{3})/.exec(msg);
+  if (http) return `http_${http[1]}`;
   const words = msg.toLowerCase().replace(/\b(?=\w*\d)[\w-]+/g, ' ').replace(/[^a-z]+/g, '_');
   return words.slice(0, 120) || 'unknown';
 }
 
 /** Record a failure this process did not make itself, e.g. one of the bound MCP tool. */
-export function recordUploadFailure(args: Args, f: { error: string; elapsedMs: number; now?: number }): void {
-  const kind = failureKind(new Error(f.error), f.elapsedMs);
-  append(args, { t: 'end', id: randomUUID(), at: f.now ?? Date.now(), ok: false, kind, ms: f.elapsedMs, error: f.error.slice(0, 300) });
+export function recordUploadFailure(
+  args: Args,
+  f: { error: string; elapsedMs: number; appSaved?: string; now?: number; proc?: string },
+): void {
+  append(args, { ...endOf(randomUUID(), new Error(f.error), f.elapsedMs), at: f.now ?? Date.now(), proc: f.proc ?? PROC });
+  noteAppSaved(args, f.appSaved);
+}
+
+function noteAppSaved(args: Args, value: string | undefined): void {
+  if (value !== undefined) append(args, { t: 'saved', at: Date.now(), value });
 }
 
 const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim();
@@ -187,10 +275,12 @@ const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}]+/gu, ' ').tri
 /** Open one more try with a tested cause. Not recorded when no cause is needed. Throws on one that says nothing new. */
 export function recordUploadCause(
   args: Args,
-  c: { cause: string; compared: string; run?: string; appSavedAt?: number },
+  c: { cause: string; compared: string; run?: string; appSaved?: string },
 ): { recorded: boolean } {
-  const { blocked, causes } = readUploadLedger(args, { appSavedAt: c.appSavedAt });
+  const ledger = readUploadLedger(args, { appSaved: c.appSaved });
+  const { blocked, causes } = ledger;
   if (blocked.length === 0) return { recorded: false };
+  if (causes.length >= MAX_CAUSES) throw new Error(refusalMessage(args, ledger));
   for (const name of ['cause', 'compared'] as const) {
     if (sameWords(c[name] ?? '').length < MIN_REASON_CHARS) {
       throw new Error(`--${name} must say ${name === 'cause' ? 'what made the upload fail and why the next try can succeed' : 'what you compared or ran, and what it showed'}`);
@@ -218,10 +308,23 @@ function refusalMessage(args: Args, l: UploadLedger): string {
   const tries = l.failures.map(
     (f) => `  ${new Date(f.at).toISOString()}  ${f.kind}${f.ms === undefined ? '' : ` after ${Math.round(f.ms / 1000)}s`}`,
   );
-  return [
-    `${NOVA_UPLOAD_REPEAT_REFUSED}: not sent. This same upload of app ${args.app_id} already failed twice with ${l.blocked.join(', ')}; a repeat will not tell you more.`,
+  const head = [
+    `${NOVA_UPLOAD_REPEAT_REFUSED}: not sent. This same upload of app ${args.app_id} keeps failing with ${l.blocked.join(', ')}; a repeat now will not tell you more.`,
     ...tries,
     ...l.causes.map((c) => `  cause given: ${c.cause}`),
+    ...(l.reopensAt
+      ? [`Nova did not answer. The call opens by itself at ${new Date(l.reopensAt).toISOString()}; until then go on with other work.`]
+      : []),
+  ];
+  if (l.causes.length >= MAX_CAUSES) {
+    return [
+      ...head,
+      'Two causes were tried today and the upload still failed, so no further cause opens it today; a saved fix of the app does.',
+      'Record [BLOCKER] nova-upload-repeat with these lines in the run, and go on with the work that does not need this upload.',
+    ].join('\n');
+  }
+  return [
+    ...head,
     'Find the cause first. Compare:',
     '  - this app with a small one: time check_project_space_compatibility on both. Small fast, this one slow or cut off: the app, or a change in Nova. Both slow: load.',
     '  - now with the last upload of this app that worked: what changed in the app, and in Nova (skills/upstream-regression-triage)?',
@@ -232,35 +335,47 @@ function refusalMessage(args: Args, l: UploadLedger): string {
   ].join('\n');
 }
 
-/** Send one upload under the rule. `appSavedAt` is asked only when the call would be refused. */
+/** Send one upload under the rule. `appSaved` is asked after a failure and before a refusal, never for an upload that works. */
 export async function guardUpload<T>(
   args: Args,
   send: () => Promise<T>,
-  opts: { appSavedAt: () => Promise<number | undefined>; now?: () => number },
+  opts: { appSaved: () => Promise<string | undefined>; now?: () => number },
 ): Promise<T> {
   let ledger = readUploadLedger(args);
   if (ledger.blocked.length > 0) {
-    const appSavedAt = await opts.appSavedAt();
-    if (appSavedAt !== undefined) ledger = readUploadLedger(args, { appSavedAt });
-    if (ledger.blocked.length > 0) throw new NovaUploadRepeatRefusedError(args, ledger);
+    const appSaved = await opts.appSaved();
+    ledger = readUploadLedger(args, { appSaved });
+    if (ledger.blocked.length > 0) {
+      if (!ledger.savedNoted) noteAppSaved(args, appSaved);
+      throw new NovaUploadRepeatRefusedError(args, ledger);
+    }
   }
   const now = opts.now ?? Date.now;
   const id = randomUUID();
   const t0 = now();
   append(args, { t: 'start', id, at: Date.now(), pid: process.pid, host: hostname() });
-  try {
-    const result = await send();
-    const failed = toolFailure(result);
-    append(args, failed ? endOf(id, new Error(failed), now() - t0) : { t: 'end', id, at: Date.now(), ok: true });
-    return result;
-  } catch (e) {
+  const failed = async (e: unknown) => {
     append(args, endOf(id, e, now() - t0));
+    noteAppSaved(args, await opts.appSaved());
+  };
+  let result: T;
+  try {
+    result = await send();
+  } catch (e) {
+    await failed(e);
     throw e;
   }
+  const refusal = toolFailure(result);
+  if (refusal) await failed(new Error(refusal));
+  else append(args, { t: 'end', id, at: Date.now(), ok: true });
+  return result;
 }
 
-function endOf(id: string, e: unknown, ms: number): Line {
-  return { t: 'end', id, at: Date.now(), ok: false, kind: failureKind(e, ms), ms, error: String((e as Error)?.message ?? e).slice(0, 300) };
+const PROC = `${hostname()}:${process.pid}`;
+
+function endOf(id: string, e: unknown, ms: number): Extract<Line, { ok: false }> {
+  const error = String((e as Error)?.message ?? e).slice(0, 300);
+  return { t: 'end', id, at: Date.now(), ok: false, kind: failureKind(e, ms), ms, error, proc: PROC };
 }
 
 /** Nova's refusal text when a `tools/call` answered but uploaded nothing. */

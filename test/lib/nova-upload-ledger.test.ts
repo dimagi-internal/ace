@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -69,7 +69,10 @@ function nova(upload: Array<() => Response>, updatedAt?: () => string) {
     );
   return { uploads, send, fetchImpl };
 }
-const down = () => json({}, 500);
+/** The same refusal every time: no service error, so it does not reopen by itself. */
+const down = () => rejected('{"error_type":"hq_upload_failed"}');
+const http503 = () => json({}, 503);
+const MIN = 60_000;
 
 describe('the limit is inside the call', () => {
   it('refuses the third identical try without reaching Nova, and says what to compare', async () => {
@@ -80,7 +83,7 @@ describe('the limit is inside the call', () => {
     await s.send();
     expect(s.uploads).toHaveLength(2);
     expect(e).toBeInstanceOf(NovaUploadRepeatRefusedError);
-    expect(e.message).toMatch(/http_500/);
+    expect(e.message).toMatch(/hq_upload_failed/);
     expect(e.message).toMatch(/--cause/);
     expect(e.message).toMatch(/check_project_space_compatibility/);
     // ACE's retry wrappers must not read the refusal as a transient.
@@ -98,9 +101,9 @@ describe('the limit is inside the call', () => {
     expect(await s.send()).toBeInstanceOf(NovaUploadRepeatRefusedError);
     expect(s.uploads).toHaveLength(3);
     // A loop with the cause typed into it (or numbered) does not open the call again.
-    expect(() => recordUploadCause(ARGS, { cause: `${CAUSE} (try 4)`, compared: COMPARED })).not.toThrow();
-    await s.send();
-    expect(() => recordUploadCause(ARGS, { cause: `${CAUSE} (try 5)`, compared: COMPARED })).toThrow(/already given/);
+    for (const again of [CAUSE, `${CAUSE} 4`]) {
+      expect(() => recordUploadCause(ARGS, { cause: again, compared: COMPARED })).toThrow(/already given/);
+    }
   });
 
   it('refuses an empty cause, and does not bank one given before it is needed', async () => {
@@ -134,18 +137,27 @@ describe('false stops', () => {
     expect(await s.send({ domain: 'space', app_id: 'app-big' })).toBeInstanceOf(NovaUploadRepeatRefusedError);
   });
 
-  it('an app saved after its last failure is a different app', async () => {
+  it('an app saved since its last failure is a different app, whatever the clock of this box says', async () => {
     let updatedAt = '2020-01-01T00:00:00Z';
     const s = nova([down], () => updatedAt);
     await s.send();
     await s.send();
     expect(await s.send()).toBeInstanceOf(NovaUploadRepeatRefusedError);
-    updatedAt = new Date(Date.now() + 5).toISOString();
-    await new Promise((r) => setTimeout(r, 20));
+    updatedAt = '2020-01-01T00:00:01Z'; // years "before" the failures
     await s.send();
     await s.send();
     expect(s.uploads).toHaveLength(4);
     expect(await s.send()).toBeInstanceOf(NovaUploadRepeatRefusedError);
+  });
+
+  it('a save is seen from the first refusal on when no failure could note the saved value', async () => {
+    let updatedAt = 'v1';
+    const s = nova([down], () => updatedAt);
+    for (let i = 0; i < 2; i++) recordUploadFailure(ARGS, { error: 'terminated', elapsedMs: 400_000 });
+    expect(await s.send()).toBeInstanceOf(NovaUploadRepeatRefusedError);
+    updatedAt = 'v2';
+    await s.send();
+    expect(s.uploads).toHaveLength(1);
   });
 
   it('a different error is counted apart, but a mix cannot go on for ever', async () => {
@@ -193,8 +205,98 @@ describe('false stops', () => {
   it('leaves every other tool alone', async () => {
     const fetchImpl = (async () => down()) as unknown as typeof fetch;
     for (let i = 0; i < 4; i++) {
-      await expect(novaCall('compile_app', ARGS, { apiKey: 'k', fetchImpl })).rejects.toThrow(/HTTP 500/);
+      await expect(novaCall('compile_app', ARGS, { apiKey: 'k', fetchImpl })).rejects.toThrow(/hq_upload_failed/);
     }
+  });
+});
+
+describe('quick service errors reopen by themselves', () => {
+  const fail = (at: number, runId: string, error = 'Nova tools/call → HTTP 503 ') =>
+    recordUploadFailure(ARGS, { error, elapsedMs: 900, now: at, proc: runId });
+  const blockedAt = (now: number) => readUploadLedger(ARGS, { now }).blocked.length > 0;
+
+  it('failures of one helper run seconds apart count as one', async () => {
+    const s = nova([http503, http503, http503, ok]);
+    const e: any = await callNovaWholeApp('upload_app_to_hq', ARGS, {
+      call: (tool, args) => novaCall(tool, args, { apiKey: 'k', fetchImpl: s.fetchImpl }),
+      sleep: async () => {},
+    }).catch((x) => x);
+    expect(e.message).toMatch(/HTTP 503/);
+    expect(s.uploads).toHaveLength(3);
+    expect(await s.send()).toEqual({ hq_app_id: 'h1' });
+  });
+
+  it('but a loop inside one process cannot use that to go on', async () => {
+    const s = nova([http503]);
+    for (let i = 0; i < 20; i++) await s.send();
+    expect(s.uploads).toHaveLength(4);
+  });
+
+  it('opens after 20 minutes, then twice as long each time it fails again, at most a day', () => {
+    let at = Date.now() - 20 * 24 * 60 * MIN;
+    fail(at, 'r0');
+    at += 5 * MIN;
+    fail(at, 'r1', 'Error POSTing to endpoint: 503 Service Unavailable');
+    for (const wait of [20, 40, 80, 160, 320, 640, 1280, 1440, 1440]) {
+      expect(blockedAt(at + (wait - 1) * MIN), `${wait} min: closed`).toBe(true);
+      expect(blockedAt(at + (wait + 1) * MIN), `${wait} min: open`).toBe(false);
+      at += (wait + 1) * MIN;
+      fail(at, `r${wait}-${at}`, wait % 160 ? 'Nova tools/call → HTTP 500 ' : 'fetch failed');
+    }
+  });
+
+  it('says when it opens, and a stall keeps its own rule', () => {
+    const now = Date.now();
+    fail(now - 2 * MIN, 'a');
+    fail(now - MIN, 'b');
+    const e = new NovaUploadRepeatRefusedError(ARGS, readUploadLedger(ARGS));
+    expect(e.message).toContain(new Date(now + 19 * MIN).toISOString().slice(0, 16));
+    for (const h of [3, 2]) recordUploadFailure(ARGS, { error: 'terminated', elapsedMs: 411_000, now: now - h * 60 * MIN });
+    expect(readUploadLedger(ARGS, { now: now + 60 * MIN }).blocked).toEqual(['whole_app_stall']);
+  });
+});
+
+describe('the record', () => {
+  it('skips lines of an odd shape and times in the future, and never crashes', async () => {
+    mkdirSync(dir, { recursive: true });
+    const now = Date.now();
+    const odd = [
+      'null', '7', '"x"', '[]', '{}', '{"t":"end"', '{"t":"cause"}', '{"t":"start","id":5,"at":1}',
+      `{"t":"cause","at":${now - 1},"cause":"c","compared":"d"}`,
+      `{"t":"cause","at":${now - 1},"cause":"c","compared":"d","kinds":"x"}`,
+      `{"t":"cause","at":${now - 1},"cause":null,"compared":"d","kinds":[]}`,
+      `{"t":"end","id":"a","at":${now - 1},"ok":false}`,
+      `{"t":"end","id":"b","at":"${now}","ok":false,"kind":"k","error":"e"}`,
+      `{"t":"end","id":"c","at":${now - 1},"ok":false,"kind":{},"error":"e"}`,
+      '{"t":"end","id":"d","at":1e300,"ok":false,"kind":"k","error":"e"}',
+      '{"t":"saved","at":1}',
+      ...['e', 'f'].map((id) => `{"t":"end","id":"${id}","at":${now + 3_600_000},"ok":false,"kind":"k","error":"e"}`),
+    ];
+    writeFileSync(uploadLedgerPath(ARGS), odd.join('\n') + '\n');
+    expect(readUploadLedger(ARGS)).toMatchObject({ failures: [], causes: [], blocked: [] });
+    const s = nova([down]);
+    for (let i = 0; i < 3; i++) await s.send();
+    expect(s.uploads).toHaveLength(2);
+  });
+});
+
+describe('two causes in a day', () => {
+  it('after two that failed, no third opens the call: record the blocker and go on', async () => {
+    const s = nova([down]);
+    await s.send();
+    for (const cause of [CAUSE, 'the project space had lost a feature, now switched on']) {
+      await s.send();
+      expect(recordUploadCause(ARGS, { cause, compared: COMPARED }).recorded).toBe(true);
+    }
+    const third = { cause: 'something entirely different was wrong with it', compared: COMPARED };
+    expect(recordUploadCause(ARGS, third).recorded).toBe(false); // the second still has its try
+    await s.send();
+    expect(() => recordUploadCause(ARGS, third)).toThrow(/two causes/i);
+    const e = (await s.send()) as Error;
+    expect(e.message).toMatch(/BLOCKER/);
+    expect(e.message).toMatch(/go on with/);
+    expect(e.message).not.toMatch(/--cause/);
+    expect(s.uploads).toHaveLength(4);
   });
 });
 
@@ -215,6 +317,16 @@ describe('with the stall policy', () => {
     }).catch((x) => x);
     expect(uploads).toBe(1);
     expect(e).toBeInstanceOf(NovaWholeAppStallError);
+  });
+
+  it('two dead starts of another run do not block a first try', async () => {
+    const p = uploadLedgerPath(ARGS);
+    recordUploadFailure(ARGS, { error: 'x', elapsedMs: 1, now: Date.now() - 48 * 60 * MIN }); // makes the folder
+    for (const id of ['a', 'b']) appendFileSync(p, `${JSON.stringify({ t: 'start', id, at: Date.now() - 1000, pid: 2 ** 30 })}\n`);
+    expect(readUploadLedger(ARGS).blocked).toEqual([]);
+    const s = nova([ok]);
+    await s.send();
+    expect(s.uploads).toHaveLength(1);
   });
 
   it('a call killed before it answered (a Bash timeout) counts as a stall', () => {

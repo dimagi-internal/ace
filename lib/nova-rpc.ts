@@ -139,7 +139,7 @@ export async function novaRpc(
   if (method === 'tools/call' && p?.name === GUARDED_UPLOAD_TOOL) {
     const args = p.arguments ?? {};
     return guardUpload(args, () => post(url, apiKey, doFetch, method, params), {
-      appSavedAt: () => readAppSavedAt(String(args.app_id ?? ''), opts),
+      appSaved: () => readAppSaved(String(args.app_id ?? ''), opts),
       now: opts.now,
     });
   }
@@ -166,18 +166,18 @@ async function post(url: string, apiKey: string, doFetch: typeof fetch, method: 
   return payload.result;
 }
 
-const SAVED_AT_TIMEOUT_MS = 30_000;
+const SAVED_TIMEOUT_MS = 10_000;
 
-/** When the app was last saved, or undefined when Nova does not say in time. */
-export async function readAppSavedAt(appId: string, opts: NovaRpcOptions = {}): Promise<number | undefined> {
+/** The app's saved value (`updated_at`), or undefined when Nova does not say in time. */
+export async function readAppSaved(appId: string, opts: NovaRpcOptions = {}): Promise<string | undefined> {
   const call = (tool: string, args: Record<string, unknown>) => novaCall(tool, args, opts);
   const read = (async () => {
     const head = (await call('get_app', { app_id: appId })) as any;
-    return Date.parse((await readAppUpdatedAt(appId, (head?.app ?? head)?.name, call)) ?? '') || undefined;
+    return (await readAppUpdatedAt(appId, (head?.app ?? head)?.name, call)) ?? undefined;
   })().catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<undefined>((r) => {
-    timer = setTimeout(() => r(undefined), SAVED_AT_TIMEOUT_MS);
+    timer = setTimeout(() => r(undefined), SAVED_TIMEOUT_MS);
   });
   return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }

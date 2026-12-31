@@ -218,7 +218,9 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
    a small one; now with its last good upload). Fixing the app and saving it
    opens the call by itself. Otherwise pass
    `--run <opp>/<run-id> --cause "<what made it fail, and why that is gone>" --compared "<what you ran: what it showed>"`:
-   one more try per cause. Write the cause and the comparison to the verdict's
+   one more try per cause, two causes a day. A quick service error (5xx,
+   connection refused or dropped) opens again by itself; the message says when,
+   so go on with other work until then. Write the cause and the comparison to the verdict's
    `auto_surfaced` too. With no cause you can act on, record
    `[BLOCKER] nova-upload-repeat` with the printed tries, and go on with the
    work that does not need this upload. A bound-tool failure counts only when

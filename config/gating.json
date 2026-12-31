@@ -31,7 +31,7 @@
     {
       "tool": "Bash",
       "command_position": true,
-      "pattern": "(?:\\S*/)?(?:curl|wget|https?|xh)\\s(?=[\\s\\S]*(?:mcp\\.commcare\\.app|NOVA_MCP_URL))[\\s\\S]*?name[\\\\\\\"']*\\s*:\\s*[\\\\\\\"']*upload_app_to_hq\\b",
+      "pattern": "(?:\\S*/)?(?:curl|wget|https?|xh) (?=(?:[\\s\\S]* )?(?:--url[= ])?(?:https?://)?(?:mcp\\.commcare\\.app|\\$\\{?NOVA_MCP_URL)\\S*(?: |\\Z))[\\s\\S]*?name[\\\\\\\"']*\\s*:\\s*[\\\\\\\"']*upload_app_to_hq\\b",
       "message": "BLOCKED: a raw `upload_app_to_hq` request to Nova. It skips the count of failed tries, so a loop around it can re-send one failing upload all night. Send it with `npx tsx \"$CLAUDE_PLUGIN_ROOT/scripts/nova-whole-app-call.ts\" --tool upload_app_to_hq --args '{\"app_id\":\"...\",\"domain\":\"...\"}'`: same result on stdout, and after two same failures it says what to compare and takes the cause (`--cause`, `--compared`). See skills/app-deploy/SKILL.md Step 3."
     }
   ],
