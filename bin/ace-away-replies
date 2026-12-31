@@ -12,6 +12,10 @@ looks where the filter puts them, and names each thread where ACE wrote to that 
 have not answered since. A person who has written anything after their away reply is back, and is
 not listed.
 
+A thread does not need them when ACE only copied them, or when somebody else has answered since ACE
+last wrote to them. Those are left out, and counted with the reason (on stderr with --json). A thread
+whose recipients or messages could not be read stays listed.
+
 It only reads. Who takes a thread over is not decided here: tell the run's operator (or ACE's
 owner when no run fits), as `skills/inbox-triage` § 4 says. Never write to a new person, and never
 to anyone outside, because of this list.
@@ -25,15 +29,29 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AWAY = '(label:ignored/out-of-office OR subject:("automatic reply" OR "out of office" OR autoreply))'
 AWAY_SUBJECT = re.compile(r"automatic reply|auto-?reply|out of (the )?office|réponse automatique", re.I)
 
+ROBOT = re.compile(r"^(mailer-daemon|postmaster|no-?reply|do-?not-?reply)\b", re.I)
+MAX_THREADS = 40  # one call each; what is over the limit stays listed
+
 
 def address(sender: str) -> str:
     m = re.search(r"<([^<>]+)>", sender or "")
     return (m.group(1) if m else sender or "").strip().lower()
+
+
+def addresses(header: str | None) -> set[str]:
+    """Every address in a To/Cc header. A name may hold a comma, quoted or not, or look like an address."""
+    bare = re.sub(r'"(?:[^"\\]|\\.)*"|\([^()]*\)', " ", header or "")
+    return {a for a in (address(part) for part in re.split(r"[,;]", bare)) if "@" in a}
+
+
+def only_copied(m: dict, who: str) -> bool:
+    return who not in addresses(m.get("to")) and who in addresses(m.get("cc")) | addresses(m.get("bcc"))
 
 
 def when(m: dict) -> dt.datetime:
@@ -46,33 +64,106 @@ def is_away(m: dict) -> bool:
     return bool(AWAY_SUBJECT.search(m.get("subject") or "")) or any("out-of-office" in str(l) for l in m.get("labels") or [])
 
 
-def waiting(away: list[dict], sent: dict[str, list[dict]], received: dict[str, list[dict]], now: dt.datetime) -> list[dict]:
-    """The threads each away person is holding. `sent` and `received` are keyed by their address."""
+def waiting(away: list[dict], sent: dict[str, list[dict]], received: dict[str, list[dict]], now: dt.datetime,
+            answered: Callable[[str, str, dt.datetime], bool | None]) -> tuple[list[dict], dict[str, set[str]]]:
+    """The threads each away person is holding, and the threads left out or not checked, by reason.
+
+    `sent` and `received` are keyed by their address. `answered(thread, who, since)` says whether
+    somebody else has answered; None when that is not known.
+    """
     latest: dict[str, dict] = {}
     for m in away:
         who = address(m.get("from", ""))
         if who and (who not in latest or when(m) > when(latest[who])):
             latest[who] = m
     out = []
+    notes: dict[str, set[str]] = {"copied": set(), "answered": set(), "unknown": set()}
     for who, notice in sorted(latest.items()):
         theirs = [m for m in received.get(who, []) if not is_away(m)]
         if any(when(m) > when(notice) for m in theirs):
             continue  # back
-        threads: dict[str, dict] = {}
+        threads: dict[str, list[dict]] = {}
         for m in sent.get(who, []):
-            if m["threadId"] not in threads or when(m) > when(threads[m["threadId"]]):
-                threads[m["threadId"]] = m
-        held = [{"thread": t, "subject": m.get("subject", ""), "days": max(0, (now - when(m)).days)}
-                for t, m in threads.items()
-                if not any(r["threadId"] == t and when(r) > when(m) for r in theirs)]
+            if not any(r["threadId"] == m["threadId"] and when(r) > when(m) for r in theirs):
+                threads.setdefault(m["threadId"], []).append(m)
+        held = []
+        for t, unanswered in threads.items():
+            # A later copy does not take back what they were asked before it.
+            asked = [m for m in unanswered if not only_copied(m, who)]
+            if not asked:
+                notes["copied"].add(t)
+                continue
+            last = max(asked, key=when)
+            other = answered(t, who, when(last))
+            if other:
+                notes["answered"].add(t)
+                continue
+            if other is None:
+                notes["unknown"].add(t)
+            held.append({"thread": t, "subject": last.get("subject", ""), "days": max(0, (now - when(last)).days)})
         if held:
             out.append({"person": who, "away_since": when(notice).date().isoformat(), "waiting": sorted(held, key=lambda h: -h["days"])})
+    listed = {h["thread"] for f in out for h in f["waiting"]}
+    # A thread can be left out for one person and still wait on another.
+    return out, {"copied": notes["copied"] - listed, "answered": notes["answered"] - listed, "unknown": notes["unknown"]}
+
+
+def answers(messages: list[dict], account: str) -> list[tuple[str, dt.datetime]]:
+    """Who wrote in a thread and when, without ACE and without automatic mail. Takes Gmail's own message shape."""
+    out = []
+    for m in messages:
+        headers = {h["name"].lower(): h["value"] for h in m["payload"]["headers"]}
+        sender, at = address(headers["from"]), dt.datetime.fromtimestamp(int(m["internalDate"]) / 1000, dt.timezone.utc)
+        automatic = (headers.get("auto-submitted", "no").strip().lower() != "no" or "x-autoreply" in headers
+                     or "x-autorespond" in headers or ROBOT.match(sender) or is_away({"subject": headers.get("subject")}))
+        if sender != account and not automatic and not {"SENT", "DRAFT", "SPAM"} & set(m.get("labelIds") or []):
+            out.append((sender, at))
     return out
 
 
-def search(query: str, account: str, client: str) -> list[dict]:
-    r = subprocess.run(["gog", "gmail", "messages", "search", query, "--all", "--max", "500", "-a", account, "--client", client, "--json"],
+def thread_reader(account: str, client: str) -> Callable[[str, str, dt.datetime], bool | None]:
+    """`answered` for `waiting`: opens each thread once, at most MAX_THREADS of them."""
+    seen: dict[str, list[tuple[str, dt.datetime]] | None] = {}
+    stuck = False
+
+    def read(thread: str) -> list[tuple[str, dt.datetime]] | None:
+        nonlocal stuck
+        if stuck or len(seen) >= MAX_THREADS:
+            return None
+        try:
+            r = subprocess.run(["gog", "gmail", "thread", "get", thread, "-a", account, "--client", client, "--json"],
+                               capture_output=True, text=True, timeout=30)
+            messages = json.loads(r.stdout)["thread"]["messages"] if r.returncode == 0 else None
+            return answers(messages, account) if messages else None
+        except subprocess.TimeoutExpired:
+            stuck = True  # do not wait 30 seconds again for each of the others
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass  # not the shape we know: the thread was not read
+        return None
+
+    def answered(thread: str, who: str, since: dt.datetime) -> bool | None:
+        if thread not in seen:
+            seen[thread] = read(thread)
+        found = seen[thread]
+        return None if found is None else any(sender != who and at > since for sender, at in found)
+
+    return answered
+
+
+def left_out(notes: dict[str, set[str]]) -> list[str]:
+    def line(before: str, key: str, after: str = "") -> list[str]:
+        n = len(notes[key])
+        return [f"{before}{n} thread{'' if n == 1 else 's'}{after} ({', '.join(sorted(notes[key]))})"] if n else []
+    return (line("Left out: ", "copied", " where the person away was only copied")
+            + line("Left out: ", "answered", " that somebody else has answered since")
+            + line("Not checked for an answer from somebody else, so still listed: ", "unknown"))
+
+
+def search(query: str, account: str, client: str, *flags: str) -> list[dict]:
+    r = subprocess.run(["gog", "gmail", "messages", "search", query, "--all", "--max", "500", "-a", account, "--client", client, "--json", *flags],
                        capture_output=True, text=True, timeout=120)
+    if flags and r.returncode != 0 and "unknown flag" in r.stderr:
+        return search(query, account, client)  # an older gog: recipients stay unknown, so nothing counts as only copied
     if r.returncode != 0:
         # Never "nobody is away": a mailbox that could not be read is not an empty one.
         sys.exit(f"could not read the mailbox, so nothing is known about who is away: {(r.stderr or r.stdout).strip()[:300]}\n"
@@ -94,12 +185,15 @@ def main() -> int:
     window = f"newer_than:{a.days}d"
     away = [m for m in search(f"{AWAY} {window}", account, client) if is_away(m) and address(m.get("from", "")) != account]
     people = sorted({address(m.get("from", "")) for m in away} - {""})
-    sent = {w: search(f"from:{account} to:{w} {window}", account, client) for w in people}
+    sent = {w: search(f"from:{account} to:{w} {window}", account, client, "--include-recipients") for w in people}
     received = {w: search(f"from:{w} {window}", account, client) for w in people}
-    found = waiting(away, sent, received, dt.datetime.now(dt.timezone.utc))
+    found, notes = waiting(away, sent, received, dt.datetime.now(dt.timezone.utc), thread_reader(account, client))
+    said = left_out(notes)
 
     if a.json:
         print(json.dumps(found, indent=2))
+        for line in said:
+            print(line, file=sys.stderr)
     elif not found:
         print(f"No thread waits on somebody whose mailbox answered that they are away (last {a.days} days).")
     else:
@@ -109,6 +203,8 @@ def main() -> int:
                 print(f"  thread {h['thread']}  {h['days']}d since ACE wrote  {h['subject']}")
         print("\nIn this turn: say so on the thread's card, and ask the run's operator (or ACE's owner) who takes it over.\n"
               "Do not choose a new person yourself, and do not write to anyone outside about it.")
+    if said and not a.json:
+        print("\n" + "\n".join(said))
     return 1 if a.check and found else 0
 
 
