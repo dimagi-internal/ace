@@ -63,6 +63,15 @@ operator_stop_after_phase:
   requested_by: <email>
   status: pending|fired
 
+# THE RUN'S PAUSE (optional). Written ONLY by pause_run / resume_run
+# (ace-gdrive; lib/run-pause.ts): update_yaml_file refuses a pause written
+# here by hand or in any other field. `lifted: null` = still paused.
+paused:
+  by: <email of whoever paused it>
+  reason: <one line>
+  since: <ISO timestamp>          # "not recorded" only on a lifted old pause
+  lifted: null|{ at: <ISO timestamp>, by: <email> }
+
 # OPTIONAL STEPS (optional — absent on every run that did not ask for one,
 # and absent means EVERY optional step is off). Written once at Pre-flight
 # Step 4a by scripts/resolve-optional-steps.ts (lib/optional-steps.ts) from

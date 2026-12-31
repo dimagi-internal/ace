@@ -73,6 +73,7 @@ import {
 } from '../lib/run-readme.js';
 import { validatePhaseProductsFragment, classifyPhaseProducts } from '../lib/phase-products-schema.js';
 import { withOperatorStop } from '../lib/operator-stop.js';
+import { pauseRun, pauseWriteRefusal, resumeRun, type PauseChange } from '../lib/run-pause.js';
 import { classifyRunClaims } from '../lib/run-claims.js';
 import { classifyCaptionBacking, extractDeckSpecCitations } from '../lib/caption-backing.js';
 import { findBoldSpans, boldSpanRequests } from '../lib/docs-bold-spans.js';
@@ -937,7 +938,10 @@ server.tool(
         qaResultWriteRefusal(fname, newContent) ??
         verdictWriteRefusal(fname, newContent) ??
         rulingStoreWriteRefusal(fname, newContent) ??
-        yamlParseWriteRefusal(fname, newContent);
+        yamlParseWriteRefusal(fname, newContent) ??
+        (fname === 'run_state.yaml'
+          ? runStatePauseRefusal(fname, (await handleReadFile({ fileId }, drive)).content ?? '', newContent)
+          : null);
       if (writeRefusal) return error(writeRefusal);
       // A grade records the hash of what it graded (lib/gate-artifact-hash.ts, ace#3092).
       const body = GATE_FILE.test(fname)
@@ -966,7 +970,7 @@ server.tool(
 // 10a. Patch a YAML file server-side (read+merge+CAS-write in one call)
 server.tool(
   'update_yaml_file',
-  'Patch a YAML-content Google Doc in one MCP call: the server reads the current content + revisionVersion, parses it as YAML (treating empty/missing as `{}`), merges `patch` into the existing YAML, serializes back to YAML, and writes with optimistic-concurrency. On a `revision_conflict` (a concurrent writer landed between read and write) the call retries once with the freshly-observed revision. Three merge modes — pick one based on what you\'re patching. **In ALL THREE, an array value is REPLACED wholesale, never merged or appended (ace#1467)** — build the whole list and write it once:\n\n- `shallow` (default): `patch[k]` *replaces* `base[k]` for every top-level key `k`. Predictable, matches the historical behavior. Use for whole-subtree updates (e.g., `connect: { opportunity_id: 2, status: "active" }` to fully overwrite the `connect:` block).\n\n- `two-level`: for top-level keys whose value is a plain object on BOTH sides, the merge recurses one level — child keys from `patch[k]` are merged into `base[k]` (with `patch` winning on conflicts), preserving sibling child keys. For non-object values (strings, numbers, arrays) and for keys present on only one side, the behavior is identical to `shallow`. Use for incremental run_state.yaml writes where each phase agent owns one entry under `phases:` / `gates:` and must not clobber sibling entries written by other phases.\n\n- `deep`: recurses at EVERY depth for object-valued keys, so a partial nested patch preserves siblings at all levels. This is the right default for incremental run_state.yaml writes. Note the array rule above: `deep` does not deep-merge lists.\n\nUse this tool for run_state.yaml / opp.yaml updates instead of pairing drive_read_file + drive_update_file by hand: it saves one round-trip per state transition AND keeps the EXISTING file content out of the model context — you send only what you are writing, never the parts you are leaving alone.\n\n**That is not the same as "the model only sends the diff", and the gap is the array rule above (ace#2184).** An ADD is a real diff. REMOVING one element from a list is not: since arrays are replaced wholesale, the payload for deleting one entry is every SURVIVING entry, retyped. On `phases.<phase>.residuals` that is kilobytes of load-bearing prose — payment predicates, XPath carrying `!=` and `concat(...)` — routed back out through the model for nothing. So the patch comes from exactly ONE of `patch` (inline) or `localFilePath` (an absolute path to a local file holding ONE JSON object, which the server reads off disk — ~zero context regardless of size, the same handle under the same name as `drive_update_file`, `drive_upload_binary` and `drive_create_file`). To drop a list element: build the filtered array with a script, write it to a file, pass the path. The survivors never enter the context window and cannot be corrupted in transit. A file that is not parseable JSON, or whose top level is not an object, is refused with `invalid_patch_file` naming the path — never merged as an empty patch. For arbitrary text files use drive_update_file instead.\n\n**Two UNCONDITIONAL write-time guards run on any patch carrying `phases.*`, neither opt-in.** (1) A phase `status` outside the enum is refused with `INVALID_PHASE_STATUS` (ace#992). (2) On a file named `run_state.yaml`, a patch flipping a phase to `done` (or the legacy synonym `complete`) while that phase\'s manifest-required artifacts are ABSENT from the run folder is refused with `PHASE_ARTIFACTS_INCOMPLETE`, which names every missing path and the `producedBy` skill that makes it. No Drive write happens on either refusal. Two legal ways forward from the second: ship the artifacts (dispatch each `producedBy`, then retry), or write `status: partial` with a verdict naming the gap — `partial` is TERMINAL, does not halt downstream phases, and is deliberately ungated. Required-ness is `lib/artifact-manifest.ts`, evaluated by the same `verifyPhaseArtifacts` the boundary fence\'s `verify_phase_artifacts` uses, so the gate and the fence cannot disagree. ace#2174, the regression of ace#892 — which shipped this same requirement as prose in a phase agent plus two manifest rows, and did not hold.',
+  'Patch a YAML-content Google Doc in one MCP call: the server reads the current content + revisionVersion, parses it as YAML (treating empty/missing as `{}`), merges `patch` into the existing YAML, serializes back to YAML, and writes with optimistic-concurrency. On a `revision_conflict` (a concurrent writer landed between read and write) the call retries once with the freshly-observed revision. Three merge modes — pick one based on what you\'re patching. **In ALL THREE, an array value is REPLACED wholesale, never merged or appended (ace#1467)** — build the whole list and write it once:\n\n- `shallow` (default): `patch[k]` *replaces* `base[k]` for every top-level key `k`. Predictable, matches the historical behavior. Use for whole-subtree updates (e.g., `connect: { opportunity_id: 2, status: "active" }` to fully overwrite the `connect:` block).\n\n- `two-level`: for top-level keys whose value is a plain object on BOTH sides, the merge recurses one level — child keys from `patch[k]` are merged into `base[k]` (with `patch` winning on conflicts), preserving sibling child keys. For non-object values (strings, numbers, arrays) and for keys present on only one side, the behavior is identical to `shallow`. Use for incremental run_state.yaml writes where each phase agent owns one entry under `phases:` / `gates:` and must not clobber sibling entries written by other phases.\n\n- `deep`: recurses at EVERY depth for object-valued keys, so a partial nested patch preserves siblings at all levels. This is the right default for incremental run_state.yaml writes. Note the array rule above: `deep` does not deep-merge lists.\n\nUse this tool for run_state.yaml / opp.yaml updates instead of pairing drive_read_file + drive_update_file by hand: it saves one round-trip per state transition AND keeps the EXISTING file content out of the model context — you send only what you are writing, never the parts you are leaving alone.\n\n**That is not the same as "the model only sends the diff", and the gap is the array rule above (ace#2184).** An ADD is a real diff. REMOVING one element from a list is not: since arrays are replaced wholesale, the payload for deleting one entry is every SURVIVING entry, retyped. On `phases.<phase>.residuals` that is kilobytes of load-bearing prose — payment predicates, XPath carrying `!=` and `concat(...)` — routed back out through the model for nothing. So the patch comes from exactly ONE of `patch` (inline) or `localFilePath` (an absolute path to a local file holding ONE JSON object, which the server reads off disk — ~zero context regardless of size, the same handle under the same name as `drive_update_file`, `drive_upload_binary` and `drive_create_file`). To drop a list element: build the filtered array with a script, write it to a file, pass the path. The survivors never enter the context window and cannot be corrupted in transit. A file that is not parseable JSON, or whose top level is not an object, is refused with `invalid_patch_file` naming the path — never merged as an empty patch. For arbitrary text files use drive_update_file instead.\n\n**Two UNCONDITIONAL write-time guards run on any patch carrying `phases.*`, neither opt-in.** (1) A phase `status` outside the enum is refused with `INVALID_PHASE_STATUS` (ace#992). (2) On a file named `run_state.yaml`, a patch flipping a phase to `done` (or the legacy synonym `complete`) while that phase\'s manifest-required artifacts are ABSENT from the run folder is refused with `PHASE_ARTIFACTS_INCOMPLETE`, which names every missing path and the `producedBy` skill that makes it. No Drive write happens on either refusal. Two legal ways forward from the second: ship the artifacts (dispatch each `producedBy`, then retry), or write `status: partial` with a verdict naming the gap — `partial` is TERMINAL, does not halt downstream phases, and is deliberately ungated. Required-ness is `lib/artifact-manifest.ts`, evaluated by the same `verifyPhaseArtifacts` the boundary fence\'s `verify_phase_artifacts` uses, so the gate and the fence cannot disagree. ace#2174, the regression of ace#892 — which shipped this same requirement as prose in a phase agent plus two manifest rows, and did not hold.\n\n**A pause of the run is not written here.** On a file named `run_state.yaml`, a patch that records or changes one (`paused`, a `run_status` or `owner_change` that says so) is refused with `PAUSE_BY_COMMAND_ONLY`: call `pause_run` / `resume_run`.',
   {
     fileId: z.string().describe('The Google Drive file ID of the YAML doc'),
     patch: z.record(z.string(), z.unknown()).optional().describe('Object whose top-level keys are merged into the existing YAML per `merge`, inline. With `merge: "shallow"` (default) each top-level key fully replaces its base counterpart; with `merge: "two-level"` object-valued top-level keys merge one level deeper, preserving sibling child keys. Provide either this OR localFilePath, not both.'),
@@ -983,6 +987,40 @@ server.tool(
       const resolvedPatch = resolveYamlPatch({ patch, localFilePath });
       const r = await handleUpdateYamlFile({ fileId, patch: resolvedPatch, merge, validateAs, ifMatchRevisionId }, drive);
       return result(r);
+    } catch (e: any) {
+      return error(e.message);
+    }
+  },
+);
+
+// 10b. Pause a run, and resume it (lib/run-pause.ts)
+server.tool(
+  'pause_run',
+  'Pause a run: somebody wants it to stop and wait. Writes the one `paused` block `{by, reason, since, lifted: null}` in its run_state.yaml, which every reader goes by; `update_yaml_file` refuses a pause written any other way. Already paused: nothing is written and the pause on record is returned (`changed: false`). A finished run is refused. It stops no session: after it, dispatch nothing more for the run. To stop after a named phase instead, use `operator_stop_after_phase`.',
+  {
+    fileId: z.string().describe('The Google Drive fileId of run_state.yaml.'),
+    by: z.string().describe('Who paused it: the email of the person who asked.'),
+    reason: z.string().describe('Why, and what it waits for, in one line.'),
+  },
+  async (args) => {
+    try {
+      return result(await handlePauseRun(args));
+    } catch (e: any) {
+      return error(e.message);
+    }
+  },
+);
+
+server.tool(
+  'resume_run',
+  'Lift the pause on a run, only when somebody who may steer it says so. Writes `lifted: {at, by}` in the `paused` block of its run_state.yaml; a pause in an old spelling is moved into the block as lifted. A run that is not paused is left as it is (`changed: false`). It starts nothing: go on with `/ace:run <opp>/<run-id>`.',
+  {
+    fileId: z.string().describe('The Google Drive fileId of run_state.yaml.'),
+    by: z.string().describe('Who said to resume it: their email.'),
+  },
+  async (args) => {
+    try {
+      return result(await handleResumeRun(args));
     } catch (e: any) {
       return error(e.message);
     }
@@ -2227,10 +2265,12 @@ export async function handleUpdateYamlFile(
     merge?: 'shallow' | 'two-level' | 'deep';
     validateAs?: { kind: 'phase-products'; phase: string };
     ifMatchRevisionId?: string;
+    /** Only `pause_run` and `resume_run` set it: the patch is their `paused` block. */
+    pauseCommand?: boolean;
   },
   driveClient: typeof drive = drive,
 ): Promise<{ id: string; name: string; modifiedTime: string; revisionVersion: string | undefined }> {
-  const { fileId, patch, merge = 'shallow', validateAs, ifMatchRevisionId } = args;
+  const { fileId, patch, merge = 'shallow', validateAs, ifMatchRevisionId, pauseCommand } = args;
 
   // Pre-write contract guard: when the caller declares the patch is a
   // phase-products write, validate the products fragment against the
@@ -2354,6 +2394,11 @@ export async function handleUpdateYamlFile(
         }
       }
     }
+    if (current.name === 'run_state.yaml' && !pauseCommand) {
+      const refusal = pauseWriteRefusal(base, merged);
+      if (refusal) throw new Error(refusal);
+    }
+
     // --- Write-time artifact gate for a TERMINAL phase write-back (ace#2174) -
     //
     // UNCONDITIONAL, like the status-enum guard above, and for the same reason:
@@ -2444,6 +2489,44 @@ export async function handleUpdateYamlFile(
   }
   throw lastErr;
 }
+
+/** The same refusal for a whole-file write. A record that cannot be read has nothing to compare with. */
+export function runStatePauseRefusal(name: string, before: string, after: string): string | null {
+  if (name !== 'run_state.yaml') return null;
+  let was: unknown;
+  try {
+    was = YAML.parse(before);
+  } catch {
+    return null;
+  }
+  return pauseWriteRefusal(was, YAML.parse(after));
+}
+
+/** Read the run's record, let `change` decide, and write its block unless the record moved meanwhile. */
+async function changePause(fileId: string, change: (state: Record<string, any>) => PauseChange, driveClient: typeof drive) {
+  for (let attempt = 1; ; attempt++) {
+    const current = await handleReadFile({ fileId }, driveClient);
+    if (current.name !== 'run_state.yaml') throw new Error(`${current.name} is not a run_state.yaml. Nothing was written.`);
+    const state = YAML.parse(current.content ?? '');
+    if (!isPlainObject(state)) throw new Error('This run_state.yaml holds no run record. Nothing was written.');
+    const done = change(state);
+    if (!done.changed) return done;
+    try {
+      const { revisionVersion } = await handleUpdateYamlFile(
+        { fileId, patch: { paused: done.paused }, ifMatchRevisionId: current.revisionVersion, pauseCommand: true }, driveClient);
+      return { ...done, revisionVersion };
+    } catch (e: any) {
+      // A run at work writes often.
+      if (attempt >= 3 || !/revision_conflict/.test(String(e?.message))) throw e;
+    }
+  }
+}
+
+export const handlePauseRun = (a: { fileId: string; by: string; reason: string }, driveClient: typeof drive = drive, now = Date.now()) =>
+  changePause(a.fileId, (state) => pauseRun(state, a, now), driveClient);
+
+export const handleResumeRun = (a: { fileId: string; by: string }, driveClient: typeof drive = drive, now = Date.now()) =>
+  changePause(a.fileId, (state) => resumeRun(state, a, now), driveClient);
 
 /**
  * Create-folder handler, exported for unit testing with a mocked Drive client.

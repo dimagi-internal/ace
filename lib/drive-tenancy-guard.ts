@@ -40,6 +40,8 @@ export const DRIVE_WRITE_TARGETS: Record<string, readonly string[]> = {
   verify_phase_artifacts: ['runFolderId'],
   drive_update_file: ['fileId'],
   update_yaml_file: ['fileId'],
+  pause_run: ['fileId'],
+  resume_run: ['fileId'],
   drive_rename_file: ['fileId'],
   drive_trash_file: ['fileId'],
   drive_set_anyone_with_link: ['fileId'],

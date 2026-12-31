@@ -1196,6 +1196,23 @@ block takes the existing Turn N+2→N+3 path completely unchanged — this
 is additive only and must not alter behavior for any run that was never
 given this instruction.
 
+### Pausing a run now, and resuming it
+
+When somebody who may steer the run says to pause, hold or stop it **now**
+(no phase named), call `pause_run(fileId, by, reason)` on its
+`run_state.yaml` before anything else, then dispatch nothing more for it
+and report who paused it, why, and what it waits for. `by` is the person
+who asked. **Never write a pause yourself** (`paused`, `run_status`, the
+`status` of an `owner_change`): `update_yaml_file` refuses it, and
+`bin/ace-stopped-runs` would have to guess what it says.
+
+A `paused` block with `lifted: null` holds the run, whoever wrote it and
+however the run was opened again; so does a pause an older record words
+differently (`validate_run_state` warns of it). Lift it with `resume_run(fileId, by)`
+only when somebody who may steer the run says to go on (their own
+`/ace:run <opp>/<run-id>` says so); then continue. A board card, a
+schedule or your own judgment never lifts it: report the pause and end.
+
 ### Why default mode looks like this
 
 See docs/orchestrator-reference.md § Why default mode looks like this.
@@ -1210,7 +1227,8 @@ do not come close. Trust the model; let the harness surface real
 context exhaustion if it happens.
 
 If the harness DOES signal context exhaustion (or the operator
-explicitly halts the run), the resume mechanism is:
+explicitly halts the run: record that with `pause_run`, § Pausing a run
+now), the resume mechanism is:
 
 - `/ace:run <opp>/<run-id>` — resume the same run; the orchestrator
   reads `run_state.yaml` and continues per the **structural run-shape
@@ -1404,7 +1422,9 @@ in `inputs/` (the manifest), not to pick one canonical PDD file.
        GATE (§ Phase boundary fence, Step 0 of advancing): re-read
        `run_state.yaml` and, if `operator_stop_after_phase` is `status:
        pending` and names a phase that is already `done`, fire it now
-       (patch `status: fired`, report, do not dispatch). A resume is a
+       (patch `status: fired`, report, do not dispatch). An unlifted
+       `paused` block holds the run too (§ Pausing a run now, and
+       resuming it). A resume is a
        next-phase dispatch like any other (ace#3330), so its newer-inputs
        look (d) runs too.
      - `skipped` → step over it; never dispatch, never pause, never fence.
@@ -1951,7 +1971,9 @@ Turn N+3:  STOP GATE (Step 0 of advancing — the UNCONDITIONAL
                 front of you from classify_phase_writeback /
                 verify_phase_products (they return it whenever the block
                 exists — lib/operator-stop.ts).
-             c. operator_stop_after_phase `status: pending` AND `phase` ==
+             c. A `paused` block with `lifted: null` → do NOT dispatch;
+                report the pause (§ Pausing a run now, and resuming it).
+                operator_stop_after_phase `status: pending` AND `phase` ==
                 the phase that just completed → patch it to
                 `status: fired`, do NOT dispatch Agent(<next-phase>), and
                 report the stop — here, and in (d), Step 1 does not

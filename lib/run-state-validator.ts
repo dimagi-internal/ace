@@ -27,6 +27,7 @@
 
 import { parseTriggeredBy } from './triggering-thread.js';
 import { parseBlockers, parseLineage, parseOutcome } from './run-record.js';
+import { pauseWarning } from './run-pause.js';
 import { findAmbiguousYamlScalars } from './yaml-ambiguous-scalars.js';
 import { validateOptionalStepsBlock } from './optional-steps.js';
 import { validateRunScopeBlock } from './chatbot-scope.js';
@@ -724,6 +725,11 @@ export function validateRunState(
       }
     }
   }
+
+  // A pause outside the block. A warning, because old records hold them and an error would halt their
+  // next boundary; a NEW one is refused when it is written (`pauseWriteRefusal`).
+  const pause = pauseWarning(parsed);
+  if (pause) pushWarning(warnings, 'paused', pause, 'the block pause_run writes', parsed.paused);
 
   // Cross-dialect scalar ambiguity (ace#2296) — WARNINGS only, and only when
   // the caller handed us the raw text.

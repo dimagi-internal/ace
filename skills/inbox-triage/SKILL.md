@@ -190,6 +190,7 @@ outsider's reply presents as act tier, or a human's is dropped as noise before �
        to its skill → `work.md`. Correspond-tier content that *should* advance a run (an LLO's UAT
        feedback, a solicitation question) becomes a **drafted reply + an escalation note** to the
        act-tier operator on the run (`initiated_by` / `last_actor` in `run_state.yaml`).
+     - **Pause or resume a run** *(act tier only)* — `pause_run` / `resume_run` → `work.md`.
      - **Start a run** *(act tier only)* — e.g. "please build v0.1" of an opp. Never run `/ace:run`
        inline inside the turn; hand it to a dedicated session → `work.md`.
      - **Program work** *(act tier only; the thread routed to a program project)*: a question
