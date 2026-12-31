@@ -33,7 +33,9 @@ const text = (r: { content: { text: string }[] }) => r.content[0].text;
 
 describe('a tool error never carries the session', () => {
   it('starts from an error that does', () => {
-    expect(hangUp.message).toContain(SECRET);
+    // On a cloud machine canopy's Node preload has already put [hidden] where the value was.
+    const value = (globalThis as { __canopyHideHeader?: unknown }).__canopyHideHeader ? '[hidden]' : SECRET;
+    expect(hangUp.message).toContain(`sessionid=${value}`);
   });
 
   it('cleans a throw caught by the guard and keeps the reason', async () => {
