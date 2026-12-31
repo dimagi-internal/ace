@@ -142,7 +142,8 @@ describe('ace-away-replies', () => {
   });
 
   it('keeps a thread it could not read, and says so', () => {
-    for (const thread of [{}, { 'thread t1': [] }, { 'thread t1': [{ internalDate: 'x' }] }]) {
+    const unreadable: Record<string, unknown[]>[] = [{}, { 'thread t1': [] }, { 'thread t1': [{ internalDate: 'x' }] }];
+    for (const thread of unreadable) {
       const r = check({ 'from:ace@': [asked()], ...thread });
       expect(r.threads).toEqual(['t1']);
       expect(r.text).toMatch(/Not checked for an answer from somebody else, so still listed: 1 thread \(t1\)/);
