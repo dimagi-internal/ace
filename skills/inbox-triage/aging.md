@@ -30,7 +30,9 @@ gate, not the date, is what a later turn reads.)
 
 - **A thread that waits on somebody who is away: run `bin/ace-env bin/ace-away-replies`.** Their
   automatic reply is filtered to `ignored/out-of-office` on a thread of its own, so no inbox pass
-  shows it. For each thread it names, in the same turn and without waiting for the 5 days: put it
+  shows it. It prints two groups: "Waiting on them", and "Probably settled or only copied"; read the
+  last lines of the second group and move back to the first any thread in which somebody still waits
+  ("I will look into it" is no answer). For each thread that waits, in the same turn and without waiting for the 5 days: put it
   on the thread's card, and ask the run's operator (ACE's owner when no run fits) who takes it
   over. Hand it to a backup yourself only when the operator already named one on the card. Never
   pick a new person, and never tell anyone outside.
