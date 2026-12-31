@@ -281,7 +281,7 @@ describe('the record', () => {
 });
 
 describe('two causes in a day', () => {
-  it('after two that failed, no third opens the call: record the blocker and go on', async () => {
+  it('after two that failed, no third opens the call at once: record the blocker and go on', async () => {
     const s = nova([down]);
     await s.send();
     for (const cause of [CAUSE, 'the project space had lost a feature, now switched on']) {
@@ -297,6 +297,30 @@ describe('two causes in a day', () => {
     expect(e.message).toMatch(/go on with/);
     expect(e.message).not.toMatch(/--cause/);
     expect(s.uploads).toHaveLength(4);
+  });
+
+  it('an hour after the last failure a further, different cause opens it, and the refusal says when', () => {
+    const now = Date.now();
+    const failAt = (at: number) => recordUploadFailure(ARGS, { error: 'terminated', elapsedMs: 411_000, now: at });
+    const give = (cause: string, at: number) => recordUploadCause(ARGS, { cause, compared: COMPARED, now: at }).recorded;
+    failAt(now - 200 * MIN);
+    failAt(now - 190 * MIN);
+    expect(give(CAUSE, now - 180 * MIN)).toBe(true);
+    failAt(now - 170 * MIN);
+    expect(give('the project space had lost a feature, now switched on', now - 160 * MIN)).toBe(true);
+    failAt(now - 150 * MIN);
+    const third = 'a lookup table was missing in the space, now uploaded';
+    const opens = new Date(now - 90 * MIN).toISOString();
+    const early = new NovaUploadRepeatRefusedError(ARGS, readUploadLedger(ARGS, { now: now - 91 * MIN }));
+    expect(early.message).toContain(opens);
+    expect(() => give(third, now - 91 * MIN)).toThrow(opens);
+    expect(new NovaUploadRepeatRefusedError(ARGS, readUploadLedger(ARGS, { now: now - 89 * MIN })).message).toMatch(/--cause/);
+    expect(() => give(CAUSE, now - 89 * MIN)).toThrow(/already given/);
+    expect(give(third, now - 89 * MIN)).toBe(true);
+    expect(readUploadLedger(ARGS, { now: now - 88 * MIN }).blocked).toEqual([]);
+    failAt(now - 80 * MIN); // one try per cause, and an hour's pause again
+    expect(() => give('yet another reason that was found by comparing', now - 21 * MIN)).toThrow(/\d{4}-/);
+    expect(give('yet another reason that was found by comparing', now - 19 * MIN)).toBe(true);
   });
 });
 
@@ -334,6 +358,68 @@ describe('with the stall policy', () => {
     const p = uploadLedgerPath(ARGS);
     writeFileSync(p, `${JSON.stringify({ t: 'start', id: 'x', at: Date.now(), pid: 2 ** 30 })}\n`, { flag: 'a' });
     expect(readUploadLedger(ARGS).blocked).toEqual(['whole_app_stall']);
+  });
+});
+
+describe('a loop whose calls are killed before Nova answers', () => {
+  it.each([
+    ['one session', { CLAUDE_CODE_SESSION_ID: 'run-a' }],
+    ['no session id, one process chain', { CLAUDE_CODE_SESSION_ID: '' }],
+  ])('stops at two (%s), and does not block another run', async (_name, session) => {
+    let uploads = 0;
+    const server = createServer((req) => {
+      let b = '';
+      req.on('data', (d) => (b += d));
+      // Answers nothing; the caller is killed as soon as the upload has arrived.
+      req.on('end', () => {
+        if (b.includes('upload_app_to_hq')) uploads++;
+        process.kill(JSON.parse(b).params.arguments.pid, 'SIGKILL');
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    // The pid is put into the request only, so the recorded call stays the same.
+    const own = join(root, `killed-${process.pid}.mts`);
+    writeFileSync(
+      own,
+      `import { novaCall } from ${JSON.stringify(pathToFileURL(join(REPO_ROOT, 'lib/nova-rpc.ts')).href)};
+const fetchImpl = (u, init) => {
+  const b = JSON.parse(init.body);
+  if (b.params.name !== 'upload_app_to_hq') return Promise.reject(new Error('fetch failed'));
+  b.params.arguments = { pid: process.pid };
+  return fetch(u, { ...init, body: JSON.stringify(b) });
+};
+await novaCall('upload_app_to_hq', ${JSON.stringify(ARGS)}, { fetchImpl });
+`,
+    );
+    const env = {
+      ...process.env,
+      ...session,
+      NOVA_MCP_URL: `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`,
+      NOVA_API_KEY: 'k',
+    };
+    // `detached`: a process session of its own, as every Bash tool call has.
+    const loop = (tries: number, extra: Record<string, string> = {}) =>
+      new Promise((resolve) => {
+        const script = `for i in $(seq ${tries}); do "$0" "$@"; done; true`;
+        spawn('bash', ['-c', script, process.execPath, ...TSX, own], {
+          cwd: REPO_ROOT, env: { ...env, ...extra }, detached: true, stdio: 'ignore',
+        }).on('close', resolve);
+      });
+    try {
+      await loop(4);
+      expect(uploads).toBe(2);
+      await loop(1, session.CLAUDE_CODE_SESSION_ID ? { CLAUDE_CODE_SESSION_ID: 'run-b' } : {});
+      expect(uploads).toBe(3);
+    } finally {
+      server.closeAllConnections();
+      server.close();
+    }
+  }, 60_000);
+
+  it('a dead start of another run does not add to a known stall either', () => {
+    recordUploadFailure(ARGS, { error: 'terminated', elapsedMs: 411_000 });
+    appendFileSync(uploadLedgerPath(ARGS), `${JSON.stringify({ t: 'start', id: 'x', at: Date.now(), pid: 2 ** 30, run: 'another' })}\n`);
+    expect(readUploadLedger(ARGS).blocked).toEqual([]);
   });
 });
 

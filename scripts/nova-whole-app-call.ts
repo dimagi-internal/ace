@@ -15,7 +15,7 @@
  * An upload is counted across processes (`lib/nova-upload-ledger.ts`): once the
  * same upload failed twice the same way, it is not sent again (exit 4) until
  *   --cause "<what made it fail, and why that is gone>" --compared "<what you ran: what it showed>"
- * (add --run <opp>/<run-id>) opens ONE more try, twice a day at most. Quick
+ * (add --run <opp>/<run-id>) opens ONE more try; after two that failed, the next waits an hour. Quick
  * service errors open again by themselves. Report a failure of the bound
  * MCP tool with --after-error "<its message>" --after-seconds <n>, so it counts.
  *

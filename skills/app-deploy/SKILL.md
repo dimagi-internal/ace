@@ -218,7 +218,8 @@ pair is written exactly as below. Contract: [`skills/_worker-roles.md`](../_work
    a small one; now with its last good upload). Fixing the app and saving it
    opens the call by itself. Otherwise pass
    `--run <opp>/<run-id> --cause "<what made it fail, and why that is gone>" --compared "<what you ran: what it showed>"`:
-   one more try per cause, two causes a day. A quick service error (5xx,
+   one more try per cause; after two that failed, the next one waits an hour and
+   the message says until when. A quick service error (5xx,
    connection refused or dropped) opens again by itself; the message says when,
    so go on with other work until then. Write the cause and the comparison to the verdict's
    `auto_surfaced` too. With no cause you can act on, record

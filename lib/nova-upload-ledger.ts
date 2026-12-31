@@ -20,7 +20,7 @@
  *
  *   - a tested cause (`--cause` + `--compared` on `scripts/nova-whole-app-call.ts`):
  *     one more try. The same cause cannot be given twice, and after two that
- *     failed no third is taken that day;
+ *     failed the next one waits until an hour after the last failure;
  *   - a success, or a save of the app (its saved value differs from the one
  *     noted after the failure; this machine's clock plays no part);
  *   - 24 hours;
@@ -33,6 +33,7 @@
  * written never blocks an upload.
  */
 import { createHash, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { homedir, hostname } from 'node:os';
 import { join } from 'node:path';
@@ -41,7 +42,9 @@ import { classifyNovaFailure, NOVA_UPLOAD_REPEAT_REFUSED, NOVA_WHOLE_APP_STALL_M
 export const GUARDED_UPLOAD_TOOL = 'upload_app_to_hq';
 /** Failures of one kind before a cause is asked for. */
 export const MAX_SAME_FAILURES = 2;
+/** From this many failed causes on, a further one waits until an hour after the last failure. */
 const MAX_CAUSES = 2;
+const CAUSE_PAUSE_MS = 3_600_000;
 const WINDOW_MS = 24 * 3_600_000;
 /** Quick service errors share one kind and one count: a 503 and a refused connection are the same outage. */
 const SERVICE_ERROR = 'service_error';
@@ -57,7 +60,7 @@ const SELF_EXPLAINED = new Set(['maintenance', 'rate_limited']);
 
 type Args = Record<string, unknown>;
 type Line =
-  | { t: 'start'; id: string; at: number; pid?: number; host?: string }
+  | { t: 'start'; id: string; at: number; pid?: number; host?: string; run?: string }
   | { t: 'end'; id: string; at: number; ok: true }
   | { t: 'end'; id: string; at: number; ok: false; kind: string; ms?: number; error: string; proc?: string }
   /** The app's `updated_at`, read after a failure: the lines before it are about that version. */
@@ -96,6 +99,8 @@ export interface UploadLedger {
   blocked: string[];
   /** When the call opens by itself, if only quick service errors block it. */
   reopensAt?: number;
+  /** When a further cause is taken, if two have failed and the pause is not over. */
+  nextCauseAt?: number;
   /** The app's saved value is noted since the last change. */
   savedNoted: boolean;
 }
@@ -142,6 +147,32 @@ function readLines(args: Args, now: number): Line[] {
   });
 }
 
+/**
+ * The run this process belongs to: the Claude session, else the process session
+ * (one Bash call or terminal, so a loop and all it starts; `timeout` keeps it).
+ */
+const RUN = process.env.CLAUDE_CODE_SESSION_ID || `${hostname()}:${processSession()}`;
+
+function processSession(): string {
+  try {
+    // After the command name, which may hold spaces: state, ppid, pgrp, session.
+    return readFileSync('/proc/self/stat', 'utf8').split(') ').pop()!.split(' ')[3];
+  } catch {
+    // No /proc (macOS): the outermost ancestor.
+  }
+  let pid = process.pid;
+  try {
+    for (;;) {
+      const parent = Number(execFileSync('ps', ['-o', 'ppid=', '-p', String(pid)], { encoding: 'utf8' }));
+      if (!(parent > 1)) break;
+      pid = parent;
+    }
+  } catch {
+    // Keep the last one found.
+  }
+  return String(pid);
+}
+
 function isOver(s: Extract<Line, { t: 'start' }>, now: number): boolean {
   if (now - s.at > ABANDONED_AFTER_MS) return true;
   if (!s.pid || (s.host && s.host !== hostname())) return false;
@@ -166,7 +197,7 @@ export function readUploadLedger(args: Args, opts: { now?: number; appSaved?: st
   let failures: UploadFailure[] = [];
   let causes: UploadCause[] = [];
   let counts = new Map<string, number>();
-  let deadStarts = 0;
+  let unnamedDead = 0;
   let service = new ServiceErrors();
   const fail = (f: UploadFailure) => {
     if (f.kind === SERVICE_ERROR) service.add(f);
@@ -178,7 +209,7 @@ export function readUploadLedger(args: Args, opts: { now?: number; appSaved?: st
     if (l.t === 'cause') {
       if (l.at < since) continue;
       causes.push(l);
-      deadStarts = 0;
+      unnamedDead = 0;
       for (const k of l.kinds) {
         if (k === SERVICE_ERROR) service.opened = true;
         else counts.set(k, MAX_SAME_FAILURES - 1);
@@ -189,20 +220,24 @@ export function readUploadLedger(args: Args, opts: { now?: number; appSaved?: st
         failures = [];
         causes = [];
         counts = new Map();
-        deadStarts = 0;
+        unnamedDead = 0;
         service = new ServiceErrors();
       }
-    } else if (l.t === 'start' && l.at >= since && !ended.has(l.id) && isOver(l, now) && deadStarts++ === 0) {
-      // Killed before Nova answered, e.g. by the Bash tool's 10-minute limit. Nobody knows how it
-      // would have ended, so any number of them counts as one stall and never blocks alone.
-      fail({ at: l.at, kind: 'whole_app_stall', error: 'stopped before Nova answered' });
+    } else if (l.t === 'start' && l.at >= since && !ended.has(l.id) && isOver(l, now)) {
+      // Killed before Nova answered, e.g. by the Bash tool's 10-minute limit. This run's own count as
+      // stalls, or a loop under `timeout` never stops. Another run's say nothing about this one's
+      // first try; of those that name no run, one counts.
+      const mine = l.run === undefined ? unnamedDead++ === 0 : l.run === RUN;
+      if (mine) fail({ at: l.at, kind: 'whole_app_stall', error: 'stopped before Nova answered' });
     }
   }
   const blocked = [...counts].filter(([, c]) => c >= MAX_SAME_FAILURES).map(([k]) => k);
   const opensAt = service.opensAt();
   const reopensAt = blocked.length === 0 && opensAt > now ? opensAt : undefined;
   if (opensAt > now) blocked.push(SERVICE_ERROR);
-  return { failures, causes, blocked, reopensAt, savedNoted: lines.some((l) => l.t === 'saved') };
+  const pausedUntil = Math.max(0, ...failures.map((f) => f.at)) + CAUSE_PAUSE_MS;
+  const nextCauseAt = causes.length >= MAX_CAUSES && pausedUntil > now ? pausedUntil : undefined;
+  return { failures, causes, blocked, reopensAt, nextCauseAt, savedNoted: lines.some((l) => l.t === 'saved') };
 }
 
 /** Counts outages, not requests, and says when the next try is due. */
@@ -275,12 +310,12 @@ const sameWords = (s: string) => s.toLowerCase().replace(/[^\p{L}]+/gu, ' ').tri
 /** Open one more try with a tested cause. Not recorded when no cause is needed. Throws on one that says nothing new. */
 export function recordUploadCause(
   args: Args,
-  c: { cause: string; compared: string; run?: string; appSaved?: string },
+  c: { cause: string; compared: string; run?: string; appSaved?: string; now?: number },
 ): { recorded: boolean } {
-  const ledger = readUploadLedger(args, { appSaved: c.appSaved });
+  const ledger = readUploadLedger(args, { appSaved: c.appSaved, now: c.now });
   const { blocked, causes } = ledger;
   if (blocked.length === 0) return { recorded: false };
-  if (causes.length >= MAX_CAUSES) throw new Error(refusalMessage(args, ledger));
+  if (ledger.nextCauseAt) throw new Error(refusalMessage(args, ledger));
   for (const name of ['cause', 'compared'] as const) {
     if (sameWords(c[name] ?? '').length < MIN_REASON_CHARS) {
       throw new Error(`--${name} must say ${name === 'cause' ? 'what made the upload fail and why the next try can succeed' : 'what you compared or ran, and what it showed'}`);
@@ -289,7 +324,7 @@ export function recordUploadCause(
   if (causes.some((x) => sameWords(x.cause) === sameWords(c.cause))) {
     throw new Error('this cause was already given, and the upload failed the same way after it: it is not the cause, or it is not fixed yet');
   }
-  append(args, { t: 'cause', at: Date.now(), cause: c.cause, compared: c.compared, run: c.run, kinds: blocked });
+  append(args, { t: 'cause', at: c.now ?? Date.now(), cause: c.cause, compared: c.compared, run: c.run, kinds: blocked });
   return { recorded: true };
 }
 
@@ -316,11 +351,11 @@ function refusalMessage(args: Args, l: UploadLedger): string {
       ? [`Nova did not answer. The call opens by itself at ${new Date(l.reopensAt).toISOString()}; until then go on with other work.`]
       : []),
   ];
-  if (l.causes.length >= MAX_CAUSES) {
+  if (l.nextCauseAt) {
     return [
       ...head,
-      'Two causes were tried today and the upload still failed, so no further cause opens it today; a saved fix of the app does.',
-      'Record [BLOCKER] nova-upload-repeat with these lines in the run, and go on with the work that does not need this upload.',
+      `Two causes were tried and the upload still failed. A further, different cause opens it from ${new Date(l.nextCauseAt).toISOString()} on; a saved fix of the app opens it at once.`,
+      'Record [BLOCKER] nova-upload-repeat with these lines in the run, and go on with the work that does not need this upload; come back to it then.',
     ].join('\n');
   }
   return [
@@ -353,7 +388,7 @@ export async function guardUpload<T>(
   const now = opts.now ?? Date.now;
   const id = randomUUID();
   const t0 = now();
-  append(args, { t: 'start', id, at: Date.now(), pid: process.pid, host: hostname() });
+  append(args, { t: 'start', id, at: Date.now(), pid: process.pid, host: hostname(), run: RUN });
   const failed = async (e: unknown) => {
     append(args, endOf(id, e, now() - t0));
     noteAppSaved(args, await opts.appSaved());
