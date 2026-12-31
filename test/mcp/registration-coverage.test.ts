@@ -107,6 +107,8 @@ const SERVERS: Record<string, ServerSpec> = {
       'forms_',
       'read_personal_drive_doc',
       'update_yaml_file',
+      'pause_run',
+      'resume_run',
       'generate_inputs_manifest',
       'get_google_form_definition',
       'resolve_opp_path',

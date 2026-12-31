@@ -62,7 +62,8 @@ improvements ship once (a canopy PR) instead of N backports.
   program-project work: questions about, and changes to, live programs ACE supports
   (`skills/partner-on-connect-program`). **`/ace:run` remains the entry point for new builds**;
   a turn does not replace it. A turn may resume a paused run at the instruction of an
-  **act**-tier sender, executing the same procedure the pause point defines. Design + counterpart model:
+  **act**-tier sender, executing the same procedure the pause point defines; `resume_run` lifts a pause
+  that `pause_run` recorded. Design + counterpart model:
   `docs/superpowers/specs/2026-07-01-agent-operating-model-adoption.md`.
 - **EVERY raw `gog` or `canopy email` call goes through `bin/ace-env` — no exceptions**
   (dimagi-internal/ace#2844). gog keeps its OAuth client secret in a FILE keyring whose password
@@ -322,7 +323,7 @@ improvements ship once (a canopy PR) instead of N backports.
 - **No run dies unnoticed: `bin/ace-stopped-runs --file --check` in every full turn, before you
   close.** It finds runs somebody asked for whose session died (nothing written for 12 hours, no
   deliberate stop, last 30 days only) and files one board card for each. Runs under "Paused on
-  purpose" get no card: never resume one unless whoever paused it says so. For each stopped one, resume
+  purpose" get no card: never resume one unless whoever paused it says so (`resume_run` records that). For each stopped one, resume
   the run with `/ace:run <ws>/<opp>/<run-id>`, or tell the person who asked that it stopped (under
   the turn mode, like any reply); then close its card, which settles that stop. Exit 2 means it could
   not read or file something: say so in the close-out, never "no stopped runs". Name each run on the

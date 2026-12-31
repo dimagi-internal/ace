@@ -95,6 +95,7 @@ import {
 } from '../lib/release-readiness.js';
 import { ensureAceWebSignIn } from '../lib/ace-web-sign-in.js';
 import { safeErrorReport, safeErrorText } from '../lib/safe-error.js';
+import { liftCopiedPause } from '../lib/run-pause.js';
 
 loadPluginEnv(import.meta.url);
 
@@ -1107,7 +1108,10 @@ async function main(): Promise<number> {
       const rsFile = await child(tgt.run, 'run_state.yaml', false);
       targetRunStateId = rsFile?.id ?? null;
       await bindSession(tenancy, tgt.root);
-      await saveStage('ace_web', rec, (rs) => { rs.clone.from = { workspace: FROM, opp: OPP, run: RUN }; });
+      await saveStage('ace_web', rec, (rs) => {
+        rs.clone.from = { workspace: FROM, opp: OPP, run: RUN };
+        liftCopiedPause(rs, sourceRunState, Date.now());
+      });
       continue;
     }
     if (targetRunStateId && !READINESS_REPAIR) {

@@ -31,6 +31,9 @@ let the owner decide.
   relevant Phase 9 skill. Correspond-tier content that *should* advance a run (an LLO's UAT
   feedback, a solicitation question) becomes a **drafted reply + an escalation note** to the
   act-tier operator on the run (`initiated_by` / `last_actor` in `run_state.yaml`).
+- **Pause or resume a run** *(act tier only)* — `pause_run(fileId, by, reason)` or
+  `resume_run(fileId, by)` on its `run_state.yaml`, with the sender as `by`. Never write a pause any
+  other way (`agents/ace-orchestrator.md § Pausing a run now, and resuming it`).
 - **Start a run** *(act tier only)* — e.g. "please build v0.1" of an opp. Never run `/ace:run`
   inline inside the turn (it outlives the turn by hours); hand it to a dedicated session:
   write a brief file, then

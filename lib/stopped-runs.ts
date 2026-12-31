@@ -304,14 +304,71 @@ function span(v: unknown): { from: number; to: number } | null {
 
 const LIFTS = ['resumed', 'resumed_at', 'run_resumed_at', 'unpaused_at', 'lifted', 'lifted_at'];
 
+/** The `paused` block as `pause_run` and `resume_run` write it (`lib/run-pause.ts`). */
+export interface PauseBlock {
+  by: string;
+  reason: string;
+  /** ISO time, or `SINCE_UNKNOWN` on a lifted pause whose record never said. */
+  since: string;
+  lifted: null | { at: string; by: string };
+}
+export const SINCE_UNKNOWN = 'not recorded';
+
+/** `v` when it is a whole block, else null: a half-written one is read like any old spelling. */
+export function pauseBlock(v: unknown): PauseBlock | null {
+  if (!isObj(v) || Object.keys(v).sort().join() !== 'by,lifted,reason,since' || !text(v.by) || !text(v.reason)) return null;
+  const clock = (t: unknown) => (/T\d\d:\d\d/.test(String(t)) ? time(t) : NaN);
+  const since = clock(v.since);
+  if (v.lifted === null) return since > 0 ? (v as PauseBlock) : null;
+  if (!isObj(v.lifted) || !text(v.lifted.by)) return null;
+  const lifted = clock(v.lifted.at);
+  return lifted >= since || (lifted > 0 && v.since === SINCE_UNKNOWN) ? (v as PauseBlock) : null;
+}
+
+const dispatchOf = (b: Obj): Obj => (isObj(b.dispatch) ? b.dispatch : {});
+
+/** Phase work after `settled`, for a pause that ended up written by `to`. */
+function workAfter(all: PhaseNow[], to: number, settled: number) {
+  const blocks = all.map((x) => ({ x, b: isObj(x.block) ? x.block : {} }));
+  const moved = blocks.map(({ x, b }) => newestOf(dispatchOf(b).heartbeat_at, new Date(progressOf([x]).newest).toISOString())).filter((t) => t > settled);
+  const newestStart = newestOf(...blocks.flatMap(({ b }) => [b.started_at, b.resumed_at, dispatchOf(b).started_at]));
+  return {
+    moved,
+    newest: Math.max(newestStart, ...moved),
+    // The phase under way may finish after the pause; a second one does not begin.
+    wentOn: newestStart > settled || moved.length > 1 || moved.some((t) => t > to + IDLE_HOURS * HOUR),
+  };
+}
+
+interface PauseVerdict { paused?: OwnerPause; doubt?: OwnerPause; resumedAt?: number }
+
+/** The run's pause. A whole block settles it, whatever is worded beside it; without one, the old spellings are read. */
+function ownerPause(state: Obj, all: PhaseNow[], now: number): PauseVerdict {
+  const block = pauseBlock(state.paused);
+  if (!block) return worded(state, all, now);
+  if (block.lifted) {
+    const lifted = time(block.lifted.at);
+    // Old spellings left beside it are of the pause it lifted, unless they are dated later.
+    const other = worded({ ...state, paused: undefined }, all, now);
+    return time((other.paused ?? other.doubt)?.at) > lifted ? other : { resumedAt: lifted };
+  }
+  const since = time(block.since);
+  const pause = { at: block.since, by: block.by, reason: block.reason };
+  if (createdAt(state, now) > since) {
+    // A fork's record begins with what it copied. Any other run cannot be younger than its pause.
+    return state.forked_from || state.forked_at || state.lineage?.forked_from ? {} : { doubt: pause };
+  }
+  return workAfter(all, since, since + HALT_GRACE).wentOn ? { doubt: pause } : { paused: pause };
+}
+
 /**
- * The pause somebody put on the whole run. One pause is often written in several places (`paused`,
- * `run_status`, the status of an `owner_change_*` entry), and a resume seldom clears them all. So they
- * are read as one, dated by the newest: a run that went on after that is not paused, whatever is left
+ * The pause in a record from before `pause_run`, or one written around it. One pause is often written in
+ * several places (`paused`, `run_status`, the status of an `owner_change_*` entry), and a resume seldom
+ * clears them all. So they are read as one, dated by the newest: a run that went on after that is not paused, whatever is left
  * in its record. Only a recorded time ends a pause; wording that hints at an end makes it a `doubt`.
  * `resumedAt` is a resume on record after a pause.
  */
-function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerPause; doubt?: boolean; resumedAt?: number } {
+function worded(state: Obj, all: PhaseNow[], now: number): PauseVerdict {
   // `own`: the time is the pause's own.
   const found: { from: number; to: number; own: boolean; by?: string; reason?: string }[] = [];
   let resumedAt = 0;
@@ -342,7 +399,8 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
     // An end with no time is still this block's; the same pause may be written elsewhere minutes later.
     if (p.active === false || said === 'lifted' || ends.some((k) => p[k] === true) || (!at && liftsIn(p, ends).length)) lift(at, HALT_GRACE);
     else if (Object.values(p).some((v) => v !== null && v !== '')) add(at, true, p);
-    hint ||= said === 'both' || Boolean(p.resumed_by);
+    // `lifted` with no time says it may be over, not when.
+    hint ||= said === 'both' || Boolean(p.resumed_by) || Boolean(p.lifted && !liftsIn(p, ['lifted']).length);
   } else if (p === false || p === null || /^(no|none|false)$/.test(words(p)) || saying(p) === 'lifted') hint = true;
   else if (p) {
     add(span(p) ? p : state.paused_at, true, { reason: span(p) ? undefined : p });
@@ -381,14 +439,10 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
 
   // An owner's change is dated when it came. Its status is written later, once the work under way has wound down.
   const settled = pause.to + (pause.own ? HALT_GRACE : 3 * HOUR);
-  const blocks = all.map((x) => ({ x, b: isObj(x.block) ? x.block : {} }));
-  const dispatchOf = (b: Obj): Obj => (isObj(b.dispatch) ? b.dispatch : {});
-  const moved = blocks.map(({ x, b }) => newestOf(dispatchOf(b).heartbeat_at, new Date(progressOf([x]).newest).toISOString())).filter((t) => t > settled);
-  const newestStart = newestOf(...blocks.flatMap(({ b }) => [b.started_at, b.resumed_at, dispatchOf(b).started_at]));
-  // The phase under way may finish after the pause; a second one does not begin.
-  const wentOn = newestStart > settled || moved.length > 1 || moved.some((t) => t > pause.to + IDLE_HOURS * HOUR);
+  const { moved, newest, wentOn } = workAfter(all, pause.to, settled);
+  const said: OwnerPause = { at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason };
   // A start this close behind the pause may be the session that had not read it yet.
-  if (pause.from && wentOn) return pause.own && Math.max(newestStart, ...moved) > pause.to + 3 * HOUR ? {} : { doubt: true };
+  if (pause.from && wentOn) return pause.own && newest > pause.to + 3 * HOUR ? {} : { doubt: said };
 
   const lastActor = time(state.last_actor_at) || 0;
   const going = status === 'lifted' || GOING.test(words(runStatus));
@@ -398,8 +452,23 @@ function ownerPause(state: Obj, all: PhaseNow[], now: number): { paused?: OwnerP
     ? lastActor > pause.to + (going ? HALT_GRACE : IDLE_HOURS * HOUR)
     // Undated: nothing says whether it came before or after a resume, or was inherited by a fork.
     : going || (named && moved.some((t) => t > named.to)) || all.some((x) => x.status === 'in_progress') || resumedAt || state.forked_from || state.lineage?.forked_from);
-  return unclear ? { doubt: true, resumedAt } : { paused: { at: pause.from ? new Date(pause.from).toISOString() : undefined, by, reason } };
+  return unclear ? { doubt: said, resumedAt } : { paused: said };
 }
+
+function phasesOf(state: Obj): (typeof RUN_PHASES[number] & PhaseNow)[] {
+  const blocks = isObj(state.phases) ? state.phases : {};
+  return RUN_PHASES.map((p) => {
+    const block = blocks[p.agentName] ?? blocks[p.key];
+    return { ...p, block, status: phaseStatus(block) };
+  });
+}
+
+/** The pause on the run now: `paused`, or `doubt` when the record does not say whether it still holds. */
+export const currentPause = (state: Obj, now: number) => ownerPause(state, phasesOf(state), now);
+
+/** A recorded end is an end. `halted` is weighed like any other halt. */
+const ended = (state: Obj) => Boolean(state.outcome && parseOutcome(state.outcome).ok && state.outcome.state !== 'halted');
+export const isFinished = (state: Obj) => ended(state) || phasesOf(state).every((p) => FINISHED.has(p.status));
 
 /**
  * The run as stopped, or null when it is finished, waits on purpose, stopped before `oldest`, or
@@ -413,14 +482,9 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
   // `initiated_by` is whoever's machine started the run; ACE's own address says nothing of who asked.
   const starter = [text(state.initiated_by)].find((who) => who && who !== 'unknown' && !/^ace@/i.test(who));
   const requester = text(asked.requester) ?? (threadId && `whoever wrote thread ${threadId}`) ?? starter ?? NO_REQUESTER;
-  // A recorded end is an end. `halted` is weighed below, like any other halt.
-  if (state.outcome && parseOutcome(state.outcome).ok && state.outcome.state !== 'halted') return null;
+  if (ended(state)) return null;
 
-  const blocks = isObj(state.phases) ? state.phases : {};
-  const all = RUN_PHASES.map((p) => {
-    const block = blocks[p.agentName] ?? blocks[p.key];
-    return { ...p, block, status: phaseStatus(block) };
-  });
+  const all = phasesOf(state);
   const { paused, doubt: pauseDoubt, resumedAt = 0 } = ownerPause(state, all, now);
   const progress = progressOf(all);
   /** A resume is on record after the halt that ended at `ended`, and nothing has moved since. */
@@ -451,7 +515,8 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
     if (last && state.mode === 'review' && REVIEW_CHECKPOINTS.has(last.ordinal)) return null;
   }
 
-  const recorded = newestRecorded(state, now);
+  // A resume is a sign of life too: the pause before it may have been longer than the limit.
+  const recorded = Math.max(newestRecorded(state, now), pauseBlock(state.paused) ? resumedAt : 0);
   const newest = Math.max(recorded, created);
   if (newest < oldest) {
     // Its last time says it stopped before the limit. `created` alone does not say when it stopped.
@@ -472,7 +537,7 @@ export function unfinishedRun(record: RunRecord, state: Obj, now: number, oldest
       ...(pauseDoubt ? ['It was paused on purpose, and the record does not say whether that still holds. Do not resume it before finding out.'] : []),
       ...(doubt || halt !== 'none' ? ['Check first: a halt is recorded; it may be paused.'] : []),
     ],
-    pauseUnclear: pauseDoubt,
+    pauseUnclear: Boolean(pauseDoubt),
     paused,
   };
 }
