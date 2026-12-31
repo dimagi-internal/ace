@@ -268,8 +268,9 @@ Every turn:
   cross-check parked items from prior close-outs.
 - Any thread **older than 5 days** is escalated explicitly, not just listed, to the routed run's
   operator (`initiated_by` / `last_actor`) in the close-out, every turn, until resolved.
-- **A thread that waits on somebody who is away: run `bin/ace-env bin/ace-away-replies`.** For each
-  thread it names, act in the same turn, without waiting for the 5 days → `aging.md`. Never pick a new
+- **A thread that waits on somebody who is away: run `bin/ace-env bin/ace-away-replies`.**
+  Read the last lines of its second group ("Probably settled or only copied") and move back any thread
+  that still waits. For each thread that waits, act in the same turn, without waiting for the 5 days → `aging.md`. Never pick a new
   person, and never tell anyone outside.
 - **Handing a partner's thread to a person: write on its card who has it and since when.** If they
   have done nothing after 2 working days, escalate it the same way.
