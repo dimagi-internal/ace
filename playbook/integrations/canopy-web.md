@@ -8,7 +8,7 @@ and **walkthrough shares** (`canopy:walkthrough-share`).
 ## The rule: every write goes through `bin/ace-canopy-web`
 
 canopy's DDD commands take **workspace** as arg → `CANOPY_WEB_WORKSPACE` →
-`<repo>/.canopy/ddd/config.yaml` → the org default. With neither identity nor workspace pinned, an
+`<repo>/.canopy/ddd/config.yaml` → refused (older canopy: the org default). With neither identity nor workspace pinned, an
 ACE write once landed in the default workspace **as the machine owner** — on the owner's laptop,
 Jonathan. That is ace#2805: the chlorine demo narrative,
 meant for `connect`, was posted as Jonathan into `dimagi`, its 8 cut videos followed, and the

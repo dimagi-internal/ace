@@ -7,6 +7,13 @@
 # (stop_out_of_scope, canopy#780) and Phase 7 fixes the build instead — measured
 # on spark-facilitator/20261004-1706, where a registry footnote held the floor and
 # the loop ran on to its stall rule (canopy#780; ace#2748).
+
+# The canopy-web workspace a story posted from this repo goes into; canopy refuses a
+# post that names none. CANOPY_WEB_WORKSPACE (set by bin/ace-canopy-web) wins over it,
+# and a Phase 7 run has its own config with its own workspace (config/ddd-loop.yaml).
+# Same value as config/canopy-web.json `ddd_workspace` (test/lib/ddd-repo-workspace.test.ts).
+workspace: connect
+
 loop:
   # ACE's deliverable is the demo video, so this loop optimizes the DEMO
   # (canopy scripts/ddd/objective.py). Explicit, because canopy's default is product.

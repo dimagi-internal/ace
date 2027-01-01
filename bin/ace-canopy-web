@@ -3,7 +3,7 @@
 
 Every canopy DDD write (`scripts.ddd.narrative post`, `snippets upload-video`,
 `video-engine/render_locally.py` uploads, `canopy:ddd-*` loops) takes its workspace
-as arg → CANOPY_WEB_WORKSPACE → `.canopy/ddd/config.yaml` → the ORG DEFAULT. With
+as arg → CANOPY_WEB_WORKSPACE → `.canopy/ddd/config.yaml` → refused (older canopy: the ORG DEFAULT). With
 neither identity nor workspace pinned, an ACE write once landed in the default
 workspace under the machine owner's identity. That
 is ace#2805: the chlorine demo narrative (meant for `connect`) was posted AS JONATHAN

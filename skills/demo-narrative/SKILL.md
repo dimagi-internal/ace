@@ -721,7 +721,9 @@ paraphrase the schema here — read the model / schema and validate.
    Phase 7 Step 3.5 carries them to Drive and canopy-web. If you are re-invoked
    to revise a narrative the loop already touched, start from the loop's final
    `docs/walkthroughs/<slug>.yaml` (or Drive, once 3.5 has written it), and
-   publish with `scripts.ddd.narrative post <spec> <run_id>`. `narrative pull`
+   publish from `$CANOPY_RT` with
+   `"$ACE_ROOT/bin/ace-canopy-web" --workspace <ws> -- uv run python -m scripts.ddd.narrative post <spec> <run_id>`
+   (absolute `<spec>`; both resolvers as in step 6). `narrative pull`
    copies canopy-web → local and would silently restore the pre-loop text.
 
 5. **Write back** `narrative` refs + `steps.demo-narrative.status: done` via
