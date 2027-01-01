@@ -25,12 +25,15 @@ import { REPO_ROOT as ROOT } from '../helpers/repo';
  */
 
 const TURN = readFileSync(join(ROOT, 'skills', 'turn', 'SKILL.md'), 'utf8');
+/** What a session that HAS `TodoWrite` reads at turn start; `SKILL.md` names it. */
+const WITH_TODO = readFileSync(join(ROOT, 'skills', 'turn', 'self-check.md'), 'utf8');
 
 describe('turn self-check is a hard checkpoint', () => {
   it('creates a named todo at turn start', () => {
     expect(
-      /TodoWrite/.test(TURN) && /`skill-self-check`/.test(TURN),
-      'skills/turn/SKILL.md no longer creates a `skill-self-check` TodoWrite ' +
+      /`TodoWrite` DOES\s+resolve\*\*, read `self-check\.md` before the inbox pull/.test(TURN) &&
+        /TodoWrite/.test(WITH_TODO) && /`skill-self-check`/.test(WITH_TODO),
+      'skills/turn no longer creates a `skill-self-check` TodoWrite ' +
         'item at turn start. Without it the step is prose again, which is what ' +
         'produced checklist_gap: skill-self-check.',
     ).toBe(true);
@@ -52,7 +55,7 @@ describe('turn self-check is a hard checkpoint', () => {
 
   it('does not let the close-out be written while the check is pending', () => {
     expect(
-      /may not be written while it is still `pending`|only after you have actually/i.test(TURN),
+      /may not be written while it is still `pending`|only after you have actually/i.test(WITH_TODO),
       'The ordering constraint is gone: the checkpoint has to gate the ' +
         'close-out, otherwise it is a note that happens to sit near one.',
     ).toBe(true);

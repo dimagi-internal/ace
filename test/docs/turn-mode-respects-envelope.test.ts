@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { REPO_ROOT as ROOT } from '../helpers/repo';
+import { REPO_ROOT as ROOT, skillGuideFiles } from '../helpers/repo';
 
 /**
  * A turn's posture is canopy-web's per-turn decision (`turn_mode.mode` in the caller envelope),
@@ -17,13 +17,15 @@ const flat = (f: string) => readFileSync(join(ROOT, f), 'utf8').replace(/\s+/g, 
 const TURN_DOCS = ['commands/turn.md', 'skills/turn/SKILL.md'];
 
 describe('turn docs do not hard-code a review posture', () => {
-  for (const f of TURN_DOCS) {
+  for (const f of ['commands/turn.md', ...skillGuideFiles('turn')]) {
     it(`${f} has no unconditional "presented for the human's yes"`, () => {
       const t = flat(f);
       expect(t).not.toMatch(/every outbound reply is presented for the human'?s yes/i);
       expect(t).not.toMatch(/turns run in review posture/i);
       expect(t).not.toMatch(/approval-gated outbound/i);
     });
+  }
+  for (const f of TURN_DOCS) {
     it(`${f} names turn_mode and the manual default`, () => {
       const t = flat(f);
       expect(t).toContain('turn_mode');
