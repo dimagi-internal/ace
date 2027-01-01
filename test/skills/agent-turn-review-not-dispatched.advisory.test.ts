@@ -36,7 +36,7 @@ import { REPO_ROOT as ROOT, skillGuideFiles } from '../helpers/repo';
 /** Files that tell a reader how to run ACE's pre-send review. */
 const REFERRERS = [
   'skills/agent-turn-review/SKILL.md',
-  'skills/turn/SKILL.md',
+  ...skillGuideFiles('turn'),
   ...skillGuideFiles('inbox-triage'),
   'skills/self-review/SKILL.md',
 ];
