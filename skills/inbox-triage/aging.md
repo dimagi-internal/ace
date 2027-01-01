@@ -33,7 +33,10 @@ gate, not the date, is what a later turn reads.)
   shows it. It prints two groups: "Waiting on them", and "Probably settled or only copied"; read the
   last lines of the second group and move back to the first any thread in which somebody still waits
   ("I will look into it" is no answer). For each thread that waits, in the same turn and without waiting for the 5 days: put it
-  on the thread's card, and ask the run's operator (ACE's owner when no run fits) who takes it
+  on the thread's card. **When their away reply, which the list quotes, says they are back within 5
+  days, and nobody in the thread needs an answer sooner: write that day on the card, snooze the
+  card until the day after, and ask nobody.** Waiting is then the answer, so there is no
+  decision to bring to a person. Otherwise ask the run's operator (ACE's owner when no run fits) who takes it
   over. Hand it to a backup yourself only when the operator already named one on the card. Never
   pick a new person, and never tell anyone outside.
 

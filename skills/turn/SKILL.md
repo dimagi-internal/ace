@@ -319,8 +319,8 @@ improvements ship once (a canopy PR) instead of N backports.
 - **Nobody waits on somebody away: `bin/ace-env bin/ace-away-replies --check` before you close.**
   It exits non-zero while a thread ACE handed to somebody waits behind their automatic away reply,
   which never reaches the inbox, and also when it lists only threads that are probably settled: read
-  the last lines of that second group and move back any that still waits. Escalate each one that
-  waits as `inbox-triage` § 4 says, and name it in the close-out.
+  the last lines of that second group and move back any that still waits. Handle each one that
+  waits as `inbox-triage` § 4 says (somebody back within days is waited for, not escalated), and name it in the close-out.
 - **No run dies unnoticed: `bin/ace-stopped-runs --file --check` in every full turn, before you
   close.** It finds runs somebody asked for whose session died (nothing written for 12 hours, no
   deliberate stop, last 30 days only) and files one board card for each. Runs under "Paused on
