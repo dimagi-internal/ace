@@ -36,7 +36,8 @@ gate, not the date, is what a later turn reads.)
   on the thread's card. **When their away reply, which the list quotes, says they are back within 5
   days, and nobody in the thread needs an answer sooner: write that day on the card, snooze the
   card until the day after, and ask nobody.** Waiting is then the answer, so there is no
-  decision to bring to a person. Otherwise ask the run's operator (ACE's owner when no run fits) who takes it
+  decision to bring to a person. A question asked before that day was known is taken back: the list shows
+  it under its thread as OPEN QUESTION, with the command. Otherwise ask the run's operator (ACE's owner when no run fits) who takes it
   over. Hand it to a backup yourself only when the operator already named one on the card. Never
   pick a new person, and never tell anyone outside.
 

@@ -35,6 +35,14 @@ if "--include-recipients" in sys.argv and "old gog" in table: sys.exit("unknown 
 q = sys.argv[4]
 print(json.dumps({"messages": next((v for k, v in table.items() if q.startswith(k)), [])}))
 `, { mode: 0o755 });
+  // ACE's board, never the real one: `cards` in the table, none by default, `no board` for one that cannot be read.
+  fs.writeFileSync(path.join(dir, 'canopy'), `#!/usr/bin/env python3
+import json, sys
+table = json.loads(${JSON.stringify(JSON.stringify(table))})
+if "no board" in table: sys.exit("canopy-web is not reachable")
+assert sys.argv[1:] == ["agent", "tasks", "--slug", "ace", "--open", "--full"], sys.argv
+print(json.dumps(table.get("cards", [])))
+`, { mode: 0o755 });
   return spawnSync('python3', [repoPath('bin/ace-away-replies'), '--client', 'canopy', ...args], {
     encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
   });
@@ -229,6 +237,28 @@ describe('ace-away-replies', () => {
     const unread = run({ '(label:': [away(who, 4)], 'from:ace@': sent });
     expect(unread.stdout).toMatch(/Waiting on them:\n {2}thread t1/);
     expect(unread.stdout).not.toMatch(/Their away reply says/);
+  });
+
+  it('shows a question a card still asks somebody else about a thread that waits, and how to take it back', () => {
+    const card = { key: 'CON-7', ext_id: 'ors', ask_open: true, waiting_on_email: 'owner@dimagi.com', ask_body: 'Add it now, or wait for Pat, who is back 5 January?', next_action: 'Pat replies "go" on thread t1' };
+    const table = (...cards: object[]) => ({ '(label:': [away(who, 4)], 'from:ace@': sent, cards });
+    const r = run(table(card), ['--check']);
+    expect(r.status, r.stderr).toBe(1);
+    expect(r.stdout).toMatch(/thread t1 .*\n {4}OPEN QUESTION on CON-7 to owner@dimagi\.com: "Add it now, or wait for Pat, who is back 5 January\?"/);
+    expect(r.stdout).toContain('canopy agent set --slug ace --task-id ors --withdraw-ask');
+    expect(JSON.parse(run(table(card), ['--json']).stdout)[0].waiting[0].asked).toMatchObject([{ card: 'CON-7', person: 'owner@dimagi.com' }]);
+    // Named in the notes counts too; once, however many threads name it.
+    expect(run(table({ ...card, next_action: '', notes: 'asked on t1.' })).stdout).toMatch(/OPEN QUESTION on CON-7/);
+    for (const other of [{ ask_open: false }, { waiting_on_email: who }, { waiting_on_email: null }, { next_action: 'thread t12' }]) {
+      expect(run(table({ ...card, ...other })).stdout, JSON.stringify(other)).not.toMatch(/OPEN QUESTION|--withdraw-ask/);
+    }
+  });
+
+  it('says so when the board could not be read, and still lists the threads', () => {
+    const r = run({ '(label:': [away(who, 4)], 'from:ace@': sent, 'no board': [] }, ['--check']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/thread t1 {2}4d/);
+    expect(r.stdout).toMatch(/cards could not be read/);
   });
 
   it('opens at most 40 threads and keeps the rest in the first group', () => {

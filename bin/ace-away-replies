@@ -18,7 +18,9 @@ look into it", so the second group shows the last mail and whoever reads the lis
   - Probably settled or only copied: ACE never had them in To, or somebody else has written since
     ACE's last question and nothing shows that the partner still waits.
 
-Under each person in the first group stands the start of their away reply, which often says when they are back.
+Under each person in the first group stands the start of their away reply, which often says when they are back. Under a
+thread that waits stands each question a card of ACE's still asks somebody else about it: one asked before the return date
+was known stays on that person's page, and is asked again every day, until it is taken back.
 
 It only reads. Who takes a thread over is not decided here: unless they are back soon, tell the run's
 operator (or ACE's owner when no run fits), as `skills/inbox-triage` § 4 says. Never write to a new person, and never
@@ -241,7 +243,28 @@ def thread_reader(account: str, client: str, ours: set[str]) -> Callable[[str], 
     return read
 
 
-def report(found: list[dict]) -> str:
+def open_questions(found: list[dict], cards: list[dict]) -> None:
+    """Put under each thread that waits the questions ACE's cards still ask somebody else about it (`asked`)."""
+    for f in found:
+        for h in f["waiting"]:
+            h["asked"] = [{"card": c.get("key") or c.get("ext_id") or "", "task_id": c.get("ext_id") or c.get("key") or "",
+                           "person": shown((c.get("waiting_on_email") or "").lower()), "question": clean(c.get("ask_body") or "", AWAY_QUOTE)}
+                          for c in cards if c.get("ask_open") and (c.get("waiting_on_email") or "").lower() not in ("", f["person"])
+                          and re.search(rf"\b{re.escape(h['thread'])}\b", json.dumps([c.get(k) for k in ("next_action", "notes", "ask_body", "source_url", "links")]))]
+
+
+def own_cards(slug: str) -> list[dict] | None:
+    """ACE's open cards with their whole notes; None when they could not be read."""
+    try:
+        r = subprocess.run(["canopy", "agent", "tasks", "--slug", slug, "--open", "--full"], capture_output=True, text=True, timeout=60)
+        cards = json.loads(r.stdout) if r.returncode == 0 else None
+    except (ValueError, OSError, subprocess.TimeoutExpired):
+        return None
+    cards = cards.get("tasks") if isinstance(cards, dict) else cards
+    return [c for c in cards if isinstance(c, dict)] if isinstance(cards, list) else None
+
+
+def report(found: list[dict], cards_read: bool = True) -> str:
     out = []
     held = {h["thread"] for f in found for h in f["waiting"]}
     settled = {h["thread"] for f in found for h in f["probably_settled"]}
@@ -253,8 +276,10 @@ def report(found: list[dict]) -> str:
             out.append(f"{f['person']} is away (automatic reply on {f['away_since']}). Waiting on them:")
             if f["away_text"]:
                 out.append(f"  Their away reply says: {json.dumps(f['away_text'], ensure_ascii=False)}")
-            out += [f"  thread {h['thread']}  {h['days']}d since ACE wrote  {clean(h['subject'])}"
-                    + ("  (could not be read, so not sorted)" if h.get("not_read") else "") for h in f["waiting"]]
+            for h in f["waiting"]:
+                out.append(f"  thread {h['thread']}  {h['days']}d since ACE wrote  {clean(h['subject'])}"
+                           + ("  (could not be read, so not sorted)" if h.get("not_read") else ""))
+                out += [f"    OPEN QUESTION on {q['card']} to {q['person']}: {json.dumps(q['question'], ensure_ascii=False)}" for q in h.get("asked", [])]
     if settled:
         out.append(("\n" if held else "") + "Probably settled or only copied, look at the last message.")
     if settled or any(f["away_text"] for f in found):
@@ -273,6 +298,11 @@ def report(found: list[dict]) -> str:
                "When their away reply says they are back within 5 days, and nobody in the thread needs an answer sooner, write that day on the "
                "card, have the card come back the day after it, and ask nobody.\n"
                "Otherwise ask the run's operator (or ACE's owner) who takes it over.\n"
+               + "".join(f"{q['card']} already asks {q['person']} about such a thread. If it asks whether to wait for somebody who is back within 5 days, "
+                         f"waiting is the answer: take it back, and leave it out of the close.\n"
+                         f"  canopy agent set --slug ace --task-id {q['task_id']} --withdraw-ask \"<who> is back on <day>; waiting for them\"\n"
+                         for q in {q["card"]: q for f in found for h in f["waiting"] for q in h.get("asked", [])}.values())
+               + ("" if cards_read else "ACE's cards could not be read, so a question already asked about one of these is not shown: look for it on the board.\n") +
                "Do not choose a new person yourself, and do not write to anyone outside about it.")
     return "\n".join(out)
 
@@ -310,12 +340,15 @@ def main() -> int:
     received = {w: search(f"from:{w} {window}", account, client) for w in people}
     found = waiting(away, sent, received, dt.datetime.now(dt.timezone.utc), thread_reader(account, client, {account, *identity.get("addresses", [])}))
 
+    cards = own_cards("ace") if any(f["waiting"] for f in found) else []
+    open_questions(found, cards or [])
+
     if a.json:
         print(json.dumps(found, indent=2))
     elif not found:
         print(f"No thread waits on somebody whose mailbox answered that they are away (last {a.days} days).")
     else:
-        print(report(found))
+        print(report(found, cards is not None))
     return 1 if a.check and found else 0
 
 
