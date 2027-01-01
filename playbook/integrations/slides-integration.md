@@ -15,7 +15,7 @@ Google Slides deck the LLO admin can edit and present. Neither needs a
 run beyond its inputs — re-rendering a live program's deck after an app
 change is the same two calls.
 
-The Slides path uses three atoms in `mcp/google-drive-server.ts`,
+The Slides path uses four atoms in `mcp/google-drive-server.ts`,
 mirrored after the `docs_*` family. The build path is template-based:
 operator (or the bootstrap script) creates a Slides template once;
 each per-opp deck is `drive.files.copy(template) → batchUpdate fill`.
@@ -30,11 +30,12 @@ available.
 
 ## Capability map
 
-### Three Slides atoms
+### Four Slides atoms
 
 | Atom | Backend | Purpose |
 |---|---|---|
 | `slides_get` | Slides API | Read full structured presentation JSON. Use to discover stencil objectIds + speakerNotes shape IDs. |
+| `slides_get_text` | Slides API | Read the words: number, title, text and speaker notes of every slide, 40,000 characters a call. Use to read a deck, however large. |
 | `slides_batch_update` | Slides API | Execute raw batchUpdate requests (createSlide, replaceAllText, createImage, duplicateObject, deleteObject, etc.). |
 | `slides_copy_template` | Drive API | Copy a Slides template into a Shared-Drive folder. Mirrors `docs_copy_template`. Returns presentationId + webViewLink. |
 

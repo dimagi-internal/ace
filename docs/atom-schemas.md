@@ -12,7 +12,7 @@ For the deterministic atom-rename / remove drift check, see `test/skill-atom-ref
 
 ## ace-gdrive
 
-Source: `mcp/google-drive-server.ts` — 57 atoms
+Source: `mcp/google-drive-server.ts` — 60 atoms
 
 ### `sheets_list_tabs`
 
@@ -88,11 +88,25 @@ Create a new tab (sheet) in a Google Spreadsheet
 
 ### `drive_list_folder`
 
-List files in a Google Drive folder
+List files in a Google Drive folder (the first 100 by name; for a larger folder, or to find a file by name anywhere, use `drive_search`)
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `folderId` | `z.string` | **required** | The Google Drive folder ID |
+
+### `drive_search`
+
+Search Google Drive by file name (and optionally by words inside the file, folder, or type), across ACE's own files and the shared drives it is a member of. Returns id, name, mimeType, modifiedTime, size, parents and link, newest first (by relevance when `text` is given), one page at a time: when `has_more` is true, call again with the same arguments plus `pageToken`. Also the way to list a folder of more than 100 files (`folderId` alone). Read a result with `drive_read_file`, `docs_get_text` (Google Docs with tabs) or `slides_get_text` (Google Slides). Use this instead of calling the Drive web address by hand.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | `z.string` | optional | Words in the file name, any order. Each must match the START of a word in the name (Drive's rule): "pov" finds "PovGrad", "grad" does not. |
+| `exactName` | `z.string` | optional | The whole file name. |
+| `text` | `z.string` | optional | Words inside the file (or its name). Put a phrase in double quotes. |
+| `folderId` | `z.string` | optional | Only files directly in this folder (not in its subfolders). |
+| `mimeType` | `z.string` | optional | Only this type, e.g. application/vnd.google-apps.presentation, application/vnd.google-apps.document, application/vnd.google-apps.folder, application/pdf. |
+| `pageSize` | `z.number` | optional | Files per page (default 50, at most 100). |
+| `pageToken` | `z.string` | optional | `next_page_token` of the page before. |
 
 ### `drive_list_comments`
 
@@ -346,12 +360,24 @@ Test Drive API access - checks scopes, lists recent files the SA can see, and te
 
 ### `docs_get`
 
-Read the full structured JSON of a Google Doc — paragraphs, tables, smart chips, inline objects, and all element indices. Use this to inspect document structure before making edits via docs_batch_update. A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`. Edit with the returned `documentId` (the target), not the shortcut id — `docs_batch_update` does not resolve shortcuts.
+Read the full structured JSON of a Google Doc — paragraphs, tables, smart chips, inline objects, and all element indices. Use this to inspect document structure before making edits via docs_batch_update; to read the words, or one tab, use `docs_get_text`. A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`. Edit with the returned `documentId` (the target), not the shortcut id — `docs_batch_update` does not resolve shortcuts.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `documentId` | `z.string` | **required** | The Google Doc ID from the URL (a shortcut id is resolved to its target) |
 | `tabId` | `z.string` | optional | Specific tab ID (omit for first tab) |
+
+### `docs_get_text`
+
+Read the words of a Google Doc as plain text: one tab (nested tabs too) or all of them, each under its heading. Always lists the Doc's `tabs` (id, title, level, length). Tables, smart chips, footnotes, headers and footers are included; suggested edits are marked. At most 40,000 characters a call: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. For element positions before an edit use `docs_get`; for a YAML or JSON file kept as a Doc use `drive_read_file`. A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `documentId` | `z.string` | **required** | The Google Doc ID from the URL (a shortcut id is resolved to its target) |
+| `tab` | `z.string` | optional | Tab id (`t.abc`, from `?tab=t.abc` in the link) or the tab's exact title. Omit for all tabs. |
+| `offset` | `z.number` | optional | Character to start at (default 0): `next_offset` of the part before. |
+| `limit` | `z.number` | optional | Most characters to return (default and maximum 40,000). |
+| `writeToPath` | `z.string` | optional | Absolute local path: write the whole text there and return no text, whatever its size. Not with offset/limit. |
 
 ### `docs_batch_update`
 
@@ -409,11 +435,22 @@ Finalize a template-rendered Google Doc by converting literal `**markdown bold**
 
 ### `slides_get`
 
-Read the full structured JSON of a Google Slides presentation — slides, page elements (text boxes, images, shapes), speakerNotes, masters, layouts, and all element object IDs. Use this to inspect deck structure before making edits via slides_batch_update. A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`. Edit with the returned `presentationId` (the target) — `slides_batch_update` does not resolve shortcuts.
+Read the full structured JSON of a Google Slides presentation — slides, page elements (text boxes, images, shapes), speakerNotes, masters, layouts, and all element object IDs. Use this to inspect deck structure before making edits via slides_batch_update; to read the words use `slides_get_text` (this answer is millions of characters on a large deck). A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`. Edit with the returned `presentationId` (the target) — `slides_batch_update` does not resolve shortcuts.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `presentationId` | `z.string` | **required** | The Google Slides presentation ID from the URL (a shortcut id is resolved to its target) |
+
+### `slides_get_text`
+
+Read the words of a Google Slides deck: for each slide its number, title, text (groups, tables and nested shapes included) and speaker notes. Works on decks too large to export. At most 40,000 characters a call, enough for most decks: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. Words drawn inside a picture are not readable; such a slide says how many pictures it has. For object ids before an edit use `slides_get`. A .pptx file is not a Google Slides deck: use `drive_download_binary`. A Drive shortcut id is resolved to its target first (the Sheets/Docs/Slides/Forms APIs do not follow shortcuts); the result echoes `requested_file_id` and `shortcut_resolved`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `presentationId` | `z.string` | **required** | The Google Slides presentation ID from the URL (a shortcut id is resolved to its target) |
+| `offset` | `z.number` | optional | Character to start at (default 0): `next_offset` of the part before. |
+| `limit` | `z.number` | optional | Most characters to return (default and maximum 40,000). |
+| `writeToPath` | `z.string` | optional | Absolute local path: write the whole text there and return no text, whatever its size. Not with offset/limit. |
 
 ### `slides_batch_update`
 
