@@ -97,6 +97,56 @@ describe('a card whose wait is over', () => {
   });
 });
 
+const whole = (over: Partial<Card> = {}) => card({ links: [{ label: 'r', url: 'u', waiting_on: formatWait({ run: RUN }) }], ...over });
+const gone = (state: string) => ({ outcome: { state, determined_by: 'operator' } });
+
+describe('only a real finish ends a wait', () => {
+  it('a run that was abandoned or replaced has not finished, whatever its phases say', async () => {
+    for (const over of [gone('abandoned'), gone('superseded'), { outcome: { state: 'superseded' } }, { outcome: 'abandoned' }]) {
+      for (const n of [4, 8]) {
+        const r = await ready(whole(), [record(done(n), over)]);
+        expect([over, n, r.code, r.patch.mock.calls.length]).toEqual([over, n, 0, 0]);
+        expect(r.out).toMatch(/will not get there by itself[^]*The run ended \((abandoned|superseded)\)/);
+      }
+    }
+    expect((await ready(whole(), [record(done(7), gone('shipped'))])).code).toBe(1);
+    // What the card waits for was made before the run was given up.
+    expect((await ready(card(), [record(done(7), gone('abandoned'))])).code).toBe(1);
+  });
+
+  it('a skipped phase made nothing, but a run that skipped one can still finish', async () => {
+    const statuses = [...done(6), 'skipped', 'done'];
+    const r = await ready(card(), [record(statuses)]);
+    expect([r.code, r.patch.mock.calls.length]).toEqual([0, 0]);
+    expect(r.out).toMatch(/will not get there by itself[^]*Phase 7 \(synthetic-data-and-workflows\) was skipped/);
+    expect((await ready(whole(), [record(statuses)])).code).toBe(1);
+  });
+});
+
+describe('a card that somebody else has in hand', () => {
+  it('is never changed once it is started; its run being there is said', async () => {
+    const r = await ready(card({ status: 'in_progress' }), [record(done(7))]);
+    expect([r.code, r.patch.mock.calls.length]).toEqual([0, 0]);
+    expect(r.out).toMatch(/Already started[^]*CON-1[^]*Phase 7/);
+    expect(r.out).not.toContain('Start them');
+  });
+
+  it('is decided on again from the second read, and left alone when it changed', async () => {
+    const moved = [{ ...card().links![1], waiting_on: formatWait({ run: RUN, phase: 8 }) }];
+    for (const over of [{ status: 'done' }, { status: 'declined' }, { status: 'in_progress' }, { links: moved }, { links: [] }, null]) {
+      const r = await go(['--ready', '--check'], [card()], [record(done(7))], { card: () => over && card(over) });
+      expect([over, r.code, r.patch.mock.calls.length]).toEqual([over, 0, 0]);
+      expect(r.out).toContain('CON-1');
+      expect(r.out).not.toContain('Start them');
+    }
+    const asked = await go(['--ready', '--check'], [card()], [record(done(7))], { card: () => card({ ask_open: true, notes: 'Newer' }) });
+    expect(asked.code).toBe(0);
+    expect(asked.out).toContain('still wait for a person');
+    expect(Object.keys(asked.patch.mock.calls[0][1]).sort()).toEqual(['links', 'notes']);
+    expect(asked.board[0].notes).toMatch(/^Newer/);
+  });
+});
+
 describe('a card that must stay as it is', () => {
   const same = async (records: RunRecord[] | Error, c = card()) => {
     const r = await ready(c, records);
@@ -128,11 +178,28 @@ describe('a card that must stay as it is', () => {
 
   it('is listed when it names a run only in words', async () => {
     const words = card({ links: [], next_action: 'When run 20261217-0038 reaches Phase 7 done, draft the story' });
-    const r = await same([record(done(7))], words);
+    const r = await same([record(done(6))], words);
     expect(r.code).toBe(0);
-    expect(r.out).toMatch(/only in words[^]*CON-1[^]*ws\/demo-opp\/20261217-0038: Phase 8 .* is pending/);
+    expect(r.out).toMatch(/only in words[^]*CON-1[^]*ws\/demo-opp\/20261217-0038: Phase 7 .* is pending/);
     const asked = await same([record(done(7))], { ...words, ask_open: true });
     expect(asked.out).toBe('No card waits for a run.\n');
+  });
+
+  it('and the phase those words name is said to be done only when they are plain', async () => {
+    const said = async (next_action: string, statuses = done(7)) =>
+      (await same([record(statuses), { ...record(done(7)), runId: '20261218-0000' }], card({ links: [], next_action }))).out;
+    const named = 'the phase its words name is there: Phase 7 (synthetic-data-and-workflows) is done';
+    expect(await said('Draft it once run 20261217-0038 finishes Phase 7')).toContain(named);
+    expect(await said('Phase 7 of 20261217-0038; after phase 7, draft it')).toContain(named);
+    for (const [words, statuses] of [
+      ['20261217-0038: Phase 6, then Phase 7'], ['20261217-0038: Phases 7 and 8'], ['20261217-0038: Phase 7-8'], ['20261217-0038: Phase 7 and 8'],
+      ['20261217-0038: Phase 9'], ['20261217-0038: Phase 70'], ['20261217-0038 finishes'], ['20261217-0038 and 20261218-0000: Phase 7'],
+      ['20261217-0038: Phase 7', [...done(6), 'skipped']], ['20261217-0038: Phase 7', done(6)],
+    ] as [string, string[]?][]) {
+      const out = await said(words, statuses);
+      expect([words, out.includes('its words name')]).toEqual([words, false]);
+      expect(out).toMatch(/Phase \d \([\w-]+\) is pending/);
+    }
   });
 
   it('one failed write leaves the others alone', async () => {
@@ -163,6 +230,21 @@ describe('recording a wait', () => {
     const { board: [c] } = await wait(['CON-1', '--phase', '7', RUN], old, [record(done(3))]);
     expect(c.links!.map((l) => l.waiting_on)).toEqual(['', `run ${RUN} phase 7`]);
     expect((await go(['--ready', '--check'], [c], [record(done(7))])).code).toBe(1);
+  });
+
+  it('says that a started card will not be made ready, and keeps what was written while the run was read', async () => {
+    const r = await wait(['CON-1', RUN, '--phase', '7'], card({ links: [], status: 'in_progress' }), [record(done(3))]);
+    expect([r.code, r.board[0].status]).toEqual([0, 'in_progress']);
+    expect(r.out).toContain('CON-1 is in progress');
+    let now = card({ links: [] });
+    const late = { label: 'Added meanwhile', url: 'https://x/late', kind: '', waiting_on: '' };
+    const q = await go(['wait', 'CON-1', RUN, '--phase', '7'], [now], [], {
+      find: async () => { now = card({ links: [late] }); return { records: [record(done(3))], complete: true }; },
+      card: () => now,
+      patch: async (_c, f) => { now = { ...now, ...f }; },
+    });
+    expect(q.code).toBe(0);
+    expect(now.links!.map((l) => l.url)).toContain('https://x/late');
   });
 
   it('takes a wait back', async () => {

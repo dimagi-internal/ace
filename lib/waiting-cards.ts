@@ -60,11 +60,18 @@ export function judgeWait(state: Obj, phase: number | undefined, now: number): J
   const all = phasesOf(state);
   const say = (p: (typeof all)[number]) => `Phase ${p.ordinal} (${p.agentName}) is ${p.status}`;
   const wanted = all.find((p) => p.ordinal === phase);
-  if (wanted ? FINISHED.has(wanted.status) : isFinished(state)) {
+  // Read even when the rest of the outcome is malformed: a run that was given up never counts as finished.
+  const end = isObj(state.outcome) ? state.outcome.state : state.outcome;
+  const givenUp = end === 'abandoned' || end === 'superseded';
+  if (wanted?.status === 'skipped') return { state: 'stuck', why: `Phase ${wanted.ordinal} (${wanted.agentName}) was skipped` };
+  if (wanted ? FINISHED.has(wanted.status) : !givenUp && isFinished(state)) {
     return { state: 'over', why: wanted ? say(wanted) : 'The run has finished' };
   }
   const next = all.find((p) => !FINISHED.has(p.status))!;
-  if (ended(state)) return { state: 'stuck', why: `The run ended (${state.outcome.state}) before that: ${say(wanted ?? next)}` };
+  if (givenUp || ended(state)) {
+    const open = wanted ?? next;
+    return { state: 'stuck', why: `The run ended (${end})${open ? ` before that: ${say(open)}` : ', so it does not count as finished'}` };
+  }
   const { paused } = currentPause(state, now);
   if (paused) return { state: 'stuck', why: `The run is paused${paused.by ? ` by ${paused.by}` : ''}: ${say(next)}` };
   if (HALTED.has(next.status) && next.ordinal <= (phase ?? 8)) return { state: 'stuck', why: say(next) };
@@ -86,6 +93,9 @@ export interface Card {
 }
 
 export const waitsOf = (card: Card): RunWait[] => (card.links ?? []).flatMap((l) => parseWait(l.waiting_on) ?? []);
+
+const CLOSED = ['done', 'declined'];
+const sameWaits = (a: Card, b: Card) => waitsOf(a).map(formatWait).join() === waitsOf(b).map(formatWait).join();
 
 /** A person was asked something, or has not accepted the card yet: only they can make it ready. */
 const needsAPerson = (card: Card) => Boolean(card.ask_open || card.waiting_on_email) || card.status === 'suggested';
@@ -119,6 +129,15 @@ export const runsInWords = (card: Card): string[] => [
   ...new Set(`${card.title} ${card.next_action ?? ''}`.match(new RegExp(String.raw`(?<![\d-])${RUN_ID}(?![\d-])`, 'g')) ?? []),
 ];
 
+/** The phase a card names beside its run, when its words leave no doubt: one run, one phase, no range or list. */
+export function phaseInWords(card: Card): number | undefined {
+  const words = `${card.title} ${card.next_action ?? ''}`;
+  if (runsInWords(card).length !== 1 || /\bphases\b|\bphase \d+\s*([-–,/&+]|and|or|to)\s*\d/i.test(words)) return undefined;
+  const named = new Set([...words.matchAll(/\bphase (\d+)\b/gi)].map((m) => Number(m[1])));
+  const [phase] = named;
+  return named.size === 1 && phase >= 1 && phase <= 8 ? phase : undefined;
+}
+
 export interface Deps {
   now: number;
   find: FindRuns;
@@ -134,8 +153,8 @@ export interface Deps {
 export const USAGE = `ace-waiting-cards: board cards that wait for a run.
 
   bin/ace-waiting-cards                       # list them (writes nothing)
-  bin/ace-waiting-cards --ready               # and make a card whose wait is over ready to start
-  bin/ace-waiting-cards --check               # exit 1 when a wait is over
+  bin/ace-waiting-cards --ready               # and make a card whose wait is over ready to start (never one in progress)
+  bin/ace-waiting-cards --check               # exit 1 when there is a card to start
   bin/ace-waiting-cards wait CON-1 <ws>/<opp>/<run-id> [--phase 7]   # record what a card waits for (replaces an earlier run)
   bin/ace-waiting-cards wait CON-1 --none     # it waits for no run any more
 
@@ -176,17 +195,18 @@ async function record(args: string[], deps: Deps): Promise<number> {
   const wait: RunWait = { run, ...(phase ? { phase } : {}) };
   const text = formatWait(wait);
   try {
+    // The card is read after the run, which takes a while: its links are written back whole.
+    const now = none ? null : judgeWait(await stateOfRun(run, deps.find), wait.phase, deps.now);
     const card = deps.card(ref);
     if (!card) throw new Error(`no card ${ref} on ACE's board`);
-    if (['done', 'declined'].includes(card.status)) throw new Error(`${ref} is ${card.status}`);
+    if (CLOSED.includes(card.status)) throw new Error(`${ref} is ${card.status}`);
     const rest = (card.links ?? []).map((l) => (parseWait(l.waiting_on) ? { ...l, waiting_on: '' } : l));
-    if (none) {
+    if (!now) {
       await deps.patch(card, { links: rest });
       print(`${card.key} waits for no run.`);
       return 0;
     }
     if (text.length > WAITING_ON_MAX) throw new Error(`"${text}" is longer than the board takes (${WAITING_ON_MAX})`);
-    const now = judgeWait(await stateOfRun(run, deps.find), wait.phase, deps.now);
     if (now.state === 'over') {
       print(`Nothing to wait for: ${now.why}. ${card.key} was not changed; start it.`);
       return 1;
@@ -200,6 +220,7 @@ async function record(args: string[], deps: Deps): Promise<number> {
     if (!back || !waitsOf(back).some((w) => formatWait(w) === text)) throw new Error('the wait is not on the card after it was written');
     print(`${card.key} waits for ${text}. Now: ${now.why}.`);
     if (now.state === 'stuck') print('That will not come by itself: see to the run first.');
+    if (back.status === 'in_progress') print(`${card.key} is in progress, so it will be listed but not made ready. If nobody works on it, set it to todo or backlog.`);
     return 0;
   } catch (e) {
     print(`Nothing was recorded for ${ref}: ${reason(e)}`);
@@ -222,7 +243,7 @@ export async function main(args: string[], deps: Deps): Promise<number> {
 
   let cards: Card[];
   try {
-    cards = deps.cards().filter((c) => !['done', 'declined'].includes(c.status));
+    cards = deps.cards().filter((c) => !CLOSED.includes(c.status));
   } catch (e) {
     print(`Could not read ACE's board, so nothing is known about waiting cards: ${reason(e)}`);
     return 2;
@@ -231,6 +252,8 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   const problems: string[] = [];
   const over: string[] = [];
   const held: string[] = [];
+  const started: string[] = [];
+  const changed: string[] = [];
   const waiting: string[] = [];
   const stuck: string[] = [];
   const worded: string[] = [];
@@ -246,12 +269,18 @@ export async function main(args: string[], deps: Deps): Promise<number> {
         }
         const what = waits.map((w, i) => `${formatWait(w)}: ${judged[i].why}`).join('; ');
         if (judged.every((j) => j.state === 'over')) {
-          if (args.includes('--ready')) {
-            // Read again: the notes are written back whole, and the run records took a while to read.
-            const fresh = deps.card(card.key) ?? card;
-            await deps.patch(fresh, endWait(fresh, judged.map((j) => j.why), now));
+          // Read again: the run records took a while to read, and somebody may have taken the card.
+          const fresh = args.includes('--ready') ? deps.card(card.key) : card;
+          if (!fresh || CLOSED.includes(fresh.status) || !sameWaits(fresh, card)) {
+            changed.push(line(card, what));
+            continue;
           }
-          (needsAPerson(card) ? held : over).push(line(card, what));
+          if (fresh.status === 'in_progress') {
+            started.push(line(fresh, what));
+            continue;
+          }
+          if (args.includes('--ready')) await deps.patch(fresh, endWait(fresh, judged.map((j) => j.why), now));
+          (needsAPerson(fresh) ? held : over).push(line(fresh, what));
         } else (judged.some((j) => j.state === 'stuck') ? stuck : waiting).push(line(card, what));
       } catch (e) {
         problems.push(`${card.key}: ${reason(e)}`);
@@ -267,7 +296,11 @@ export async function main(args: string[], deps: Deps): Promise<number> {
         if (records.length === 1) {
           const state = readState(records[0]);
           const run = [state.workspace, records[0].opp, runId].filter(Boolean).join('/');
-          said = `${run}: ${judgeWait(state, undefined, now).why}`;
+          const phase = phaseInWords(card);
+          const named = phase && judgeWait(state, phase, now);
+          said = named && named.state === 'over'
+            ? `${run}: the phase its words name is there: ${named.why}`
+            : `${run}: ${judgeWait(state, undefined, now).why}`;
         } else if (records.length) said = `${records.length} runs are called ${runId}`;
       } catch (e) {
         said = `its run could not be read: ${reason(e)}`;
@@ -279,10 +312,12 @@ export async function main(args: string[], deps: Deps): Promise<number> {
   const show = (title: string, lines: string[]) => lines.length && print([title, ...lines].join('\n'));
   show(args.includes('--ready') ? 'Ready now, because what they waited for is there. Start them in this turn:' : 'Their wait is over (--ready makes them ready):', over);
   show('Their run is there, but they still wait for a person:', held);
+  show('Already started, so left as they are. Their run is there; whoever has the card can go on (wait <card> --none ends the wait):', started);
+  show('Closed or changed by somebody else during this check, so left as they are:', changed);
   show('Their run will not get there by itself. See to the run, or change what the card waits for:', stuck);
   show('Still waiting:', waiting);
   show('Name a run only in words, so nothing watches them. If one waits for its run, record it (bin/ace-waiting-cards wait):', worded);
   if (problems.length) print(['Could not be checked, so nothing is known about them:', ...problems.map((p) => `  ${p}`)].join('\n'));
-  if (![over, held, stuck, waiting, worded, problems].some((l) => l.length)) print('No card waits for a run.');
+  if (![over, held, started, changed, stuck, waiting, worded, problems].some((l) => l.length)) print('No card waits for a run.');
   return problems.length ? 2 : args.includes('--check') && over.length ? 1 : 0;
 }

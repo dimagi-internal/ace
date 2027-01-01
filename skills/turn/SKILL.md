@@ -324,12 +324,17 @@ improvements ship once (a canopy PR) instead of N backports.
 - **No card outwaits its run: `bin/ace-waiting-cards --ready --check` in every full turn, before you
   pick work from the board.** A finished run tells nobody, so this compares each card that waits for a
   run with the run's own record and makes it ready when its wait is over (exit 1). Start those in this
-  turn; they are also in the board's `todo` with a next action that begins with READY. A card whose run
-  will not get there by itself goes on the **Blocked/awaiting** line. A card listed as naming a run only
-  in words is not watched: if it does wait for that run, record it. Exit 2: some waits could not be
+  turn; they are also in the board's `todo` with a next action that begins with READY. A card
+  listed as already started is never changed: if nobody is working on it, go on with it. A card whose run
+  will not get there by itself (stopped, given up, or the phase was skipped) goes on the
+  **Blocked/awaiting** line. A card listed as naming a run only in words is not watched: when the list
+  says the phase it names is there, read the card, and go on with it if
+  that is what it waited for; if it still waits for that run,
+  record it. Exit 2: some waits could not be
   checked; say so, never "nothing waits".
   **Whenever you leave a card to wait for a run, record the wait as data, not only in its words:**
-  `bin/ace-waiting-cards wait <card> <ws>/<opp>/<run-id> --phase <n>` (no `--phase`: the whole run).
+  `bin/ace-waiting-cards wait <card> <ws>/<opp>/<run-id> --phase <n>` (no `--phase`: the whole run),
+  and do not leave it `in_progress`: a started card is listed, never made ready.
 - **No run dies unnoticed: `bin/ace-stopped-runs --file --check` in every full turn, before you
   close.** It finds runs somebody asked for whose session died (nothing written for 12 hours, no
   deliberate stop, last 30 days only) and files one board card for each. Runs under "Paused on
