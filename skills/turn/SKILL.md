@@ -28,7 +28,7 @@ whole, one file per command** (each fits one read, two may not):
 |---|---|
 | The turn has no secrets (no turn env file, and no `.env` or one without its ace-web token), a `gog` or `canopy email` call fails, or the doctor lists a failure or looks wrong | [`preflight.md`](preflight.md) |
 | `TodoWrite` resolves in this session | [`self-check.md`](self-check.md), before the inbox pull |
-| You would bend, change or remove a rule here, or add a rail to `config/gating.json` | [`origins.md`](origins.md): the case behind each |
+| You would bend, change or remove a rule here, or add a rail to `config/gating.json` (rails stay narrow and identity-scoped) | [`origins.md`](origins.md): the case behind each |
 
 ## Identity
 - Name: **ACE** · slug: `ace` · mailbox: `ace@dimagi-ai.com`
