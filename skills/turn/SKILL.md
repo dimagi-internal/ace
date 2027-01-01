@@ -321,6 +321,15 @@ improvements ship once (a canopy PR) instead of N backports.
   which never reaches the inbox, and also when it lists only threads that are probably settled: read
   the last lines of that second group and move back any that still waits. Handle each one that
   waits as `inbox-triage` § 4 says (somebody back within days is waited for, not escalated), and name it in the close-out.
+- **No card outwaits its run: `bin/ace-waiting-cards --ready --check` in every full turn, before you
+  pick work from the board.** A finished run tells nobody, so this compares each card that waits for a
+  run with the run's own record and makes it ready when its wait is over (exit 1). Start those in this
+  turn; they are also in the board's `todo` with a next action that begins with READY. A card whose run
+  will not get there by itself goes on the **Blocked/awaiting** line. A card listed as naming a run only
+  in words is not watched: if it does wait for that run, record it. Exit 2: some waits could not be
+  checked; say so, never "nothing waits".
+  **Whenever you leave a card to wait for a run, record the wait as data, not only in its words:**
+  `bin/ace-waiting-cards wait <card> <ws>/<opp>/<run-id> --phase <n>` (no `--phase`: the whole run).
 - **No run dies unnoticed: `bin/ace-stopped-runs --file --check` in every full turn, before you
   close.** It finds runs somebody asked for whose session died (nothing written for 12 hours, no
   deliberate stop, last 30 days only) and files one board card for each. Runs under "Paused on

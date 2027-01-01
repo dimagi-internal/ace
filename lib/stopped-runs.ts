@@ -27,9 +27,9 @@ const HOUR = 3_600_000;
 const RUN_PHASES = PHASE_DEFS.filter((p) => p.ordinal <= 8);
 /** Phases after which `review` mode waits for a person (docs/orchestrator-reference.md, pause points). */
 const REVIEW_CHECKPOINTS = new Set([1, 3, 5, 8]);
-const FINISHED = new Set(['done', 'complete', 'completed', 'partial', 'skipped', 'dry-run-success']);
+export const FINISHED = new Set(['done', 'complete', 'completed', 'partial', 'skipped', 'dry-run-success']);
 /** The run halted and said so; it did not die. */
-const HALTED = new Set(['error', 'blocked', 'aborted', 'cancelled', 'paused', 'halted']);
+export const HALTED = new Set(['error', 'blocked', 'aborted', 'cancelled', 'paused', 'halted']);
 
 const STEP_SETTLED = new Set([...FINISHED, 'incomplete', 'deferred']);
 /** Phase 8 steps somebody runs by hand after the run has ended (agents/solicitation-management.md). */
@@ -455,7 +455,8 @@ function worded(state: Obj, all: PhaseNow[], now: number): PauseVerdict {
   return unclear ? { doubt: said, resumedAt } : { paused: said };
 }
 
-function phasesOf(state: Obj): (typeof RUN_PHASES[number] & PhaseNow)[] {
+/** Phases 1 to 8 with the status each one has on record. */
+export function phasesOf(state: Obj): (typeof RUN_PHASES[number] & PhaseNow)[] {
   const blocks = isObj(state.phases) ? state.phases : {};
   return RUN_PHASES.map((p) => {
     const block = blocks[p.agentName] ?? blocks[p.key];
@@ -467,7 +468,7 @@ function phasesOf(state: Obj): (typeof RUN_PHASES[number] & PhaseNow)[] {
 export const currentPause = (state: Obj, now: number) => ownerPause(state, phasesOf(state), now);
 
 /** A recorded end is an end. `halted` is weighed like any other halt. */
-const ended = (state: Obj) => Boolean(state.outcome && parseOutcome(state.outcome).ok && state.outcome.state !== 'halted');
+export const ended = (state: Obj) => Boolean(state.outcome && parseOutcome(state.outcome).ok && state.outcome.state !== 'halted');
 export const isFinished = (state: Obj) => ended(state) || phasesOf(state).every((p) => FINISHED.has(p.status));
 
 /**

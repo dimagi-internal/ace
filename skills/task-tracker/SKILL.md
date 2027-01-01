@@ -42,5 +42,8 @@ user-invocable: false
   2026-09-02 on this workstation; raised as dimagi-internal/canopy#586.
 - Per-opportunity pipeline state stays in Drive (`ACE/<opp>/runs/<run-id>/run_state.yaml` +
   comms-logs) — the board tracks counterpart-facing iterative threads/projects, not run state.
+- **A card that waits for a run says so as data:** `bin/ace-waiting-cards wait <card>
+  <ws>/<opp>/<run-id> --phase <n>`, in the turn that parks it. Words alone ("when the run reaches
+  Phase 7") are watched by nobody.
 - **A live Connect program a team works on with ACE over time is a project** with a program
   context doc on top of the fleet mechanics: `skills/partner-on-connect-program`.

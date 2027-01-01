@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# ace-waiting-cards — board cards that wait for a run, and whether the run is there yet.
+#
+#   bin/ace-waiting-cards --ready --check      # make a card ready when its wait is over; exit 1 then
+#   bin/ace-waiting-cards wait CON-1 <ws>/<opp>/<run-id> --phase 7      # record a wait
+#
+# How a wait is kept, and when it is over: lib/waiting-cards.ts.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/ace-tsx" scripts/waiting-cards.ts "$@"
