@@ -38,6 +38,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 from collections.abc import Callable
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -243,10 +244,10 @@ def thread_reader(account: str, client: str, ours: set[str]) -> Callable[[str], 
     return read
 
 
-def texts(value) -> list[str]:
-    """Every string in a card's field, whatever its shape."""
+def texts(value, depth: int = 0) -> list[str]:
+    """Every string in a card's field, whatever its shape, down to lists in lists in lists."""
     if isinstance(value, (list, dict)):
-        return [t for v in (value.values() if isinstance(value, dict) else value) for t in texts(v)]
+        return [t for v in (value.values() if isinstance(value, dict) else value) for t in texts(v, depth + 1)] if depth < 5 else []
     return [value] if isinstance(value, str) else []
 
 
@@ -256,14 +257,14 @@ def open_questions(found: list[dict], cards: list[dict]) -> None:
     for c in cards:
         key, task, person, question = (c.get(k) if isinstance(c.get(k), str) else "" for k in ("key", "ext_id", "waiting_on_email", "ask_body"))
         # They end up in a command to copy: a card with an unusual name is left for the board itself.
-        key, task = (x if re.fullmatch(r"[\w.:-]{1,120}", x) else "" for x in (key or task, task or key))
+        key, task = (x if re.fullmatch(r"\w[\w.:-]{0,119}", x) else "" for x in (key or task, task or key))
         if c.get("ask_open") is True and person and key and task:
             asking.append(({"card": key, "task_id": task, "person": shown(person.lower()), "question": clean(question, AWAY_QUOTE)}, person.lower(),
-                           "\n".join(texts([c.get(k) for k in ("next_action", "notes", "ask_body", "source_url", "links")]))))
+                           urllib.parse.unquote("\n".join(texts([c.get(k) for k in ("title", "next_action", "notes", "ask_body", "source_url", "links")]))).lower()))
     for f in found:
         for h in f["waiting"] + f["probably_settled"]:
             h["asked"] = [q for q, person, text in asking
-                          if person != f["person"] and re.search(rf"(?<![A-Za-z0-9]){re.escape(h['thread'])}(?![A-Za-z0-9])", text)]
+                          if person != f["person"] and re.search(rf"(?<![A-Za-z0-9]){re.escape(h['thread'].lower())}(?![A-Za-z0-9])", text)]
 
 
 def own_cards(slug: str) -> list[dict] | None:

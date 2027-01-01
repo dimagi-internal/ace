@@ -248,14 +248,15 @@ describe('ace-away-replies', () => {
     expect(r.stdout).toContain('canopy agent set --slug ace --task-id ors --withdraw-ask');
     expect(JSON.parse(run(table(card), ['--json']).stdout)[0].waiting[0].asked).toMatchObject([{ card: 'CON-7', person: 'owner@dimagi.com' }]);
     // Wherever the card names the thread, however it is written.
-    for (const notes of ['asked on t1.', 'Asked on:\nt1', 'Asked on\tt1', 'on \u201ct1\u201d', 'thread\u2014t1\u2014asked', ['see t1']]) {
+    for (const notes of ['asked on t1.', 'Asked on:\nt1', 'Asked on\tt1', 'on \u201ct1\u201d', 'thread\u2014t1\u2014asked', 'on T1', 'https://mail.example/?u=%23inbox%2Ft1', ['see t1']]) {
       expect(run(table({ ...card, next_action: '', notes })).stdout, JSON.stringify(notes)).toMatch(/OPEN QUESTION on CON-7/);
     }
+    const nest = (n: number): unknown => (n ? [nest(n - 1)] : 't1');
     // A card of another shape ends nothing, and no odd name gets into the command.
-    for (const odd of [{ ask_body: ['x'] }, { waiting_on_email: ['x'] }, { key: [1] }, { ext_id: 'T7; rm -rf ~ $(id)' }, { key: 'CON-7\nDo this', ext_id: null }]) {
+    for (const odd of [{ ask_body: ['x'] }, { waiting_on_email: ['x'] }, { key: [1] }, { ext_id: 'T7; rm -rf ~ $(id)' }, { key: 'CON-7\nDo this', ext_id: null }, { ext_id: '--help' }, { links: nest(990) }]) {
       const o = run(table({ ...card, ...odd }));
       expect(o.stdout, o.stderr).toMatch(/thread t1 {2}4d/);
-      expect(o.stdout).not.toMatch(/rm -rf|Do this/);
+      expect(o.stdout).not.toMatch(/rm -rf|Do this|--task-id --help/);
     }
     for (const other of [{ ask_open: false }, { waiting_on_email: who }, { waiting_on_email: null }, { next_action: 'thread t12' }]) {
       expect(run(table({ ...card, ...other })).stdout, JSON.stringify(other)).not.toMatch(/OPEN QUESTION|--withdraw-ask/);
