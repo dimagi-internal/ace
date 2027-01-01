@@ -19,12 +19,19 @@ export interface TextPage {
   text: string;
 }
 
-/** One part of `text`, never longer than `limit` and never cut inside a character. */
-export function pageText(text: string, offset: number, limit: number): TextPage {
-  let end = Math.min(text.length, offset + limit);
-  const cutsPair = (i: number) =>
-    i > 0 && i < text.length && /[\uD800-\uDBFF]/.test(text[i - 1]) && /[\uDC00-\uDFFF]/.test(text[i]);
-  if (cutsPair(end)) end = end - 1 > offset ? end - 1 : end + 1;
+/**
+ * One part of `text`: at most `limit` characters, and at most `room` once printed as JSON, where a
+ * quote or a line break takes two. Never cut inside a character, and never empty before the end.
+ */
+export function pageText(text: string, offset: number, limit: number, room = Infinity): TextPage {
+  let end = offset;
+  let printed = 0;
+  while (end < text.length) {
+    const ch = String.fromCodePoint(text.codePointAt(end)!);
+    printed += JSON.stringify(ch).length - 2;
+    if (end > offset && (end + ch.length - offset > limit || printed > room)) break;
+    end += ch.length;
+  }
   const part = text.slice(offset, end);
   const has_more = offset + part.length < text.length;
   return {
@@ -199,13 +206,27 @@ export function docTabs(doc: any): DocTabText[] {
   return walk(doc?.tabs, 0);
 }
 
+/** The first `items` that take at most `room` characters as `print` writes them. */
+export function firstThatFit<T>(items: T[], room: number, print: (item: T) => string): T[] {
+  let used = 0;
+  const end = items.findIndex((item) => (used += print(item).length) > room);
+  return end < 0 ? items : items.slice(0, end);
+}
+
+/** Room for the names of tabs in an error. */
+const TABS_IN_ERROR = 5_000;
+
 /** The tab named by its id (`t.abc`, as in `?tab=t.abc`) or its exact title. */
 export function pickTab(tabs: DocTabText[], wanted: string): DocTabText {
   const byId = tabs.find((t) => t.tab_id === wanted);
   if (byId) return byId;
   const byTitle = tabs.filter((t) => t.title.trim().toLowerCase() === wanted.trim().toLowerCase());
   if (byTitle.length === 1) return byTitle[0];
-  const list = tabs.map((t) => `${t.tab_id} "${t.title}"`).join(', ');
+  const say = (t: DocTabText) => `${t.tab_id} "${t.title}", `;
+  const choice = byTitle.length ? byTitle : tabs;
+  const shown = firstThatFit(choice, TABS_IN_ERROR, say);
+  const list = shown.map(say).join('').slice(0, -2)
+    + (shown.length < choice.length ? ` and ${choice.length - shown.length} more; read the Doc without \`tab\`, each heading has its id` : '');
   throw new Error(
     byTitle.length > 1
       ? `tab_ambiguous: ${byTitle.length} tabs are called "${wanted}"; pass the tab id. Tabs: ${list}`
@@ -237,7 +258,8 @@ export interface DriveSearchArgs {
  * "Report, March" from "march report".
  */
 export function driveSearchQuery(args: DriveSearchArgs): string {
-  const words = (args.name ?? '').split(/\s+/).filter(Boolean);
+  // A name contains words, not a phrase: quote marks around some of them would be searched for.
+  const words = (args.name ?? '').replace(/(^|\s)["“]([^"“”]*)["”](?=\s|$)/g, '$1$2').split(/\s+/).filter(Boolean);
   const clauses = [
     ...words.map((w) => `name contains ${quote(w)}`),
     ...(args.exactName?.trim() ? [`name = ${quote(args.exactName)}`] : []),

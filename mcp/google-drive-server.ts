@@ -94,6 +94,7 @@ import {
   deckToText,
   docTabs,
   driveSearchQuery,
+  firstThatFit,
   pageText,
   pickTab,
   tabsToText,
@@ -639,7 +640,7 @@ server.tool(
   'drive_search',
   'Search Google Drive by file name (and optionally by words inside the file, folder, or type), across ACE\'s own files and the shared drives it is a member of. Returns id, name, mimeType, modifiedTime, size, parents and link, newest first (by relevance when `text` is given), one page at a time: when `has_more` is true, call again with the same arguments plus `pageToken`. Also the way to list a folder of more than 100 files (`folderId` alone). Read a result with `drive_read_file`, `docs_get_text` (Google Docs with tabs) or `slides_get_text` (Google Slides). Use this instead of calling the Drive web address by hand.',
   {
-    name: z.string().optional().describe('Words in the file name, any order. Each must match the START of a word in the name (Drive\'s rule): "pov" finds "PovGrad", "grad" does not.'),
+    name: z.string().optional().describe('Words in the file name, any order, never a phrase (double quotes around them are ignored). Each must match the START of a word in the name (Drive\'s rule): "pov" finds "PovGrad", "grad" does not.'),
     exactName: z.string().optional().describe('The whole file name.'),
     text: z.string().optional().describe('Words inside the file (or its name). Put a phrase in double quotes.'),
     folderId: z.string().optional().describe('Only files directly in this folder (not in its subfolders).'),
@@ -3620,18 +3621,18 @@ export async function handleDocsBatchUpdate(
   return { documentId: resp.data.documentId, replies: resp.data.replies };
 }
 
-/** The paging arguments of the text reads, and what they mean. */
-const TEXT_READ_ARGS = {
-  offset: z.number().int().min(0).optional().describe('Character to start at (default 0): `next_offset` of the part before.'),
-  limit: z.number().int().min(1).max(DEFAULT_INLINE_MAX_CHARS).optional().describe('Most characters to return (default and maximum 40,000).'),
-  writeToPath: z.string().optional().describe('Absolute local path: write the whole text there and return no text, whatever its size. Not with offset/limit.'),
-};
 type TextReadArgs = { offset?: number; limit?: number; writeToPath?: string };
 
-/** One part inline, or all of it to a local file. */
-function deliverText(text: string, args: TextReadArgs, atom: string) {
+const printedLength = (data: unknown) => ok(data).content[0].text.length;
+
+/** `about` with one part of the text, together at most DEFAULT_INLINE_MAX_CHARS as printed; or all of the text to a local file. */
+function deliverText<T extends object>(about: T, text: string, args: TextReadArgs, atom: string) {
   if (args.writeToPath === undefined) {
-    return pageText(text, args.offset ?? 0, args.limit ?? DEFAULT_INLINE_MAX_CHARS);
+    const { offset = 0, limit = DEFAULT_INLINE_MAX_CHARS } = args;
+    const n = text.length;
+    // No number in the answer has more digits than these.
+    const frame = { ...about, total_length: n, offset, returned_length: n, has_more: false, next_offset: n, text: '' };
+    return { ...about, ...pageText(text, offset, limit, DEFAULT_INLINE_MAX_CHARS - printedLength(frame)) };
   }
   if (args.offset !== undefined || args.limit !== undefined) {
     throw new Error('conflicting_args: writeToPath writes the whole text, so it cannot be combined with offset/limit.');
@@ -3642,8 +3643,11 @@ function deliverText(text: string, args: TextReadArgs, atom: string) {
   assertNotCredentialPath(args.writeToPath, { atom });
   fs.mkdirSync(path.dirname(args.writeToPath), { recursive: true });
   fs.writeFileSync(args.writeToPath, text, 'utf8');
-  return { path: args.writeToPath, total_length: text.length };
+  return { ...about, path: args.writeToPath, total_length: text.length };
 }
+
+/** Room for the list of tabs, so that a Doc with hundreds of them still has room for its words. */
+const TAB_LIST_MAX_CHARS = 10_000;
 
 // 16b. The words of a Google Doc, by tab
 export async function handleDocsGetText(
@@ -3660,23 +3664,31 @@ export async function handleDocsGetText(
   const tabs = docTabs(resp.data);
   const picked = args.tab ? pickTab(tabs, args.tab) : null;
   const text = picked ? picked.text : tabsToText(tabs);
-  return {
+  const list = tabs.map((t) => ({ tab_id: t.tab_id, title: t.title, level: t.level, length: t.text.length }));
+  // Printed inside the answer, each tab is indented further than on its own.
+  const shown = firstThatFit(list, TAB_LIST_MAX_CHARS, (t) => `${JSON.stringify(t, null, 2)}${' '.repeat(26)}`);
+  const about = {
     title: resp.data.title,
     documentId: resolved.fileId,
     ...shortcutEcho(resolved),
-    tabs: tabs.map((t) => ({ tab_id: t.tab_id, title: t.title, level: t.level, length: t.text.length })),
+    tabs: shown,
+    ...(shown.length < list.length
+      ? { tabs_note: `The first ${shown.length} of ${list.length} tabs. The others can be read too: read without \`tab\`, each heading in the text has the tab's id.` }
+      : {}),
     tab_read: picked ? picked.tab_id : 'all',
-    ...deliverText(text, args, 'docs_get_text'),
   };
+  return deliverText(about, text, args, 'docs_get_text');
 }
 
 server.tool(
   'docs_get_text',
-  'Read the words of a Google Doc as plain text: one tab (nested tabs too) or all of them, each under its heading. Always lists the Doc\'s `tabs` (id, title, level, length). Tables, smart chips, footnotes, headers and footers are included; suggested edits are marked. At most 40,000 characters a call: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. For element positions before an edit use `docs_get`; for a YAML or JSON file kept as a Doc use `drive_read_file`.' + SHORTCUT_READ_NOTE,
+  'Read the words of a Google Doc as plain text: one tab (nested tabs too) or all of them, each under its heading. Lists the Doc\'s `tabs` (id, title, level, length); with very many tabs only the first, and `tabs_note` says so. Tables, smart chips, footnotes, headers and footers are included; suggested edits are marked. The whole answer is at most 40,000 characters: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. For element positions before an edit use `docs_get`; for a YAML or JSON file kept as a Doc use `drive_read_file`.' + SHORTCUT_READ_NOTE,
   {
     documentId: z.string().describe('The Google Doc ID from the URL (a shortcut id is resolved to its target)'),
     tab: z.string().optional().describe('Tab id (`t.abc`, from `?tab=t.abc` in the link) or the tab\'s exact title. Omit for all tabs.'),
-    ...TEXT_READ_ARGS,
+    offset: z.number().int().min(0).optional().describe('Character to start at (default 0): `next_offset` of the part before.'),
+    limit: z.number().int().min(1).max(DEFAULT_INLINE_MAX_CHARS).optional().describe('Most characters of text to return (default and maximum 40,000; fewer come when the whole answer would pass 40,000).'),
+    writeToPath: z.string().optional().describe('Absolute local path: write the whole text there and return no text, whatever its size. Not with offset/limit.'),
   },
   async (args) => {
     try {
@@ -4171,21 +4183,23 @@ export async function handleSlidesGetText(
     () => slidesClient.presentations.get({ presentationId: resolved.fileId, fields: DECK_TEXT_FIELDS }),
     opts,
   );
-  return {
+  const about = {
     title: resp.data.title,
     presentationId: resolved.fileId,
     ...shortcutEcho(resolved),
     slide_count: resp.data.slides?.length ?? 0,
-    ...deliverText(deckToText(resp.data), args, 'slides_get_text'),
   };
+  return deliverText(about, deckToText(resp.data), args, 'slides_get_text');
 }
 
 server.tool(
   'slides_get_text',
-  'Read the words of a Google Slides deck: for each slide its number, title, text (groups, tables and nested shapes included) and speaker notes. Works on decks too large to export. At most 40,000 characters a call, enough for most decks: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. Words drawn inside a picture are not readable; such a slide says how many pictures it has. For object ids before an edit use `slides_get`. A .pptx file is not a Google Slides deck: use `drive_download_binary`.' + SHORTCUT_READ_NOTE,
+  'Read the words of a Google Slides deck: for each slide its number, title, text (groups, tables and nested shapes included) and speaker notes. Works on decks too large to export. The whole answer is at most 40,000 characters, enough for most decks: when `has_more` is true, call again with `offset` = `next_offset`, or pass `writeToPath` for the whole text in a local file. Words drawn inside a picture are not readable; such a slide says how many pictures it has. Also not included: text that stands on the layout or master instead of the slide, alt text, and videos. For object ids before an edit use `slides_get`. A .pptx file is not a Google Slides deck: use `drive_download_binary`.' + SHORTCUT_READ_NOTE,
   {
     presentationId: z.string().describe('The Google Slides presentation ID from the URL (a shortcut id is resolved to its target)'),
-    ...TEXT_READ_ARGS,
+    offset: z.number().int().min(0).optional().describe('Character to start at (default 0): `next_offset` of the part before.'),
+    limit: z.number().int().min(1).max(DEFAULT_INLINE_MAX_CHARS).optional().describe('Most characters of text to return (default and maximum 40,000; fewer come when the whole answer would pass 40,000).'),
+    writeToPath: z.string().optional().describe('Absolute local path: write the whole text there and return no text, whatever its size. Not with offset/limit.'),
   },
   async (args) => {
     try {

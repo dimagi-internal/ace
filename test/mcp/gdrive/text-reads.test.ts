@@ -9,12 +9,15 @@ import {
   handleReadFile,
   handleSlidesGetText,
 } from '../../../mcp/google-drive-server.js';
+import { ok } from '../../../mcp/lib/tool-error.js';
 
 const run = (content: string, extra = {}) => ({ textRun: { content, ...extra } });
 const shape = (content: string, type?: string, objectId?: string) => ({
   objectId,
   shape: { text: { textElements: [{ paragraphMarker: {} }, run(content)] }, ...(type ? { placeholder: { type } } : {}) },
 });
+/** What the caller gets: the whole answer as the tool prints it. */
+const printed = (r: unknown) => ok(r).content[0].text.length;
 const para = (...elements: any[]) => ({ paragraph: { elements } });
 
 /** A Drive client whose every id is a plain file, except `shortcut` → `target`. */
@@ -89,6 +92,21 @@ describe('slides_get_text', () => {
     expect(all).toBe(`## Slide 1\n${'😀'.repeat(DEFAULT_INLINE_MAX_CHARS)}end`);
   });
 
+  it('bounds the whole answer, also when every character is written as two or more', async () => {
+    const words = `${'"\n\\\u0001'.repeat(20_000)}end`;
+    const big = { title: 'A "deck"', slides: [{ pageElements: [shape(words)] }] };
+    let offset: number | undefined = 0;
+    let all = '';
+    while (offset !== undefined) {
+      const r: any = await handleSlidesGetText({ presentationId: 'd', offset }, client(big), driveClient());
+      expect(printed(r)).toBeLessThanOrEqual(DEFAULT_INLINE_MAX_CHARS);
+      if (r.has_more) expect(printed(r)).toBeGreaterThan(DEFAULT_INLINE_MAX_CHARS - 50);
+      all += r.text;
+      offset = r.next_offset;
+    }
+    expect(all).toBe(`## Slide 1\n${words}`);
+  });
+
   it('writes the whole text to a file and returns none of it', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'deck-text-'));
     try {
@@ -156,6 +174,31 @@ describe('docs_get_text', () => {
     );
     expect((await read({ limit: 5 })).next_offset).toBe(5);
   });
+
+  it('bounds the answer of a Doc with very many tabs, and says that the list is cut', async () => {
+    const many = { title: 'Doc', tabs: Array.from({ length: 600 }, (_, i) => tab(`t.${i}`, 'A "tab"', [para(run('word '.repeat(30)))])) };
+    const big = { documents: { get: async () => ({ data: many }) } } as any;
+    const get = (a: any = {}) => handleDocsGetText({ documentId: 'd', ...a }, big, driveClient()) as Promise<any>;
+    let offset: number | undefined = 0;
+    let all = '';
+    while (offset !== undefined) {
+      const r: any = await get({ offset });
+      expect(printed(r)).toBeLessThanOrEqual(DEFAULT_INLINE_MAX_CHARS);
+      expect(r.tabs.length).toBeGreaterThan(50);
+      expect(r.tabs_note).toMatch(/of 600 tabs/);
+      all += r.text;
+      offset = r.next_offset;
+    }
+    // The ids the list leaves out are in the headings.
+    expect(all).toContain('# Tab: A "tab" (t.599)');
+    expect((await get({ tab: 't.599' })).tab_read).toBe('t.599');
+    for (const wanted of ['none', 'A "tab"']) {
+      const e: Error = await get({ tab: wanted }).then(() => { throw new Error('read'); }, (x) => x);
+      expect(e.message).toMatch(/^tab_(not_found|ambiguous)/);
+      expect(e.message.length).toBeLessThan(DEFAULT_INLINE_MAX_CHARS);
+    }
+    expect((await read()).tabs_note).toBeUndefined();
+  });
 });
 
 describe('drive_search', () => {
@@ -171,6 +214,16 @@ describe('drive_search', () => {
     expect(r).toMatchObject({ has_more: true, next_page_token: 'n' });
     const next = await search({ name: 'plan', pageToken: 'n', pageSize: 10 });
     expect(next.asked).toMatchObject({ pageToken: 'n', pageSize: 10 });
+  });
+
+  it('takes a name in double quotes as its words', async () => {
+    const q = async (name: string) => (await search({ name })).asked.q.replace(' and trashed = false', '');
+    const words = "name contains 'annual' and name contains 'report'";
+    expect(await q('"annual report"')).toBe(words);
+    expect(await q(' “annual report” ')).toBe(words);
+    expect(await q('"annual report" 2026')).toBe(`${words} and name contains '2026'`);
+    expect(await q('12" pipe')).toBe(`name contains '12"' and name contains 'pipe'`);
+    await expect(search({ name: '""' })).rejects.toThrow('search_needs_a_term');
   });
 
   it('searches what ACE may already open, never the whole organisation', async () => {
